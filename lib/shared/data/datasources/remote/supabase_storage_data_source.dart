@@ -1,0 +1,42 @@
+import 'dart:typed_data';
+
+import 'package:dev_hub/core/utils/unique_image_path_generator.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../media_storage_data_source.dart';
+
+class SupabaseStorageDataSourceImpl implements MediaStorageDataSource {
+  final String _bucketName = 'avatar_images';
+
+  final SupabaseStorageClient _supabaseClient;
+  SupabaseStorageDataSourceImpl(this._supabaseClient);
+
+  @override
+  Future<String> getImage() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> saveImage(XFile image) async {
+    final byte = await image.readAsBytes();
+    final path = generateMediaPath(filePath: image.path);
+    final imageUrl = await _supabaseClient
+        .from(_bucketName)
+        .uploadBinary(
+          path,
+          byte,
+          fileOptions: FileOptions(cacheControl: '3600', upsert: true),
+        );
+    return imageUrl;
+  }
+
+  @override
+  Future<Uint8List> downloadImage(String imagePath) async {
+    return await _supabaseClient.from(_bucketName).download(imagePath);
+  }
+
+  @override
+  Future<void> removeImage(String imagePath) async {
+    await _supabaseClient.from(_bucketName).remove([imagePath]);
+  }
+}

@@ -33,6 +33,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/auth/data/datasource/local/auth_local_database_impl.dart';
 import 'features/auth/data/datasource/remote/auth_remote_data_source.dart';
 import 'features/auth/data/datasource/remote/auth_remote_database_impl.dart';
@@ -47,6 +48,13 @@ import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/pages/splash_screen.dart';
 
 void main() async {
+
+  //Supabase initialization
+  await Supabase.initialize(
+    url: 'https://moosrzzikbvfdkdvhoqa.supabase.co',
+    publishableKey: 'sb_publishable_i4R6TdJe0o1EiERFY3MvHg_vze0ut5F',
+  );
+
   final storage = FlutterSecureStorage(
     // aOptions: AndroidOptions.biometric(enforceBiometrics: true)
   );
