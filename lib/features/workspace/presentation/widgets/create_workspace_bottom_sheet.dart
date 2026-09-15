@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
-import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
-    hide WorkspaceCreated;
+import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dev_hub/shared/presentation/widgets/image_preview_sheet.dart';
@@ -13,7 +12,6 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../bloc/repository_bloc.dart';
-import '../../bloc/workspace_bloc.dart';
 import '../../domain/entity/workspace_entity.dart';
 
 class CreateWorkspaceBottomSheet extends StatefulWidget {
@@ -389,7 +387,7 @@ class _CreateWorkspaceBottomSheetState
             builder: (context, state) {
               final repoState = context.read<RepositoryBloc>().state;
               final isLoading =
-                  state is WorkspaceLoadingState ||
+                  state is WorkspaceActionLoading ||
                   repoState is RepositoriesLoading;
 
               return ElevatedButton(
@@ -477,7 +475,7 @@ class _CreateWorkspaceBottomSheetState
                   ),
                   elevation: 0,
                 ),
-                child: state is WorkspaceLoadingState
+                child: state is WorkspaceActionLoading
                     ? const SizedBox(
                         height: 20,
                         width: 20,
