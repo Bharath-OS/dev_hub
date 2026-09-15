@@ -95,11 +95,10 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
     return result.fold(
       (failure) => throw failure,
       (collaborators) => collaborators.data
-          .map(
+          .map<UserModel>(
             (collaborator) =>
                 UserModel.fromMap(collaborator as Map<String, dynamic>),
-          )
-          .toList(),
+          ).toList(),
     );
   }
 
