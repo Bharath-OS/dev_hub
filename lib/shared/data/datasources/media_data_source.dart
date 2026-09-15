@@ -1,9 +1,7 @@
 import 'package:image_picker/image_picker.dart';
 
 abstract interface class MediaDataSource {
-  Future<XFile?> pickAnImageFromGallery();
-
-  Future<XFile?> pickAnImageWithCamera();
+  Future<XFile?> pickAnImage({required ImageSource imageSource});
 }
 
 class MediaDataSourceImpl implements MediaDataSource {
@@ -11,22 +9,16 @@ class MediaDataSourceImpl implements MediaDataSource {
   MediaDataSourceImpl(this._imagePicker);
 
   @override
-  Future<XFile?> pickAnImageFromGallery() async {
-    final imageFile = await _imagePicker.pickImage(source: ImageSource.gallery,requestFullMetadata: false,);
+  Future<XFile?> pickAnImage({
+    required ImageSource imageSource,
+  }) async {
+    final XFile? imageFile = await _imagePicker.pickImage(
+      source: imageSource,
+      requestFullMetadata: false,
+    );
     if (imageFile != null) {
       return imageFile;
     } else {
-      return null;
-    }
-  }
-
-  @override
-  Future<XFile?> pickAnImageWithCamera() async {
-    final imageFile = await _imagePicker.pickImage(source: ImageSource.camera);
-
-    if(imageFile != null){
-      return imageFile;
-    }else{
       return null;
     }
   }

@@ -71,16 +71,28 @@ class WorkspaceCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.primaryContainer,
                     borderRadius: AppRadius.mdBorderRadius,
+                    image:
+                        (workspace.avatarUrl != null &&
+                            workspace.avatarUrl!.isNotEmpty)
+                        ? DecorationImage(
+                            image: NetworkImage(workspace.avatarUrl!),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
                   ),
                   alignment: Alignment.center,
-                  child: const Text(
-                    'NP',
-                    style: TextStyle(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
+                  child:
+                      (workspace.avatarUrl == null ||
+                          workspace.avatarUrl!.isEmpty)
+                      ? Text(
+                          workspace.name.isNotEmpty ? workspace.name[0] : 'W',
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        )
+                      : null,
                 ),
                 const SizedBox(width: AppSpacing.sm + 4),
                 // Title & Repository URL

@@ -23,9 +23,14 @@ import 'package:dev_hub/features/workspace/domain/usecases/workspace_usecases.da
 import 'package:dev_hub/firebase_options.dart';
 import 'package:dev_hub/shared/data/datasources/local/secure_storage_impl.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
+import 'package:dev_hub/shared/data/datasources/media_data_source.dart';
 import 'package:dev_hub/shared/data/datasources/remote/dio_client.dart';
 import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
 import 'package:dev_hub/shared/data/datasources/remote/github_api_data_source.dart';
+import 'package:dev_hub/shared/data/datasources/remote/supabase_storage_data_source.dart';
+import 'package:dev_hub/shared/data/repository/shared_repository_impl.dart';
+import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
+import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +38,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/auth/data/datasource/local/auth_local_database_impl.dart';
 import 'features/auth/data/datasource/remote/auth_remote_data_source.dart';
@@ -48,7 +54,6 @@ import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/pages/splash_screen.dart';
 
 void main() async {
-
   //Supabase initialization
   await Supabase.initialize(
     url: 'https://moosrzzikbvfdkdvhoqa.supabase.co',
@@ -122,6 +127,9 @@ void main() async {
       apiClient: apiClient,
       apiEndpoints: ApiEndpoints(),
     ),
+    storageDataSource: SupabaseStorageDataSourceImpl(
+      Supabase.instance.client.storage,
+    ),
     tokenManager: tokenManager,
   );
 
@@ -134,6 +142,9 @@ void main() async {
     remoteDataSource: ProfileRemoteDataSourceImpl(FirebaseAuth.instance),
     remoteDatabase: remoteDatabase,
   );
+  final sharedRepository = SharedRepositoryImpl(
+    dataSource: MediaDataSourceImpl(ImagePicker()),
+  );
 
   final authUseCase = AuthUseCase(authRepository);
   final fetchUserOrgsUseCase = FetchUserOrgsUseCase(orgRepository);
@@ -145,19 +156,24 @@ void main() async {
   final getWorkspacesUseCase = GetWorkspaceUseCase(workspaceRepository);
   final getRepositoriesUseCase = GetRepositoriesUseCase(workspaceRepository);
   final searchUserUseCase = SearchUsersUseCase(membershipRepository);
-  final inviteMemberToWorkspaceUseCase = InviteMemberToWorkspaceUseCase(membershipRepository);
+  final inviteMemberToWorkspaceUseCase = InviteMemberToWorkspaceUseCase(
+    membershipRepository,
+  );
   final editUserDetailsUseCase = EditUserDetailsUsecase(profileRepository);
   final deleteWorkspaceUseCase = DeleteWorkspaceUseCase(workspaceRepository);
   final updateWorkspaceUseCase = UpdateWorkspaceUseCase(workspaceRepository);
+  final selectPictureUseCase = SelectProfilePictureUseCase(sharedRepository);
 
   runApp(
     MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_)=>WorkspaceActionBloc(
-          createWorkspaceUseCase: createWorkspaceUseCase,
-          deleteWorkspaceUseCase: deleteWorkspaceUseCase,
-          editWorkspaceUseCase: updateWorkspaceUseCase,
-        )),
+        BlocProvider(
+          create: (_) => WorkspaceActionBloc(
+            createWorkspaceUseCase: createWorkspaceUseCase,
+            deleteWorkspaceUseCase: deleteWorkspaceUseCase,
+            editWorkspaceUseCase: updateWorkspaceUseCase,
+          ),
+        ),
         BlocProvider(
           create: (_) => AuthBloc(
             authUseCase,
@@ -169,21 +185,26 @@ void main() async {
           ),
         ),
         BlocProvider(
-          create: (_) => WorkspaceBloc(
-            getWorkspaceUseCase: getWorkspacesUseCase,
-          ),
+          create: (_) =>
+              WorkspaceBloc(getWorkspaceUseCase: getWorkspacesUseCase),
         ),
         BlocProvider(
           create: (_) =>
               RepositoryBloc(getRepositoriesUseCase: getRepositoriesUseCase),
         ),
         BlocProvider(
-          create: (_) => MembershipBloc(searchUsersUseCase: searchUserUseCase, inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase),
+          create: (_) => MembershipBloc(
+            searchUsersUseCase: searchUserUseCase,
+            inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase,
+          ),
         ),
         BlocProvider(
-          create: (_) => ProfileBloc(
-            editUserDetailsUsecase: editUserDetailsUseCase,
-          ),
+          create: (_) =>
+              ProfileBloc(editUserDetailsUsecase: editUserDetailsUseCase),
+        ),
+        BlocProvider(
+          create: (_) =>
+              ImagePickerBloc(selectPictureUseCase: selectPictureUseCase),
         ),
       ],
       child: MyApp(),

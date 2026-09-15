@@ -3,6 +3,7 @@ import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/workspace/data/Datasource/github_workspace_datasource.dart';
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
+import 'package:dev_hub/shared/data/datasources/media_storage_data_source.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../domain/entity/workspace_entity.dart';
@@ -12,11 +13,13 @@ import '../Datasource/workspace_datasource.dart';
 class WorkspaceRepositoryImpl implements WorkspaceRepository {
   final WorkspaceDataSource _dataSource;
   final GithubWorkspaceDataSource _githubApiService;
+  final MediaStorageDataSource _storageDataSource;
   final TokenManager _tokenManager;
 
   WorkspaceRepositoryImpl({
     required this._dataSource,
     required this._githubApiService,
+    required this._storageDataSource,
     required this._tokenManager,
   });
 
@@ -25,7 +28,15 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
     WorkspaceParams params,
   ) async {
     try {
-      final result = await _dataSource.createWorkspace(params);
+      var avatarUrl = params.avatarUrl;
+      final avatarFile = params.avatarFile;
+      if (avatarFile != null) {
+        avatarUrl = await _storageDataSource.saveImage(avatarFile);
+      }
+      final result = await _dataSource.createWorkspace(
+        params,
+        avatarUrl: avatarUrl,
+      );
       return right(result);
     } catch (error) {
       return left(Failure(error.toString()));

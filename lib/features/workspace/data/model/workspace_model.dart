@@ -8,6 +8,7 @@ class WorkspaceModel extends WorkspaceEntity {
     required super.githubOrgLogin,
     required super.repositoryName,
     required super.adminId,
+    super.avatarUrl,
     super.adminUids,
     super.memberUids,
     super.description,
@@ -23,11 +24,16 @@ class WorkspaceModel extends WorkspaceEntity {
       orgId: data['Organization Id'],
       githubOrgLogin: data['Organization Name'],
       repositoryName: data['Repository Name'] ?? '',
+      avatarUrl: data['Avatar Url'] ?? data['avatarUrl'],
       adminId: data['Admin Id'],
       adminUids: (data['adminUids'] as List<dynamic>?)?.cast<String>() ?? [],
       memberUids: (data['memberUids'] as List<dynamic>?)?.cast<String>() ?? [],
-      createdAt: data['Created At'] != null ? DateTime.parse(data['Created At']) : null,
-      updatedAt: data['Updated At'] != null ? DateTime.parse(data['Updated At']) : null,
+      createdAt: data['Created At'] != null
+          ? DateTime.parse(data['Created At'])
+          : null,
+      updatedAt: data['Updated At'] != null
+          ? DateTime.parse(data['Updated At'])
+          : null,
     );
   }
 
@@ -39,6 +45,7 @@ class WorkspaceModel extends WorkspaceEntity {
       'Organization Id': super.orgId,
       'Organization Name': super.githubOrgLogin,
       'Repository Name': super.repositoryName,
+      'Avatar Url': super.avatarUrl ?? '',
       'Admin Id': super.adminId,
       'adminUids': super.adminUids,
       'memberUids': super.memberUids,

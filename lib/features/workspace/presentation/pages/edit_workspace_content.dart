@@ -209,6 +209,7 @@ class _EditWorkspaceContentState extends State<EditWorkspaceContent> {
                         orgId: widget.workspace.orgId,
                         githubOrgLogin: widget.workspace.githubOrgLogin,
                         repositoryName: widget.workspace.repositoryName,
+                        avatarUrl: widget.workspace.avatarUrl,
                         adminId: widget.workspace.adminId,
                         createdAt: widget.workspace.createdAt,
                         updatedAt: DateTime.now(),

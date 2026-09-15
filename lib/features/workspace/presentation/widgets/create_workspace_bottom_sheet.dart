@@ -1,7 +1,13 @@
-import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart' hide WorkspaceCreated;
+import 'dart:io';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
+import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
+    hide WorkspaceCreated;
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
+import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
+import 'package:dev_hub/shared/presentation/widgets/image_preview_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -23,11 +29,13 @@ class _CreateWorkspaceBottomSheetState
   final TextEditingController _nameController = TextEditingController();
   GitHubRepositoryEntity? _selectedRepo;
   String? _orgName;
+  late ImagePickerBloc _imagePickerBloc;
+  bool _previewShown = false;
 
   @override
   void initState() {
     super.initState();
-    
+    _imagePickerBloc = context.read<ImagePickerBloc>();
     final authState = context.read<AuthBloc>().state;
     if (authState is AuthenticatedState) {
       _orgName = authState.user.currentOrganizationLogin;
@@ -43,6 +51,7 @@ class _CreateWorkspaceBottomSheetState
   @override
   void dispose() {
     _nameController.dispose();
+    _imagePickerBloc.add(ResetImagePickerEvent());
     super.dispose();
   }
 
@@ -100,71 +109,108 @@ class _CreateWorkspaceBottomSheetState
         const SizedBox(height: AppSpacing.sm),
 
         // Single Icon & Upload Button
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Selected Solid Color Icon with active ring border
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.primaryContainer,
-                  width: 2,
-                ),
-              ),
-              padding: const EdgeInsets.all(2),
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'D',
-                  style: TextStyle(
-                    color: AppColors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-
-            // Upload Button
-            Column(
+        BlocConsumer<ImagePickerBloc, ImagePickerState>(
+          listener: (context, state) {
+            if (state is ImagePickingFailure) {
+              showAppSnackBar(message: state.message, context: context);
+            } else if (state is ImagePickerInitial) {
+              _previewShown = false;
+            } else if (state is ImagePickedState && !_previewShown) {
+              _previewShown = true;
+              ImagePreviewSheet.show(context, state.pickedImage).then((
+                confirmed,
+              ) {
+                if (confirmed != true) {
+                  _imagePickerBloc.add(ResetImagePickerEvent());
+                }
+              });
+            }
+          },
+          builder: (context, state) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Selected Solid Color Icon with active ring border
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+                    image: state is ImagePickedState
+                        ? DecorationImage(
+                            image: FileImage(File(state.pickedImage.path)),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColors.outlineVariant,
-                      style: BorderStyle.solid,
+                      color: AppColors.primaryContainer,
+                      width: 2,
                     ),
                   ),
-                  child: const Icon(
-                    Icons.upload,
-                    color: AppColors.onSurfaceVariant,
-                    size: 20,
-                  ),
+                  padding: const EdgeInsets.all(2),
+                  child:
+                      state is ImagePickerInitial ||
+                          state is ImagePickingFailure ||
+                          state is ImageNotPickedState
+                      ? Container(
+                          decoration: const BoxDecoration(
+                            color: AppColors.primaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            _nameController.text.isEmpty
+                                ? 'D'
+                                : _nameController.text[0],
+                            style: const TextStyle(
+                              color: AppColors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Upload',
-                  style: AppTextStyles.caption.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.mutedTextColor,
-                  ),
+                const SizedBox(width: AppSpacing.md),
+
+                // Upload Button
+                Column(
+                  children: [
+                    GestureDetector(
+                      onTap: () =>
+                          context.read<ImagePickerBloc>().add(PickImageEvent()),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLow,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.outlineVariant,
+                            style: BorderStyle.solid,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.upload,
+                          color: AppColors.onSurfaceVariant,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Upload',
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.mutedTextColor,
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
+            );
+          },
         ),
         const SizedBox(height: AppSpacing.lg),
 
@@ -374,11 +420,11 @@ class _CreateWorkspaceBottomSheetState
                           return;
                         }
                         final orgId = authState.user.currentOrganizationId;
-                        final orgLogin = authState.user.currentOrganizationLogin;
+                        final orgLogin =
+                            authState.user.currentOrganizationLogin;
                         final adminId = authState.user.id;
 
-                        if (orgId == null ||
-                            orgLogin == null  ) {
+                        if (orgId == null || orgLogin == null) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(
@@ -398,6 +444,14 @@ class _CreateWorkspaceBottomSheetState
                           return;
                         }
 
+                        final imagePickerState = context
+                            .read<ImagePickerBloc>()
+                            .state;
+                        final XFile? avatarFile =
+                            imagePickerState is ImagePickedState
+                            ? imagePickerState.pickedImage
+                            : null;
+
                         context.read<WorkspaceActionBloc>().add(
                           CreateWorkspaceEvent(
                             WorkspaceParams(
@@ -408,6 +462,7 @@ class _CreateWorkspaceBottomSheetState
                               githubOrgLogin: orgLogin,
                               repositoryName: _selectedRepo!.fullName,
                               adminId: adminId,
+                              avatarFile: avatarFile,
                               createdAt: DateTime.now(),
                               updatedAt: DateTime.now(),
                             ),

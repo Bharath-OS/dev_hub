@@ -6,7 +6,10 @@ import '../model/workspace_model.dart';
 
 abstract interface class WorkspaceDataSource {
   //create workspace method
-  Future<WorkspaceModel> createWorkspace(WorkspaceParams params);
+  Future<WorkspaceModel> createWorkspace(
+    WorkspaceParams params, {
+    String? avatarUrl,
+  });
 
   Stream<List<WorkspaceEntity>> getWorkspaceStream(String userId);
 
@@ -21,13 +24,17 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
   WorkspaceDatasourceImpl({required this._firestoreService});
 
   @override
-  Future<WorkspaceModel> createWorkspace(WorkspaceParams params) async {
+  Future<WorkspaceModel> createWorkspace(
+    WorkspaceParams params, {
+    String? avatarUrl,
+  }) async {
     final workspace = WorkspaceModel(
       name: params.name,
       id: params.id,
       orgId: params.orgId,
       githubOrgLogin: params.githubOrgLogin,
       repositoryName: params.repositoryName,
+      avatarUrl: avatarUrl ?? params.avatarUrl,
       adminId: params.adminId,
       adminUids: params.adminUids,
       memberUids: params.memberUids,
@@ -72,6 +79,7 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
       orgId: params.orgId,
       githubOrgLogin: params.githubOrgLogin,
       repositoryName: params.repositoryName,
+      avatarUrl: params.avatarUrl,
       adminId: params.adminId,
     );
     try {

@@ -20,13 +20,15 @@ class SupabaseStorageDataSourceImpl implements MediaStorageDataSource {
   Future<String> saveImage(XFile image) async {
     final byte = await image.readAsBytes();
     final path = generateMediaPath(filePath: image.path);
-    final imageUrl = await _supabaseClient
+    await _supabaseClient
         .from(_bucketName)
         .uploadBinary(
           path,
           byte,
           fileOptions: FileOptions(cacheControl: '3600', upsert: true),
         );
+
+    final String imageUrl = _supabaseClient.from(_bucketName).getPublicUrl(path);
     return imageUrl;
   }
 
