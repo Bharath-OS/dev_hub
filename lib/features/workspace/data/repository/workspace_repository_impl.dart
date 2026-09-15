@@ -117,6 +117,9 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
           failedUsers.add(collaborator.githubUsername);
         }
       }
+      if (workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty) {
+        await _storageDataSource.removeImage(workspace.avatarUrl!.split('/').last);
+      }
       if (failedUsers.isEmpty) {
         await _dataSource.deleteWorkspace(workspace.id);
         return right(true);
