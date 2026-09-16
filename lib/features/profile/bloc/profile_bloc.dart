@@ -11,9 +11,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final EditUserDetailsUsecase _editUserDetailsUsecase;
 
   ProfileBloc({
-    required EditUserDetailsUsecase editUserDetailsUsecase,
-  }) : _editUserDetailsUsecase = editUserDetailsUsecase,
-       super(ProfileInitial()) {
+    required this._editUserDetailsUsecase,
+  }) : super(ProfileInitial()) {
     on<EditUsernameEvent>((event, emit) async {
       emit(UsernameUpdating());
       try {
