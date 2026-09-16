@@ -178,32 +178,32 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
       return result.fold((failure) => throw Exception(failure.message), (
         response,
       ) {
-        // GitHub returns 201 Created (new collaborator invitation) or
-        // 204 No Content when the user is already a collaborator (no change
-        // was made).  We treat 204 as a Failure so the caller surfaces an
-        // "already a member" error instead of a false success.
+        // GitHub returns:
+        //  • 201 Created  — a new collaborator invitation was sent.
+        //  • 204 No Content — no change was made; the user already has at least
+        //    this access level, either as an explicit repo collaborator OR through
+        //    the organization's default repository permission setting.
         return ApiResponseValidator.validate(
           response,
           validCodes: [201, 204],
         ).fold((failure) => throw failure, (success) {
           if (response.statusCode == 204) {
-            throw Failure('@$username is already a member of this workspace.');
+            // Surface this as an actionable error so the UI can inform the user.
+            // Common causes:
+            //  1. @username is already an explicit collaborator with this role.
+            //  2. @username is an org member and the org's default repository
+            //     permission already grants them this access level.
+            //     (To upgrade their role, select a higher permission level.)
+            throw Failure(
+              '@$username already has this access level on the repository. '
+              'They may be an existing collaborator, or an org member whose '
+              'default permission covers this role. To grant a higher role, '
+              'select a higher permission (e.g. Write or Maintain).',
+            );
           }
           // 201 Created: a new collaborator invitation was sent.
           final map = response.data as Map<String, dynamic>;
-          final invitee = map['invitee'] as Map<String, dynamic>?;
-          return MemberModel(
-            uid: invitee?['id']?.toString() ?? username,
-            memberName:
-                (invitee?['name'] ?? invitee?['login'] ?? username) as String,
-            memberEmail: (invitee?['email'] ?? '') as String,
-            memberAvatarUrl: (invitee?['avatar_url'] ?? '') as String,
-            role: role,
-            joinedAt: DateTime.now(),
-            githubUsername: (invitee?['login'] ?? username) as String,
-            workspaceId: workspaceId,
-            invitedBy: invitedBy,
-          );
+          return MemberModel.fromMap(map: map, workspaceId: workspaceId);
         });
       });
     } catch (e) {
