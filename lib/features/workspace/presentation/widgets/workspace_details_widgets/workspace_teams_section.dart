@@ -1,41 +1,28 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
+import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class WorkspaceTeamsSection extends StatelessWidget {
+  final List<TeamEntity> teams;
   final VoidCallback? onViewAll;
+  final VoidCallback? onCreateTeam;
 
   const WorkspaceTeamsSection({
     super.key,
+    required this.teams,
     this.onViewAll,
+    this.onCreateTeam,
   });
 
   @override
   Widget build(BuildContext context) {
-    final teams = [
-      const _TeamData(
-        acronym: 'FE',
-        name: 'Frontend',
-        memberCount: 8,
-        completedTasks: 14,
-        totalTasks: 20,
-        color: Color(0xFF3525CD),
-        backgroundColor: Color(0xFFEEECFE),
-        extraMemberCount: 3,
-      ),
-      const _TeamData(
-        acronym: 'BE',
-        name: 'Backend',
-        memberCount: 6,
-        completedTasks: 9,
-        totalTasks: 15,
-        color: Color(0xFFE05300),
-        backgroundColor: Color(0xFFFFF1EB),
-        extraMemberCount: 1,
-      ),
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -51,70 +38,95 @@ class WorkspaceTeamsSection extends StatelessWidget {
                 color: AppColors.headingTextColor,
               ),
             ),
-            GestureDetector(
-              onTap: onViewAll,
-              child: Text(
-                'View All',
-                style: AppTextStyles.caption.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.surfaceTint,
+            if (teams.isNotEmpty)
+              GestureDetector(
+                onTap: onViewAll,
+                child: Text(
+                  'View All',
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.surfaceTint,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
 
-        // Grid of Team cards
-        GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          shrinkWrap: true,
-          itemCount: teams.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: AppSpacing.sm + 4,
-            mainAxisSpacing: AppSpacing.sm + 4,
-            childAspectRatio: 1.05,
+        // If no teams present, show empty state
+        if (teams.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: AppRadius.mdBorderRadius,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.groups_outlined,
+                  size: 36,
+                  color: AppColors.mutedTextColor.withValues(alpha: 0.5),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'No teams created yet',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.headingTextColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Create teams to manage members and permissions',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.mutedTextColor,
+                    fontSize: 12,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          )
+        else
+          // Grid of Team cards
+          GridView.builder(
+            physics: const NeverScrollableScrollPhysics(),
+            shrinkWrap: true,
+            itemCount: teams.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: AppSpacing.sm + 4,
+              mainAxisSpacing: AppSpacing.sm + 4,
+              childAspectRatio: 1.15,
+            ),
+            itemBuilder: (context, index) => _TeamCard(team: teams[index]),
           ),
-          itemBuilder: (context, index) => _TeamCard(team: teams[index]),
-        ),
       ],
     );
   }
 }
 
-class _TeamData {
-  final String acronym;
-  final String name;
-  final int memberCount;
-  final int completedTasks;
-  final int totalTasks;
-  final Color color;
-  final Color backgroundColor;
-  final int extraMemberCount;
-
-  const _TeamData({
-    required this.acronym,
-    required this.name,
-    required this.memberCount,
-    required this.completedTasks,
-    required this.totalTasks,
-    required this.color,
-    required this.backgroundColor,
-    required this.extraMemberCount,
-  });
-}
-
 class _TeamCard extends StatelessWidget {
-  final _TeamData team;
+  final TeamEntity team;
 
   const _TeamCard({required this.team});
 
   @override
   Widget build(BuildContext context) {
-    final taskProgress = team.totalTasks > 0 ? team.completedTasks / team.totalTasks : 0.0;
-    final percentInt = (taskProgress * 100).toInt();
+    const taskProgress = 0.0;
+    final teamColor = Color(
+      (team.name.hashCode & 0x00FFFFFF) | 0xFF000000,
+    ).withValues(alpha: 0.85);
+
+    final acronym = team.name.length >= 2
+        ? team.name.substring(0, 2).toUpperCase()
+        : team.name.toUpperCase();
 
     return Container(
       decoration: BoxDecoration(
@@ -134,23 +146,24 @@ class _TeamCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Header: Acronym Badge & Name
+          // Header: Acronym Avatar, Name, Member Count & Popup Menu
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: team.backgroundColor,
+                  color: teamColor,
                   borderRadius: AppRadius.smBorderRadius,
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  team.acronym,
+                  acronym,
                   style: AppTextStyles.caption.copyWith(
-                    color: team.color,
+                    color: AppColors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 12,
                   ),
                 ),
               ),
@@ -162,7 +175,7 @@ class _TeamCard extends StatelessWidget {
                     Text(
                       team.name,
                       style: AppTextStyles.bodyMedium.copyWith(
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: AppColors.headingTextColor,
                       ),
@@ -179,10 +192,105 @@ class _TeamCard extends StatelessWidget {
                   ],
                 ),
               ),
+              PopupMenuButton<String>(
+                icon: const Icon(
+                  Icons.more_vert,
+                  size: 16,
+                  color: AppColors.mutedTextColor,
+                ),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                color: AppColors.white,
+                elevation: 3,
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadius.smBorderRadius,
+                  side: const BorderSide(color: AppColors.border),
+                ),
+                onSelected: (option) async {
+                  if (option == 'edit') {
+                    await CustomBottomSheet.show(
+                      context: context,
+                      child: TeamManagementBottomSheet(
+                        title: 'Update Team',
+                        description: 'Edit the team details.',
+                        orgName: team.orgName,
+                        workspaceId: team.workspaceId,
+                        repoFullName: team.githubRepoFullName,
+                        isEditing: true,
+                        team: team,
+                      ),
+                    );
+                  } else if (option == 'delete') {
+                    final shouldDelete = await showAlertDialog(
+                      context: context,
+                      title: 'Delete Team',
+                      description: 'Do you really want to delete the team?',
+                    );
+                    if (shouldDelete != null && shouldDelete) {
+                      if (context.mounted) {
+                        context.read<TeamsBloc>().add(
+                              DeleteTeamEvent(
+                                orgName: team.orgName,
+                                teamSlug: team.githubTeamSlug,
+                                workspaceId: team.workspaceId,
+                                teamId: team.id,
+                              ),
+                            );
+                      }
+                    }
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'edit',
+                    height: 36,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.edit_outlined,
+                          size: 14,
+                          color: AppColors.headingTextColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Edit',
+                          style: AppTextStyles.caption.copyWith(
+                            fontSize: 12,
+                            color: AppColors.headingTextColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    height: 36,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.delete_outline,
+                          size: 14,
+                          color: AppColors.error,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Delete',
+                          style: AppTextStyles.caption.copyWith(
+                            fontSize: 12,
+                            color: AppColors.error,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
 
-          // Task progress
+          // Tasks Progress section
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -190,7 +298,7 @@ class _TeamCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '${team.completedTasks}/${team.totalTasks} Tasks',
+                    '0/0 Tasks',
                     style: AppTextStyles.caption.copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -198,7 +306,7 @@ class _TeamCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$percentInt%',
+                    '0%',
                     style: AppTextStyles.caption.copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -214,56 +322,9 @@ class _TeamCard extends StatelessWidget {
                   value: taskProgress,
                   minHeight: 5,
                   backgroundColor: AppColors.outlineVariant.withValues(alpha: 0.5),
-                  valueColor: AlwaysStoppedAnimation<Color>(team.color),
+                  valueColor: AlwaysStoppedAnimation<Color>(teamColor),
                 ),
               ),
-            ],
-          ),
-
-          // Member Avatar Stack
-          Row(
-            children: [
-              SizedBox(
-                height: 24,
-                width: 60,
-                child: Stack(
-                  children: List.generate(3, (i) {
-                    return Positioned(
-                      left: i * 16.0,
-                      child: Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.blueGrey[(i + 3) * 100],
-                          border: Border.all(color: AppColors.white, width: 1.5),
-                        ),
-                        child: Icon(
-                          Icons.person,
-                          size: 14,
-                          color: AppColors.white,
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-              if (team.extraMemberCount > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '+${team.extraMemberCount}',
-                    style: AppTextStyles.caption.copyWith(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.mutedTextColor,
-                    ),
-                  ),
-                ),
             ],
           ),
         ],

@@ -1,6 +1,9 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
+import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
@@ -32,6 +35,12 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
   int _selectedTabIndex = 0;
   bool _isDeleting = false;
 
+  @override
+  void initState() {
+    super.initState();
+    context.read<WatchTeamBloc>().add(WatchAllTeamsEvent(widget.workspaceId));
+  }
+
   void _onTabSelected(int index) {
     setState(() {
       _selectedTabIndex = index;
@@ -40,33 +49,73 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<WorkspaceActionBloc, WorkspaceActionState>(
-      listener: (context, actionState) {
-        if (actionState is WorkspaceDeletingState) {
-          _isDeleting = true;
-        } else if (actionState is WorkspaceDeletedState) {
-          if (_isDeleting) {
-            _isDeleting = false;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Workspace deleted successfully'),
-                backgroundColor: AppColors.success,
-              ),
-            );
-            Navigator.of(context).pop();
-          }
-        } else if (actionState is WorkspaceActionFailure) {
-          if (_isDeleting) {
-            _isDeleting = false;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(actionState.error),
-                backgroundColor: AppColors.error,
-              ),
-            );
-          }
-        }
-      },
+    return MultiBlocListener(
+      listeners: [
+        // Workspace Action Listener
+        BlocListener<WorkspaceActionBloc, WorkspaceActionState>(
+          listener: (context, actionState) {
+            if (actionState is WorkspaceDeletingState) {
+              _isDeleting = true;
+            } else if (actionState is WorkspaceDeletedState) {
+              if (_isDeleting) {
+                _isDeleting = false;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Workspace deleted successfully'),
+                    backgroundColor: AppColors.success,
+                  ),
+                );
+                Navigator.of(context).pop();
+              }
+            } else if (actionState is WorkspaceActionFailure) {
+              if (_isDeleting) {
+                _isDeleting = false;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(actionState.error),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+              }
+            }
+          },
+        ),
+
+        // Teams Management Action Listener
+        BlocListener<TeamsBloc, TeamsState>(
+          listener: (context, teamsState) {
+            if (teamsState is TeamCreatedState) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('${teamsState.team.name} Team created successfully'),
+                  backgroundColor: AppColors.success,
+                ),
+              );
+            } else if (teamsState is TeamUpdatedState) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Team updated successfully'),
+                  backgroundColor: AppColors.success,
+                ),
+              );
+            } else if (teamsState is TeamDeletedState) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Team deleted successfully'),
+                  backgroundColor: AppColors.success,
+                ),
+              );
+            } else if (teamsState is TeamFailure) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(teamsState.message),
+                  backgroundColor: AppColors.error,
+                ),
+              );
+            }
+          },
+        ),
+      ],
       child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
         builder: (context, state) {
           if (state is WorkspaceLoadingState) {
@@ -123,7 +172,15 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
                     onTabSelected: _onTabSelected,
                   ),
                   Expanded(
-                    child: _buildTabContent(workspace),
+                    child: BlocBuilder<WatchTeamBloc, WatchTeamState>(
+                      builder: (context, watchTeamState) {
+                        List<TeamEntity> teams = [];
+                        if (watchTeamState is TeamLoaded) {
+                          teams = watchTeamState.teams;
+                        }
+                        return _buildTabContent(workspace, teams, watchTeamState);
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -147,10 +204,14 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
     );
   }
 
-  Widget _buildTabContent(WorkspaceEntity workspace) {
+  Widget _buildTabContent(
+    WorkspaceEntity workspace,
+    List<TeamEntity> teams,
+    WatchTeamState watchTeamState,
+  ) {
     switch (_selectedTabIndex) {
       case 0:
-        return _buildOverviewTab(workspace);
+        return _buildOverviewTab(workspace, teams, watchTeamState);
       case 1:
         return _buildPlaceholderTab('Teams Tab');
       case 2:
@@ -158,11 +219,15 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
       case 3:
         return _buildPlaceholderTab('Activity Tab');
       default:
-        return _buildOverviewTab(workspace);
+        return _buildOverviewTab(workspace, teams, watchTeamState);
     }
   }
 
-  Widget _buildOverviewTab(WorkspaceEntity workspace) {
+  Widget _buildOverviewTab(
+    WorkspaceEntity workspace,
+    List<TeamEntity> teams,
+    WatchTeamState watchTeamState,
+  ) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(
@@ -175,7 +240,7 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
           const WorkspaceOverallProgressCard(progress: 0.65),
           const SizedBox(height: AppSpacing.lg),
           WorkspaceStatsRow(
-            teamCount: workspace.numberOfTeams,
+            teamCount: teams.isNotEmpty ? teams.length : workspace.numberOfTeams,
             developerCount: workspace.members.length,
             taskCount: 0,
             openPRCount: 0,
@@ -183,7 +248,7 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
           const SizedBox(height: AppSpacing.lg),
           const WorkspaceMilestoneCard(),
           const SizedBox(height: AppSpacing.lg),
-          const WorkspaceTeamsSection(),
+          WorkspaceTeamsSection(teams: teams),
           const SizedBox(height: AppSpacing.lg),
           WorkspaceQuickActionsGrid(workspace: workspace),
           const SizedBox(height: AppSpacing.lg),

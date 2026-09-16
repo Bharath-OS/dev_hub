@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/invite_member_sheet.dart';
+import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
@@ -30,8 +31,16 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
         label: 'Create Team',
         onTap: onCreateTeam ??
             () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Create Team feature coming soon!')),
+              CustomBottomSheet.show(
+                context: context,
+                child: TeamManagementBottomSheet(
+                  title: 'Create Team',
+                  description: 'Organize members and manage permissions.',
+                  orgName: workspace.githubOrgLogin,
+                  workspaceId: workspace.id,
+                  repoFullName: workspace.repositoryName,
+                  isEditing: false,
+                ),
               );
             },
       ),
