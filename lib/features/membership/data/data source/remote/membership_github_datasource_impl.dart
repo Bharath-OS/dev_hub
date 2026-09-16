@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/api_endpoints.dart';
 import 'package:dev_hub/core/constants/org_roles.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/params/api_params.dart';
 import 'package:dev_hub/features/membership/data/model/invitation_model.dart';
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
@@ -104,7 +105,6 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
         response,
       ) {
         // GitHub returns 204 if the user is a member, 404 if not.
-        // Since we set validateStatus to true in DioClient, we handle these manually here.
         final apiResponse = ApiResponseValidator.validate(
           response,
           validCodes: [204, 404],
@@ -131,7 +131,7 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
     final Map<String, dynamic> data = {};
     data['invitee_id'] = inviteeId;
     data['role'] = role.apiValue;
-    data['teams_ids'] = teamIds ?? [];
+    data['team_ids'] = teamIds ?? [];
     final apiParams = ApiParams(
       endpoint: _apiEndpoints.sendOrgInvitationEndpoint(orgName: orgName),
       data: data,
@@ -141,7 +141,7 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
     return result.fold((failure) => throw failure, (response) {
       final apiResponse = ApiResponseValidator.validate(response);
       return apiResponse.fold((error) => throw error, (response) {
-        if (response.statusCode == 201) {
+        if (response.statusCode == 201 && response.data != null) {
           return InvitationModel.fromMap(
             map: response.data as Map<String, dynamic>,
             workspaceId: workspaceId,
@@ -178,20 +178,32 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
       return result.fold((failure) => throw Exception(failure.message), (
         response,
       ) {
+        // GitHub returns 201 Created (new collaborator invitation) or
+        // 204 No Content when the user is already a collaborator (no change
+        // was made).  We treat 204 as a Failure so the caller surfaces an
+        // "already a member" error instead of a false success.
         return ApiResponseValidator.validate(
           response,
           validCodes: [201, 204],
         ).fold((failure) => throw failure, (success) {
-          if (response.statusCode == 201) {
-            return MemberModel.fromMap(
-              map: response.data,
-              workspaceId: workspaceId,
-              role: role,
-              invitedBy: invitedBy,
-            );
-          } else {
-            return null;
+          if (response.statusCode == 204) {
+            throw Failure('@$username is already a member of this workspace.');
           }
+          // 201 Created: a new collaborator invitation was sent.
+          final map = response.data as Map<String, dynamic>;
+          final invitee = map['invitee'] as Map<String, dynamic>?;
+          return MemberModel(
+            uid: invitee?['id']?.toString() ?? username,
+            memberName:
+                (invitee?['name'] ?? invitee?['login'] ?? username) as String,
+            memberEmail: (invitee?['email'] ?? '') as String,
+            memberAvatarUrl: (invitee?['avatar_url'] ?? '') as String,
+            role: role,
+            joinedAt: DateTime.now(),
+            githubUsername: (invitee?['login'] ?? username) as String,
+            workspaceId: workspaceId,
+            invitedBy: invitedBy,
+          );
         });
       });
     } catch (e) {

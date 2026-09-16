@@ -66,8 +66,8 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
                 username: user.username,
                 success: true,
                 message: invitation is MemberAddedSuccess
-                    ? "Member added."
-                    : "Invitation sent.",
+                    ? "Member added to workspace."
+                    : "Organization invitation sent.",
               ),
             );
           },
