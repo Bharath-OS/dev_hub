@@ -93,12 +93,26 @@ class AppColors {
   static const Color headingTextColor = Color(0xFF1B1B24);
   static const Color mutedTextColor = Color(0xFF464555);
 
-  // Gradients
+  // Gradients & Custom Widget Colors
   static const Color gradientColor = Color(0xFFD2CBFD);
+  static const Color overviewGradientStart = Color(0xFF3525CD);
+  static const Color overviewGradientEnd = Color(0xFF5B4EFF);
+  static const Color pillBackground = Color(0xFFF3F0FF);
+  static const Color quickActionBlue = Color(0xFFECEAFE);
+  static const Color quickActionOrange = Color(0xFFFFF1EB);
+  static const Color quickActionSky = Color(0xFFE8F1FF);
+  static const Color quickActionGray = Color(0xFFF3F4F6);
+
   static const LinearGradient gradient = LinearGradient(
     colors: [Colors.transparent, Color(0xAAD1CAFD)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
+  );
+
+  static const LinearGradient overviewGradient = LinearGradient(
+    colors: [overviewGradientStart, overviewGradientEnd],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
   );
 
   static const LinearGradient softAccentGradient = LinearGradient(
