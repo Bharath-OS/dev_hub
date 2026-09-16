@@ -71,7 +71,22 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         String message = "";
         if (state is InviteMemberSuccess) {
           if (state.failureCount == 0) {
-            message = "All invitations sent successfully!";
+            final hasOrgInvites = state.results.any(
+              (r) => r.message.contains("Organization invitation"),
+            );
+            final hasMemberAdd = state.results.any(
+              (r) => r.message.contains("Member added"),
+            );
+
+            if (hasOrgInvites && hasMemberAdd) {
+              message =
+                  "Invitations sent and workspace access granted successfully!";
+            } else if (hasOrgInvites) {
+              message = "The organization invitation is sent.";
+            } else {
+              message = "Member added to workspace successfully!";
+            }
+
             CustomSnackBar.show(
               context: context,
               message: message,
@@ -80,14 +95,16 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             Navigator.pop(context);
           } else {
             _selectedUsers.removeWhere(
-              (user) => state.results
-                  .any((r) => r.username == user.username && r.success),
+              (user) => state.results.any(
+                (r) => r.username == user.username && r.success,
+              ),
             );
             final failedMessages = state.results
                 .where((r) => !r.success)
                 .map((r) => '${r.username}: ${r.message}')
                 .join('\n');
-            message = "${state.failureCount} invitation(s) failed.\n$failedMessages";
+            message =
+                "${state.failureCount} invitation(s) failed.\n$failedMessages";
             CustomSnackBar.show(
               context: context,
               message: message,
@@ -112,6 +129,8 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
       },
       child: BlocBuilder<MembershipBloc, MembershipState>(
         builder: (context, state) {
+          final isInviting = state is InvitingMembersState;
+
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,7 +165,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
               const SizedBox(height: AppSpacing.xl),
 
               // Send Invite Primary Button
-              _buildSendInviteButton(),
+              _buildSendInviteButton(isInviting),
             ],
           );
         },
@@ -403,25 +422,21 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
   }
 
   /// Private function: Send Invite Action Button
-  Widget _buildSendInviteButton() {
+  Widget _buildSendInviteButton(bool isInviting) {
     return SizedBox(
       width: double.infinity,
       height: AppHeights.buttonHeight,
       child: ElevatedButton.icon(
-        onPressed: () {
-          context.read<MembershipBloc>().add(
-            InviteMembersEvent(
-              invitees: _selectedUsers,
-              workspace: widget._workspace,
-            ),
-          );
-          // TODO: Add backend logic to dispatch send invitation request
-          print('Send Invite Clicked!');
-          print(
-            'Selected Users: ${_selectedUsers.map((u) => '${u.username} (${u.role})').toList()}',
-          );
-          print('Message: ${_messageController.text}');
-        },
+        onPressed: (isInviting || _selectedUsers.isEmpty)
+            ? null
+            : () {
+                context.read<MembershipBloc>().add(
+                  InviteMembersEvent(
+                    invitees: _selectedUsers,
+                    workspace: widget._workspace,
+                  ),
+                );
+              },
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
@@ -430,12 +445,24 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             borderRadius: AppRadius.primaryBorderRadius,
           ),
         ),
-        icon: const Icon(
-          Icons.send_rounded,
-          size: 18,
-          color: AppColors.onPrimary,
+        icon: isInviting
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  color: AppColors.onPrimary,
+                  strokeWidth: 2,
+                ),
+              )
+            : const Icon(
+                Icons.send_rounded,
+                size: 18,
+                color: AppColors.onPrimary,
+              ),
+        label: Text(
+          isInviting ? 'Sending...' : 'Send Invite',
+          style: AppTextStyles.button,
         ),
-        label: Text('Send Invite', style: AppTextStyles.button),
       ),
     );
   }
