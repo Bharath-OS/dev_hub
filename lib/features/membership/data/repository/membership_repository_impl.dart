@@ -40,7 +40,7 @@ class MembershipRepositoryImpl implements MembershipRepository {
     InvitationParams params,
   ) async {
     try {
-      final didAdded = await _gitHubApiService.giveRepoAccess(
+      final memberModel = await _gitHubApiService.giveRepoAccess(
         username: params.userName!,
         role: params.repoRole!.apiValue,
         ownerName: params.ownerName!,
@@ -48,13 +48,13 @@ class MembershipRepositoryImpl implements MembershipRepository {
         workspaceId: params.workspaceId!,
         invitedBy: params.invitedBy ?? '',
       );
-      if (didAdded == null) {
+      if (memberModel == null) {
         return left(
-          Failure('${params.userName!} is already have repository access.'),
+          Failure('Failed to grant repository access to ${params.userName!}.'),
         );
       }
       final member = await _remoteDatabaseService.addMember(
-        InvitationParams.toMemberModel(didAdded),
+        InvitationParams.toMemberModel(memberModel),
       );
       return right(member);
     } on Failure catch (failure) {
