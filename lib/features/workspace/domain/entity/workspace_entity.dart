@@ -12,6 +12,7 @@ class WorkspaceEntity {
   final List<String> adminUids;
   final List<String> memberUids;
   List<MemberEntity> members;
+  int numberOfTeams;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -27,6 +28,7 @@ class WorkspaceEntity {
     List<String>? adminUids,
     List<String>? memberUids,
     this.members = const[],
+    this.numberOfTeams = 0,
     DateTime? createdAt,
     DateTime? updatedAt,
   })  : adminUids = adminUids ?? [adminId],
@@ -46,6 +48,7 @@ class WorkspaceParams {
   final String adminId;
   final List<String> adminUids;
   final List<String> memberUids;
+  final int numberOfTeams;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -60,6 +63,7 @@ class WorkspaceParams {
     required this.adminId,
     List<String>? adminUids,
     List<String>? memberUids,
+    this.numberOfTeams = 0,
     required this.createdAt,
     required this.updatedAt,
   })  : adminUids = adminUids ?? [adminId],

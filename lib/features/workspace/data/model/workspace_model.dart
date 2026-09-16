@@ -8,6 +8,7 @@ class WorkspaceModel extends WorkspaceEntity {
     required super.githubOrgLogin,
     required super.repositoryName,
     required super.adminId,
+    super.numberOfTeams,
     super.adminUids,
     super.memberUids,
     super.description,
@@ -24,6 +25,7 @@ class WorkspaceModel extends WorkspaceEntity {
       githubOrgLogin: data['Organization Name'],
       repositoryName: data['Repository Name'] ?? '',
       adminId: data['Admin Id'],
+      numberOfTeams: data['number of teams'] ?? 0,
       adminUids: (data['adminUids'] as List<dynamic>?)?.cast<String>() ?? [],
       memberUids: (data['memberUids'] as List<dynamic>?)?.cast<String>() ?? [],
       createdAt: data['Created At'] != null ? DateTime.parse(data['Created At']) : null,
@@ -42,6 +44,7 @@ class WorkspaceModel extends WorkspaceEntity {
       'Admin Id': super.adminId,
       'adminUids': super.adminUids,
       'memberUids': super.memberUids,
+      'number of teams': super.numberOfTeams,
       'Created At': super.createdAt.toIso8601String(),
       'Updated At': super.updatedAt.toIso8601String(),
     };

@@ -187,12 +187,12 @@ class WorkspaceCard extends StatelessWidget {
               children: [
                 _buildMetaChip(
                   icon: Icons.groups_outlined,
-                  label: '$teamCount Teams',
+                  label: '${workspace.numberOfTeams} Teams',
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 _buildMetaChip(
                   icon: Icons.person_outline,
-                  label: '$memberCount Members',
+                  label: '${workspace.members.length} Members',
                 ),
                 const Spacer(),
                 if (isActive)
