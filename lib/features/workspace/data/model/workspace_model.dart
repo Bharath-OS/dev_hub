@@ -9,6 +9,7 @@ class WorkspaceModel extends WorkspaceEntity {
     required super.repositoryName,
     required super.adminId,
     super.avatarUrl,
+    super.numberOfTeams,
     super.adminUids,
     super.memberUids,
     super.description,
@@ -26,6 +27,7 @@ class WorkspaceModel extends WorkspaceEntity {
       repositoryName: data['Repository Name'] ?? '',
       avatarUrl: data['Avatar Url'] ?? data['avatarUrl'],
       adminId: data['Admin Id'],
+      numberOfTeams: data['number of teams'] ?? 0,
       adminUids: (data['adminUids'] as List<dynamic>?)?.cast<String>() ?? [],
       memberUids: (data['memberUids'] as List<dynamic>?)?.cast<String>() ?? [],
       createdAt: data['Created At'] != null
@@ -49,6 +51,7 @@ class WorkspaceModel extends WorkspaceEntity {
       'Admin Id': super.adminId,
       'adminUids': super.adminUids,
       'memberUids': super.memberUids,
+      'number of teams': super.numberOfTeams,
       'Created At': super.createdAt.toIso8601String(),
       'Updated At': super.updatedAt.toIso8601String(),
     };
