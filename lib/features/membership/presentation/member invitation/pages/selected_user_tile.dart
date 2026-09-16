@@ -92,7 +92,7 @@ class SelectedUserTile extends StatelessWidget {
                       return DropdownMenuItem<RepoRoles>(
                         value: role,
                         child: Text(
-                          role.apiValue,
+                          role.name,
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600,

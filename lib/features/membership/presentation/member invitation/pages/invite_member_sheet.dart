@@ -72,10 +72,10 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         if (state is InviteMemberSuccess) {
           if (state.failureCount == 0) {
             final hasOrgInvites = state.results.any(
-              (r) => r.message.contains("Organization invitation"),
+              (r) => r.message?.contains("Organization invitation") ?? false,
             );
             final hasMemberAdd = state.results.any(
-              (r) => r.message.contains("Member added"),
+              (r) => r.message?.contains("Member added") ?? false,
             );
 
             if (hasOrgInvites && hasMemberAdd) {
