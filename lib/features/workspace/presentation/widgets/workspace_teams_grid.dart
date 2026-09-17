@@ -27,15 +27,21 @@ class WorkspaceTeamsGrid extends StatelessWidget {
         mainAxisSpacing: AppSpacing.sm,
         childAspectRatio: 1.4,
       ),
-      itemBuilder: (context, index) => WorkspaceTeamCard(team: teams[index]),
+      itemBuilder: (context, index) =>
+          WorkspaceTeamCard(team: teams[index], numberOfTeams: teams.length),
     );
   }
 }
 
 class WorkspaceTeamCard extends StatelessWidget {
   final TeamEntity team;
+  final int numberOfTeams;
 
-  const WorkspaceTeamCard({super.key, required this.team});
+  const WorkspaceTeamCard({
+    super.key,
+    required this.team,
+    required this.numberOfTeams,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +142,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                         repoFullName: team.githubRepoFullName,
                         isEditing: true,
                         team: team,
+                        currentTeamCount: numberOfTeams,
                       ),
                     );
                   } else if (option == 'delete') {
@@ -151,6 +158,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                           teamSlug: team.githubTeamSlug,
                           workspaceId: team.workspaceId,
                           teamId: team.id,
+                          currentTeamCount: numberOfTeams,
                         ),
                       );
                     }

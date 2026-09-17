@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
 import 'package:flutter/cupertino.dart';
 import '../../../../shared/data/datasources/remote/firestore_service.dart';
@@ -16,6 +17,10 @@ abstract interface class WorkspaceDataSource {
   Future<WorkspaceModel> updateWorkspace(WorkspaceParams params);
 
   Future<void> deleteWorkspace(String workspaceId) async {}
+  Future<void> updateTeamCount({
+    required String workspaceId,
+    required int increment,
+  });
 }
 
 class WorkspaceDatasourceImpl implements WorkspaceDataSource {
@@ -100,6 +105,20 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
   Future<void> deleteWorkspace(String workspaceId) async {
     await _firestoreService.delete(
       FirestoreParams(collectionPath: collectionPath, id: workspaceId),
+    );
+  }
+
+  @override
+  Future<void> updateTeamCount({
+    required String workspaceId,
+    required int increment,
+  }) async {
+    await _firestoreService.update(
+      FirestoreParams(
+        collectionPath: collectionPath,
+        id: workspaceId,
+        data: <String, dynamic>{'number of teams': FieldValue.increment(increment)},
+      ),
     );
   }
 }

@@ -11,6 +11,6 @@ class CreateTeamUseCase implements UseCase<TeamEntity, TeamParams> {
   CreateTeamUseCase(this._repository);
   @override
   Future<Either<Failure, TeamEntity>> call(TeamParams params) async {
-    return await _repository.createTeam(teamParams: params);
+    return await _repository.createTeam(params);
   }
 }

@@ -40,6 +40,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
                   workspaceId: workspace.id,
                   repoFullName: workspace.repositoryName,
                   isEditing: false,
+                  currentTeamCount: workspace.numberOfTeams,
                 ),
               );
             },

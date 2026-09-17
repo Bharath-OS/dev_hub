@@ -168,7 +168,7 @@ void main() async {
     gitHubDataSource: teamGithubDataSource,
     remoteDataSource: TeamsRemoteDataSourceImpl(
       FirestoreService(firestoreInstance),
-    ),
+    ), workspaceDataSource: workspaceRemoteDatabase,
   );
 
   final authUseCase = AuthUseCase(authRepository);

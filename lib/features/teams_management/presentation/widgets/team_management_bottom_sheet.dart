@@ -14,6 +14,7 @@ class TeamManagementBottomSheet extends StatefulWidget {
   final String repoFullName;
   final bool isEditing;
   final TeamEntity? team;
+  final int currentTeamCount;
   const TeamManagementBottomSheet({
     super.key,
     required this.title,
@@ -22,7 +23,7 @@ class TeamManagementBottomSheet extends StatefulWidget {
     required this.workspaceId,
     required this.repoFullName,
     required this.isEditing,
-    this.team,
+    this.team, required this.currentTeamCount,
   });
 
   @override
@@ -267,6 +268,7 @@ class _TeamsManagementBottomSheetState
                                   teamName: _teamNameController.text.trim(),
                                   repoFullName: widget.repoFullName,
                                   workspaceId: widget.workspaceId,
+                                  currentTeamCount: widget.currentTeamCount,
                                   description:
                                       _teamDescriptionController.text
                                           .trim()

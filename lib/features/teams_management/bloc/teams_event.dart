@@ -12,6 +12,7 @@ final class CreateTeamEvent extends TeamsEvent {
   final String repoFullName;
   final Privacy? privacy;
   final Permission? permission;
+  final int currentTeamCount;
   const CreateTeamEvent({
     required this.orgName,
     required this.teamName,
@@ -20,6 +21,7 @@ final class CreateTeamEvent extends TeamsEvent {
     this.privacy,
     this.permission,
     required this.workspaceId,
+    this.currentTeamCount = 0,
   });
 
   @override
@@ -31,6 +33,7 @@ final class CreateTeamEvent extends TeamsEvent {
     permission,
     description,
     workspaceId,
+    currentTeamCount,
   ];
 }
 
@@ -39,10 +42,17 @@ final class DeleteTeamEvent extends TeamsEvent {
   final String teamSlug;
   final String workspaceId;
   final int teamId;
-  const DeleteTeamEvent({required this.orgName, required this.teamSlug, required this.workspaceId, required this.teamId});
+  final int currentTeamCount;
+  const DeleteTeamEvent({
+    required this.orgName,
+    required this.teamSlug,
+    required this.workspaceId,
+    required this.teamId,
+    required this.currentTeamCount,
+  });
 
   @override
-  List<Object?> get props => [orgName, teamSlug, workspaceId,teamId];
+  List<Object?> get props => [orgName, teamSlug, workspaceId, teamId,currentTeamCount];
 }
 
 final class UpdateTeamEvent extends TeamsEvent {

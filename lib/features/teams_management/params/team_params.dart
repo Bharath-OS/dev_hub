@@ -18,6 +18,7 @@ class TeamParams {
   final Privacy? privacy;
   final Permission? permission;
   final TeamEntity? originalTeamEntity;
+  int currentTeamCount;
   TeamParams({
     this.id,
     this.workspaceId,
@@ -35,7 +36,7 @@ class TeamParams {
     this.maintainers = const <String>[],
     this.orgName,
     this.permission = Permission.push,
-    this.originalTeamEntity,
+    this.originalTeamEntity, this.currentTeamCount = 0,
   });
 }
 

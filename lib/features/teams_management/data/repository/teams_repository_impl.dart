@@ -6,22 +6,23 @@ import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/teams_management/domain/repository/teams_repository_interface.dart';
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
+import 'package:dev_hub/features/workspace/data/Datasource/workspace_datasource.dart';
 import 'package:flutter/material.dart';
 import 'package:fpdart/fpdart.dart';
 
 class TeamsRepositoryImpl implements TeamsRepositoryInterface {
   final TeamsGitHubDataSource _gitHubDataSource;
   final TeamsRemoteDataSource _remoteDataSource;
+  final WorkspaceDataSource _workspaceDataSource;
 
   TeamsRepositoryImpl({
     required this._gitHubDataSource,
     required this._remoteDataSource,
+    required this._workspaceDataSource,
   });
 
   @override
-  Future<Either<Failure, TeamEntity>> createTeam({
-    required TeamParams teamParams,
-  }) async {
+  Future<Either<Failure, TeamEntity>> createTeam(TeamParams teamParams) async {
     try {
       final result = await _gitHubDataSource.createGitHubTeam(
         orgName: teamParams.orgName!,
@@ -39,6 +40,10 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
           githubRepoName: teamParams.githubRepoFullName!.split('/').last,
         );
         final savedTeam = await _remoteDataSource.createTeam(teamWithWorkspace);
+        await _workspaceDataSource.updateTeamCount(
+          workspaceId: teamParams.workspaceId!,
+          increment: 1,
+        );
         return right(savedTeam);
       });
     } catch (e) {
@@ -56,6 +61,10 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
       await _remoteDataSource.deleteTeam(
         workspaceId: teamParams.workspaceId!,
         teamId: teamParams.id!,
+      );
+      await _workspaceDataSource.updateTeamCount(
+        workspaceId: teamParams.workspaceId!,
+        increment:  -1,
       );
       return right("Team deleted successfully");
     } catch (e) {
@@ -89,7 +98,7 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
       );
       final response = ApiResponseValidator.validate(result);
       return response.fold((failure) => left(failure), (gitHubResponse) async {
-        if(gitHubResponse.data['slug'] != null){
+        if (gitHubResponse.data['slug'] != null) {
           dataMap['team slug'] = gitHubResponse.data['slug'];
         }
         await _remoteDataSource.updateTeam(

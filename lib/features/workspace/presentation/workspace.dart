@@ -117,6 +117,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                                   child: WorkspaceCard(
                                     workspace: workspace,
                                     memberCount: workspace.members.length,
+                                    teamCount: workspace.numberOfTeams,
                                   ),
                                 );
                               }, childCount: state.workspaces.length),
