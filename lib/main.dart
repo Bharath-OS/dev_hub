@@ -145,6 +145,10 @@ void main() async {
       Supabase.instance.client.storage,
     ),
     tokenManager: tokenManager,
+    teamsGitHubDataSource: teamGithubDataSource,
+    teamsRemoteDataSource: TeamsRemoteDataSourceImpl(
+      FirestoreService(firestoreInstance),
+    ),
   );
 
   final membershipRepository = MembershipRepositoryImpl(
@@ -232,7 +236,8 @@ void main() async {
             createTeamUseCase: createTeamUseCase,
             deleteTeamUseCase: deleteTeamUseCase,
             updateTeamUseCase: updateTeamUseCase,
-          ),),
+          ),
+        ),
         BlocProvider(
           create: (_) =>
               ImagePickerBloc(selectPictureUseCase: selectPictureUseCase),

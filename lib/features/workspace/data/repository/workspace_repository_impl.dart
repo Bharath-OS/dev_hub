@@ -1,18 +1,23 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
+import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
+import 'package:dev_hub/features/teams_management/data/datasource/teams_remote_data_source_impl.dart';
 import 'package:dev_hub/features/workspace/data/Datasource/github_workspace_datasource.dart';
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
 import 'package:dev_hub/shared/data/datasources/media_storage_data_source.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:fpdart/fpdart.dart';
+import '../../../teams_management/data/model/team_model.dart';
 import '../../domain/entity/workspace_entity.dart';
 import '../../domain/repository/workspace_repo.dart';
 import '../Datasource/workspace_datasource.dart';
 
 class WorkspaceRepositoryImpl implements WorkspaceRepository {
   final WorkspaceDataSource _dataSource;
+  final TeamsRemoteDataSource _teamsRemoteDataSource;
   final GithubWorkspaceDataSource _githubApiService;
+  final TeamsGitHubDataSource _teamsGitHubDataSource;
   final MediaStorageDataSource _storageDataSource;
   final TokenManager _tokenManager;
 
@@ -21,6 +26,8 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
     required this._githubApiService,
     required this._storageDataSource,
     required this._tokenManager,
+    required this._teamsGitHubDataSource,
+    required this._teamsRemoteDataSource,
   });
 
   @override
@@ -99,6 +106,18 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
   ) async {
     try {
       final failedUsers = <String>[];
+      final teamStream = await _teamsRemoteDataSource.getTeams(workspace.id);
+      final teamsList = await teamStream.first;
+      for (final team in teamsList) {
+        await _teamsGitHubDataSource.deleteTeam(
+          orgName: workspace.githubOrgLogin,
+          teamSlug: team.githubTeamSlug,
+        );
+        await _teamsRemoteDataSource.deleteTeam(
+          workspaceId: workspace.id,
+          teamId: team.id,
+        );
+      }
       final repoCollaborators = await _githubApiService.getRepoCollaborators(
         workspace.repositoryName,
       );
@@ -118,7 +137,9 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
         }
       }
       if (workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty) {
-        await _storageDataSource.removeImage(workspace.avatarUrl!.split('/').last);
+        await _storageDataSource.removeImage(
+          workspace.avatarUrl!.split('/').last,
+        );
       }
       if (failedUsers.isEmpty) {
         await _dataSource.deleteWorkspace(workspace.id);

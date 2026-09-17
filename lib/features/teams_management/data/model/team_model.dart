@@ -36,10 +36,10 @@ class TeamModel extends TeamEntity {
         githubTeamSlug: map['slug'] ?? map['team slug'] ?? '',
         githubRepoName: map['linked repo name'] ?? '',
         githubRepoFullName: map['linked repo full name'] ?? '',
-        createdAt: DateTime.parse(map['created_at'] ?? map['created at']),
-        updatedAt: DateTime.parse(map['updated_at'] ?? map['updated at']),
-        membersIds: map['members'] ?? [],
-        teamLeadIds: map['team leads'] ?? [],
+        createdAt: DateTime.parse(map['created_at'] ?? map['created at'] ?? DateTime.now().toIso8601String()),
+        updatedAt: DateTime.parse(map['updated_at'] ?? map['updated at'] ?? DateTime.now().toIso8601String()),
+    membersIds: (map['members'] as List<dynamic>?)?.cast<String>() ?? [],
+    teamLeadIds: (map['team leads'] as List<dynamic>?)?.cast<String>() ?? [],
       );
 
   Map<String, dynamic> toMap() {
