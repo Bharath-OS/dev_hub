@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
+import '../../bloc/profile_bloc.dart';
 
 class ProfileHeaderSection extends StatelessWidget {
+  // final String avatarUrl , required this.avatarUrl;
+
   const ProfileHeaderSection({super.key});
 
   @override
@@ -17,10 +20,10 @@ class ProfileHeaderSection extends StatelessWidget {
             Center(
               child: Stack(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 50,
                     backgroundImage: NetworkImage(
-                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=300&q=80',
+                      state is AuthenticatedState ? state.user.avatarUrl!: '',
                     ),
                   ),
                   Positioned(
@@ -50,27 +53,32 @@ class ProfileHeaderSection extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             // Name
-            Center(
-              child: state is AuthenticatedState
-                  ? Text(state.user.displayName, style: AppTextStyles.heading)
-                  : Text('Guest', style: AppTextStyles.heading),
+            BlocBuilder<ProfileBloc, ProfileState>(
+              builder: (context, profileState) {
+                return Center(
+                  child: state is AuthenticatedState
+                      ? Text(
+                      profileState is UsernameUpdated? profileState.newUsername: state.user.displayName, style: AppTextStyles.heading)
+                      : Text('Guest', style: AppTextStyles.heading),
+                );
+              },
             ),
             const SizedBox(height: 4),
             // Handle
             Center(
               child: state is AuthenticatedState
                   ? Text(
-                      '@${state.user.githubUsername}',
-                      style: AppTextStyles.body.copyWith(
-                        color: AppColors.outline,
-                      ),
-                    )
+                '@${state.user.githubUsername}',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.outline,
+                ),
+              )
                   : Text(
-                      '@guest',
-                      style: AppTextStyles.body.copyWith(
-                        color: AppColors.outline,
-                      ),
-                    ),
+                '@guest',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.outline,
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             // Badges Row
@@ -98,8 +106,8 @@ class ProfileHeaderSection extends StatelessWidget {
                       Text(
                         state is AuthenticatedState
                             ? (state.user.ownOrganizations?.isNotEmpty ?? false)
-                                  ? 'Workspace Admin'
-                                  : "Workspace Member"
+                            ? 'Workspace Admin'
+                            : "Workspace Member"
                             : "Guest",
                         style: AppTextStyles.caption.copyWith(
                           color: AppColors.primary,

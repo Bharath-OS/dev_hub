@@ -38,7 +38,7 @@ class AccountSection extends StatelessWidget {
                 onTap: () {
                   final authState = context.read<AuthBloc>().state;
                   final currentUsername = authState is AuthenticatedState
-                      ? authState.user.githubUsername
+                      ? authState.user.displayName
                       : '';
                   CustomBottomSheet.show<String>(
                     context: context,
@@ -49,23 +49,43 @@ class AccountSection extends StatelessWidget {
                 },
               ),
               const Divider(height: 1, color: AppColors.border),
-              ProfileTileItem(
-                icon: Icons.code_rounded,
-                title: 'GitHub Account',
-                subtitle: '@bharathos',
-                onTap: () {
-                  // TODO: Add backend logic for GitHub account link/manage
-                  print('Clicked: GitHub Account');
+              BlocSelector<AuthBloc, AuthState, String>(
+                selector: (state) {
+                  return state is AuthenticatedState
+                      ? state.user.githubUsername
+                      : 'guest';
+                },
+                builder: (context, userGitHubUsername) {
+                  return ProfileTileItem(
+                    icon: Icons.code_rounded,
+                    title: 'GitHub Account',
+                    subtitle: userGitHubUsername,
+                    onTap: () {
+                      // TODO: Add backend logic for GitHub account link/manage
+                      print('Clicked: GitHub Account');
+                    },
+                  );
                 },
               ),
               const Divider(height: 1, color: AppColors.border),
-              ProfileTileItem(
-                icon: Icons.mail_outline,
-                title: 'Email',
-                subtitle: 'bharathos@example.com',
-                onTap: () {
-                  // TODO: Add backend logic to manage email address
-                  print('Clicked: Email');
+              BlocSelector<AuthBloc, AuthState, String>(
+                selector: (state) {
+                  if (state is AuthenticatedState) {
+                    return state.user.email;
+                  } else {
+                    return "guest@gmail.com";
+                  }
+                },
+                builder: (context, email) {
+                  return ProfileTileItem(
+                    icon: Icons.mail_outline,
+                    title: 'Email',
+                    subtitle: email,
+                    onTap: () {
+                      // TODO: Add backend logic to manage email address
+                      print('Clicked: Email');
+                    },
+                  );
                 },
               ),
               const Divider(height: 1, color: AppColors.border),
