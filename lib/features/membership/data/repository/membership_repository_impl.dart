@@ -103,4 +103,18 @@ class MembershipRepositoryImpl implements MembershipRepository {
       return left(Failure(error.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, bool>> checkCollaborator({required String orgName, required String repoName, required String userName}) async {
+    try{
+      final isCollaborator = await _gitHubApiService.checkRepoAccess(
+        orgName: orgName,
+        repoName: repoName,
+        username: userName,
+      );
+      return right(isCollaborator);
+    }catch(error){
+      return left(Failure(error.toString()));
+    }
+  }
 }

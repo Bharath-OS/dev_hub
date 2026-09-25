@@ -35,13 +35,30 @@ class ApiEndpoints {
     required String username,
   }) => '/repos/$ownerNameWithRepoName/collaborators/$username';
 
-  String createTeamEndpoint({required String orgName})=> '/orgs/$orgName/teams';
+  String createTeamEndpoint({required String orgName}) =>
+      '/orgs/$orgName/teams';
 
-  String updateTeamEndpoint({required String orgName, required String teamSlug}) => '/orgs/$orgName/teams/$teamSlug';
+  String updateTeamEndpoint({
+    required String orgName,
+    required String teamSlug,
+  }) => '/orgs/$orgName/teams/$teamSlug';
 
-  String deleteATeamEndpoint({required String orgName, required String teamSlug})=>'/orgs/$orgName/teams/$teamSlug';
+  String deleteATeamEndpoint({
+    required String orgName,
+    required String teamSlug,
+  }) => '/orgs/$orgName/teams/$teamSlug';
 
-  String getAllTeamsInOrgEndpoint({required String orgName}) => '/orgs/$orgName/teams';
+  String getAllTeamsInOrgEndpoint({required String orgName}) =>
+      '/orgs/$orgName/teams';
 
-  String getASpecificTeamEndpoint({required String orgName, required String teamSlug}) => '/orgs/$orgName/teams/$teamSlug';
+  String getASpecificTeamEndpoint({
+    required String orgName,
+    required String teamSlug,
+  }) => '/orgs/$orgName/teams/$teamSlug';
+
+  String checkRepoAccessEndpoint({
+    required String orgName,
+    required String repoName,
+    required String username,
+  }) => '/repos/$orgName/$repoName/collaborators/$username';
 }

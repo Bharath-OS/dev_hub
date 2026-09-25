@@ -35,18 +35,16 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
       //for storing the invitation results for handling multiple invitations as a batch.
       final results = <InviteeInviteResult>[];
 
-      //Todo: check the if any users already a collaborator of the repository before sending invitation to all the users.
-
-      for (final user in event.invitees) {
+      for (final invitee in event.invitees) {
         final result = await _inviteMemberToWorkspaceUseCase.call(
           InvitationParams(
-            inviteeId: user.inviteeId,
-            repoRole: user.role,
+            inviteeId: invitee.inviteeId,
+            repoRole: invitee.role,
             workspaceId: event.workspace.id,
             repoName: event.workspace.repositoryName,
             orgName: event.workspace.githubOrgLogin,
             ownerName: event.workspace.githubOrgLogin,
-            userName: user.username,
+            userName: invitee.username,
             invitedBy: event.workspace.adminId,
           ),
         );
@@ -54,7 +52,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
           (failure) {
             results.add(
               InviteeInviteResult(
-                username: user.username,
+                username: invitee.username,
                 success: false,
                 message: failure.message,
               ),
@@ -63,7 +61,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
           (invitation) {
             results.add(
               InviteeInviteResult(
-                username: user.username,
+                username: invitee.username,
                 success: true,
                 message: invitation is MemberAddedSuccess
                     ? "Member added to workspace."

@@ -19,4 +19,6 @@ abstract interface class MembershipRepository {
 
   Future<Either<Failure, MemberEntity>> addRepositoryCollaborator(InvitationParams params);
 
+  Future<Either<Failure, bool>> checkCollaborator({required String orgName,required String repoName,required String userName});
+
 }

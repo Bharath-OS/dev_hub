@@ -19,6 +19,12 @@ abstract interface class MembershipGithubDatasource {
     required String userName,
   });
 
+  Future<bool> checkRepoAccess({
+    required String orgName,
+    required String repoName,
+    required String username,
+  });
+
   Future<InvitationEntity?> sendOrgInvitation({
     required int inviteeId,
     required String orgName,
@@ -111,6 +117,37 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
         );
         return apiResponse.fold((error) => throw error, (response) {
           if (response.statusCode == 204) return true;
+          return false;
+        });
+      });
+    } catch (error) {
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> checkRepoAccess({
+    required String orgName,
+    required String repoName,
+    required String username,
+  }) async {
+    try {
+      final result = await _apiClient.get(
+        ApiParams(
+          endpoint: _apiEndpoints.checkRepoAccessEndpoint(
+            orgName: orgName,
+            repoName: repoName,
+            username: username,
+          ),
+        ),
+      );
+      return result.fold((failure) => throw failure, (response) {
+        final validated = ApiResponseValidator.validate(
+          response,
+          validCodes: [204, 404],
+        );
+        return validated.fold((failure) => throw failure, (res) {
+          if (res.statusCode == 204) return true;
           return false;
         });
       });
