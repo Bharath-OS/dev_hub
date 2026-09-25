@@ -131,29 +131,24 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
     required String repoName,
     required String username,
   }) async {
-    try {
-      final result = await _apiClient.get(
-        ApiParams(
-          endpoint: _apiEndpoints.checkRepoAccessEndpoint(
-            orgName: orgName,
-            repoName: repoName,
-            username: username,
-          ),
+    final result = await _apiClient.get(
+      ApiParams(
+        endpoint: _apiEndpoints.checkRepoAccessEndpoint(
+          orgName: orgName,
+          repoName: repoName,
+          username: username,
         ),
+      ),
+    );
+    return result.fold((failure) => throw failure, (response) {
+      final validated = ApiResponseValidator.validate(
+        response,
+        validCodes: [200, 404],
       );
-      return result.fold((failure) => throw failure, (response) {
-        final validated = ApiResponseValidator.validate(
-          response,
-          validCodes: [204, 404],
-        );
-        return validated.fold((failure) => throw failure, (res) {
-          if (res.statusCode == 204) return true;
-          return false;
-        });
+      return validated.fold((failure) => throw failure, (res) {
+        return res.statusCode == 200 && res.data["permission"] != "none";
       });
-    } catch (error) {
-      rethrow;
-    }
+    });
   }
 
   @override

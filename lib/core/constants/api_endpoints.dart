@@ -60,5 +60,5 @@ class ApiEndpoints {
     required String orgName,
     required String repoName,
     required String username,
-  }) => '/repos/$orgName/$repoName/collaborators/$username';
+  }) => '/repos/$orgName/$repoName/collaborators/$username/permission';
 }
