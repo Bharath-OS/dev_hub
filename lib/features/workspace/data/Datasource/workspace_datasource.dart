@@ -103,6 +103,35 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
 
   @override
   Future<void> deleteWorkspace(String workspaceId) async {
+    // Delete Invitations
+    final invitationsStream = _firestoreService.readAll(
+      FirestoreParams(collectionPath: "$collectionPath/$workspaceId/Invitations"),
+    );
+    final invitationsSnapshot = await invitationsStream.first;
+    for (var invitation in invitationsSnapshot.docs) {
+      await _firestoreService.delete(
+        FirestoreParams(
+          collectionPath: "$collectionPath/$workspaceId/Invitations",
+          id: invitation.id,
+        ),
+      );
+    }
+
+    // Delete Members
+    final membersStream = _firestoreService.readAll(
+      FirestoreParams(collectionPath: "$collectionPath/$workspaceId/Members"),
+    );
+    final membersSnapshot = await membersStream.first;
+    for (var member in membersSnapshot.docs) {
+      await _firestoreService.delete(
+        FirestoreParams(
+          collectionPath: "$collectionPath/$workspaceId/Members",
+          id: member.id,
+        ),
+      );
+    }
+
+    // Delete Workspace
     await _firestoreService.delete(
       FirestoreParams(collectionPath: collectionPath, id: workspaceId),
     );
@@ -117,7 +146,9 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
       FirestoreParams(
         collectionPath: collectionPath,
         id: workspaceId,
-        data: <String, dynamic>{'number of teams': FieldValue.increment(increment)},
+        data: <String, dynamic>{
+          'number of teams': FieldValue.increment(increment),
+        },
       ),
     );
   }
