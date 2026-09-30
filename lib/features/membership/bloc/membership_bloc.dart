@@ -1,4 +1,3 @@
-import 'package:dev_hub/features/membership/domain/entity/invite_member_result.dart';
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/search_users_usecase.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
@@ -35,8 +34,6 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
       //for storing the invitation results for handling multiple invitations as a batch.
       final results = <InviteeInviteResult>[];
 
-      //Todo: check the if any users already a collaborator of the repository before sending invitation to all the users.
-
       for (final user in event.invitees) {
         final result = await _inviteMemberToWorkspaceUseCase.call(
           InvitationParams(
@@ -65,9 +62,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
               InviteeInviteResult(
                 username: user.username,
                 success: true,
-                message: invitation is MemberAddedSuccess
-                    ? "Member added to workspace."
-                    : "Organization invitation sent.",
+                message: "Member added to workspace.",
               ),
             );
           },

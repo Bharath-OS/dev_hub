@@ -44,4 +44,6 @@ class ApiEndpoints {
   String getAllTeamsInOrgEndpoint({required String orgName}) => '/orgs/$orgName/teams';
 
   String getASpecificTeamEndpoint({required String orgName, required String teamSlug}) => '/orgs/$orgName/teams/$teamSlug';
+
+  String checkUserRepoStatusEndpoint({required String orgNameWithRepoName, required String username}) => '/repos/$orgNameWithRepoName/collaborators/$username/permission';
 }

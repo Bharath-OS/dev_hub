@@ -1,4 +1,3 @@
-import 'package:dev_hub/features/membership/domain/entity/invitation_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
@@ -11,12 +10,13 @@ abstract interface class MembershipRepository {
     String searchQuery,
   );
 
-  Future<Either<Failure, void>> inviteUser(String userId, String workspaceId);
+  Future<Either<Failure, bool>> checkRepoAccess({
+    required String orgNameWithRepoName,
+    required String username,
+    required String userRole,
+  });
 
-  Future<Either<Failure, bool>> checkMembership({required String orgName,required String userName});
-
-  Future<Either<Failure, InvitationEntity>> sendOrgInvitation(InvitationParams params);
-
-  Future<Either<Failure, MemberEntity>> addRepositoryCollaborator(InvitationParams params);
-
+  Future<Either<Failure, MemberEntity>> addRepositoryCollaborator(
+    InvitationParams params,
+  );
 }

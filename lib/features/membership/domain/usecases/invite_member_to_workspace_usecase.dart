@@ -14,23 +14,9 @@ class InviteMemberToWorkspaceUseCase
   Future<Either<Failure, InviteMemberResult>> call(
     InvitationParams params,
   ) async {
-    final checkMemberResult = await _repository.checkMembership(
-      orgName: params.orgName!,
-      userName: params.userName!,
-    );
-    return checkMemberResult.fold((failure) => left(failure), (isMember) async {
-      if (!isMember) {
-        //here have to add the user id or user email.
-        final invitationResult = await _repository.sendOrgInvitation(params);
-        return invitationResult.fold(
-          (failure) => left(failure),
-          (invitation) => right(InvitationSentSuccess(invitation)),
-        );
-      }
-      final accessResult = await _repository.addRepositoryCollaborator(params);
-      return accessResult.fold((failure) => left(failure), (member) {
-        return right(MemberAddedSuccess(member));
-      });
+    final accessResult = await _repository.addRepositoryCollaborator(params);
+    return accessResult.fold((failure) => left(failure), (member) {
+      return right(MemberAddedSuccess(member));
     });
   }
 }

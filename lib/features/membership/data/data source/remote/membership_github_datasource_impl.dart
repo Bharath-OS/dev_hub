@@ -1,10 +1,7 @@
 import 'package:dev_hub/core/constants/api_endpoints.dart';
-import 'package:dev_hub/core/constants/org_roles.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/params/api_params.dart';
-import 'package:dev_hub/features/membership/data/model/invitation_model.dart';
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
-import 'package:dev_hub/features/membership/domain/entity/invitation_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
 import 'package:dev_hub/shared/data/datasources/remote/api_client.dart';
@@ -14,20 +11,6 @@ import '../../model/invited_user_model.dart';
 abstract interface class MembershipGithubDatasource {
   Future<List<InvitedUserModel>> searchUserFromGitHub(String searchQuery);
 
-  Future<bool> checkOrgMembershipStatus({
-    required String orgName,
-    required String userName,
-  });
-
-  Future<InvitationEntity?> sendOrgInvitation({
-    required int inviteeId,
-    required String orgName,
-    required OrgRoles role,
-    required String workspaceId,
-    required String invitedBy,
-    List<int>? teamIds,
-  });
-
   Future<MemberEntity?> giveRepoAccess({
     required String username,
     required String role,
@@ -35,6 +18,12 @@ abstract interface class MembershipGithubDatasource {
     required String repoName,
     required String workspaceId,
     required String invitedBy,
+  });
+
+  Future<bool> checkRepoAccess({
+    required String orgNameWithRepoName,
+    required username,
+    required userRole
   });
 }
 
@@ -85,74 +74,6 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
     } catch (error) {
       throw Exception(error.toString());
     }
-  }
-
-  @override
-  Future<bool> checkOrgMembershipStatus({
-    required String orgName,
-    required String userName,
-  }) async {
-    try {
-      final params = ApiParams(
-        endpoint: _apiEndpoints.checkOrgMembershipStatusEndpoint(
-          orgName: orgName,
-          username: userName,
-        ),
-      );
-      final result = await _apiClient.get(params);
-
-      return result.fold((error) => throw (Exception(error.message)), (
-        response,
-      ) {
-        // GitHub returns 204 if the user is a member, 404 if not.
-        final apiResponse = ApiResponseValidator.validate(
-          response,
-          validCodes: [204, 404],
-        );
-        return apiResponse.fold((error) => throw error, (response) {
-          if (response.statusCode == 204) return true;
-          return false;
-        });
-      });
-    } catch (error) {
-      rethrow;
-    }
-  }
-
-  @override
-  Future<InvitationEntity?> sendOrgInvitation({
-    required int inviteeId,
-    required OrgRoles role,
-    required String orgName,
-    required String workspaceId,
-    required String invitedBy,
-    List<int>? teamIds,
-  }) async {
-    final Map<String, dynamic> data = {};
-    data['invitee_id'] = inviteeId;
-    data['role'] = role.apiValue;
-    data['team_ids'] = teamIds ?? [];
-    final apiParams = ApiParams(
-      endpoint: _apiEndpoints.sendOrgInvitationEndpoint(orgName: orgName),
-      data: data,
-    );
-
-    final result = await _apiClient.post(apiParams);
-    return result.fold((failure) => throw failure, (response) {
-      final apiResponse = ApiResponseValidator.validate(response);
-      return apiResponse.fold((error) => throw error, (response) {
-        if (response.statusCode == 201 && response.data != null) {
-          return InvitationModel.fromMap(
-            map: response.data as Map<String, dynamic>,
-            workspaceId: workspaceId,
-            orgName: orgName,
-            inviteeId: inviteeId,
-            invitedBy: invitedBy,
-          );
-        }
-        return null;
-      });
-    });
   }
 
   @override
@@ -209,5 +130,28 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
     } catch (e) {
       rethrow;
     }
+  }
+
+  @override
+  Future<bool> checkRepoAccess({
+    required String orgNameWithRepoName,
+    required username,
+    required userRole
+  }) async {
+    final result = await _apiClient.get(
+      ApiParams(
+        endpoint: _apiEndpoints.checkUserRepoStatusEndpoint(
+          username: username,
+          orgNameWithRepoName: orgNameWithRepoName,
+        ),
+      ),
+    );
+    return result.fold((error)=>throw Failure(error.message), (response){
+      if(response.statusCode == 200 && response.data["permission"] == userRole){
+        return true;
+      }else{
+        return false;
+      }
+    });
   }
 }

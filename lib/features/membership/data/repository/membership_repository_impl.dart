@@ -1,7 +1,6 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_github_datasource_impl.dart';
-import 'package:dev_hub/features/membership/domain/entity/invitation_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/domain/repository/membership_repository.dart';
@@ -28,11 +27,6 @@ class MembershipRepositoryImpl implements MembershipRepository {
     } catch (error) {
       return left(Failure(error.toString()));
     }
-  }
-
-  @override
-  Future<Either<Failure, void>> inviteUser(String userId, String workspaceId) {
-    throw UnimplementedError();
   }
 
   @override
@@ -65,40 +59,18 @@ class MembershipRepositoryImpl implements MembershipRepository {
   }
 
   @override
-  Future<Either<Failure, bool>> checkMembership({
-    required String orgName,
-    required String userName,
+  Future<Either<Failure, bool>> checkRepoAccess({
+    required String orgNameWithRepoName,
+    required String username,
+    required String userRole,
   }) async {
     try {
-      final isMember = await _gitHubApiService.checkOrgMembershipStatus(
-        orgName: orgName,
-        userName: userName,
+      final repoAccessCheck = await _gitHubApiService.checkRepoAccess(
+        orgNameWithRepoName: orgNameWithRepoName,
+        username: username,
+        userRole: userRole,
       );
-      return right(isMember);
-    } catch (error) {
-      return left(Failure(error.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, InvitationEntity>> sendOrgInvitation(
-    InvitationParams params,
-  ) async {
-    try {
-      final githubInvitationResult = await _gitHubApiService.sendOrgInvitation(
-        orgName: params.orgName!,
-        inviteeId: params.inviteeId!,
-        role: params.orgRole,
-        workspaceId: params.workspaceId!,
-        invitedBy: params.invitedBy ?? '',
-      );
-      if (githubInvitationResult == null) {
-        return left(Failure('Couldn\'t send invitation'));
-      }
-      final response = await _remoteDatabaseService.createInvitation(
-        InvitationParams.toInvitationModel(githubInvitationResult),
-      );
-      return right(response);
+      return right(repoAccessCheck);
     } catch (error) {
       return left(Failure(error.toString()));
     }
