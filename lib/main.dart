@@ -10,6 +10,8 @@ import 'package:dev_hub/features/membership/data/repository/membership_repositor
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/search_users_usecase.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
+import 'package:dev_hub/features/profile/data/datasource/github_organization_datasource.dart';
+import 'package:dev_hub/features/profile/data/datasource/profile_org_invitation_datasource.dart';
 import 'package:dev_hub/features/profile/data/datasource/profile_remote_datasource.dart';
 import 'package:dev_hub/features/profile/data/repository/user_profile_repository_impl.dart';
 import 'package:dev_hub/features/profile/domain/usecase/edit_user_details_usecase.dart';
@@ -159,6 +161,13 @@ void main() async {
   final profileRepository = UserProfileRepositoryImpl(
     remoteDataSource: ProfileRemoteDataSourceImpl(FirebaseAuth.instance),
     remoteDatabase: remoteDatabase,
+    githubOrganizationDataSource: GithubOrganizationDatasourceImpl(
+      apiClient: apiClient,
+      apiEndpoints: ApiEndpoints(),
+    ),
+    profileOrgInvitationDataSource: ProfileOrgInvitationDatasourceImpl(
+      firestoreService: FirestoreService(firestoreInstance),
+    ),
   );
   final sharedRepository = SharedRepositoryImpl(
     dataSource: MediaDataSourceImpl(ImagePicker()),
