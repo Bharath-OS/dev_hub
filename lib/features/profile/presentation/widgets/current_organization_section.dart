@@ -425,10 +425,6 @@ class _InviteOrganizationMemberDialogState
   final TextEditingController _searchController = TextEditingController();
   final List<InvitedUserEntity> _selectedUsers = [];
 
-  /// Users whose invitation actually reached GitHub. Returned to the members
-  /// sheet on close so they can be shown as pending members.
-  final List<InvitedUserEntity> _invitedUsers = [];
-
   Set<String> get _unavailableUsernames => {
     ...widget.existingMembers.map(
       (member) => member.githubUsername.toLowerCase(),
@@ -443,10 +439,9 @@ class _InviteOrganizationMemberDialogState
   }
 
   void _onSearchChanged(String query) {
-    if (query.trim().isEmpty) {
-      context.read<ProfileBloc>().add(const SearchInviteCandidates(''));
-      return;
-    }
+    // The bloc now debounces the search itself, so rebuild locally to show or
+    // hide the results panel without waiting for the debounce to elapse.
+    setState(() {});
     context.read<ProfileBloc>().add(SearchInviteCandidates(query));
   }
 
@@ -477,7 +472,7 @@ class _InviteOrganizationMemberDialogState
   }
 
   void _close() {
-    Navigator.pop(context, List.of(_invitedUsers));
+    Navigator.pop(context);
   }
 
   @override
@@ -486,30 +481,30 @@ class _InviteOrganizationMemberDialogState
       listener: (context, state) {
         if (!mounted) return;
         if (state is OrgMembersInviteSuccess) {
-          final message = state.failureCount == 0
-              ? 'Organization invitation sent to ${state.successCount} member(s).'
-              : '${state.successCount} invitation(s) sent, '
-                    '${state.failureCount} failed.';
-          CustomSnackBar.show(
-            context: context,
-            message: message,
-            color: state.failureCount == 0
-                ? AppColors.success
-                : AppColors.error,
-          );
           final succeeded = state.results
               .where((r) => r.success)
               .map((r) => r.username)
               .toSet();
-          setState(() {
-            _invitedUsers.addAll(
-              _selectedUsers.where((user) => succeeded.contains(user.username)),
-            );
-            _selectedUsers.removeWhere(
-              (user) => succeeded.contains(user.username),
-            );
-          });
+          CustomSnackBar.show(
+            context: context,
+            message: state.failureCount == 0
+                ? 'Organization invitation sent to ${state.successCount} member(s).'
+                : '${state.successCount} invitation(s) sent, '
+                      '${state.failureCount} failed.',
+            color: state.failureCount == 0
+                ? AppColors.success
+                : AppColors.error,
+          );
+          // Hand the invited users back so the members sheet can show them as
+          // pending, then close. Failed invitees are simply left out.
+          Navigator.pop(
+            context,
+            _selectedUsers
+                .where((user) => succeeded.contains(user.username))
+                .toList(),
+          );
         } else if (state is OrgMembersInviteFailure) {
+          // Nothing was delivered, so keep the dialog open to allow a retry.
           CustomSnackBar.show(
             context: context,
             message: state.message,

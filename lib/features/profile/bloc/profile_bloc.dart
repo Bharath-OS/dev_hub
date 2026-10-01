@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/debounce_event_transformer.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/invtee_invite_result.dart';
@@ -13,6 +14,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'profile_event.dart';
 part 'profile_state.dart';
+
+const _inviteSearchDebounce = Duration(milliseconds: 400);
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final EditUserDetailsUsecase _editUserDetailsUsecase;
@@ -56,23 +59,29 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       }
     });
 
-    on<SearchInviteCandidates>((event, emit) async {
-      final query = event.query.trim();
-      if (query.isEmpty) {
-        emit(InviteCandidatesSearchCleared());
-        return;
-      }
-      emit(SearchingInviteCandidates());
-      final result = await _searchUsersUseCase.call(query);
-      result.fold(
-        (failure) => emit(InviteCandidateSearchFailure(failure.message)),
-        (users) => emit(
-          users.isEmpty
-              ? NoInviteCandidatesFound()
-              : InviteCandidatesFound(users),
-        ),
-      );
-    });
+    on<SearchInviteCandidates>(
+      (event, emit) async {
+        final query = event.query.trim();
+        if (query.isEmpty) {
+          emit(InviteCandidatesSearchCleared());
+          return;
+        }
+        emit(SearchingInviteCandidates());
+        final result = await _searchUsersUseCase.call(query);
+        result.fold(
+          (failure) => emit(InviteCandidateSearchFailure(failure.message)),
+          (users) => emit(
+            users.isEmpty
+                ? NoInviteCandidatesFound()
+                : InviteCandidatesFound(users),
+          ),
+        );
+      },
+      transformer: debounce(
+        _inviteSearchDebounce,
+        bypass: (SearchInviteCandidates event) => event.query.trim().isEmpty,
+      ),
+    );
 
     on<InviteMembersToOrganization>((event, emit) async {
       if (event.invitees.isEmpty) return;
