@@ -3,6 +3,7 @@ import 'package:dev_hub/core/constants/org_roles.dart';
 import 'package:dev_hub/core/params/api_params.dart';
 import 'package:dev_hub/features/membership/data/model/invitation_model.dart';
 import 'package:dev_hub/features/membership/domain/entity/invitation_entity.dart';
+import 'package:dev_hub/features/profile/data/model/org_member_preview_model.dart';
 import 'package:dev_hub/shared/data/datasources/remote/api_client.dart';
 import '../../../../../core/utils/api_response_validator.dart';
 
@@ -10,6 +11,12 @@ abstract interface class GithubOrganizationDatasource {
   Future<bool> checkOrgMembershipStatus({
     required String orgName,
     required String userName,
+  });
+
+  Future<List<OrgMemberPreviewModel>> getOrgMembers({
+    required String orgName,
+    int page,
+    int perPage,
   });
 
   Future<InvitationEntity?> sendOrgInvitation({
@@ -60,6 +67,32 @@ class GithubOrganizationDatasourceImpl implements GithubOrganizationDatasource {
     } catch (error) {
       rethrow;
     }
+  }
+
+  @override
+  Future<List<OrgMemberPreviewModel>> getOrgMembers({
+    required String orgName,
+    int page = 1,
+    int perPage = 100,
+  }) async {
+    final params = ApiParams(
+      endpoint: _apiEndpoints.getOrgMembersEndpoint(orgName: orgName),
+      queryParams: {'page': '$page', 'per_page': '$perPage'},
+    );
+
+    final result = await _apiClient.get(params);
+
+    return result.fold((failure) => throw failure, (response) {
+      final validated = ApiResponseValidator.validate(response);
+      return validated.fold((failure) => throw failure, (res) {
+        final data = res.data;
+        if (data is! List) return <OrgMemberPreviewModel>[];
+        return data
+            .whereType<Map<String, dynamic>>()
+            .map(OrgMemberPreviewModel.fromMap)
+            .toList();
+      });
+    });
   }
 
   @override

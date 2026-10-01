@@ -1,5 +1,6 @@
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/search_user_tile.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/selected_user_tile.dart';
+import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
@@ -291,7 +292,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
     );
   }
 
-  /// Search Results popup inner content based on Bloc state
+  /// Search results rendered as a list.
   Widget _buildSearchResultsContent() {
     return BlocBuilder<MembershipBloc, MembershipState>(
       builder: (context, state) {
@@ -306,7 +307,19 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             ),
           );
         } else if (state is UsersFoundState) {
-          final users = state.users;
+          final users = _withoutExistingOrgMembers(context, state.users);
+          if (users.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text(
+                _searchController.text.trim().isEmpty
+                    ? 'Search by GitHub username to find people.'
+                    : 'No one left to invite from these results.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+              ),
+            );
+          }
           return ListView.builder(
             shrinkWrap: true,
             itemCount: users.length,
@@ -319,6 +332,25 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         return const SizedBox.shrink();
       },
     );
+  }
+
+  /// Organization members are already fetched by [ProfileBloc], so reuse that
+  /// list instead of hitting the organization members API again. Only applied
+  /// when the fetched list belongs to this workspace's organization.
+  List<InvitedUserEntity> _withoutExistingOrgMembers(
+    BuildContext context,
+    List<InvitedUserEntity> users,
+  ) {
+    final profileState = context.watch<ProfileBloc>().state;
+    if (profileState is! OrgMembersLoaded) return users;
+    if (profileState.orgName != widget._workspace.githubOrgLogin) return users;
+
+    final existing = profileState.members
+        .map((member) => member.githubUsername.toLowerCase())
+        .toSet();
+    return users
+        .where((user) => !existing.contains(user.username.toLowerCase()))
+        .toList();
   }
 
   /// Private function: Selected Users Section

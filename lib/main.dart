@@ -15,6 +15,8 @@ import 'package:dev_hub/features/profile/data/datasource/profile_org_invitation_
 import 'package:dev_hub/features/profile/data/datasource/profile_remote_datasource.dart';
 import 'package:dev_hub/features/profile/data/repository/user_profile_repository_impl.dart';
 import 'package:dev_hub/features/profile/domain/usecase/edit_user_details_usecase.dart';
+import 'package:dev_hub/features/profile/domain/usecase/get_org_members_usecase.dart';
+import 'package:dev_hub/features/profile/domain/usecase/invite_member_to_organization_use_case.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
@@ -177,7 +179,8 @@ void main() async {
     gitHubDataSource: teamGithubDataSource,
     remoteDataSource: TeamsRemoteDataSourceImpl(
       FirestoreService(firestoreInstance),
-    ), workspaceDataSource: workspaceRemoteDatabase,
+    ),
+    workspaceDataSource: workspaceRemoteDatabase,
   );
 
   final authUseCase = AuthUseCase(authRepository);
@@ -194,6 +197,10 @@ void main() async {
     membershipRepository,
   );
   final editUserDetailsUseCase = EditUserDetailsUsecase(profileRepository);
+  final getOrgMembersUseCase = GetOrgMembersUseCase(profileRepository);
+  final inviteMemberToOrganizationUseCase = InviteMemberToOrganizationUseCase(
+    profileRepository,
+  );
   final deleteWorkspaceUseCase = DeleteWorkspaceUseCase(workspaceRepository);
   final updateWorkspaceUseCase = UpdateWorkspaceUseCase(workspaceRepository);
   final createTeamUseCase = CreateTeamUseCase(teamsRepository);
@@ -237,8 +244,13 @@ void main() async {
           ),
         ),
         BlocProvider(
-          create: (_) =>
-              ProfileBloc(editUserDetailsUsecase: editUserDetailsUseCase),
+          create: (_) => ProfileBloc(
+            editUserDetailsUsecase: editUserDetailsUseCase,
+            getOrgMembersUseCase: getOrgMembersUseCase,
+            searchUsersUseCase: searchUserUseCase,
+            inviteMemberToOrganizationUseCase:
+                inviteMemberToOrganizationUseCase,
+          ),
         ),
         BlocProvider(
           create: (_) => TeamsBloc(

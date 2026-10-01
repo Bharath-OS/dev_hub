@@ -1,8 +1,13 @@
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/search_user_tile.dart';
+import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
+import 'package:dev_hub/features/profile/domain/entitiy/org_member_preview_entity.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_constants.dart';
 import '../../../../../core/constants/app_text_styles.dart';
@@ -70,7 +75,10 @@ class CurrentOrganizationSection extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.primaryFixed,
                     borderRadius: BorderRadius.circular(12),
@@ -108,9 +116,27 @@ class CurrentOrganizationSection extends StatelessWidget {
             title: 'Organization Members',
             subtitle: 'View members and invite people',
             onTap: () {
+              final authState = context.read<AuthBloc>().state;
+              final orgName = authState is AuthenticatedState
+                  ? authState.user.currentOrganizationLogin
+                  : null;
+
+              if (orgName == null || orgName.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Select an organization first.',
+                      style: AppTextStyles.bodyMedium,
+                    ),
+                  ),
+                );
+                return;
+              }
+
+              context.read<ProfileBloc>().add(LoadOrgMembers(orgName: orgName));
               CustomBottomSheet.show(
                 context: context,
-                child: const _OrganizationMembersSheetContent(),
+                child: _OrganizationMembersSheetContent(orgName: orgName),
               );
             },
           ),
@@ -120,22 +146,10 @@ class CurrentOrganizationSection extends StatelessWidget {
   }
 }
 
-class _OrgMemberPreview {
-  final String displayName;
-  final String githubUsername;
-  final String roleLabel;
-  final String? avatarUrl;
-
-  const _OrgMemberPreview({
-    required this.displayName,
-    required this.githubUsername,
-    required this.roleLabel,
-    this.avatarUrl,
-  });
-}
-
 class _OrganizationMembersSheetContent extends StatefulWidget {
-  const _OrganizationMembersSheetContent();
+  final String orgName;
+
+  const _OrganizationMembersSheetContent({required this.orgName});
 
   @override
   State<_OrganizationMembersSheetContent> createState() =>
@@ -144,41 +158,56 @@ class _OrganizationMembersSheetContent extends StatefulWidget {
 
 class _OrganizationMembersSheetContentState
     extends State<_OrganizationMembersSheetContent> {
-  final List<_OrgMemberPreview> _members = [
-    const _OrgMemberPreview(
-      displayName: 'You',
-      githubUsername: 'admin',
-      roleLabel: 'Admin',
-    ),
-    const _OrgMemberPreview(
-      displayName: 'Alex Rivera',
-      githubUsername: 'alexr',
-      roleLabel: 'Member',
-    ),
-    const _OrgMemberPreview(
-      displayName: 'Sam Chen',
-      githubUsername: 'samchen',
-      roleLabel: 'Member',
-    ),
-  ];
+  final List<OrgMemberPreviewEntity> _pendingMembers = [];
 
-  Future<void> _openInviteDialog() async {
+  /// Last successfully fetched list. Kept so that search/invitation states,
+  /// which replace [ProfileState] while the invite dialog is open, do not blank
+  /// out the member list underneath.
+  List<OrgMemberPreviewEntity> _loadedMembers = const [];
+
+  List<OrgMemberPreviewEntity> _membersFor(ProfileState state) {
+    if (state is OrgMembersLoaded) {
+      _loadedMembers = state.members;
+      return state.members;
+    }
+    if (state is OrgMembersLoading || state is OrgMembersLoadFailure) {
+      return const <OrgMemberPreviewEntity>[];
+    }
+    return _loadedMembers;
+  }
+
+  List<OrgMemberPreviewEntity> _mergeWithPending(
+    List<OrgMemberPreviewEntity> loaded,
+  ) {
+    final seen = <String>{};
+    return [
+      ..._pendingMembers,
+      ...loaded,
+    ].where((member) => seen.add(member.githubUsername.toLowerCase())).toList();
+  }
+
+  Future<void> _openInviteDialog(List<OrgMemberPreviewEntity> loaded) async {
+    final authState = context.read<AuthBloc>().state;
+    final invitedBy = authState is AuthenticatedState ? authState.user.id : '';
+
     final invited = await showDialog<List<InvitedUserEntity>>(
       context: context,
-      builder: (dialogContext) => const _InviteOrganizationMemberDialog(),
+      builder: (dialogContext) => _InviteOrganizationMemberDialog(
+        orgName: widget.orgName,
+        invitedBy: invitedBy,
+        existingMembers: loaded,
+      ),
     );
     if (invited == null || invited.isEmpty) return;
 
     setState(() {
+      final listed = _mergeWithPending(
+        loaded,
+      ).map((member) => member.githubUsername.toLowerCase()).toSet();
       for (final user in invited) {
-        final alreadyListed = _members.any(
-          (member) =>
-              member.githubUsername.toLowerCase() ==
-              user.username.toLowerCase(),
-        );
-        if (alreadyListed) continue;
-        _members.add(
-          _OrgMemberPreview(
+        if (!listed.add(user.username.toLowerCase())) continue;
+        _pendingMembers.add(
+          OrgMemberPreviewEntity(
             displayName: user.fullName.isNotEmpty
                 ? user.fullName
                 : user.username,
@@ -199,51 +228,100 @@ class _OrganizationMembersSheetContentState
       children: [
         Text(
           'Organization Members',
-          style: AppTextStyles.title.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Text(
-          'People in Organization1',
-          style: AppTextStyles.caption,
-        ),
+        Text('People in ${widget.orgName}', style: AppTextStyles.caption),
         const SizedBox(height: AppSpacing.md),
-        if (_members.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: Text(
-              'No members yet. Invite someone to get started.',
-              style: AppTextStyles.caption.copyWith(color: AppColors.outline),
-            ),
-          )
-        else
-          Column(
-            children: [
-              for (int i = 0; i < _members.length; i++) ...[
-                _OrganizationMemberRow(member: _members[i]),
-                if (i != _members.length - 1)
-                  const Divider(height: 1, color: AppColors.border),
+        BlocBuilder<ProfileBloc, ProfileState>(
+          builder: (context, state) {
+            if (state is OrgMembersLoading) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                ),
+              );
+            }
+
+            if (state is OrgMembersLoadFailure) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Column(
+                  children: [
+                    Text(
+                      state.error,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.outline,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextButton(
+                      onPressed: () => context.read<ProfileBloc>().add(
+                        LoadOrgMembers(orgName: widget.orgName),
+                      ),
+                      child: Text(
+                        'Retry',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            final members = _mergeWithPending(_membersFor(state));
+
+            if (members.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Text(
+                  'No members yet. Invite someone to get started.',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.outline,
+                  ),
+                ),
+              );
+            }
+
+            return Column(
+              children: [
+                for (int i = 0; i < members.length; i++) ...[
+                  _OrganizationMemberRow(member: members[i]),
+                  if (i != members.length - 1)
+                    const Divider(height: 1, color: AppColors.border),
+                ],
               ],
-            ],
-          ),
+            );
+          },
+        ),
         const SizedBox(height: AppSpacing.lg),
-        SizedBox(
-          width: double.infinity,
-          height: AppHeights.buttonHeight,
-          child: ElevatedButton.icon(
-            onPressed: _openInviteDialog,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: AppRadius.primaryBorderRadius,
+        Builder(
+          builder: (context) {
+            final state = context.watch<ProfileBloc>().state;
+            final loaded = _membersFor(state);
+            return SizedBox(
+              width: double.infinity,
+              height: AppHeights.buttonHeight,
+              child: ElevatedButton.icon(
+                onPressed: () => _openInviteDialog(loaded),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.onPrimary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppRadius.primaryBorderRadius,
+                  ),
+                ),
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: Text('Invite member', style: AppTextStyles.button),
               ),
-            ),
-            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-            label: Text('Invite member', style: AppTextStyles.button),
-          ),
+            );
+          },
         ),
       ],
     );
@@ -251,7 +329,7 @@ class _OrganizationMembersSheetContentState
 }
 
 class _OrganizationMemberRow extends StatelessWidget {
-  final _OrgMemberPreview member;
+  final OrgMemberPreviewEntity member;
 
   const _OrganizationMemberRow({required this.member});
 
@@ -317,9 +395,7 @@ class _OrganizationMemberRow extends StatelessWidget {
             ),
             child: Text(
               member.roleLabel.toUpperCase(),
-              style: AppTextStyles.overline.copyWith(
-                color: AppColors.primary,
-              ),
+              style: AppTextStyles.overline.copyWith(color: AppColors.primary),
             ),
           ),
         ],
@@ -329,7 +405,15 @@ class _OrganizationMemberRow extends StatelessWidget {
 }
 
 class _InviteOrganizationMemberDialog extends StatefulWidget {
-  const _InviteOrganizationMemberDialog();
+  final String orgName;
+  final String invitedBy;
+  final List<OrgMemberPreviewEntity> existingMembers;
+
+  const _InviteOrganizationMemberDialog({
+    required this.orgName,
+    required this.invitedBy,
+    required this.existingMembers,
+  });
 
   @override
   State<_InviteOrganizationMemberDialog> createState() =>
@@ -338,30 +422,19 @@ class _InviteOrganizationMemberDialog extends StatefulWidget {
 
 class _InviteOrganizationMemberDialogState
     extends State<_InviteOrganizationMemberDialog> {
-  static final List<InvitedUserEntity> _searchableUsers = [
-    InvitedUserEntity(
-      inviteeId: 1,
-      username: 'octocat',
-      fullName: 'The Octocat',
-      avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
-    ),
-    InvitedUserEntity(
-      inviteeId: 2,
-      username: 'torvalds',
-      fullName: 'Linus Torvalds',
-      avatarUrl: 'https://avatars.githubusercontent.com/u/1024025?v=4',
-    ),
-    InvitedUserEntity(
-      inviteeId: 3,
-      username: 'gaearon',
-      fullName: 'Dan Abramov',
-      avatarUrl: 'https://avatars.githubusercontent.com/u/810438?v=4',
-    ),
-  ];
-
   final TextEditingController _searchController = TextEditingController();
   final List<InvitedUserEntity> _selectedUsers = [];
-  List<InvitedUserEntity> _results = [];
+
+  /// Users whose invitation actually reached GitHub. Returned to the members
+  /// sheet on close so they can be shown as pending members.
+  final List<InvitedUserEntity> _invitedUsers = [];
+
+  Set<String> get _unavailableUsernames => {
+    ...widget.existingMembers.map(
+      (member) => member.githubUsername.toLowerCase(),
+    ),
+    ..._selectedUsers.map((user) => user.username.toLowerCase()),
+  };
 
   @override
   void dispose() {
@@ -370,29 +443,20 @@ class _InviteOrganizationMemberDialogState
   }
 
   void _onSearchChanged(String query) {
-    final trimmed = query.trim().toLowerCase();
-    setState(() {
-      if (trimmed.isEmpty) {
-        _results = [];
-        return;
-      }
-      _results = _searchableUsers.where((user) {
-        final alreadySelected = _selectedUsers.any(
-          (selected) => selected.username == user.username,
-        );
-        if (alreadySelected) return false;
-        return user.username.toLowerCase().contains(trimmed) ||
-            user.fullName.toLowerCase().contains(trimmed);
-      }).toList();
-    });
+    if (query.trim().isEmpty) {
+      context.read<ProfileBloc>().add(const SearchInviteCandidates(''));
+      return;
+    }
+    context.read<ProfileBloc>().add(SearchInviteCandidates(query));
   }
 
   void _addUser(InvitedUserEntity user) {
     setState(() {
       _selectedUsers.add(user);
       _searchController.clear();
-      _results = [];
     });
+    // Clears the result list now that the search box is empty.
+    context.read<ProfileBloc>().add(const SearchInviteCandidates(''));
   }
 
   void _removeUser(int index) {
@@ -401,197 +465,317 @@ class _InviteOrganizationMemberDialogState
     });
   }
 
+  void _sendInvites() {
+    if (_selectedUsers.isEmpty) return;
+    context.read<ProfileBloc>().add(
+      InviteMembersToOrganization(
+        orgName: widget.orgName,
+        invitedBy: widget.invitedBy,
+        invitees: List.of(_selectedUsers),
+      ),
+    );
+  }
+
+  void _close() {
+    Navigator.pop(context, List.of(_invitedUsers));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.lgBorderRadius,
-      ),
-      insetPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.lg,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return BlocConsumer<ProfileBloc, ProfileState>(
+      listener: (context, state) {
+        if (!mounted) return;
+        if (state is OrgMembersInviteSuccess) {
+          final message = state.failureCount == 0
+              ? 'Organization invitation sent to ${state.successCount} member(s).'
+              : '${state.successCount} invitation(s) sent, '
+                    '${state.failureCount} failed.';
+          CustomSnackBar.show(
+            context: context,
+            message: message,
+            color: state.failureCount == 0
+                ? AppColors.success
+                : AppColors.error,
+          );
+          final succeeded = state.results
+              .where((r) => r.success)
+              .map((r) => r.username)
+              .toSet();
+          setState(() {
+            _invitedUsers.addAll(
+              _selectedUsers.where((user) => succeeded.contains(user.username)),
+            );
+            _selectedUsers.removeWhere(
+              (user) => succeeded.contains(user.username),
+            );
+          });
+        } else if (state is OrgMembersInviteFailure) {
+          CustomSnackBar.show(
+            context: context,
+            message: state.message,
+            color: AppColors.error,
+          );
+        }
+      },
+      builder: (context, state) {
+        final isInviting = state is InvitingOrgMembers;
+        final hasQuery = _searchController.text.trim().isNotEmpty;
+
+        return Dialog(
+          backgroundColor: AppColors.surfaceContainerLowest,
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.lgBorderRadius),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.lg,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Invite member',
-                    style: AppTextStyles.title.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Search by GitHub username and add people to this organization.',
-                style: AppTextStyles.body.copyWith(
-                  color: AppColors.secondary,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'GitHub Username',
-                style: AppTextStyles.caption.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                height: AppHeights.inputHeight,
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: _onSearchChanged,
-                  onSubmitted: _onSearchChanged,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onSurface,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'octocat',
-                    hintStyle: AppTextStyles.body.copyWith(
-                      color: AppColors.onSurface,
-                    ),
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.only(
-                        left: AppSpacing.md,
-                        right: AppSpacing.xs,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Invite member',
+                        style: AppTextStyles.title.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      child: Center(
-                        widthFactor: 1.0,
-                        child: Text(
-                          '@',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.onSurfaceVariant,
-                            fontSize: 18,
+                      IconButton(
+                        onPressed: isInviting ? null : _close,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Search by GitHub username and add people to ${widget.orgName}.',
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.secondary,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'GitHub Username',
+                    style: AppTextStyles.caption.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    height: AppHeights.inputHeight,
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: _onSearchChanged,
+                      onSubmitted: _onSearchChanged,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.onSurface,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'octocat',
+                        hintStyle: AppTextStyles.body.copyWith(
+                          color: AppColors.onSurface,
+                        ),
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.only(
+                            left: AppSpacing.md,
+                            right: AppSpacing.xs,
+                          ),
+                          child: Center(
+                            widthFactor: 1.0,
+                            child: Text(
+                              '@',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.md,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.surfaceContainerLowest,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: AppRadius.mdBorderRadius,
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: AppRadius.mdBorderRadius,
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                            width: 1.5,
                           ),
                         ),
                       ),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.md,
+                  ),
+                  if (hasQuery) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      width: double.infinity,
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      padding: const EdgeInsets.all(AppSpacing.xs),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLowest,
+                        borderRadius: AppRadius.mdBorderRadius,
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: _buildSearchResults(state),
                     ),
-                    filled: true,
-                    fillColor: AppColors.surfaceContainerLowest,
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: AppRadius.mdBorderRadius,
-                      borderSide: const BorderSide(color: AppColors.border),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Selected',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
                     ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: AppRadius.mdBorderRadius,
-                      borderSide: const BorderSide(
-                        color: AppColors.primary,
-                        width: 1.5,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (_selectedUsers.isEmpty)
+                    Text(
+                      'No users selected yet.',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.outline,
+                      ),
+                    )
+                  else
+                    Column(
+                      children: List.generate(_selectedUsers.length, (index) {
+                        final user = _selectedUsers[index];
+                        return _SelectedInviteeRow(
+                          user: user,
+                          onRemove: isInviting
+                              ? null
+                              : () => _removeUser(index),
+                        );
+                      }),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SizedBox(
+                    width: double.infinity,
+                    height: AppHeights.buttonHeight,
+                    child: ElevatedButton.icon(
+                      onPressed: (isInviting || _selectedUsers.isEmpty)
+                          ? null
+                          : _sendInvites,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.onPrimary,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppRadius.primaryBorderRadius,
+                        ),
+                      ),
+                      icon: isInviting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                color: AppColors.onPrimary,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded, size: 18),
+                      label: Text(
+                        isInviting ? 'Sending...' : 'Send invite',
+                        style: AppTextStyles.button,
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-              if (_results.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxHeight: 220),
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
-                    borderRadius: AppRadius.mdBorderRadius,
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _results.length,
-                    itemBuilder: (context, index) {
-                      final user = _results[index];
-                      return SearchUserTile(
-                        user: user,
-                        onAdd: () => _addUser(user),
-                      );
-                    },
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Selected',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              if (_selectedUsers.isEmpty)
-                Text(
-                  'No users selected yet.',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.outline,
-                  ),
-                )
-              else
-                Column(
-                  children: List.generate(_selectedUsers.length, (index) {
-                    final user = _selectedUsers[index];
-                    return _SelectedInviteeRow(
-                      user: user,
-                      onRemove: () => _removeUser(index),
-                    );
-                  }),
-                ),
-              const SizedBox(height: AppSpacing.lg),
-              SizedBox(
-                width: double.infinity,
-                height: AppHeights.buttonHeight,
-                child: ElevatedButton.icon(
-                  onPressed: _selectedUsers.isEmpty
-                      ? null
-                      : () => Navigator.pop(context, List.of(_selectedUsers)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.onPrimary,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: AppRadius.primaryBorderRadius,
-                    ),
-                  ),
-                  icon: const Icon(Icons.send_rounded, size: 18),
-                  label: Text('Send invite', style: AppTextStyles.button),
-                ),
-              ),
-            ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSearchResults(ProfileState state) {
+    if (state is SearchingInviteCandidates) {
+      return const Padding(
+        padding: EdgeInsets.all(AppSpacing.md),
+        child: Center(
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: AppColors.primary,
           ),
         ),
-      ),
-    );
+      );
+    }
+
+    if (state is InviteCandidateSearchFailure) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Text(
+          state.error,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.caption.copyWith(color: AppColors.error),
+        ),
+      );
+    }
+
+    if (state is InviteCandidatesFound) {
+      final unavailable = _unavailableUsernames;
+      final candidates = state.users
+          .where((user) => !unavailable.contains(user.username.toLowerCase()))
+          .toList();
+
+      if (candidates.isEmpty) {
+        return Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Text(
+            'No one left to invite from these results.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+          ),
+        );
+      }
+
+      return ListView.builder(
+        shrinkWrap: true,
+        itemCount: candidates.length,
+        itemBuilder: (context, index) {
+          final user = candidates[index];
+          return SearchUserTile(user: user, onAdd: () => _addUser(user));
+        },
+      );
+    }
+
+    if (state is NoInviteCandidatesFound) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Text(
+          'No GitHub users matched that search.',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }
 
 class _SelectedInviteeRow extends StatelessWidget {
   final InvitedUserEntity user;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
-  const _SelectedInviteeRow({
-    required this.user,
-    required this.onRemove,
-  });
+  const _SelectedInviteeRow({required this.user, required this.onRemove});
 
   @override
   Widget build(BuildContext context) {

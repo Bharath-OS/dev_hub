@@ -7,6 +7,9 @@ class ApiEndpoints {
   String getOrganizationRepositoriesEndpoint({required String orgName}) =>
       "/orgs/$orgName/repos";
 
+  String getOrgMembersEndpoint({required String orgName}) =>
+      "/orgs/$orgName/members";
+
   String checkOrgMembershipStatusEndpoint({
     required String orgName,
     required String username,

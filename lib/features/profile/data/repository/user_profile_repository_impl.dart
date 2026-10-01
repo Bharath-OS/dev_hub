@@ -5,6 +5,7 @@ import 'package:dev_hub/features/membership/params/invitation_params.dart';
 import 'package:dev_hub/features/profile/data/datasource/github_organization_datasource.dart';
 import 'package:dev_hub/features/profile/data/datasource/profile_org_invitation_datasource.dart';
 import 'package:dev_hub/features/profile/data/datasource/profile_remote_datasource.dart';
+import 'package:dev_hub/features/profile/domain/entitiy/org_member_preview_entity.dart';
 import 'package:dev_hub/features/profile/domain/params/user_params.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -22,10 +23,10 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
     required AuthRemoteDatabaseInterface remoteDatabase,
     required GithubOrganizationDatasource githubOrganizationDataSource,
     required ProfileOrgInvitationDatasource profileOrgInvitationDataSource,
-  })  : _remoteDataSource = remoteDataSource,
-        _remoteDatabase = remoteDatabase,
-        _githubOrganizationDataSource = githubOrganizationDataSource,
-        _profileOrgInvitationDataSource = profileOrgInvitationDataSource;
+  }) : _remoteDataSource = remoteDataSource,
+       _remoteDatabase = remoteDatabase,
+       _githubOrganizationDataSource = githubOrganizationDataSource,
+       _profileOrgInvitationDataSource = profileOrgInvitationDataSource;
 
   @override
   Future<Either<Failure, UserModel>> editUserDetails(UserParams params) async {
@@ -56,11 +57,32 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
   }) async {
     try {
       final isMember = await _githubOrganizationDataSource
-          .checkOrgMembershipStatus(
-            orgName: orgName,
-            userName: userName,
-          );
+          .checkOrgMembershipStatus(orgName: orgName, userName: userName);
       return right(isMember);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<OrgMemberPreviewEntity>>> getOrgMembers({
+    required String orgName,
+  }) async {
+    try {
+      const perPage = 100;
+      final members = <OrgMemberPreviewEntity>[];
+      var page = 1;
+      while (true) {
+        final pageMembers = await _githubOrganizationDataSource.getOrgMembers(
+          orgName: orgName,
+          page: page,
+          perPage: perPage,
+        );
+        members.addAll(pageMembers);
+        if (pageMembers.length < perPage) break;
+        page++;
+      }
+      return right(members);
     } catch (error) {
       return left(Failure(error.toString()));
     }
@@ -71,19 +93,27 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
     InvitationParams params,
   ) async {
     try {
+      final workspaceId = params.workspaceId ?? '';
       final githubInvitationResult = await _githubOrganizationDataSource
           .sendOrgInvitation(
             orgName: params.orgName!,
             inviteeId: params.inviteeId!,
             role: params.orgRole,
-            workspaceId: params.workspaceId!,
+            workspaceId: workspaceId,
             invitedBy: params.invitedBy ?? '',
           );
       if (githubInvitationResult == null) {
         return left(Failure('Couldn\'t send invitation'));
       }
+      if (workspaceId.isEmpty) {
+        // Organization-level invitations are not tied to a workspace, so there
+        // is no Workspaces/{id}/Invitations document to write.
+        return right(githubInvitationResult);
+      }
       final response = await _profileOrgInvitationDataSource.createInvitation(
-        InvitationParams.toInvitationModel(githubInvitationResult),
+        InvitationParams.toInvitationModel(
+          githubInvitationResult,
+        ).copyWith(workspaceId: workspaceId),
       );
       return right(response);
     } catch (error) {
