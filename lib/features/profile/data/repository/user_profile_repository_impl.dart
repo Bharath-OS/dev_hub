@@ -1,5 +1,5 @@
 import 'package:dev_hub/core/errors/failures.dart';
-import 'package:dev_hub/features/auth/data/models/user_model.dart';
+import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/invitation_entity.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
 import 'package:dev_hub/features/profile/data/datasource/github_organization_datasource.dart';
@@ -7,7 +7,9 @@ import 'package:dev_hub/features/profile/data/datasource/profile_org_invitation_
 import 'package:dev_hub/features/profile/data/datasource/profile_remote_datasource.dart';
 import 'package:dev_hub/features/profile/domain/entitiy/org_member_preview_entity.dart';
 import 'package:dev_hub/features/profile/domain/params/user_params.dart';
+import 'package:dev_hub/shared/data/datasources/media_storage_data_source.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../auth/data/datasource/remote/auth_remote_database_interface.dart';
 import '../../domain/repository/user_profile_repository.dart';
@@ -17,19 +19,22 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
   final AuthRemoteDatabaseInterface _remoteDatabase;
   final GithubOrganizationDatasource _githubOrganizationDataSource;
   final ProfileOrgInvitationDatasource _profileOrgInvitationDataSource;
+  final MediaStorageDataSource _mediaStorageDataSource;
 
   UserProfileRepositoryImpl({
     required ProfileRemoteDataSource remoteDataSource,
     required AuthRemoteDatabaseInterface remoteDatabase,
     required GithubOrganizationDatasource githubOrganizationDataSource,
     required ProfileOrgInvitationDatasource profileOrgInvitationDataSource,
+    required MediaStorageDataSource mediaStorageDataSource,
   }) : _remoteDataSource = remoteDataSource,
        _remoteDatabase = remoteDatabase,
        _githubOrganizationDataSource = githubOrganizationDataSource,
-       _profileOrgInvitationDataSource = profileOrgInvitationDataSource;
+       _profileOrgInvitationDataSource = profileOrgInvitationDataSource,
+       _mediaStorageDataSource = mediaStorageDataSource;
 
   @override
-  Future<Either<Failure, UserModel>> editUserDetails(UserParams params) async {
+  Future<Either<Failure, UserEntity>> editUserDetails(UserParams params) async {
     try {
       if (params.userName == null) {
         return Left(Failure('Username is required'));
@@ -42,6 +47,34 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
       await _remoteDatabase.updateUser(
         userId: userModel.id,
         fields: {'displayName': params.userName},
+      );
+
+      return Right(userModel);
+    } catch (e) {
+      return Left(Failure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, UserEntity>> updateProfilePicture({
+    required XFile image,
+  }) async {
+    try {
+      // Reuses the shared media storage to get a publicly reachable url.
+      final avatarUrl = await _mediaStorageDataSource.saveImage(image);
+      if (avatarUrl.trim().isEmpty) {
+        return Left(Failure('Could not upload the selected picture'));
+      }
+
+      // Firebase Auth photoPath, so the picture survives session restores.
+      final userModel = await _remoteDataSource.updatePhotoUrl(
+        photoUrl: avatarUrl,
+      );
+
+      // Firestore avatarUrl, kept as the source of truth for the app.
+      await _remoteDatabase.updateUser(
+        userId: userModel.id,
+        fields: {'avatarUrl': avatarUrl},
       );
 
       return Right(userModel);

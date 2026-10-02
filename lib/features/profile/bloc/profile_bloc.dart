@@ -9,8 +9,10 @@ import 'package:dev_hub/features/profile/domain/params/user_params.dart';
 import 'package:dev_hub/features/profile/domain/usecase/edit_user_details_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/get_org_members_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/invite_member_to_organization_use_case.dart';
+import 'package:dev_hub/features/profile/domain/usecase/update_personal_info_usecase.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 part 'profile_event.dart';
 part 'profile_state.dart';
@@ -22,13 +24,30 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final GetOrgMembersUseCase _getOrgMembersUseCase;
   final SearchUsersUseCase _searchUsersUseCase;
   final InviteMemberToOrganizationUseCase _inviteMemberToOrganizationUseCase;
+  final UpdatePersonalInfoUsecase _updatePersonalInfoUsecase;
 
   ProfileBloc({
     required this._editUserDetailsUsecase,
     required this._getOrgMembersUseCase,
     required this._searchUsersUseCase,
     required this._inviteMemberToOrganizationUseCase,
+    required this._updatePersonalInfoUsecase,
   }) : super(ProfileInitial()) {
+    on<UpdateProfilePictureEvent>((event, emit) async {
+      emit(ProfilePictureUpdating());
+      try {
+        final result = await _updatePersonalInfoUsecase.call(
+          UpdatePersonalInfoParams(image: event.image),
+        );
+        result.fold(
+          (failure) => emit(ProfilePictureUpdateFailure(failure.message)),
+          (user) => emit(ProfilePictureUpdated(user)),
+        );
+      } catch (e) {
+        emit(ProfilePictureUpdateFailure(e.toString()));
+      }
+    });
+
     on<EditUsernameEvent>((event, emit) async {
       emit(UsernameUpdating());
       try {

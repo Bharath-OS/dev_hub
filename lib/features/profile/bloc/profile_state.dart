@@ -31,6 +31,27 @@ final class ProfileFailure extends ProfileState {
   List<Object?> get props => [error];
 }
 
+final class ProfilePictureUpdating extends ProfileState {
+  @override
+  List<Object?> get props => [];
+}
+
+final class ProfilePictureUpdated extends ProfileState {
+  final UserEntity user;
+  const ProfilePictureUpdated(this.user);
+
+  @override
+  List<Object?> get props => [user];
+}
+
+final class ProfilePictureUpdateFailure extends ProfileState {
+  final String error;
+  const ProfilePictureUpdateFailure(this.error);
+
+  @override
+  List<Object?> get props => [error];
+}
+
 final class OrgMembersLoading extends ProfileState {
   @override
   List<Object?> get props => [];

@@ -9,6 +9,11 @@ final class EditUsernameEvent extends ProfileEvent {
   const EditUsernameEvent(this.newUsername);
 }
 
+final class UpdateProfilePictureEvent extends ProfileEvent {
+  final XFile image;
+  const UpdateProfilePictureEvent(this.image);
+}
+
 final class LoadOrgMembers extends ProfileEvent {
   final String orgName;
   const LoadOrgMembers({required this.orgName});

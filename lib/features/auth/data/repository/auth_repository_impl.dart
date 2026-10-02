@@ -41,14 +41,32 @@ class AuthRepositoryImpl implements AuthRepository {
       // Sets isAuthenticated flag locally
       await _localDB.setIsAuthenticated(true);
 
-      // Save the basic user profile to the remote database
-      // Preserve existing displayName if user already exists in Firestore
+      // Save the basic user profile to the remote database.
+      // A picture the user uploaded to this app always wins, because GitHub
+      // sends its own avatar on every sign-in and would otherwise replace it.
+      // The provider avatar is only used as a fallback for a first-time user.
       final existingUser = await _remoteDB.getUser(id: userModel.id);
       UserModel userToSave = userModel;
-      if (existingUser != null && existingUser.displayName.isNotEmpty) {
-        userToSave = userModel.copyWith(displayName: existingUser.displayName);
+      if (existingUser != null) {
+        if (existingUser.displayName.isNotEmpty) {
+          userToSave = userToSave.copyWith(
+            displayName: existingUser.displayName,
+          );
+        }
+        final storedAvatar = existingUser.avatarUrl?.trim() ?? '';
+        if (storedAvatar.isNotEmpty) {
+          userToSave = userToSave.copyWith(avatarUrl: storedAvatar);
+        }
       }
       await _remoteDB.saveUser(user: userToSave);
+
+      // Keep the Firebase Auth photoPath in step with Firestore so the stored
+      // avatar is reused the next time the session is restored.
+      final authAvatar = _firebaseAuth.currentUser?.photoURL?.trim() ?? '';
+      final resolvedAvatar = userToSave.avatarUrl?.trim() ?? '';
+      if (resolvedAvatar.isNotEmpty && resolvedAvatar != authAvatar) {
+        await _firebaseAuth.currentUser?.updatePhotoURL(resolvedAvatar);
+      }
 
       return right(userToSave);
     } catch (e) {

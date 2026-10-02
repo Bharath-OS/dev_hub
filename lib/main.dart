@@ -17,6 +17,7 @@ import 'package:dev_hub/features/profile/data/repository/user_profile_repository
 import 'package:dev_hub/features/profile/domain/usecase/edit_user_details_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/get_org_members_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/invite_member_to_organization_use_case.dart';
+import 'package:dev_hub/features/profile/domain/usecase/update_personal_info_usecase.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
@@ -24,6 +25,8 @@ import 'package:dev_hub/features/teams_management/data/datasource/teams_remote_d
 import 'package:dev_hub/features/teams_management/data/repository/teams_repository_impl.dart';
 import 'package:dev_hub/features/teams_management/domain/usecases/delete_team_use_case.dart';
 import 'package:dev_hub/features/teams_management/domain/usecases/get_teams_use_case.dart';
+import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/usecases/get_workspace_members_usecase.dart';
 import 'package:dev_hub/features/workspace/bloc/repository_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
@@ -170,6 +173,9 @@ void main() async {
     profileOrgInvitationDataSource: ProfileOrgInvitationDatasourceImpl(
       firestoreService: FirestoreService(firestoreInstance),
     ),
+    mediaStorageDataSource: SupabaseStorageDataSourceImpl(
+      Supabase.instance.client.storage,
+    ),
   );
   final sharedRepository = SharedRepositoryImpl(
     dataSource: MediaDataSourceImpl(ImagePicker()),
@@ -201,12 +207,18 @@ void main() async {
   final inviteMemberToOrganizationUseCase = InviteMemberToOrganizationUseCase(
     profileRepository,
   );
+  final updatePersonalInfoUseCase = UpdatePersonalInfoUsecase(
+    profileRepository,
+  );
   final deleteWorkspaceUseCase = DeleteWorkspaceUseCase(workspaceRepository);
   final updateWorkspaceUseCase = UpdateWorkspaceUseCase(workspaceRepository);
   final createTeamUseCase = CreateTeamUseCase(teamsRepository);
   final deleteTeamUseCase = DeleteTeamUseCase(teamsRepository);
   final updateTeamUseCase = UpdateTeamUseCase(teamsRepository);
   final getTeamsUseCase = GetTeamsUseCase(teamsRepository);
+  final getWorkspaceMembersUseCase = GetWorkspaceMembersUseCase(
+    membershipRepository,
+  );
   final selectPictureUseCase = SelectProfilePictureUseCase(sharedRepository);
 
   runApp(
@@ -249,6 +261,7 @@ void main() async {
             searchUsersUseCase: searchUserUseCase,
             inviteMemberToOrganizationUseCase:
                 inviteMemberToOrganizationUseCase,
+            updatePersonalInfoUsecase: updatePersonalInfoUseCase,
           ),
         ),
         BlocProvider(
@@ -263,6 +276,9 @@ void main() async {
               ImagePickerBloc(selectPictureUseCase: selectPictureUseCase),
         ),
         BlocProvider(create: (_) => WatchTeamBloc(getTeamsUseCase)),
+        BlocProvider(
+          create: (_) => WatchMembersBloc(getWorkspaceMembersUseCase),
+        ),
       ],
       child: MyApp(),
     ),
