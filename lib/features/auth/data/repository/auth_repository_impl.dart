@@ -7,6 +7,7 @@ import '../../domain/repository/auth_repository.dart';
 import '../datasource/local/auth_local_database_interface.dart';
 import '../datasource/remote/auth_remote_data_source.dart';
 import '../datasource/remote/auth_remote_database_interface.dart';
+import '../models/user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _authService;
@@ -41,9 +42,15 @@ class AuthRepositoryImpl implements AuthRepository {
       await _localDB.setIsAuthenticated(true);
 
       // Save the basic user profile to the remote database
-      await _remoteDB.saveUser(user: userModel);
+      // Preserve existing displayName if user already exists in Firestore
+      final existingUser = await _remoteDB.getUser(id: userModel.id);
+      UserModel userToSave = userModel;
+      if (existingUser != null && existingUser.displayName.isNotEmpty) {
+        userToSave = userModel.copyWith(displayName: existingUser.displayName);
+      }
+      await _remoteDB.saveUser(user: userToSave);
 
-      return right(userModel);
+      return right(userToSave);
     } catch (e) {
       if (e is Failure) return left(e);
       return left(Failure(e.toString()));

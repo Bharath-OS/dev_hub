@@ -22,12 +22,25 @@ class UserModel extends UserEntity {
   });
 
   factory UserModel.fromRemoteSource(
-      {required UserCredential credential}) {
+      {required UserCredential credential, String? existingDisplayName}) {
+    final firebaseDisplayName = credential.user?.displayName;
+    final githubUsername = credential.additionalUserInfo?.username;
+    
+    String displayName;
+    if (existingDisplayName != null && existingDisplayName.trim().isNotEmpty) {
+      displayName = existingDisplayName;
+    } else if (firebaseDisplayName != null &&
+        firebaseDisplayName.trim().isNotEmpty) {
+      displayName = firebaseDisplayName;
+    } else {
+      displayName = githubUsername ?? '';
+    }
+
     return UserModel(
       id: credential.user!.uid,
       githubId: credential.additionalUserInfo!.profile!['id'],
-      githubUsername: credential.additionalUserInfo!.username!,
-      displayName: credential.additionalUserInfo!.username!,
+      githubUsername: githubUsername ?? '',
+      displayName: displayName,
       avatarUrl: credential.user!.photoURL!,
       email: credential.user!.email!,
       // githubAccessToken: credential.credential?.accessToken,
