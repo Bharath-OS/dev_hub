@@ -439,7 +439,7 @@ class _InviteOrganizationMemberDialogState
   }
 
   void _onSearchChanged(String query) {
-    // The bloc now debounces the search itself, so rebuild locally to show or
+    // The bloc now debounce the search itself, so rebuild locally to show or
     // hide the results panel without waiting for the debounce to elapse.
     setState(() {});
     context.read<ProfileBloc>().add(SearchInviteCandidates(query));
@@ -497,12 +497,7 @@ class _InviteOrganizationMemberDialogState
           );
           // Hand the invited users back so the members sheet can show them as
           // pending, then close. Failed invitees are simply left out.
-          Navigator.pop(
-            context,
-            _selectedUsers
-                .where((user) => succeeded.contains(user.username))
-                .toList(),
-          );
+          Navigator.pop(context);
         } else if (state is OrgMembersInviteFailure) {
           // Nothing was delivered, so keep the dialog open to allow a retry.
           CustomSnackBar.show(
