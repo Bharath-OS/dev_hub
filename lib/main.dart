@@ -239,7 +239,6 @@ void main() async {
         ),
         BlocProvider(
           create: (_) => MembershipBloc(
-            searchUsersUseCase: searchUserUseCase,
             inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase,
           ),
         ),

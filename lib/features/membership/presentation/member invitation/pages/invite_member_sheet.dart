@@ -1,6 +1,7 @@
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/search_user_tile.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/selected_user_tile.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
+import 'package:dev_hub/features/profile/domain/entitiy/org_member_preview_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
@@ -27,9 +28,23 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
   // List of members added to the invitation
   final List<InvitedUserEntity> _selectedUsers = [];
 
+  /// Last organization member list loaded by [ProfileBloc] for this workspace's
+  /// organization. Cached because invitation states replace [ProfileState] while
+  /// this sheet stays open.
+  List<OrgMemberPreviewEntity> _loadedMembers = const [];
+
+  Set<String> get _selectedUsernames =>
+      _selectedUsers.map((user) => user.username.toLowerCase()).toSet();
+
   @override
   void initState() {
     super.initState();
+    final orgName = widget._workspace.githubOrgLogin;
+    final state = context.read<ProfileBloc>().state;
+    final alreadyLoaded = state is OrgMembersLoaded && state.orgName == orgName;
+    if (!alreadyLoaded && orgName.isNotEmpty) {
+      context.read<ProfileBloc>().add(LoadOrgMembers(orgName: orgName));
+    }
   }
 
   @override
@@ -40,14 +55,10 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
     super.dispose();
   }
 
-  // Handle Search Input Change
+  /// Search runs entirely against the already fetched organization members, so
+  /// this only rebuilds the results list. No API call is made.
   void _onSearchChanged(String query) {
-    setState(() {
-      if (query.trim().isEmpty) {
-        return;
-      }
-      context.read<MembershipBloc>().add(SearchUserEvent(query.trim()));
-    });
+    setState(() {});
   }
 
   // Add User to Selected List
@@ -65,65 +76,68 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
     });
   }
 
+  /// Converts an organization member into a selectable invitee. [inviteeId] is
+  /// left at its default because repository access is granted by username.
+  InvitedUserEntity _toInvitee(OrgMemberPreviewEntity member) {
+    return InvitedUserEntity(
+      username: member.githubUsername,
+      fullName: member.displayName,
+      avatarUrl: member.avatarUrl ?? '',
+    );
+  }
+
+  /// Organization members matching the typed query, minus anyone already picked.
+  List<OrgMemberPreviewEntity> _matchingMembers(
+    List<OrgMemberPreviewEntity> members,
+  ) {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+
+    final selected = _selectedUsernames;
+    return members.where((member) {
+      final login = member.githubUsername.toLowerCase();
+      if (login.isEmpty || selected.contains(login)) return false;
+      return login.contains(query) ||
+          member.displayName.toLowerCase().contains(query);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<MembershipBloc, MembershipState>(
       listener: (context, state) {
-        String message = "";
         if (state is InviteMemberSuccess) {
           if (state.failureCount == 0) {
-            final hasOrgInvites = state.results.any(
-              (r) => r.message?.contains("Organization invitation") ?? false,
-            );
-            final hasMemberAdd = state.results.any(
-              (r) => r.message?.contains("Member added") ?? false,
-            );
-
-            if (hasOrgInvites && hasMemberAdd) {
-              message =
-                  "Invitations sent and workspace access granted successfully!";
-            } else if (hasOrgInvites) {
-              message = "The organization invitation is sent.";
-            } else {
-              message = "Member added to workspace successfully!";
-            }
-
             CustomSnackBar.show(
               context: context,
-              message: message,
+              message:
+                  "Repository access granted to ${state.successCount} member(s).",
               color: AppColors.success,
             );
             Navigator.pop(context);
           } else {
-            _selectedUsers.removeWhere(
-              (user) => state.results.any(
-                (r) => r.username == user.username && r.success,
-              ),
-            );
+            setState(() {
+              _selectedUsers.removeWhere(
+                (user) => state.results.any(
+                  (r) => r.username == user.username && r.success,
+                ),
+              );
+            });
             final failedMessages = state.results
                 .where((r) => !r.success)
                 .map((r) => '${r.username}: ${r.message}')
                 .join('\n');
-            message =
-                "${state.failureCount} invitation(s) failed.\n$failedMessages";
             CustomSnackBar.show(
               context: context,
-              message: message,
+              message:
+                  "${state.failureCount} member(s) could not be given access.\n$failedMessages",
               color: AppColors.error,
             );
           }
         } else if (state is InviteFailureState) {
-          message = state.message;
           CustomSnackBar.show(
             context: context,
-            message: message,
-            color: AppColors.error,
-          );
-        } else if (state is SearchFailureState) {
-          message = state.error;
-          CustomSnackBar.show(
-            context: context,
-            message: message,
+            message: state.message,
             color: AppColors.error,
           );
         }
@@ -139,10 +153,10 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
               _buildHeader(context),
               const SizedBox(height: AppSpacing.lg),
 
-              // GitHub Search Field Section
+              // Organization Member Filter Field
               _buildSearchSection(),
               Visibility(
-                visible: _showSearchResults(state),
+                visible: _showSearchResults(),
                 child: Container(
                   width: double.infinity,
                   constraints: const BoxConstraints(maxHeight: 250),
@@ -174,12 +188,8 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
     );
   }
 
-  /// Results are visible only while a search is running or has results, and
-  /// only when the query is non-empty.
-  bool _showSearchResults(MembershipState state) {
-    return _searchController.text.trim().isNotEmpty &&
-        (state is SearchingUsersState || state is UsersFoundState);
-  }
+  /// Results are visible only once something has been typed.
+  bool _showSearchResults() => _searchController.text.trim().isNotEmpty;
 
   /// Private function: Header layout
   Widget _buildHeader(BuildContext context) {
@@ -211,7 +221,8 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Invite a developer to join this workspace.',
+          'Give ${widget._workspace.githubOrgLogin} members access to '
+          '${widget._workspace.repositoryName}.',
           style: AppTextStyles.body.copyWith(
             color: AppColors.secondary,
             fontSize: 14,
@@ -221,136 +232,155 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
     );
   }
 
-  /// Private function: GitHub Search Field with Non-blocking Floating Popup Stack
+  /// Private function: Organization member filter field
   Widget _buildSearchSection() {
-    return BlocBuilder<MembershipBloc, MembershipState>(
-      builder: (context, state) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'GitHub Username',
-              style: AppTextStyles.caption.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Search Organization Members',
+          style: AppTextStyles.caption.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SizedBox(
+          height: AppHeights.inputHeight,
+          child: TextField(
+            controller: _searchController,
+            onChanged: _onSearchChanged,
+            onSubmitted: _onSearchChanged,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.onSurface,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            SizedBox(
-              height: AppHeights.inputHeight,
-              child: TextField(
-                controller: _searchController,
-                onChanged: _onSearchChanged,
-                onSubmitted: _onSearchChanged,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.onSurface,
+            decoration: InputDecoration(
+              hintText: 'arjun',
+              hintStyle: AppTextStyles.body.copyWith(
+                color: AppColors.onSurface,
+              ),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.md,
+                  right: AppSpacing.xs,
                 ),
-                decoration: InputDecoration(
-                  hintText: 'arjun',
-                  hintStyle: AppTextStyles.body.copyWith(
-                    color: AppColors.onSurface,
-                  ),
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.only(
-                      left: AppSpacing.md,
-                      right: AppSpacing.xs,
-                    ),
-                    child: Center(
-                      widthFactor: 1.0,
-                      child: Text(
-                        '@',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.onSurfaceVariant,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.md,
-                  ),
-                  filled: true,
-                  fillColor: AppColors.surfaceContainerLowest,
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: AppRadius.mdBorderRadius,
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: AppRadius.mdBorderRadius,
-                    borderSide: const BorderSide(
-                      color: AppColors.primary,
-                      width: 1.5,
+                child: Center(
+                  widthFactor: 1.0,
+                  child: Text(
+                    '@',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      fontSize: 18,
                     ),
                   ),
                 ),
               ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.md,
+              ),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLowest,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdBorderRadius,
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdBorderRadius,
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1.5,
+                ),
+              ),
             ),
-          ],
-        );
-      },
+          ),
+        ),
+      ],
     );
   }
 
-  /// Search results rendered as a list.
+  /// Filters the organization member list held by [ProfileBloc].
   Widget _buildSearchResultsContent() {
-    return BlocBuilder<MembershipBloc, MembershipState>(
-      builder: (context, state) {
-        if (state is SearchingUsersState) {
-          return const Padding(
-            padding: EdgeInsets.all(AppSpacing.md),
-            child: Center(
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.primary,
-              ),
-            ),
-          );
-        } else if (state is UsersFoundState) {
-          final users = _withoutExistingOrgMembers(context, state.users);
-          if (users.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Text(
-                _searchController.text.trim().isEmpty
-                    ? 'Search by GitHub username to find people.'
-                    : 'No one left to invite from these results.',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.caption.copyWith(color: AppColors.outline),
-              ),
-            );
-          }
-          return ListView.builder(
-            shrinkWrap: true,
-            itemCount: users.length,
-            itemBuilder: (context, index) {
-              final user = users[index];
-              return SearchUserTile(user: user, onAdd: () => _addUser(user));
-            },
-          );
-        }
-        return const SizedBox.shrink();
+    final profileState = context.watch<ProfileBloc>().state;
+    final orgName = widget._workspace.githubOrgLogin;
+
+    final isCurrentOrg =
+        profileState is OrgMembersLoaded && profileState.orgName == orgName;
+    if (isCurrentOrg) {
+      _loadedMembers = profileState.members;
+    }
+
+    if (profileState is OrgMembersLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(AppSpacing.md),
+        child: Center(
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: AppColors.primary,
+          ),
+        ),
+      );
+    }
+
+    if (profileState is OrgMembersLoadFailure) {
+      return _buildMessageWithRetry(
+        'Could not load $orgName members.\n${profileState.error}',
+      );
+    }
+
+    if (!isCurrentOrg && _loadedMembers.isEmpty) {
+      return _buildMessageWithRetry('Organization members are not loaded yet.');
+    }
+
+    final matches = _matchingMembers(_loadedMembers);
+    if (matches.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Text(
+          'No organization members match "${_searchController.text}".',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      shrinkWrap: true,
+      itemCount: matches.length,
+      itemBuilder: (context, index) {
+        final invitee = _toInvitee(matches[index]);
+        return SearchUserTile(user: invitee, onAdd: () => _addUser(invitee));
       },
     );
   }
 
-  /// Organization members are already fetched by [ProfileBloc], so reuse that
-  /// list instead of hitting the organization members API again. Only applied
-  /// when the fetched list belongs to this workspace's organization.
-  List<InvitedUserEntity> _withoutExistingOrgMembers(
-    BuildContext context,
-    List<InvitedUserEntity> users,
-  ) {
-    final profileState = context.watch<ProfileBloc>().state;
-    if (profileState is! OrgMembersLoaded) return users;
-    if (profileState.orgName != widget._workspace.githubOrgLogin) return users;
-
-    final existing = profileState.members
-        .map((member) => member.githubUsername.toLowerCase())
-        .toSet();
-    return users
-        .where((user) => !existing.contains(user.username.toLowerCase()))
-        .toList();
+  Widget _buildMessageWithRetry(String message) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption.copyWith(color: AppColors.error),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton(
+            onPressed: () => context.read<ProfileBloc>().add(
+              LoadOrgMembers(orgName: widget._workspace.githubOrgLogin),
+            ),
+            child: Text(
+              'Retry',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Private function: Selected Users Section
@@ -429,7 +459,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           style: AppTextStyles.bodyMedium.copyWith(color: AppColors.onSurface),
           decoration: InputDecoration(
             hintText: 'Add a personal message...',
-            hintStyle: AppTextStyles.body.copyWith(color: AppColors.outline),
+            hintStyle: AppTextStyles.caption.copyWith(color: AppColors.outline),
             contentPadding: const EdgeInsets.all(AppSpacing.md),
             filled: true,
             fillColor: AppColors.surfaceContainerLowest,
@@ -482,8 +512,8 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
-                  color: AppColors.onPrimary,
                   strokeWidth: 2,
+                  color: AppColors.onPrimary,
                 ),
               )
             : const Icon(

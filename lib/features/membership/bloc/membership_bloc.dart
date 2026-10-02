@@ -1,5 +1,4 @@
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
-import 'package:dev_hub/features/membership/domain/usecases/search_users_usecase.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,24 +10,10 @@ part 'membership_event.dart';
 part 'membership_state.dart';
 
 class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
-  final SearchUsersUseCase _searchUsersUseCase;
   final InviteMemberToWorkspaceUseCase _inviteMemberToWorkspaceUseCase;
 
-  MembershipBloc({
-    required this._searchUsersUseCase,
-    required this._inviteMemberToWorkspaceUseCase,
-  }) : super(MembershipInitial()) {
-    on<SearchUserEvent>((event, emit) async {
-      emit(SearchingUsersState());
-      final result = await _searchUsersUseCase.call(event.searchQuery);
-      result.fold(
-        (error) => emit(SearchFailureState(error.message)),
-        (usersList) => usersList.isNotEmpty
-            ? emit(UsersFoundState(usersList))
-            : emit(NoUsersFoundState()),
-      );
-    });
-
+  MembershipBloc({required this._inviteMemberToWorkspaceUseCase})
+    : super(MembershipInitial()) {
     on<InviteMembersEvent>((event, emit) async {
       emit(InvitingMembersState());
       //for storing the invitation results for handling multiple invitations as a batch.

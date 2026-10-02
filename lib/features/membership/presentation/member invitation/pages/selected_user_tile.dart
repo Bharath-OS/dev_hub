@@ -35,7 +35,9 @@ class SelectedUserTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundImage: NetworkImage(user.avatarUrl),
+            backgroundImage: user.avatarUrl.isEmpty
+                ? null
+                : NetworkImage(user.avatarUrl),
             backgroundColor: AppColors.surfaceContainerLow,
           ),
           const SizedBox(width: AppSpacing.md),

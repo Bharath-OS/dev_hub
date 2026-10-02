@@ -9,11 +9,7 @@ class SearchUserTile extends StatelessWidget {
   final InvitedUserEntity user;
   final VoidCallback onAdd;
 
-  const SearchUserTile({
-    super.key,
-    required this.user,
-    required this.onAdd,
-  });
+  const SearchUserTile({super.key, required this.user, required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +28,9 @@ class SearchUserTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundImage: NetworkImage(user.avatarUrl),
+            backgroundImage: user.avatarUrl.isEmpty
+                ? null
+                : NetworkImage(user.avatarUrl),
             backgroundColor: AppColors.surfaceContainerLow,
           ),
           const SizedBox(width: AppSpacing.md),
