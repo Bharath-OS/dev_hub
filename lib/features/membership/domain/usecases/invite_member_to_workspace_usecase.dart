@@ -6,17 +6,14 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/usecases/usecase.dart';
 
 class InviteMemberToWorkspaceUseCase
-    implements UseCase<InviteMemberResult, InvitationParams> {
+    implements UseCase<MemberAddedSuccess, InvitationParams> {
   final MembershipRepository _repository;
   InviteMemberToWorkspaceUseCase(this._repository);
 
   @override
-  Future<Either<Failure, InviteMemberResult>> call(
+  Future<Either<Failure, MemberAddedSuccess>> call(
     InvitationParams params,
-  ) async {
-    final accessResult = await _repository.addRepositoryCollaborator(params);
-    return accessResult.fold((failure) => left(failure), (member) {
-      return right(MemberAddedSuccess(member));
-    });
+  ) {
+    return _repository.addRepositoryCollaborator(params);
   }
 }

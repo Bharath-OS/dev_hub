@@ -16,6 +16,13 @@ class InvitationParams {
   final String? orgName;
   final String? repoName;
   final String? invitedBy;
+
+  /// Invitee profile data carried from the UI so the Firestore member document
+  /// keeps correct member details even when GitHub returns no body (204).
+  final String memberName;
+  final String memberEmail;
+  final String memberAvatarUrl;
+
   InvitationParams({
     this.uid,
     this.userName,
@@ -27,6 +34,9 @@ class InvitationParams {
     this.inviteeId,
     this.repoRole,
     this.invitedBy,
+    this.memberName = '',
+    this.memberEmail = '',
+    this.memberAvatarUrl = '',
   });
 
   static InvitationModel toInvitationModel(InvitationEntity invitation) {

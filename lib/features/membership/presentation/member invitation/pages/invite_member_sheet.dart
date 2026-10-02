@@ -86,17 +86,18 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
     );
   }
 
-  /// Organization members matching the typed query, minus anyone already picked.
+  /// Organization members matching the typed query, minus anyone already
+  /// picked. An empty query returns all remaining members so the list shows
+  /// everyone until a filter is entered.
   List<OrgMemberPreviewEntity> _matchingMembers(
     List<OrgMemberPreviewEntity> members,
   ) {
     final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return const [];
-
     final selected = _selectedUsernames;
     return members.where((member) {
       final login = member.githubUsername.toLowerCase();
       if (login.isEmpty || selected.contains(login)) return false;
+      if (query.isEmpty) return true;
       return login.contains(query) ||
           member.displayName.toLowerCase().contains(query);
     }).toList();
@@ -111,7 +112,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             CustomSnackBar.show(
               context: context,
               message:
-                  "Repository access granted to ${state.successCount} member(s).",
+                  "Repository access confirmed for ${state.successCount} member(s).",
               color: AppColors.success,
             );
             Navigator.pop(context);
@@ -155,19 +156,19 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
 
               // Organization Member Filter Field
               _buildSearchSection(),
-              Visibility(
-                visible: _showSearchResults(),
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxHeight: 250),
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
-                    borderRadius: AppRadius.mdBorderRadius,
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: _buildSearchResultsContent(),
+              const SizedBox(height: AppSpacing.xs),
+
+              // Always-visible Organization Members List
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxHeight: 250),
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLowest,
+                  borderRadius: AppRadius.mdBorderRadius,
+                  border: Border.all(color: AppColors.border),
                 ),
+                child: _buildSearchResultsContent(),
               ),
               const SizedBox(height: AppSpacing.lg),
 
@@ -187,9 +188,6 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
       ),
     );
   }
-
-  /// Results are visible only once something has been typed.
-  bool _showSearchResults() => _searchController.text.trim().isNotEmpty;
 
   /// Private function: Header layout
   Widget _buildHeader(BuildContext context) {
@@ -334,10 +332,16 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
 
     final matches = _matchingMembers(_loadedMembers);
     if (matches.isEmpty) {
+      final query = _searchController.text.trim();
+      final message = query.isEmpty
+          ? (_loadedMembers.isEmpty
+                ? 'No members found in this organization.'
+                : 'All members are already selected.')
+          : 'No organization members match "$query".';
       return Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Text(
-          'No organization members match "${_searchController.text}".',
+          message,
           textAlign: TextAlign.center,
           style: AppTextStyles.caption.copyWith(color: AppColors.outline),
         ),

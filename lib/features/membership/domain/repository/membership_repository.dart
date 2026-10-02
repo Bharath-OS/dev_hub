@@ -1,5 +1,5 @@
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
-import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/membership/domain/entity/invite_member_result.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -16,7 +16,12 @@ abstract interface class MembershipRepository {
     required String userRole,
   });
 
-  Future<Either<Failure, MemberEntity>> addRepositoryCollaborator(
+  /// Grants or updates [params.userName]'s repository access for
+  /// [params.repoName]. Handles the three access cases:
+  ///  • already has the same role → returns success without calling GitHub,
+  ///  • already has a different role → updates GitHub role + Firestore,
+  ///  • no access yet → grants access + creates the Firestore member document.
+  Future<Either<Failure, MemberAddedSuccess>> addRepositoryCollaborator(
     InvitationParams params,
   );
 }

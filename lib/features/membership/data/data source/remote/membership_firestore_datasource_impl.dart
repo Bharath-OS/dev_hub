@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dev_hub/core/params/firestore_params.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
@@ -32,5 +34,57 @@ class MembershipFirestoreDatasourceImpl
     } catch (error) {
       throw Exception(error.toString());
     }
+  }
+
+  @override
+  Future<MemberModel?> findMemberByUsername({
+    required String workspaceId,
+    required String username,
+  }) async {
+    try {
+      final snapshot = await _firestoreService.readAll(
+        FirestoreParams(
+          collectionPath: "Workspaces/$workspaceId/Members",
+          queryField: 'login',
+          queryValue: username,
+        ),
+      ).first;
+      final doc = snapshot.docs.isEmpty ? null : snapshot.docs.first;
+      if (doc == null) return null;
+      final data = doc.data();
+      final storedWorkspaceId =
+          (data['workspace_id'] ?? workspaceId) as String;
+      final joinedAtRaw = data['joined_at'] as String?;
+      return MemberModel(
+        uid: doc.id,
+        memberName: (data['member_name'] ?? data['login'] ?? '') as String,
+        memberEmail: (data['email'] ?? '') as String,
+        memberAvatarUrl: (data['avatar_url'] ?? '') as String,
+        role: (data['role'] ?? '') as String,
+        joinedAt: joinedAtRaw != null
+            ? DateTime.tryParse(joinedAtRaw) ?? DateTime.now()
+            : DateTime.now(),
+        githubUsername: (data['login'] ?? '') as String,
+        workspaceId: storedWorkspaceId,
+        invitedBy: (data['invited_by'] as String?),
+      );
+    } catch (error) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> updateMemberRole({
+    required String workspaceId,
+    required String uid,
+    required String role,
+  }) async {
+    await _firestoreService.update(
+      FirestoreParams(
+        collectionPath: "Workspaces/$workspaceId/Members",
+        id: uid,
+        data: {'role': role},
+      ),
+    );
   }
 }

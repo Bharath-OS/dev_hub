@@ -30,6 +30,8 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
             ownerName: event.workspace.githubOrgLogin,
             userName: user.username,
             invitedBy: event.workspace.adminId,
+            memberName: user.fullName,
+            memberAvatarUrl: user.avatarUrl,
           ),
         );
         result.fold(
@@ -47,7 +49,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
               InviteeInviteResult(
                 username: user.username,
                 success: true,
-                message: "Member added to workspace.",
+                message: invitation.message,
               ),
             );
           },

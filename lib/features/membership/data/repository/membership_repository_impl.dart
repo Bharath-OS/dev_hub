@@ -1,8 +1,9 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_github_datasource_impl.dart';
+import 'package:dev_hub/features/membership/data/model/member_model.dart';
+import 'package:dev_hub/features/membership/domain/entity/invite_member_result.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
-import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/domain/repository/membership_repository.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
 import 'package:fpdart/fpdart.dart';
@@ -30,27 +31,122 @@ class MembershipRepositoryImpl implements MembershipRepository {
   }
 
   @override
-  Future<Either<Failure, MemberEntity>> addRepositoryCollaborator(
+  Future<Either<Failure, MemberAddedSuccess>> addRepositoryCollaborator(
     InvitationParams params,
   ) async {
+    final username = params.userName ?? '';
+    final requestedRole = params.repoRole?.apiValue ?? '';
+    final requestedRoleLabel = params.repoRole?.label ?? requestedRole;
+    final workspaceId = params.workspaceId ?? '';
+    final orgNameWithRepo =
+        '${params.ownerName}/${params.repoName?.split('/').last}';
+
     try {
-      final memberModel = await _gitHubApiService.giveRepoAccess(
-        username: params.userName!,
-        role: params.repoRole!.apiValue,
-        ownerName: params.ownerName!,
-        repoName: params.repoName!,
-        workspaceId: params.workspaceId!,
-        invitedBy: params.invitedBy ?? '',
+      // Authoritative check of the user's current permission on the repository.
+      // This catches users who already hold the requested role even when they
+      // have no Firestore document (e.g. granted access out-of-band).
+      final currentPermission = await _gitHubApiService.getUserRepoPermission(
+        orgNameWithRepoName: orgNameWithRepo,
+        username: username,
       );
-      if (memberModel == null) {
+
+      if (currentPermission.isNotEmpty && currentPermission == requestedRole) {
         return left(
-          Failure('Failed to grant repository access to ${params.userName!}.'),
+          Failure(
+            'The member @$username already has ${params.repoRole?.label ?? requestedRole} access on this repository. '
+            'Choose a different role to change their access level.',
+          ),
         );
       }
-      final member = await _remoteDatabaseService.addMember(
-        InvitationParams.toMemberModel(memberModel),
+
+      final existing = await _remoteDatabaseService.findMemberByUsername(
+        workspaceId: workspaceId,
+        username: username,
       );
-      return right(member);
+
+      // Returns a parsed collaborator for 200/201 responses, or null for the
+      // body-less 204 that GitHub returns when adding an org member directly.
+      final memberFromGitHub = await _gitHubApiService.giveRepoAccess(
+        username: username,
+        role: requestedRole,
+        ownerName: params.ownerName!,
+        repoName: params.repoName!,
+        workspaceId: workspaceId,
+        invitedBy: params.invitedBy ?? '',
+      );
+
+      // GitHub does not include the numeric user id or email in a 204 response,
+      // so fetch the authoritative profile (id + public email) separately.
+      final githubProfile = await _gitHubApiService.fetchGithubUserProfile(
+        username: username,
+      );
+
+      // Firestore stores the GitHub numeric id as document id.
+      final githubUserId = (githubProfile?.inviteeId ?? 0) > 0
+          ? githubProfile!.inviteeId.toString()
+          : (params.inviteeId ?? 0) > 0
+          ? params.inviteeId.toString()
+          : username;
+      final displayName = params.memberName.isNotEmpty
+          ? params.memberName
+          : (githubProfile?.fullName.isNotEmpty ?? false)
+          ? githubProfile!.fullName
+          : username;
+      final memberEmail = params.memberEmail.isNotEmpty
+          ? params.memberEmail
+          : (githubProfile?.email ?? '');
+      final memberAvatar = params.memberAvatarUrl.isNotEmpty
+          ? params.memberAvatarUrl
+          : (githubProfile?.avatarUrl ?? '');
+
+      // Firestore stores the display label (e.g. "Developer", "Team Lead"),
+      // while the GitHub API value stays limited to the collaborator call.
+      final grantedMember = (memberFromGitHub as MemberModel?)?.copyWith(
+            uid: githubUserId,
+            role: requestedRoleLabel,
+            memberName: displayName,
+            memberEmail: memberEmail,
+            memberAvatarUrl: memberAvatar,
+          ) ??
+          MemberModel(
+            uid: githubUserId,
+            memberName: displayName,
+            memberEmail: memberEmail,
+            memberAvatarUrl: memberAvatar,
+            role: requestedRoleLabel,
+            joinedAt: DateTime.now(),
+            githubUsername: username,
+            workspaceId: workspaceId,
+            invitedBy: params.invitedBy ?? '',
+          );
+
+      if (existing != null) {
+        // The member already had a (different) role: GitHub updated the
+        // collaborator permission, so keep the Firestore document in sync.
+        await _remoteDatabaseService.updateMemberRole(
+          workspaceId: workspaceId,
+          uid: existing.uid,
+          role: requestedRoleLabel,
+        );
+        final updated = existing.copyWith(role: requestedRoleLabel);
+        return right(
+          MemberAddedSuccess(
+            updated,
+            message: "@$username's access level was updated to $requestedRoleLabel.",
+          ),
+        );
+      }
+
+      // New collaborator: create the Firestore member document.
+      final member = await _remoteDatabaseService.addMember(
+        InvitationParams.toMemberModel(grantedMember),
+      );
+      return right(
+        MemberAddedSuccess(
+          member,
+          message: '@$username was granted $requestedRoleLabel access.',
+        ),
+      );
     } on Failure catch (failure) {
       return left(failure);
     } catch (error) {

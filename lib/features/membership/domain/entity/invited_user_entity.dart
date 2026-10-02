@@ -8,6 +8,10 @@ class InvitedUserEntity {
   final String username;
   final String fullName;
   final String avatarUrl;
+
+  /// Public email from the GitHub profile. GitHub only exposes this when the
+  /// user has chosen to make their email public, otherwise it stays empty.
+  final String email;
   RepoRoles role; // e.g. 'Developer', 'Team Lead'
 
   InvitedUserEntity({
@@ -15,6 +19,7 @@ class InvitedUserEntity {
     required this.username,
     required this.fullName,
     required this.avatarUrl,
+    this.email = '',
     this.role = RepoRoles.developer,
   });
 }

@@ -11,6 +11,10 @@ import '../../model/invited_user_model.dart';
 abstract interface class MembershipGithubDatasource {
   Future<List<InvitedUserModel>> searchUserFromGitHub(String searchQuery);
 
+  /// Grants or updates [username]'s permission on the repository. Returns the
+  /// parsed member when GitHub returns a body (200/201); returns `null` when
+  /// GitHub accepted the change but returned no body (204 No Content). Throws
+  /// a [Failure] on any other outcome.
   Future<MemberEntity?> giveRepoAccess({
     required String username,
     required String role,
@@ -18,6 +22,22 @@ abstract interface class MembershipGithubDatasource {
     required String repoName,
     required String workspaceId,
     required String invitedBy,
+  });
+
+  /// Reads the effective permission [username] currently has on the repository.
+  /// Returns a normalized GitHub permission value (`pull`, `push`, `triage`,
+  /// `maintain`, `admin`) or an empty string when the user has no access.
+  Future<String> getUserRepoPermission({
+    required String orgNameWithRepoName,
+    required String username,
+  });
+
+  /// Fetches [username]'s public GitHub profile (`GET /users/{username}`).
+  /// Returns `null` when the user cannot be found or the request fails.
+  /// Supplies the authoritative GitHub numeric user id and public email, which
+  /// a bodiless `204` collaborator response does not include.
+  Future<InvitedUserModel?> fetchGithubUserProfile({
+    required String username,
   });
 
   Future<bool> checkRepoAccess({
@@ -86,7 +106,11 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
     required String invitedBy,
   }) async {
     try {
-      final Map<String, String> data = {'role': role};
+      // GitHub's collaborators endpoint expects a `permission` field. An
+      // unknown field (such as `role`) is ignored and the request falls back
+      // to GitHub's default write permission, which made Team Lead land on
+      // Write. Sending `permission` makes the requested role apply.
+      final Map<String, String> data = {'permission': role};
       final params = ApiParams(
         endpoint: _apiEndpoints.giveRepositoryAccessEndpoint(
           ownerName: ownerName,
@@ -95,40 +119,106 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
         ),
         data: data,
       );
-      final result = await _apiClient.put(params);
+final result = await _apiClient.put(params);
       return result.fold((failure) => throw Exception(failure.message), (
         response,
       ) {
         // GitHub returns:
-        //  • 201 Created  — a new collaborator invitation was sent.
-        //  • 204 No Content — no change was made; the user already has at least
-        //    this access level, either as an explicit repo collaborator OR through
-        //    the organization's default repository permission setting.
+        //  • 200 OK    — an existing collaborator's permission was updated.
+        //  • 201 Created  — a new collaborator invitation was created.
+        //    (both include the collaborator/invitation object as the body)
+        //  • 204 No Content — the access is in effect but no body is returned,
+        //    so we signal success via `null` and let the caller build the
+        //    member record from the parameters it already has.
+        if (response.statusCode == 204) {
+          return null;
+        }
         return ApiResponseValidator.validate(
           response,
-          validCodes: [201, 204],
+          validCodes: [200, 201],
         ).fold((failure) => throw failure, (success) {
-          if (response.statusCode == 204) {
-            // Surface this as an actionable error so the UI can inform the user.
-            // Common causes:
-            //  1. @username is already an explicit collaborator with this role.
-            //  2. @username is an org member and the org's default repository
-            //     permission already grants them this access level.
-            //     (To upgrade their role, select a higher permission level.)
-            throw Failure(
-              '@$username already has this access level on the repository. '
-              'They may be an existing collaborator, or an org member whose '
-              'default permission covers this role. To grant a higher role, '
-              'select a higher permission (e.g. Write or Maintain).',
-            );
-          }
-          // 201 Created: a new collaborator invitation was sent.
           final map = response.data as Map<String, dynamic>;
-          return MemberModel.fromMap(map: map, workspaceId: workspaceId);
+          return MemberModel.fromMap(
+            map: map,
+            workspaceId: workspaceId,
+            role: role,
+            invitedBy: invitedBy,
+          );
         });
       });
     } catch (e) {
       rethrow;
+    }
+  }
+
+  @override
+  Future<String> getUserRepoPermission({
+    required String orgNameWithRepoName,
+    required String username,
+  }) async {
+    final String? accessToken = await _tokenManager.getToken();
+    final result = await _apiClient.get(
+      ApiParams(
+        accessToken: accessToken,
+        endpoint: _apiEndpoints.checkUserRepoStatusEndpoint(
+          username: username,
+          orgNameWithRepoName: orgNameWithRepoName,
+        ),
+      ),
+    );
+    return result.fold((error) => throw Failure(error.message), (response) {
+      if (response.statusCode != 200) return '';
+      final data = response.data as Map<String, dynamic>;
+      final raw = ((data['role_name'] ?? data['permission'])?.toString() ?? '');
+      return _normalizePermission(raw.toLowerCase());
+    });
+  }
+
+  @override
+  Future<InvitedUserModel?> fetchGithubUserProfile({
+    required String username,
+  }) async {
+    final String? accessToken = await _tokenManager.getToken();
+    if (accessToken == null) {
+      return null;
+    }
+    try {
+      final result = await _apiClient.get(
+        ApiParams(
+          accessToken: accessToken,
+          endpoint: _apiEndpoints.getUserProfileEndpoint(username: username),
+        ),
+      );
+      return result.fold(
+        (failure) => null,
+        (response) {
+          if (response.statusCode != 200) return null;
+          final data = response.data as Map<String, dynamic>;
+          return InvitedUserModel.fromMap(data);
+        },
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Maps GitHub's permission labels to canonical GitHub API values.
+  String _normalizePermission(String raw) {
+    switch (raw) {
+      case 'read':
+      case 'pull':
+        return 'pull';
+      case 'write':
+      case 'push':
+        return 'push';
+      case 'triage':
+        return 'triage';
+      case 'maintain':
+        return 'maintain';
+      case 'admin':
+        return 'admin';
+      default:
+        return '';
     }
   }
 
@@ -138,20 +228,13 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
     required username,
     required userRole
   }) async {
-    final result = await _apiClient.get(
-      ApiParams(
-        endpoint: _apiEndpoints.checkUserRepoStatusEndpoint(
-          username: username,
-          orgNameWithRepoName: orgNameWithRepoName,
-        ),
-      ),
+    // Reuse the normalized permission lookup so the comparison uses GitHub's
+    // canonical values (pull/push/triage/maintain/admin) on both sides. This
+    // supersedes the previous raw comparison against labels like `read`/`write`.
+    final permission = await getUserRepoPermission(
+      orgNameWithRepoName: orgNameWithRepoName,
+      username: username as String? ?? '',
     );
-    return result.fold((error)=>throw Failure(error.message), (response){
-      if(response.statusCode == 200 && response.data["permission"] == userRole){
-        return true;
-      }else{
-        return false;
-      }
-    });
+    return permission.isNotEmpty && permission == userRole;
   }
 }
