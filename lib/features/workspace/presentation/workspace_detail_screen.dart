@@ -15,6 +15,7 @@ import 'package:dev_hub/features/workspace/presentation/widgets/workspace_detail
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_stats_row.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_tabs.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_teams_section.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_teams_tab.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -213,7 +214,7 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
       case 0:
         return _buildOverviewTab(workspace, teams, watchTeamState);
       case 1:
-        return _buildPlaceholderTab('Teams Tab');
+        return WorkspaceTeamsTab(teams: teams, watchTeamState: watchTeamState);
       case 2:
         return _buildPlaceholderTab('Tasks Tab');
       case 3:
