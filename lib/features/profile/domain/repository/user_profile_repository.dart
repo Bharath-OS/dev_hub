@@ -29,4 +29,13 @@ abstract interface class UserProfileRepository {
   Future<Either<Failure, List<OrgMemberPreviewEntity>>> getOrgMembers({
     required String orgName,
   });
+
+  /// Removes [username] from the organization and from every workspace's member
+  /// records. When [pendingInvitation] is true only the pending GitHub
+  /// invitation is cancelled.
+  Future<Either<Failure, void>> removeOrgMember({
+    required String orgName,
+    required String username,
+    bool pendingInvitation = false,
+  });
 }

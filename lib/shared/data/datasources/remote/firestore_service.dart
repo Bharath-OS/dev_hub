@@ -48,12 +48,16 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
 
   @override
   Stream<QuerySnapshot<Map<String, dynamic>>> readAll(FirestoreParams params) {
-    CollectionReference<Map<String, dynamic>> collection =
-        _firestore.collection(params.collectionPath);
+    CollectionReference<Map<String, dynamic>> collection = _firestore
+        .collection(params.collectionPath);
 
-    if (params.arrayContainsField != null && params.arrayContainsValue != null) {
+    if (params.arrayContainsField != null &&
+        params.arrayContainsValue != null) {
       return collection
-          .where(params.arrayContainsField!, arrayContains: params.arrayContainsValue)
+          .where(
+            params.arrayContainsField!,
+            arrayContains: params.arrayContainsValue,
+          )
           .snapshots();
     }
 
@@ -76,7 +80,9 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
     await _firestore
         .collection(params.collectionPath)
         .doc(params.id)
-        .set({array: FieldValue.arrayUnion([value])}, SetOptions(merge: true))
+        .set({
+          array: FieldValue.arrayUnion([value]),
+        }, SetOptions(merge: true))
         .onError((error, _) => throw Exception(error.toString()));
   }
 
@@ -84,5 +90,40 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
   Future<void> delete(FirestoreParams params) async {
     await _firestore.collection(params.collectionPath).doc(params.id).delete();
   }
-}
 
+  /// Deletes every document in the collection group named [collection] whose
+  /// [field] equals [value], across all parent documents.
+  ///
+  /// When the document's parent lives in [parentCollection] (e.g. the
+  /// `Members` sub-collection of `Workspaces`), the deleted document's id is
+  /// also removed from that parent's [parentArrayField] array to keep the
+  /// workspace index in sync. Returns the number of documents deleted.
+  Future<int> deleteWhereInCollectionGroup({
+    required String collection,
+    required String field,
+    required dynamic value,
+    String parentCollection = 'Workspaces',
+    String parentArrayField = 'memberUids',
+  }) async {
+    final snapshot = await _firestore
+        .collectionGroup(collection)
+        .where(field, isEqualTo: value)
+        .get();
+
+    if (snapshot.docs.isEmpty) return 0;
+
+    final batch = _firestore.batch();
+    for (final doc in snapshot.docs) {
+      batch.delete(doc.reference);
+
+      final parent = doc.reference.parent.parent;
+      if (parent != null && parent.parent.id == parentCollection) {
+        batch.set(parent, {
+          parentArrayField: FieldValue.arrayRemove([doc.id]),
+        }, SetOptions(merge: true));
+      }
+    }
+    await batch.commit();
+    return snapshot.docs.length;
+  }
+}

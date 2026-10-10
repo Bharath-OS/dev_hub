@@ -134,3 +134,38 @@ final class OrgMembersInviteFailure extends ProfileState {
   @override
   List<Object?> get props => [message];
 }
+
+final class RemovingOrgMember extends ProfileState {
+  @override
+  List<Object?> get props => [];
+}
+
+final class OrgMemberRemoved extends ProfileState {
+  final String orgName;
+  final String removedUsername;
+  final bool pendingInvitation;
+  final List<OrgMemberPreviewEntity> members;
+
+  const OrgMemberRemoved({
+    required this.orgName,
+    required this.removedUsername,
+    required this.members,
+    this.pendingInvitation = false,
+  });
+
+  @override
+  List<Object?> get props => [
+    orgName,
+    removedUsername,
+    pendingInvitation,
+    members,
+  ];
+}
+
+final class OrgMemberRemoveFailure extends ProfileState {
+  final String error;
+  const OrgMemberRemoveFailure(this.error);
+
+  @override
+  List<Object?> get props => [error];
+}

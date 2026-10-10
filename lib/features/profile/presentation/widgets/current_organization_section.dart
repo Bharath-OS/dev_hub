@@ -11,6 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_constants.dart';
 import '../../../../../core/constants/app_text_styles.dart';
+import '../../../../../core/utils/show_alert_dialog.dart';
 
 class CurrentOrganizationSection extends StatelessWidget {
   const CurrentOrganizationSection({super.key});
@@ -170,6 +171,10 @@ class _OrganizationMembersSheetContentState
       _loadedMembers = state.members;
       return state.members;
     }
+    if (state is OrgMemberRemoved) {
+      _loadedMembers = state.members;
+      return state.members;
+    }
     if (state is OrgMembersLoading || state is OrgMembersLoadFailure) {
       return const <OrgMemberPreviewEntity>[];
     }
@@ -220,118 +225,199 @@ class _OrganizationMembersSheetContentState
     });
   }
 
+  Future<void> _confirmRemove(
+    OrgMemberPreviewEntity member, {
+    required bool isPending,
+  }) async {
+    final confirmed = await showAlertDialog(
+      context: context,
+      title: isPending ? 'Cancel invitation?' : 'Remove member?',
+      description: isPending
+          ? 'Cancel the pending organization invitation for '
+                '@${member.githubUsername}?'
+          : 'Remove @${member.githubUsername} from ${widget.orgName} and from '
+                'every workspace membership? Their repository access will be '
+                'revoked.',
+    );
+    if (confirmed != true || !mounted) return;
+
+    context.read<ProfileBloc>().add(
+      RemoveOrgMember(
+        orgName: widget.orgName,
+        username: member.githubUsername,
+        pendingInvitation: isPending,
+      ),
+    );
+  }
+
+  void _onProfileState(BuildContext context, ProfileState state) {
+    if (state is OrgMemberRemoved) {
+      final target = state.removedUsername.toLowerCase();
+      if (_pendingMembers.any(
+        (member) => member.githubUsername.toLowerCase() == target,
+      )) {
+        setState(() {
+          _pendingMembers.removeWhere(
+            (member) => member.githubUsername.toLowerCase() == target,
+          );
+        });
+      }
+      CustomSnackBar.show(
+        context: context,
+        message: state.pendingInvitation
+            ? 'Invitation for @${state.removedUsername} was cancelled.'
+            : '@${state.removedUsername} was removed from ${state.orgName}.',
+        color: AppColors.success,
+      );
+    } else if (state is OrgMemberRemoveFailure) {
+      CustomSnackBar.show(
+        context: context,
+        message: state.error,
+        color: AppColors.error,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Organization Members',
-          style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text('People in ${widget.orgName}', style: AppTextStyles.caption),
-        const SizedBox(height: AppSpacing.md),
-        BlocBuilder<ProfileBloc, ProfileState>(
-          builder: (context, state) {
-            if (state is OrgMembersLoading) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              );
-            }
+    return BlocListener<ProfileBloc, ProfileState>(
+      listener: _onProfileState,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Organization Members',
+            style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text('People in ${widget.orgName}', style: AppTextStyles.caption),
+          const SizedBox(height: AppSpacing.md),
+          BlocBuilder<ProfileBloc, ProfileState>(
+            builder: (context, state) {
+              if (state is OrgMembersLoading) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  ),
+                );
+              }
 
-            if (state is OrgMembersLoadFailure) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Column(
-                  children: [
-                    Text(
-                      state.error,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.outline,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    TextButton(
-                      onPressed: () => context.read<ProfileBloc>().add(
-                        LoadOrgMembers(orgName: widget.orgName),
-                      ),
-                      child: Text(
-                        'Retry',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
+              if (state is OrgMembersLoadFailure) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: Column(
+                    children: [
+                      Text(
+                        state.error,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.outline,
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.sm),
+                      TextButton(
+                        onPressed: () => context.read<ProfileBloc>().add(
+                          LoadOrgMembers(orgName: widget.orgName),
+                        ),
+                        child: Text(
+                          'Retry',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              final members = _mergeWithPending(_membersFor(state));
+              final pendingUsernames = _pendingMembers
+                  .map((member) => member.githubUsername.toLowerCase())
+                  .toSet();
+
+              if (members.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: Text(
+                    'No members yet. Invite someone to get started.',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.outline,
                     ),
+                  ),
+                );
+              }
+
+              return Column(
+                children: [
+                  for (int i = 0; i < members.length; i++) ...[
+                    Builder(
+                      builder: (context) {
+                        final member = members[i];
+                        final isPending = pendingUsernames.contains(
+                          member.githubUsername.toLowerCase(),
+                        );
+                        return _OrganizationMemberRow(
+                          member: member,
+                          isPending: isPending,
+                          onRemove: () =>
+                              _confirmRemove(member, isPending: isPending),
+                        );
+                      },
+                    ),
+                    if (i != members.length - 1)
+                      const Divider(height: 1, color: AppColors.border),
                   ],
-                ),
-              );
-            }
-
-            final members = _mergeWithPending(_membersFor(state));
-
-            if (members.isEmpty) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Text(
-                  'No members yet. Invite someone to get started.',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.outline,
-                  ),
-                ),
-              );
-            }
-
-            return Column(
-              children: [
-                for (int i = 0; i < members.length; i++) ...[
-                  _OrganizationMemberRow(member: members[i]),
-                  if (i != members.length - 1)
-                    const Divider(height: 1, color: AppColors.border),
                 ],
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Builder(
-          builder: (context) {
-            final state = context.watch<ProfileBloc>().state;
-            final loaded = _membersFor(state);
-            return SizedBox(
-              width: double.infinity,
-              height: AppHeights.buttonHeight,
-              child: ElevatedButton.icon(
-                onPressed: () => _openInviteDialog(loaded),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: AppRadius.primaryBorderRadius,
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Builder(
+            builder: (context) {
+              final state = context.watch<ProfileBloc>().state;
+              final loaded = _membersFor(state);
+              return SizedBox(
+                width: double.infinity,
+                height: AppHeights.buttonHeight,
+                child: ElevatedButton.icon(
+                  onPressed: () => _openInviteDialog(loaded),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.onPrimary,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.primaryBorderRadius,
+                    ),
                   ),
+                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                  label: Text('Invite member', style: AppTextStyles.button),
                 ),
-                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                label: Text('Invite member', style: AppTextStyles.button),
-              ),
-            );
-          },
-        ),
-      ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _OrganizationMemberRow extends StatelessWidget {
   final OrgMemberPreviewEntity member;
+  final bool isPending;
+  final VoidCallback? onRemove;
 
-  const _OrganizationMemberRow({required this.member});
+  const _OrganizationMemberRow({
+    required this.member,
+    this.isPending = false,
+    this.onRemove,
+  });
+
+  /// Organization admins cannot be removed from this sheet.
+  bool get _isAdmin => member.roleLabel.toLowerCase().contains('admin');
 
   @override
   Widget build(BuildContext context) {
@@ -398,6 +484,19 @@ class _OrganizationMemberRow extends StatelessWidget {
               style: AppTextStyles.overline.copyWith(color: AppColors.primary),
             ),
           ),
+          if (!_isAdmin && onRemove != null)
+            IconButton(
+              onPressed: onRemove,
+              icon: const Icon(
+                Icons.remove_circle_outline_rounded,
+                size: 20,
+                color: AppColors.error,
+              ),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              splashRadius: 18,
+              tooltip: isPending ? 'Cancel invitation' : 'Remove member',
+            ),
         ],
       ),
     );

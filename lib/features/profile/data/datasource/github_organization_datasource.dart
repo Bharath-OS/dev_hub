@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/api_endpoints.dart';
 import 'package:dev_hub/core/constants/org_roles.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/params/api_params.dart';
 import 'package:dev_hub/features/membership/data/model/invitation_model.dart';
 import 'package:dev_hub/features/membership/domain/entity/invitation_entity.dart';
@@ -26,6 +27,19 @@ abstract interface class GithubOrganizationDatasource {
     required String workspaceId,
     required String invitedBy,
     List<int>? teamIds,
+  });
+
+  /// Removes [username] from the organization. Idempotent: a 404 (not a member)
+  /// is treated as success so the caller can still clean up local records.
+  Future<void> removeOrgMember({
+    required String orgName,
+    required String username,
+  });
+
+  /// Cancels the organization's pending invitation for [username], if any.
+  Future<void> cancelOrgInvitation({
+    required String orgName,
+    required String username,
   });
 }
 
@@ -129,5 +143,98 @@ class GithubOrganizationDatasourceImpl implements GithubOrganizationDatasource {
         return null;
       });
     });
+  }
+
+  @override
+  Future<void> removeOrgMember({
+    required String orgName,
+    required String username,
+  }) async {
+    final params = ApiParams(
+      endpoint: _apiEndpoints.removeOrgMemberEndpoint(
+        orgName: orgName,
+        username: username,
+      ),
+    );
+    final result = await _apiClient.delete(params);
+    result.fold((failure) => throw failure, (response) {
+      // 204 once removed, 404 when they are not (or no longer) a member. Both
+      // are acceptable end states, so validate them as success.
+      ApiResponseValidator.validate(
+        response,
+        validCodes: [204, 404],
+      ).fold((failure) => throw failure, (_) {});
+    });
+  }
+
+  @override
+  Future<void> cancelOrgInvitation({
+    required String orgName,
+    required String username,
+  }) async {
+    final invitationId = await _findPendingInvitationId(
+      orgName: orgName,
+      username: username,
+    );
+    if (invitationId == null) {
+      throw Failure('No pending invitation found for @$username.');
+    }
+
+    final params = ApiParams(
+      endpoint: _apiEndpoints.cancelOrgInvitationEndpoint(
+        orgName: orgName,
+        invitationId: invitationId,
+      ),
+    );
+    final result = await _apiClient.delete(params);
+    result.fold((failure) => throw failure, (response) {
+      ApiResponseValidator.validate(
+        response,
+        validCodes: [204, 404],
+      ).fold((failure) => throw failure, (_) {});
+    });
+  }
+
+  /// Walks the organization's pending invitations and returns the id of the
+  /// invitation whose invitee login matches [username], or null if none match.
+  Future<int?> _findPendingInvitationId({
+    required String orgName,
+    required String username,
+  }) async {
+    const perPage = 100;
+    var page = 1;
+    final target = username.toLowerCase();
+
+    while (true) {
+      final params = ApiParams(
+        endpoint: _apiEndpoints.listOrgInvitationsEndpoint(orgName: orgName),
+        queryParams: {'page': '$page', 'per_page': '$perPage'},
+      );
+      final result = await _apiClient.get(params);
+      final invitations = result.fold<List<Map<String, dynamic>>>(
+        (failure) => throw failure,
+        (response) {
+          final validated = ApiResponseValidator.validate(response);
+          return validated.fold((failure) => throw failure, (res) {
+            final data = res.data;
+            if (data is! List) return <Map<String, dynamic>>[];
+            return data.whereType<Map<String, dynamic>>().toList();
+          });
+        },
+      );
+
+      for (final invitation in invitations) {
+        final invitee = invitation['invitee'];
+        final login = invitee is Map ? invitee['login'] as String? : null;
+        if (login != null && login.toLowerCase() == target) {
+          return (invitation['id'] as num?)?.toInt();
+        }
+      }
+
+      if (invitations.length < perPage) break;
+      page++;
+    }
+
+    return null;
   }
 }

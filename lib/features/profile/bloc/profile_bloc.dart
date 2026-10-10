@@ -9,6 +9,7 @@ import 'package:dev_hub/features/profile/domain/params/user_params.dart';
 import 'package:dev_hub/features/profile/domain/usecase/edit_user_details_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/get_org_members_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/invite_member_to_organization_use_case.dart';
+import 'package:dev_hub/features/profile/domain/usecase/remove_org_member_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/update_personal_info_usecase.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +26,11 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final SearchUsersUseCase _searchUsersUseCase;
   final InviteMemberToOrganizationUseCase _inviteMemberToOrganizationUseCase;
   final UpdatePersonalInfoUsecase _updatePersonalInfoUsecase;
+  final RemoveOrgMemberUseCase _removeOrgMemberUseCase;
+
+  /// Cached copy of the last successfully loaded organization member list, so a
+  /// removal can emit an updated list without a full reload flicker.
+  List<OrgMemberPreviewEntity> _orgMembers = const [];
 
   ProfileBloc({
     required this._editUserDetailsUsecase,
@@ -32,6 +38,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     required this._searchUsersUseCase,
     required this._inviteMemberToOrganizationUseCase,
     required this._updatePersonalInfoUsecase,
+    required this._removeOrgMemberUseCase,
   }) : super(ProfileInitial()) {
     on<UpdateProfilePictureEvent>((event, emit) async {
       emit(ProfilePictureUpdating());
@@ -69,12 +76,49 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         final result = await _getOrgMembersUseCase.call(
           OrgMembersParams(orgName: event.orgName),
         );
-        result.fold(
-          (failure) => emit(OrgMembersLoadFailure(failure.message)),
-          (members) => emit(OrgMembersLoaded(event.orgName, members)),
-        );
+        result.fold((failure) => emit(OrgMembersLoadFailure(failure.message)), (
+          members,
+        ) {
+          _orgMembers = members;
+          emit(OrgMembersLoaded(event.orgName, members));
+        });
       } catch (e) {
         emit(OrgMembersLoadFailure(e.toString()));
+      }
+    });
+
+    on<RemoveOrgMember>((event, emit) async {
+      emit(RemovingOrgMember());
+      try {
+        final result = await _removeOrgMemberUseCase.call(
+          RemoveOrgMemberParams(
+            orgName: event.orgName,
+            username: event.username,
+            pendingInvitation: event.pendingInvitation,
+          ),
+        );
+        result.fold(
+          (failure) => emit(OrgMemberRemoveFailure(failure.message)),
+          (_) {
+            final target = event.username.toLowerCase();
+            final remaining = _orgMembers
+                .where(
+                  (member) => member.githubUsername.toLowerCase() != target,
+                )
+                .toList();
+            _orgMembers = remaining;
+            emit(
+              OrgMemberRemoved(
+                orgName: event.orgName,
+                removedUsername: event.username,
+                pendingInvitation: event.pendingInvitation,
+                members: remaining,
+              ),
+            );
+          },
+        );
+      } catch (e) {
+        emit(OrgMemberRemoveFailure(e.toString()));
       }
     });
 

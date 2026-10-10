@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
+import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/domain/entity/invitation_entity.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
 import 'package:dev_hub/features/profile/data/datasource/github_organization_datasource.dart';
@@ -20,6 +21,7 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
   final GithubOrganizationDatasource _githubOrganizationDataSource;
   final ProfileOrgInvitationDatasource _profileOrgInvitationDataSource;
   final MediaStorageDataSource _mediaStorageDataSource;
+  final MembershipFirestoreDatasource _membershipFirestoreDataSource;
 
   UserProfileRepositoryImpl({
     required ProfileRemoteDataSource remoteDataSource,
@@ -27,11 +29,13 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
     required GithubOrganizationDatasource githubOrganizationDataSource,
     required ProfileOrgInvitationDatasource profileOrgInvitationDataSource,
     required MediaStorageDataSource mediaStorageDataSource,
+    required MembershipFirestoreDatasource membershipFirestoreDataSource,
   }) : _remoteDataSource = remoteDataSource,
        _remoteDatabase = remoteDatabase,
        _githubOrganizationDataSource = githubOrganizationDataSource,
        _profileOrgInvitationDataSource = profileOrgInvitationDataSource,
-       _mediaStorageDataSource = mediaStorageDataSource;
+       _mediaStorageDataSource = mediaStorageDataSource,
+       _membershipFirestoreDataSource = membershipFirestoreDataSource;
 
   @override
   Future<Either<Failure, UserEntity>> editUserDetails(UserParams params) async {
@@ -149,6 +153,34 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
         ).copyWith(workspaceId: workspaceId),
       );
       return right(response);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> removeOrgMember({
+    required String orgName,
+    required String username,
+    bool pendingInvitation = false,
+  }) async {
+    try {
+      if (pendingInvitation) {
+        await _githubOrganizationDataSource.cancelOrgInvitation(
+          orgName: orgName,
+          username: username,
+        );
+        return right(null);
+      }
+
+      await _githubOrganizationDataSource.removeOrgMember(
+        orgName: orgName,
+        username: username,
+      );
+      await _membershipFirestoreDataSource.removeMemberFromAllWorkspaces(
+        username: username,
+      );
+      return right(null);
     } catch (error) {
       return left(Failure(error.toString()));
     }

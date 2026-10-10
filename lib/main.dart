@@ -17,6 +17,7 @@ import 'package:dev_hub/features/profile/data/repository/user_profile_repository
 import 'package:dev_hub/features/profile/domain/usecase/edit_user_details_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/get_org_members_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/invite_member_to_organization_use_case.dart';
+import 'package:dev_hub/features/profile/domain/usecase/remove_org_member_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/update_personal_info_usecase.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
@@ -178,6 +179,7 @@ void main() async {
     mediaStorageDataSource: SupabaseStorageDataSourceImpl(
       Supabase.instance.client.storage,
     ),
+    membershipFirestoreDataSource: membershipRemoteDatabase,
   );
   final sharedRepository = SharedRepositoryImpl(
     dataSource: MediaDataSourceImpl(ImagePicker()),
@@ -212,6 +214,7 @@ void main() async {
   final updatePersonalInfoUseCase = UpdatePersonalInfoUsecase(
     profileRepository,
   );
+  final removeOrgMemberUseCase = RemoveOrgMemberUseCase(profileRepository);
   final deleteWorkspaceUseCase = DeleteWorkspaceUseCase(workspaceRepository);
   final updateWorkspaceUseCase = UpdateWorkspaceUseCase(workspaceRepository);
   final createTeamUseCase = CreateTeamUseCase(teamsRepository);
@@ -264,6 +267,7 @@ void main() async {
             inviteMemberToOrganizationUseCase:
                 inviteMemberToOrganizationUseCase,
             updatePersonalInfoUsecase: updatePersonalInfoUseCase,
+            removeOrgMemberUseCase: removeOrgMemberUseCase,
           ),
         ),
         BlocProvider(

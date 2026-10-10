@@ -18,6 +18,22 @@ class ApiEndpoints {
   String sendOrgInvitationEndpoint({required String orgName}) =>
       '/orgs/$orgName/invitations';
 
+  /// List the organization's pending invitations (`GET`, admin only).
+  String listOrgInvitationsEndpoint({required String orgName}) =>
+      '/orgs/$orgName/invitations';
+
+  /// Cancel a pending organization invitation (`DELETE`, admin only).
+  String cancelOrgInvitationEndpoint({
+    required String orgName,
+    required int invitationId,
+  }) => '/orgs/$orgName/invitations/$invitationId';
+
+  /// Remove a user from the organization (`DELETE`, admin only).
+  String removeOrgMemberEndpoint({
+    required String orgName,
+    required String username,
+  }) => '/orgs/$orgName/members/$username';
+
   String giveRepositoryAccessEndpoint({
     required String ownerName,
     required String username,
@@ -40,17 +56,32 @@ class ApiEndpoints {
     required String username,
   }) => '/repos/$ownerNameWithRepoName/collaborators/$username';
 
-  String createTeamEndpoint({required String orgName})=> '/orgs/$orgName/teams';
+  String createTeamEndpoint({required String orgName}) =>
+      '/orgs/$orgName/teams';
 
-  String updateTeamEndpoint({required String orgName, required String teamSlug}) => '/orgs/$orgName/teams/$teamSlug';
+  String updateTeamEndpoint({
+    required String orgName,
+    required String teamSlug,
+  }) => '/orgs/$orgName/teams/$teamSlug';
 
-  String deleteATeamEndpoint({required String orgName, required String teamSlug})=>'/orgs/$orgName/teams/$teamSlug';
+  String deleteATeamEndpoint({
+    required String orgName,
+    required String teamSlug,
+  }) => '/orgs/$orgName/teams/$teamSlug';
 
-  String getAllTeamsInOrgEndpoint({required String orgName}) => '/orgs/$orgName/teams';
+  String getAllTeamsInOrgEndpoint({required String orgName}) =>
+      '/orgs/$orgName/teams';
 
-  String getASpecificTeamEndpoint({required String orgName, required String teamSlug}) => '/orgs/$orgName/teams/$teamSlug';
+  String getASpecificTeamEndpoint({
+    required String orgName,
+    required String teamSlug,
+  }) => '/orgs/$orgName/teams/$teamSlug';
 
-  String checkUserRepoStatusEndpoint({required String orgNameWithRepoName, required String username}) => '/repos/$orgNameWithRepoName/collaborators/$username/permission';
+  String checkUserRepoStatusEndpoint({
+    required String orgNameWithRepoName,
+    required String username,
+  }) => '/repos/$orgNameWithRepoName/collaborators/$username/permission';
 
-  String getUserProfileEndpoint({required String username}) => '/users/$username';
+  String getUserProfileEndpoint({required String username}) =>
+      '/users/$username';
 }

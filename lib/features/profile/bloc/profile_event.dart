@@ -35,3 +35,15 @@ final class InviteMembersToOrganization extends ProfileEvent {
     required this.invitees,
   });
 }
+
+final class RemoveOrgMember extends ProfileEvent {
+  final String orgName;
+  final String username;
+  final bool pendingInvitation;
+
+  const RemoveOrgMember({
+    required this.orgName,
+    required this.username,
+    this.pendingInvitation = false,
+  });
+}

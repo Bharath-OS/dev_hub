@@ -24,10 +24,7 @@ class MembershipFirestoreDatasourceImpl
       // Keep the workspace's memberUids index in sync so the new member can
       // list the workspace via the memberUids array-contains query.
       await _firestoreService.addToArray(
-        FirestoreParams(
-          collectionPath: "Workspaces",
-          id: member.workspaceId,
-        ),
+        FirestoreParams(collectionPath: "Workspaces", id: member.workspaceId),
         array: 'memberUids',
         value: member.uid,
       );
@@ -40,9 +37,7 @@ class MembershipFirestoreDatasourceImpl
   @override
   Future<Stream<List<MemberEntity>>> getMembers(String workspaceId) async {
     final stream = _firestoreService.readAll(
-      FirestoreParams(
-        collectionPath: "Workspaces/$workspaceId/Members",
-      ),
+      FirestoreParams(collectionPath: "Workspaces/$workspaceId/Members"),
     );
     return stream.map((snapshot) {
       return snapshot.docs.map((doc) {
@@ -61,18 +56,19 @@ class MembershipFirestoreDatasourceImpl
     required String username,
   }) async {
     try {
-      final snapshot = await _firestoreService.readAll(
-        FirestoreParams(
-          collectionPath: "Workspaces/$workspaceId/Members",
-          queryField: 'login',
-          queryValue: username,
-        ),
-      ).first;
+      final snapshot = await _firestoreService
+          .readAll(
+            FirestoreParams(
+              collectionPath: "Workspaces/$workspaceId/Members",
+              queryField: 'login',
+              queryValue: username,
+            ),
+          )
+          .first;
       final doc = snapshot.docs.isEmpty ? null : snapshot.docs.first;
       if (doc == null) return null;
       final data = doc.data();
-      final storedWorkspaceId =
-          (data['workspace_id'] ?? workspaceId) as String;
+      final storedWorkspaceId = (data['workspace_id'] ?? workspaceId) as String;
       final joinedAtRaw = data['joined_at'] as String?;
       return MemberModel(
         uid: doc.id,
@@ -104,6 +100,15 @@ class MembershipFirestoreDatasourceImpl
         id: uid,
         data: {'role': role},
       ),
+    );
+  }
+
+  @override
+  Future<int> removeMemberFromAllWorkspaces({required String username}) {
+    return _firestoreService.deleteWhereInCollectionGroup(
+      collection: 'Members',
+      field: 'login',
+      value: username,
     );
   }
 }

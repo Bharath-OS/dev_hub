@@ -21,4 +21,9 @@ abstract interface class MembershipFirestoreDatasource {
   /// Streams every member document of [workspaceId] from the
   /// `Workspaces/{workspaceId}/Members` sub-collection.
   Future<Stream<List<MemberEntity>>> getMembers(String workspaceId);
+
+  /// Deletes the member document matching [username] from every workspace's
+  /// `Members` sub-collection and strips the member id from each workspace's
+  /// `memberUids` index. Returns the number of member documents removed.
+  Future<int> removeMemberFromAllWorkspaces({required String username});
 }
