@@ -1,4 +1,5 @@
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 
 abstract interface class MembershipFirestoreDatasource {
   Future<MemberModel> addMember(MemberModel member);
@@ -16,4 +17,8 @@ abstract interface class MembershipFirestoreDatasource {
     required String uid,
     required String role,
   });
+
+  /// Streams every member document of [workspaceId] from the
+  /// `Workspaces/{workspaceId}/Members` sub-collection.
+  Future<Stream<List<MemberEntity>>> getMembers(String workspaceId);
 }

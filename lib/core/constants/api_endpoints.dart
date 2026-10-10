@@ -31,7 +31,9 @@ class ApiEndpoints {
 
   String getRepoCollaboratorsEndpoint({
     required String ownerNameWithRepoName,
-  }) => '/repos/$ownerNameWithRepoName/collaborators';
+  }) => '/repos/$ownerNameWithRepoName/collaborators?per_page=100';
+
+  String getAuthenticatedUserEndpoint() => '/user';
 
   String invokeRepoAccessEndpoint({
     required String ownerNameWithRepoName,

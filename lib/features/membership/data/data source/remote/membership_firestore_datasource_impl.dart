@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dev_hub/core/params/firestore_params.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
 import '../../model/member_model.dart';
 
@@ -34,6 +35,24 @@ class MembershipFirestoreDatasourceImpl
     } catch (error) {
       throw Exception(error.toString());
     }
+  }
+
+  @override
+  Future<Stream<List<MemberEntity>>> getMembers(String workspaceId) async {
+    final stream = _firestoreService.readAll(
+      FirestoreParams(
+        collectionPath: "Workspaces/$workspaceId/Members",
+      ),
+    );
+    return stream.map((snapshot) {
+      return snapshot.docs.map((doc) {
+        return MemberModel.fromFirestore(
+          data: doc.data(),
+          uid: doc.id,
+          workspaceId: workspaceId,
+        );
+      }).toList();
+    });
   }
 
   @override

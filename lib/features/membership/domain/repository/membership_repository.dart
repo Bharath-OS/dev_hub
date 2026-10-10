@@ -1,5 +1,6 @@
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/invite_member_result.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -23,5 +24,10 @@ abstract interface class MembershipRepository {
   ///  • no access yet → grants access + creates the Firestore member document.
   Future<Either<Failure, MemberAddedSuccess>> addRepositoryCollaborator(
     InvitationParams params,
+  );
+
+  /// Streams the members of [workspaceId] from Firestore.
+  Future<Either<Failure, Stream<List<MemberEntity>>>> getWorkspaceMembers(
+    String workspaceId,
   );
 }

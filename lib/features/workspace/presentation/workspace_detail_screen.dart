@@ -1,6 +1,9 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -9,6 +12,7 @@ import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_detail_app_bar.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_members_section.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_milestone_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_overall_progress_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_quick_actions_grid.dart';
@@ -23,10 +27,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class WorkspaceDetailScreen extends StatefulWidget {
   final String workspaceId;
 
-  const WorkspaceDetailScreen({
-    super.key,
-    required this.workspaceId,
-  });
+  const WorkspaceDetailScreen({super.key, required this.workspaceId});
 
   @override
   State<WorkspaceDetailScreen> createState() => _WorkspaceDetailScreenState();
@@ -40,6 +41,9 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
   void initState() {
     super.initState();
     context.read<WatchTeamBloc>().add(WatchAllTeamsEvent(widget.workspaceId));
+    context.read<WatchMembersBloc>().add(
+      WatchAllMembersEvent(widget.workspaceId),
+    );
   }
 
   void _onTabSelected(int index) {
@@ -88,7 +92,9 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
             if (teamsState is TeamCreatedState) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('${teamsState.team.name} Team created successfully'),
+                  content: Text(
+                    '${teamsState.team.name} Team created successfully',
+                  ),
                   backgroundColor: AppColors.success,
                 ),
               );
@@ -155,9 +161,7 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),
-                body: const Center(
-                  child: Text('Workspace not found'),
-                ),
+                body: const Center(child: Text('Workspace not found')),
               );
             }
 
@@ -179,7 +183,11 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
                         if (watchTeamState is TeamLoaded) {
                           teams = watchTeamState.teams;
                         }
-                        return _buildTabContent(workspace, teams, watchTeamState);
+                        return _buildTabContent(
+                          workspace,
+                          teams,
+                          watchTeamState,
+                        );
                       },
                     ),
                   ),
@@ -229,6 +237,12 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
     List<TeamEntity> teams,
     WatchTeamState watchTeamState,
   ) {
+    final watchMembersState = context.watch<WatchMembersBloc>().state;
+    List<MemberEntity> members = [];
+    if (watchMembersState is MembersLoaded) {
+      members = watchMembersState.members;
+    }
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(
@@ -241,8 +255,10 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
           const WorkspaceOverallProgressCard(progress: 0.65),
           const SizedBox(height: AppSpacing.lg),
           WorkspaceStatsRow(
-            teamCount: teams.isNotEmpty ? teams.length : workspace.numberOfTeams,
-            developerCount: workspace.members.length,
+            teamCount: teams.isNotEmpty
+                ? teams.length
+                : workspace.numberOfTeams,
+            developerCount: _countDevelopers(workspace, members),
             taskCount: 0,
             openPRCount: 0,
           ),
@@ -251,11 +267,37 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
           const SizedBox(height: AppSpacing.lg),
           WorkspaceTeamsSection(teams: teams),
           const SizedBox(height: AppSpacing.lg),
+          WorkspaceMembersSection(workspace: workspace, members: members),
+          const SizedBox(height: AppSpacing.lg),
           WorkspaceQuickActionsGrid(workspace: workspace),
           const SizedBox(height: AppSpacing.lg),
         ],
       ),
     );
+  }
+
+  /// Number of workspace contributors: every member who is not a workspace
+  /// admin. Counting "everyone but the admin" keeps the total correct whichever
+  /// role value a document happens to hold, because the collection stores a mix
+  /// of display labels ("Developer", "Team Lead", "Workspace Admin") and raw
+  /// GitHub permissions ("pull", "maintain", "triage", "admin").
+  int _countDevelopers(WorkspaceEntity workspace, List<MemberEntity> members) {
+    return members
+        .where((member) => !_isWorkspaceAdmin(member, workspace))
+        .length;
+  }
+
+  /// A member is a workspace admin when the stored role says so, in either its
+  /// label or raw GitHub-permission form, or when the document id is one of the
+  /// workspace's admin ids.
+  bool _isWorkspaceAdmin(MemberEntity member, WorkspaceEntity workspace) {
+    final role = member.role.trim().toLowerCase();
+    final isAdminRole =
+        role == RepoRoles.workspaceAdmin.apiValue ||
+        role == RepoRoles.workspaceAdmin.label.toLowerCase();
+    if (isAdminRole) return true;
+    return member.uid == workspace.adminId ||
+        workspace.adminUids.contains(member.uid);
   }
 
   Widget _buildPlaceholderTab(String tabName) {

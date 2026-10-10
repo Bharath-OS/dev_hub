@@ -64,6 +64,30 @@ class MemberModel extends MemberEntity {
     );
   }
 
+  /// Parses a member document from the `Workspaces/{workspaceId}/Members`
+  /// Firestore sub-collection. [uid] is the document id (the GitHub numeric
+  /// user id) and [workspaceId] the owning workspace.
+  factory MemberModel.fromFirestore({
+    required Map<String, dynamic> data,
+    required String uid,
+    required String workspaceId,
+  }) {
+    final joinedAtRaw = data['joined_at'] as String?;
+    return MemberModel(
+      uid: uid,
+      workspaceId: (data['workspace_id'] ?? workspaceId) as String,
+      memberName: (data['member_name'] ?? data['login'] ?? '') as String,
+      githubUsername: (data['login'] ?? '') as String,
+      memberEmail: (data['email'] ?? '') as String,
+      memberAvatarUrl: (data['avatar_url'] ?? '') as String,
+      role: (data['role'] ?? '') as String,
+      invitedBy: data['invited_by'] as String?,
+      joinedAt: joinedAtRaw != null
+          ? DateTime.tryParse(joinedAtRaw) ?? DateTime.now()
+          : DateTime.now(),
+    );
+  }
+
   MemberModel copyWith({
     String? uid,
     String? workspaceId,

@@ -156,6 +156,8 @@ void main() async {
     teamsRemoteDataSource: TeamsRemoteDataSourceImpl(
       FirestoreService(firestoreInstance),
     ),
+    membershipDatabaseService: membershipRemoteDatabase,
+    membershipGitHubService: membershipGitHubDataSource,
   );
 
   final membershipRepository = MembershipRepositoryImpl(

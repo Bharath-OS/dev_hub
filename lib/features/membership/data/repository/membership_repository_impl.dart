@@ -4,6 +4,7 @@ import 'package:dev_hub/features/membership/data/data%20source/remote/membership
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:dev_hub/features/membership/domain/entity/invite_member_result.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/domain/repository/membership_repository.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
 import 'package:fpdart/fpdart.dart';
@@ -167,6 +168,18 @@ class MembershipRepositoryImpl implements MembershipRepository {
         userRole: userRole,
       );
       return right(repoAccessCheck);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Stream<List<MemberEntity>>>> getWorkspaceMembers(
+    String workspaceId,
+  ) async {
+    try {
+      final stream = await _remoteDatabaseService.getMembers(workspaceId);
+      return right(stream);
     } catch (error) {
       return left(Failure(error.toString()));
     }

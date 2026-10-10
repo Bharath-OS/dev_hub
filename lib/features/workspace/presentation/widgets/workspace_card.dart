@@ -256,7 +256,7 @@ class WorkspaceCard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 _buildMetaChip(
                   icon: Icons.person_outline,
-                  label: '${workspace.members.length} Members',
+                  label: '${workspace.memberUids.length} Members',
                 ),
                 const Spacer(),
                 if (isActive)

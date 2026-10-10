@@ -18,6 +18,10 @@ abstract interface class GithubWorkspaceDataSource {
 
   Future<List<UserModel>> getRepoCollaborators(String ownerNameWithRepoName);
 
+  /// Returns the authenticated user (`GET /user`) so callers can tell who the
+  /// workspace creator is. Returns null when no user can be resolved.
+  Future<UserModel?> getAuthenticatedUser();
+
   Future<void> revokeRepoAccess(
     String repositoryName,
     String githubUsername,
@@ -101,6 +105,21 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
         }
         return collaboratorsList;
         }
+    );
+  }
+
+  @override
+  Future<UserModel?> getAuthenticatedUser() async {
+    final String endpoint = _apiEndpoints.getAuthenticatedUserEndpoint();
+    final apiParams = ApiParams(endpoint: endpoint);
+
+    final result = await _apiClient.get(apiParams);
+    return result.fold(
+      (failure) => null,
+      (response) {
+        if (response.statusCode != 200) return null;
+        return UserModel.fromMap(response.data as Map<String, dynamic>);
+      },
     );
   }
 
