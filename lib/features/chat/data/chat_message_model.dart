@@ -1,0 +1,160 @@
+enum ChatMessageType {
+  text,
+  pullRequest,
+  audio,
+}
+
+enum ChatMessageStatus {
+  sending,
+  sent,
+  delivered,
+  read,
+}
+
+class ChatMessage {
+  final String id;
+  final String senderName;
+  final String? senderAvatarUrl;
+  final String time;
+  final bool isOutgoing;
+  final ChatMessageType type;
+  final String? text;
+  final ChatMessageStatus status;
+
+  // Pull Request details
+  final String? prTitle;
+  final String? prTask;
+  final String? prUrl;
+
+  // Audio details
+  final String? audioDuration;
+  final List<double>? waveform;
+
+  const ChatMessage({
+    required this.id,
+    required this.senderName,
+    this.senderAvatarUrl,
+    required this.time,
+    required this.isOutgoing,
+    required this.type,
+    this.text,
+    this.status = ChatMessageStatus.read,
+    this.prTitle,
+    this.prTask,
+    this.prUrl,
+    this.audioDuration,
+    this.waveform,
+  });
+
+  ChatMessage copyWith({
+    String? id,
+    String? senderName,
+    String? senderAvatarUrl,
+    String? time,
+    bool? isOutgoing,
+    ChatMessageType? type,
+    String? text,
+    ChatMessageStatus? status,
+    String? prTitle,
+    String? prTask,
+    String? prUrl,
+    String? audioDuration,
+    List<double>? waveform,
+  }) {
+    return ChatMessage(
+      id: id ?? this.id,
+      senderName: senderName ?? this.senderName,
+      senderAvatarUrl: senderAvatarUrl ?? this.senderAvatarUrl,
+      time: time ?? this.time,
+      isOutgoing: isOutgoing ?? this.isOutgoing,
+      type: type ?? this.type,
+      text: text ?? this.text,
+      status: status ?? this.status,
+      prTitle: prTitle ?? this.prTitle,
+      prTask: prTask ?? this.prTask,
+      prUrl: prUrl ?? this.prUrl,
+      audioDuration: audioDuration ?? this.audioDuration,
+      waveform: waveform ?? this.waveform,
+    );
+  }
+
+  /// Initial sample messages reflecting the Figma design screenshot
+  static List<ChatMessage> getInitialMessages() {
+    return [
+      const ChatMessage(
+        id: 'msg-1',
+        senderName: 'Arjun Patel',
+        senderAvatarUrl:
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+        time: '9:28 AM',
+        isOutgoing: false,
+        type: ChatMessageType.text,
+        text:
+            'I pushed the new authentication flow. Please review when you get a chance.',
+      ),
+      const ChatMessage(
+        id: 'msg-2',
+        senderName: 'You',
+        time: '9:30 AM',
+        isOutgoing: true,
+        type: ChatMessageType.text,
+        text: 'Nice work! Reviewing it now.',
+        status: ChatMessageStatus.read,
+      ),
+      const ChatMessage(
+        id: 'msg-3',
+        senderName: 'GitHub Bot',
+        time: '9:31 AM',
+        isOutgoing: false,
+        type: ChatMessageType.pullRequest,
+        prTitle: 'feat: implement GitHub OAuth login',
+        prTask: 'Task #42 - Build Login Screen',
+        prUrl: 'https://github.com/devhub/frontend-team/pull/42',
+      ),
+      const ChatMessage(
+        id: 'msg-4',
+        senderName: 'Meera Singh',
+        senderAvatarUrl:
+            'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150',
+        time: '10:02 AM',
+        isOutgoing: false,
+        type: ChatMessageType.text,
+        text: 'Looks good overall, Left a few comments.',
+      ),
+      ChatMessage(
+        id: 'msg-5',
+        senderName: 'Rohan Kumar',
+        senderAvatarUrl:
+            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+        time: '10:44 AM',
+        isOutgoing: false,
+        type: ChatMessageType.audio,
+        audioDuration: '0:12',
+        waveform: [
+          0.35,
+          0.45,
+          0.3,
+          0.85,
+          0.95,
+          0.4,
+          0.9,
+          0.3,
+          0.5,
+          0.25,
+          0.95,
+          0.6,
+          0.8,
+          0.35,
+          0.7,
+          0.4,
+          0.85,
+          0.6,
+          1.0,
+          0.45,
+          0.75,
+          0.3,
+        ],
+      ),
+    ];
+  }
+}

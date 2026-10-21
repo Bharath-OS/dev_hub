@@ -1,0 +1,214 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:flutter/material.dart';
+
+class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final TeamEntity? team;
+  final String? teamTitle;
+  final int? memberCount;
+  final VoidCallback? onCallTap;
+  final VoidCallback? onVideoTap;
+  final VoidCallback? onInfoTap;
+
+  const ChatAppBar({
+    super.key,
+    this.team,
+    this.teamTitle,
+    this.memberCount,
+    this.onCallTap,
+    this.onVideoTap,
+    this.onInfoTap,
+  });
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
+
+  String _getAcronym(String name) {
+    if (name.isEmpty) return '';
+    final words = name.trim().split(RegExp(r'\s+'));
+    if (words.length >= 2) {
+      return '${words[0][0]}${words[1][0]}'.toUpperCase();
+    } else if (name.length >= 2) {
+      return name.substring(0, 2).toUpperCase();
+    }
+    return name.toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final displayName = teamTitle ?? team?.name ?? 'Team';
+    final acronym = _getAcronym(displayName);
+    final count = memberCount ?? team?.memberCount ?? 0;
+
+    return AppBar(
+      backgroundColor: AppColors.white,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      leading: IconButton(
+        icon: const Icon(
+          Icons.arrow_back,
+          color: Color(0xFF1B1B24),
+          size: 24,
+        ),
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      leadingWidth: 44,
+      titleSpacing: 0,
+      title: Row(
+        children: [
+          // Circular Team Avatar
+          Container(
+            width: 38,
+            height: 38,
+            decoration: const BoxDecoration(
+              color: Color(0xFFDCE2F8),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              acronym,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: const Color(0xFF3323CC),
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // Team Name & Status Column
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  displayName,
+                  style: AppTextStyles.title.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF1B1B24),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$count ${count == 1 ? 'member' : 'members'}',
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: const Color(0xFF6B7280),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        // Phone Call Button
+        IconButton(
+          icon: const Icon(
+            Icons.call_outlined,
+            color: Color(0xFF1B1B24),
+            size: 22,
+          ),
+          onPressed: onCallTap ??
+              () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Starting voice call...'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+        ),
+
+        // Video Call Button
+        IconButton(
+          icon: const Icon(
+            Icons.videocam_outlined,
+            color: Color(0xFF1B1B24),
+            size: 24,
+          ),
+          onPressed: onVideoTap ??
+              () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Starting video meeting...'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+        ),
+
+        // More Options Popup Menu
+        PopupMenuButton<String>(
+          icon: const Icon(
+            Icons.more_vert,
+            color: Color(0xFF1B1B24),
+            size: 22,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          onSelected: (value) {
+            if (value == 'info') {
+              if (onInfoTap != null) onInfoTap!();
+            } else if (value == 'search') {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Search in chat')),
+              );
+            } else if (value == 'mute') {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Team notifications muted')),
+              );
+            }
+          },
+          itemBuilder: (context) => [
+            const PopupMenuItem(
+              value: 'info',
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 18),
+                  SizedBox(width: 8),
+                  Text('Team Details'),
+                ],
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'search',
+              child: Row(
+                children: [
+                  Icon(Icons.search, size: 18),
+                  SizedBox(width: 8),
+                  Text('Search in Chat'),
+                ],
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'mute',
+              child: Row(
+                children: [
+                  Icon(Icons.notifications_off_outlined, size: 18),
+                  SizedBox(width: 8),
+                  Text('Mute Notifications'),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(width: 4),
+      ],
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          height: 1,
+          color: const Color(0xFFF0ECF9),
+        ),
+      ),
+    );
+  }
+}

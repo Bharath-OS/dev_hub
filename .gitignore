@@ -19,6 +19,12 @@ migrate_working_dir/
 .idea/
 changes.txt
 
+
+coding_rules.md
+implementation.md
+lib/features/auth/feature_tasks.md
+lib/features/profile/profile_tasks_todo.md
+
 # The .vscode folder contains launch configuration and tasks you configure in
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.
