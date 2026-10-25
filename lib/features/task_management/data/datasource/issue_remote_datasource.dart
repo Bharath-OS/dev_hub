@@ -1,0 +1,158 @@
+import 'package:dev_hub/core/params/firestore_params.dart';
+import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
+import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
+
+/// Firestore-backed issue persistence under
+/// `Workspaces/{workspaceId}/Teams/{teamId}/Issues`.
+abstract interface class IssueRemoteDatasource {
+  Future<IssueModel> createIssue({
+    required String workspaceId,
+    required String teamId,
+    required IssueModel issue,
+  });
+
+  Future<IssueModel> updateIssue({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+    required Map<String, dynamic> data,
+  });
+
+  Future<void> deleteIssue({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+  });
+
+  Future<IssueModel> getIssue({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+  });
+
+  Future<List<IssueModel>> getAllIssues({
+    required String workspaceId,
+    required String teamId,
+  });
+}
+
+class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
+  final FirestoreService _databaseService;
+
+  IssueRemoteDatasourceImpl(this._databaseService);
+
+  String _collectionPath(String workspaceId, String teamId) =>
+      'Workspaces/$workspaceId/Teams/$teamId/Issues';
+
+  @override
+  Future<IssueModel> createIssue({
+    required String workspaceId,
+    required String teamId,
+    required IssueModel issue,
+  }) async {
+    try {
+      await _databaseService.create(
+        FirestoreParams(
+          collectionPath: _collectionPath(workspaceId, teamId),
+          id: issue.issueId,
+          data: issue.toFirestore(),
+        ),
+      );
+      return issue;
+    } catch (error) {
+      throw Exception(error.toString());
+    }
+  }
+
+  @override
+  Future<IssueModel> updateIssue({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+    required Map<String, dynamic> data,
+  }) async {
+    try {
+      final payload = {
+        ...data,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      await _databaseService.update(
+        FirestoreParams(
+          collectionPath: _collectionPath(workspaceId, teamId),
+          id: issueId,
+          data: payload,
+        ),
+      );
+      final updated = await getIssue(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        issueId: issueId,
+      );
+      return updated;
+    } catch (error) {
+      throw Exception(error.toString());
+    }
+  }
+
+  @override
+  Future<void> deleteIssue({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+  }) async {
+    try {
+      await _databaseService.delete(
+        FirestoreParams(
+          collectionPath: _collectionPath(workspaceId, teamId),
+          id: issueId,
+        ),
+      );
+    } catch (error) {
+      throw Exception(error.toString());
+    }
+  }
+
+  @override
+  Future<IssueModel> getIssue({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+  }) async {
+    try {
+      final snapshot = await _databaseService.read(
+        FirestoreParams(
+          collectionPath: _collectionPath(workspaceId, teamId),
+          id: issueId,
+        ),
+      );
+
+      if (!snapshot.exists || snapshot.data() == null) {
+        throw Exception('Issue $issueId not found');
+      }
+      return IssueModel.fromFirestore(snapshot.data()!);
+    } catch (error) {
+      throw Exception(error.toString());
+    }
+  }
+
+  @override
+  Future<List<IssueModel>> getAllIssues({
+    required String workspaceId,
+    required String teamId,
+  }) async {
+    try {
+      final stream = _databaseService.readAll(
+        FirestoreParams(
+          collectionPath: _collectionPath(workspaceId, teamId),
+        ),
+      );
+      final snapshot = await stream.first;
+
+      return snapshot.docs
+          .map((doc) => IssueModel.fromFirestore(doc.data()))
+          .toList();
+    } catch (error) {
+      throw Exception(error.toString());
+    }
+  }
+}
