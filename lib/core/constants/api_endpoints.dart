@@ -84,4 +84,47 @@ class ApiEndpoints {
 
   String getUserProfileEndpoint({required String username}) =>
       '/users/$username';
+
+  /// Creates an issue in a repository
+  String createIssueEndpoint({
+    required String owner,
+    required String repo,
+  }) => '/repos/$owner/$repo/issues';
+
+  /// Gets a specific issue
+  String getIssueEndpoint({
+    required String owner,
+    required String repo,
+    required String issueNumber,
+  }) => '/repos/$owner/$repo/issues/$issueNumber';
+
+  /// Lists all issues in a repository
+  String listIssuesEndpoint({
+    required String owner,
+    required String repo,
+  }) => '/repos/$owner/$repo/issues';
+
+  /// Updates a specific issue
+  String updateIssueEndpoint({
+    required String owner,
+    required String repo,
+    required String issueNumber,
+  }) => '/repos/$owner/$repo/issues/$issueNumber';
+
+  /// Locks an issue
+  String lockIssueEndpoint({
+    required String owner,
+    required String repo,
+    required String issueNumber,
+  }) => '/repos/$owner/$repo/issues/$issueNumber/lock';
+
+  /// Unlocks an issue (same endpoint; use DELETE method)
+  String unlockIssueEndpoint({
+    required String owner,
+    required String repo,
+    required String issueNumber,
+  }) => '/repos/$owner/$repo/issues/$issueNumber/lock';
+
+  /// Note: The GitHub REST API does not provide a direct endpoint to "delete"
+  /// an issue; closing the issue (update state) is the common approach.
 }
