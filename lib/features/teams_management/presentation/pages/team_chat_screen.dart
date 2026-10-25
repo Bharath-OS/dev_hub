@@ -12,10 +12,12 @@ import '../../../chat/chat/chat_text_message_bubble.dart';
 
 class TeamChatScreen extends StatefulWidget {
   final TeamEntity team;
+  final Widget? floatingActionButton;
 
   const TeamChatScreen({
     super.key,
     required this.team,
+    this.floatingActionButton,
   });
 
   @override
@@ -74,6 +76,7 @@ class _TeamChatScreenState extends State<TeamChatScreen> {
         team: widget.team,
         teamTitle: teamName,
       ),
+      floatingActionButton: widget.floatingActionButton,
       body: SafeArea(
         child: Column(
           children: [

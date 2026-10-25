@@ -1,0 +1,666 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/params/issue_params.dart';
+import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Dummy milestones until milestone management ChangeNotifier is wired.
+const List<String> _dummyMilestones = [
+  'Sprint 1 — Foundation',
+  'Sprint 2 — Core Features',
+  'MVP Launch',
+  'Q4 Release',
+];
+
+/// Content for [CustomBottomSheet] — create a GitHub-issue-backed task.
+class CreateTaskBottomSheet extends ConsumerStatefulWidget {
+  final TeamEntity team;
+
+  const CreateTaskBottomSheet({super.key, required this.team});
+
+  @override
+  ConsumerState<CreateTaskBottomSheet> createState() =>
+      _CreateTaskBottomSheetState();
+}
+
+class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
+
+  final List<MemberEntity> _selectedAssignees = [];
+  TaskPriority _selectedPriority = TaskPriority.high;
+  String? _selectedMilestone;
+
+  @override
+  void initState() {
+    super.initState();
+    final watchState = context.read<WatchMembersBloc>().state;
+    if (watchState is! MembersLoaded && watchState is! MembersLoadingState) {
+      context.read<WatchMembersBloc>().add(
+            WatchAllMembersEvent(widget.team.workspaceId),
+          );
+    }
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  void _toggleAssignee(MemberEntity member) {
+    setState(() {
+      final index =
+          _selectedAssignees.indexWhere((m) => m.uid == member.uid);
+      if (index >= 0) {
+        _selectedAssignees.removeAt(index);
+      } else {
+        _selectedAssignees
+          ..clear()
+          ..add(member);
+      }
+    });
+  }
+
+  bool get _canSubmit {
+    return _titleController.text.trim().isNotEmpty &&
+        _selectedAssignees.isNotEmpty;
+  }
+
+  Future<void> _onCreateTask() async {
+    if (!_canSubmit) return;
+
+    final team = widget.team;
+    final owner = team.orgName;
+    final repo = team.githubRepoName.isNotEmpty
+        ? team.githubRepoName
+        : team.githubRepoFullName.split('/').last;
+    final assignee = _selectedAssignees.first.githubUsername;
+    final params = CreateIssueParams(
+      title: _titleController.text.trim(),
+      description: _descriptionController.text.trim(),
+      workspaceId: team.workspaceId,
+      teamId: team.id.toString(),
+      owner: owner,
+      repo: repo,
+      assignee: assignee,
+      milestone: _selectedMilestone,
+      priority: _selectedPriority.name,
+    );
+
+    // ignore: avoid_print
+    print(
+      'Creating task: title=${params.title}, assignee=$assignee, '
+      'priority=${params.priority}, milestone=${params.milestone}, '
+      'owner=$owner, repo=$repo',
+    );
+
+    final key = teamTasksKey(
+      workspaceId: team.workspaceId,
+      teamId: team.id.toString(),
+    );
+    final success =
+        await ref.read(tasksProvider(key).notifier).createTask(params);
+
+    if (!mounted) return;
+
+    if (success) {
+      CustomSnackBar.show(
+        context: context,
+        message: 'Task created successfully',
+        color: AppColors.success,
+      );
+      Navigator.of(context).pop(true);
+    } else {
+      final error = ref.read(tasksProvider(key)).error ?? 'Failed to create task';
+      CustomSnackBar.show(
+        context: context,
+        message: error,
+        color: AppColors.error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildHeader(context),
+        const SizedBox(height: AppSpacing.lg),
+        _buildTitleField(),
+        const SizedBox(height: AppSpacing.md),
+        _buildDescriptionField(),
+        const SizedBox(height: AppSpacing.md),
+        _buildAssigneeSection(),
+        const SizedBox(height: AppSpacing.md),
+        _buildPrioritySection(),
+        const SizedBox(height: AppSpacing.md),
+        _buildMilestoneField(),
+        const SizedBox(height: AppSpacing.xl),
+        _buildCreateButton(),
+      ],
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Create Task',
+              style: AppTextStyles.heading.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+            ),
+            IconButton(
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppColors.onSurfaceVariant,
+              ),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Create a new task (GitHub issue) for the team.',
+          style: AppTextStyles.body.copyWith(
+            color: AppColors.secondary,
+            fontSize: 14,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRequiredLabel(String label) {
+    return RichText(
+      text: TextSpan(
+        text: label,
+        style: AppTextStyles.caption.copyWith(
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
+        children: [
+          TextSpan(
+            text: ' *',
+            style: AppTextStyles.caption.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTitleField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildRequiredLabel('Task Title'),
+        const SizedBox(height: AppSpacing.sm),
+        SizedBox(
+          height: AppHeights.inputHeight,
+          child: TextField(
+            controller: _titleController,
+            onChanged: (_) => setState(() {}),
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.onSurface,
+            ),
+            decoration: InputDecoration(
+              hintText: 'e.g. Implement login screen',
+              hintStyle: AppTextStyles.body.copyWith(
+                color: AppColors.outline,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.md,
+              ),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLowest,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdBorderRadius,
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdBorderRadius,
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDescriptionField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Description (Optional)',
+          style: AppTextStyles.bodyMedium.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.onSurface,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextField(
+          controller: _descriptionController,
+          maxLines: 4,
+          maxLength: 500,
+          onChanged: (_) => setState(() {}),
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: AppColors.onSurface,
+          ),
+          decoration: InputDecoration(
+            hintText: 'Add more context, requirements, or details...',
+            hintStyle: AppTextStyles.body.copyWith(
+              color: AppColors.outline,
+            ),
+            contentPadding: const EdgeInsets.all(AppSpacing.md),
+            filled: true,
+            fillColor: AppColors.surfaceContainerLowest,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdBorderRadius,
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdBorderRadius,
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
+              ),
+            ),
+            counterStyle: AppTextStyles.caption.copyWith(
+              color: AppColors.outline,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAssigneeSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildRequiredLabel('Assignee'),
+        const SizedBox(height: AppSpacing.sm),
+        BlocBuilder<WatchMembersBloc, WatchMembersState>(
+          builder: (context, state) {
+            if (state is MembersLoadingState) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            if (state is WatchMembersFailure) {
+              return Text(
+                state.message,
+                style: AppTextStyles.caption.copyWith(color: AppColors.error),
+              );
+            }
+
+            final members =
+                state is MembersLoaded ? state.members : <MemberEntity>[];
+
+            if (members.isEmpty) {
+              return Text(
+                'No workspace members yet.',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.outline,
+                ),
+              );
+            }
+
+            return SizedBox(
+              height: 96,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: members.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (context, index) {
+                  final member = members[index];
+                  final isSelected = _selectedAssignees.any(
+                    (m) => m.uid == member.uid,
+                  );
+                  return _AssigneeAvatarTile(
+                    member: member,
+                    isSelected: isSelected,
+                    onTap: () => _toggleAssignee(member),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPrioritySection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildRequiredLabel('Priority'),
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: TaskPriority.values.map((priority) {
+            final isSelected = _selectedPriority == priority;
+            final style = _priorityStyle(priority);
+            return InkWell(
+              onTap: () => setState(() => _selectedPriority = priority),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppColors.surfaceContainerLowest
+                      : style.background,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(
+                    color: isSelected ? style.accent : AppColors.border,
+                    width: isSelected ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(style.icon, size: 14, color: style.accent),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(
+                      style.label,
+                      style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMilestoneField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Milestone',
+          style: AppTextStyles.bodyMedium.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.onSurface,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        DropdownButtonFormField<String>(
+          // ignore: deprecated_member_use
+          value: _selectedMilestone,
+          isExpanded: true,
+          hint: Text(
+            'Select milestone (optional)',
+            style: AppTextStyles.body.copyWith(color: AppColors.outline),
+          ),
+          icon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: AppColors.onSurfaceVariant,
+          ),
+          decoration: InputDecoration(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
+            ),
+            filled: true,
+            fillColor: AppColors.surfaceContainerLowest,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdBorderRadius,
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdBorderRadius,
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
+              ),
+            ),
+          ),
+          items: _dummyMilestones
+              .map(
+                (milestone) => DropdownMenuItem<String>(
+                  value: milestone,
+                  child: Text(
+                    milestone,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (value) {
+            setState(() => _selectedMilestone = value);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCreateButton() {
+    final key = teamTasksKey(
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+    );
+    final isSubmitting = ref.watch(tasksProvider(key)).isSubmitting;
+
+    return SizedBox(
+      width: double.infinity,
+      height: AppHeights.buttonHeight,
+      child: ElevatedButton.icon(
+        onPressed: (_canSubmit && !isSubmitting) ? _onCreateTask : null,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.onPrimary,
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.primaryBorderRadius,
+          ),
+        ),
+        icon: isSubmitting
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.onPrimary,
+                ),
+              )
+            : const Icon(Icons.send_rounded, size: 18),
+        label: Text(
+          isSubmitting ? 'Creating...' : 'Create Task',
+          style: AppTextStyles.button,
+        ),
+      ),
+    );
+  }
+
+  _PriorityVisual _priorityStyle(TaskPriority priority) {
+    switch (priority) {
+      case TaskPriority.critical:
+        return const _PriorityVisual(
+          label: 'Critical',
+          icon: Icons.change_history_rounded,
+          accent: Color(0xFFDC2626),
+          background: Color(0xFFFEE2E2),
+        );
+      case TaskPriority.high:
+        return const _PriorityVisual(
+          label: 'High',
+          icon: Icons.circle,
+          accent: Color(0xFFF59E0B),
+          background: Color(0xFFFEF3C7),
+        );
+      case TaskPriority.medium:
+        return const _PriorityVisual(
+          label: 'Medium',
+          icon: Icons.circle,
+          accent: Color(0xFF3B82F6),
+          background: Color(0xFFDBEAFE),
+        );
+      case TaskPriority.low:
+        return const _PriorityVisual(
+          label: 'Low',
+          icon: Icons.circle,
+          accent: Color(0xFF9CA3AF),
+          background: Color(0xFFF3F4F6),
+        );
+    }
+  }
+}
+
+class _PriorityVisual {
+  final String label;
+  final IconData icon;
+  final Color accent;
+  final Color background;
+
+  const _PriorityVisual({
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.background,
+  });
+}
+
+class _AssigneeAvatarTile extends StatelessWidget {
+  final MemberEntity member;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _AssigneeAvatarTile({
+    required this.member,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final displayName =
+        member.memberName.isNotEmpty ? member.memberName : member.githubUsername;
+    final firstName = displayName.split(RegExp(r'\s+')).first;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        width: 76,
+        padding: const EdgeInsets.all(AppSpacing.xs),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.primaryFixed.withValues(alpha: 0.45)
+              : AppColors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.transparent,
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppColors.surfaceContainerLow,
+                  backgroundImage: member.memberAvatarUrl.isNotEmpty
+                      ? NetworkImage(member.memberAvatarUrl)
+                      : null,
+                  child: member.memberAvatarUrl.isEmpty
+                      ? Text(
+                          firstName.isNotEmpty
+                              ? firstName[0].toUpperCase()
+                              : '?',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        )
+                      : null,
+                ),
+                if (isSelected)
+                  Positioned(
+                    top: -2,
+                    right: -2,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              firstName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurface,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
