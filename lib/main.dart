@@ -19,6 +19,11 @@ import 'package:dev_hub/features/profile/domain/usecase/get_org_members_usecase.
 import 'package:dev_hub/features/profile/domain/usecase/invite_member_to_organization_use_case.dart';
 import 'package:dev_hub/features/profile/domain/usecase/remove_org_member_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/update_personal_info_usecase.dart';
+import 'package:dev_hub/features/task_management/data/datasource/issue_github_datasource.dart';
+import 'package:dev_hub/features/task_management/data/datasource/issue_remote_datasource.dart';
+import 'package:dev_hub/features/task_management/data/repository/issue_repository_impl.dart';
+import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
+import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
@@ -52,6 +57,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -193,6 +199,23 @@ void main() async {
     workspaceDataSource: workspaceRemoteDatabase,
   );
 
+  final issueGithubDatasource = IssueGithubDatasourceImpl(
+    apiService: apiClient,
+    endpoints: ApiEndpoints(),
+  );
+  final issueRemoteDatasource = IssueRemoteDatasourceImpl(
+    FirestoreService(firestoreInstance),
+  );
+  final issueRepository = IssueRepositoryImpl(
+    issueRemoteDatasource: issueRemoteDatasource,
+    issueGithubDatasource: issueGithubDatasource,
+  );
+  final createIssueUseCase = CreateIssueUseCase(issueRepository);
+  final updateIssueUseCase = UpdateIssueUseCase(issueRepository);
+  final deleteIssueUseCase = DeleteIssueUseCase(issueRepository);
+  final getIssueUseCase = GetIssueUseCase(issueRepository);
+  final getAllIssuesUseCase = GetAllIssuesUseCase(issueRepository);
+
   final authUseCase = AuthUseCase(authRepository);
   final fetchUserOrgsUseCase = FetchUserOrgsUseCase(orgRepository);
   final getCurrentUserUseCase = GetCurrentUserUseCase(authRepository);
@@ -227,66 +250,75 @@ void main() async {
   final selectPictureUseCase = SelectProfilePictureUseCase(sharedRepository);
 
   runApp(
-    MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (_) => WorkspaceActionBloc(
-            createWorkspaceUseCase: createWorkspaceUseCase,
-            deleteWorkspaceUseCase: deleteWorkspaceUseCase,
-            editWorkspaceUseCase: updateWorkspaceUseCase,
-          ),
-        ),
-        BlocProvider(
-          create: (_) => AuthBloc(
-            authUseCase,
-            fetchUserOrgsUseCase,
-            getCurrentUserUseCase,
-            updateOrganizationUseCase,
-            checkLoginUseCase,
-            logoutUseCase,
-          ),
-        ),
-        BlocProvider(
-          create: (_) =>
-              WorkspaceBloc(getWorkspaceUseCase: getWorkspacesUseCase),
-        ),
-        BlocProvider(
-          create: (_) =>
-              RepositoryBloc(getRepositoriesUseCase: getRepositoriesUseCase),
-        ),
-        BlocProvider(
-          create: (_) => MembershipBloc(
-            inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase,
-          ),
-        ),
-        BlocProvider(
-          create: (_) => ProfileBloc(
-            editUserDetailsUsecase: editUserDetailsUseCase,
-            getOrgMembersUseCase: getOrgMembersUseCase,
-            searchUsersUseCase: searchUserUseCase,
-            inviteMemberToOrganizationUseCase:
-                inviteMemberToOrganizationUseCase,
-            updatePersonalInfoUsecase: updatePersonalInfoUseCase,
-            removeOrgMemberUseCase: removeOrgMemberUseCase,
-          ),
-        ),
-        BlocProvider(
-          create: (_) => TeamsBloc(
-            createTeamUseCase: createTeamUseCase,
-            deleteTeamUseCase: deleteTeamUseCase,
-            updateTeamUseCase: updateTeamUseCase,
-          ),
-        ),
-        BlocProvider(
-          create: (_) =>
-              ImagePickerBloc(selectPictureUseCase: selectPictureUseCase),
-        ),
-        BlocProvider(create: (_) => WatchTeamBloc(getTeamsUseCase)),
-        BlocProvider(
-          create: (_) => WatchMembersBloc(getWorkspaceMembersUseCase),
-        ),
+    ProviderScope(
+      overrides: [
+        createIssueUseCaseProvider.overrideWithValue(createIssueUseCase),
+        updateIssueUseCaseProvider.overrideWithValue(updateIssueUseCase),
+        deleteIssueUseCaseProvider.overrideWithValue(deleteIssueUseCase),
+        getIssueUseCaseProvider.overrideWithValue(getIssueUseCase),
+        getAllIssuesUseCaseProvider.overrideWithValue(getAllIssuesUseCase),
       ],
-      child: MyApp(),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => WorkspaceActionBloc(
+              createWorkspaceUseCase: createWorkspaceUseCase,
+              deleteWorkspaceUseCase: deleteWorkspaceUseCase,
+              editWorkspaceUseCase: updateWorkspaceUseCase,
+            ),
+          ),
+          BlocProvider(
+            create: (_) => AuthBloc(
+              authUseCase,
+              fetchUserOrgsUseCase,
+              getCurrentUserUseCase,
+              updateOrganizationUseCase,
+              checkLoginUseCase,
+              logoutUseCase,
+            ),
+          ),
+          BlocProvider(
+            create: (_) =>
+                WorkspaceBloc(getWorkspaceUseCase: getWorkspacesUseCase),
+          ),
+          BlocProvider(
+            create: (_) =>
+                RepositoryBloc(getRepositoriesUseCase: getRepositoriesUseCase),
+          ),
+          BlocProvider(
+            create: (_) => MembershipBloc(
+              inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase,
+            ),
+          ),
+          BlocProvider(
+            create: (_) => ProfileBloc(
+              editUserDetailsUsecase: editUserDetailsUseCase,
+              getOrgMembersUseCase: getOrgMembersUseCase,
+              searchUsersUseCase: searchUserUseCase,
+              inviteMemberToOrganizationUseCase:
+                  inviteMemberToOrganizationUseCase,
+              updatePersonalInfoUsecase: updatePersonalInfoUseCase,
+              removeOrgMemberUseCase: removeOrgMemberUseCase,
+            ),
+          ),
+          BlocProvider(
+            create: (_) => TeamsBloc(
+              createTeamUseCase: createTeamUseCase,
+              deleteTeamUseCase: deleteTeamUseCase,
+              updateTeamUseCase: updateTeamUseCase,
+            ),
+          ),
+          BlocProvider(
+            create: (_) =>
+                ImagePickerBloc(selectPictureUseCase: selectPictureUseCase),
+          ),
+          BlocProvider(create: (_) => WatchTeamBloc(getTeamsUseCase)),
+          BlocProvider(
+            create: (_) => WatchMembersBloc(getWorkspaceMembersUseCase),
+          ),
+        ],
+        child: MyApp(),
+      ),
     ),
   );
 }
