@@ -10,6 +10,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onCallTap;
   final VoidCallback? onVideoTap;
   final VoidCallback? onInfoTap;
+  final VoidCallback? onTasksTap;
 
   const ChatAppBar({
     super.key,
@@ -19,6 +20,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onCallTap,
     this.onVideoTap,
     this.onInfoTap,
+    this.onTasksTap,
   });
 
   @override
@@ -156,7 +158,9 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
           onSelected: (value) {
             if (value == 'info') {
-              if (onInfoTap != null) onInfoTap!();
+              onInfoTap?.call();
+            } else if (value == 'tasks') {
+              onTasksTap?.call();
             } else if (value == 'search') {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Search in chat')),
@@ -178,6 +182,17 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
+            if (onTasksTap != null)
+              const PopupMenuItem(
+                value: 'tasks',
+                child: Row(
+                  children: [
+                    Icon(Icons.assignment_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('View Tasks'),
+                  ],
+                ),
+              ),
             const PopupMenuItem(
               value: 'search',
               child: Row(

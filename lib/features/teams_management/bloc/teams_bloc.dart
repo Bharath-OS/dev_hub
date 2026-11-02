@@ -60,7 +60,7 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
       }
     });
 
-    bool _checkForUpdates(
+    bool checkForUpdates(
       TeamParams teamParams,
     ) {
       //In future, decided to add more fields for editing.
@@ -90,7 +90,7 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
         privacy: event.privacy,
         permission: event.permission,
       );
-      final didTeamDataChanged = _checkForUpdates(
+      final didTeamDataChanged = checkForUpdates(
         teamParams,
       );
       if (!didTeamDataChanged) {

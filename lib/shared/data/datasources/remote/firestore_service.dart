@@ -12,18 +12,16 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
   Future<void> create(FirestoreParams params) async {
     try {
       if (params.id == null) {
-        await _firestore
-            .collection(params.collectionPath)
-            .add(params.data!)
-            .onError((e, _) => throw Exception(e.toString()));
+        await _firestore.collection(params.collectionPath).add(params.data!);
         return;
       }
       await _firestore
           .collection(params.collectionPath)
           .doc(params.id)
-          .set(params.data!)
-          .onError((error, _) => Failure(error.toString()));
+          .set(params.data!);
     } catch (error) {
+      // Must rethrow — a swallowed permission/path error looks like success
+      // to callers (e.g. GitHub issue created but Firestore never written).
       throw Failure(error.toString());
     }
   }

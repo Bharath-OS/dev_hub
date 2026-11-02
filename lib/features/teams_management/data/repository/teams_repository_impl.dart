@@ -7,7 +7,6 @@ import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart
 import 'package:dev_hub/features/teams_management/domain/repository/teams_repository_interface.dart';
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:dev_hub/features/workspace/data/Datasource/workspace_datasource.dart';
-import 'package:flutter/material.dart';
 import 'package:fpdart/fpdart.dart';
 
 class TeamsRepositoryImpl implements TeamsRepositoryInterface {
@@ -97,7 +96,7 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
         data: dataMap,
       );
       final response = ApiResponseValidator.validate(result);
-      return response.fold((failure) => left(failure), (gitHubResponse) async {
+      return await response.fold((failure) => left(failure), (gitHubResponse) async {
         if (gitHubResponse.data['slug'] != null) {
           dataMap['team slug'] = gitHubResponse.data['slug'];
         }

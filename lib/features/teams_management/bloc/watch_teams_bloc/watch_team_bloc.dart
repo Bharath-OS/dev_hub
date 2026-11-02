@@ -9,7 +9,6 @@ part 'watch_team_state.dart';
 
 class WatchTeamBloc extends Bloc<WatchTeamEvent, WatchTeamState> {
   final GetTeamsUseCase _getTeamsUseCase;
-  List<TeamEntity> _currentTeams = [];
 
   WatchTeamBloc(this._getTeamsUseCase) : super(WatchTeamInitial()) {
     on<WatchAllTeamsEvent>((event, emit) async {
@@ -20,10 +19,7 @@ class WatchTeamBloc extends Bloc<WatchTeamEvent, WatchTeamState> {
       ) async {
         await emit.forEach<List<TeamEntity>>(
           stream,
-          onData: (teams) {
-            _currentTeams = teams;
-            return TeamLoaded(teams);
-          },
+          onData: (teams) => TeamLoaded(teams),
           onError: (error, _)=>WatchTeamsFailure(error.toString())
         );
       });

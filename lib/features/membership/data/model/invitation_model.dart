@@ -53,6 +53,7 @@ class InvitationModel extends InvitationEntity {
     };
   }
 
+  @override
   InvitationModel copyWith({
     String? uid,
     int? inviteeId,

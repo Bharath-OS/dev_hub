@@ -73,7 +73,7 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
 
       final result = await _apiClient.get(params);
 
-      return result.fold((failure) => throw Exception(failure.message), (
+      return await result.fold((failure) => throw Exception(failure.message), (
         response,
       ) {
         // Use the utility for standard 200/201 validation
@@ -120,7 +120,7 @@ class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
         data: data,
       );
 final result = await _apiClient.put(params);
-      return result.fold((failure) => throw Exception(failure.message), (
+      return await result.fold((failure) => throw Exception(failure.message), (
         response,
       ) {
         // GitHub returns:
@@ -189,7 +189,7 @@ final result = await _apiClient.put(params);
           endpoint: _apiEndpoints.getUserProfileEndpoint(username: username),
         ),
       );
-      return result.fold(
+      return await result.fold(
         (failure) => null,
         (response) {
           if (response.statusCode != 200) return null;
