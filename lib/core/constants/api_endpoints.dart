@@ -77,6 +77,23 @@ class ApiEndpoints {
     required String teamSlug,
   }) => '/orgs/$orgName/teams/$teamSlug';
 
+  /// Add or update a user's membership on a GitHub team
+  /// (`PUT /orgs/{org}/teams/{team_slug}/memberships/{username}`).
+  /// Body role must be `member` or `maintainer`.
+  String addOrUpdateTeamMembershipEndpoint({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+  }) => '/orgs/$orgName/teams/$teamSlug/memberships/$username';
+
+  /// Read a user's membership on a GitHub team
+  /// (`GET /orgs/{org}/teams/{team_slug}/memberships/{username}`).
+  String getTeamMembershipEndpoint({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+  }) => '/orgs/$orgName/teams/$teamSlug/memberships/$username';
+
   String checkUserRepoStatusEndpoint({
     required String orgNameWithRepoName,
     required String username,

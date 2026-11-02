@@ -3,6 +3,7 @@ import 'package:dev_hub/features/membership/presentation/member%20invitation/pag
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/selected_user_tile.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/domain/entitiy/org_member_preview_entity.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
@@ -13,10 +14,17 @@ import '../../../../../core/constants/app_text_styles.dart';
 import '../../../bloc/membership_bloc.dart';
 import '../../../domain/entity/invited_user_entity.dart';
 
-/// Main Sheet Content Widget to be passed to your global bottom sheet
+/// Main Sheet Content Widget to be passed to your global bottom sheet.
+/// Pass [team] when inviting from Team Info so members join the GitHub team.
 class InviteMemberSheet extends StatefulWidget {
-  final WorkspaceEntity _workspace;
-  const InviteMemberSheet({super.key, required this._workspace});
+  final WorkspaceEntity workspace;
+  final TeamEntity? team;
+
+  const InviteMemberSheet({
+    super.key,
+    required this.workspace,
+    this.team,
+  });
 
   @override
   State<InviteMemberSheet> createState() => _InviteMemberSheetState();
@@ -40,7 +48,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
   @override
   void initState() {
     super.initState();
-    final orgName = widget._workspace.githubOrgLogin;
+    final orgName = widget.workspace.githubOrgLogin;
     final state = context.read<ProfileBloc>().state;
     final alreadyLoaded = state is OrgMembersLoaded && state.orgName == orgName;
     if (!alreadyLoaded && orgName.isNotEmpty) {
@@ -122,10 +130,12 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
       listener: (context, state) {
         if (state is InviteMemberSuccess) {
           if (state.failureCount == 0) {
+            final successMessage = widget.team != null
+                ? 'Added ${state.successCount} member(s) to ${widget.team!.name}.'
+                : 'Repository access confirmed for ${state.successCount} member(s).';
             CustomSnackBar.show(
               context: context,
-              message:
-                  "Repository access confirmed for ${state.successCount} member(s).",
+              message: successMessage,
               color: AppColors.success,
             );
             Navigator.pop(context);
@@ -232,8 +242,12 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Give ${widget._workspace.githubOrgLogin} members access to '
-          '${widget._workspace.repositoryName}.',
+          widget.team != null
+              ? 'Add ${widget.workspace.githubOrgLogin} members to '
+                  '${widget.team!.name}. They inherit the team\'s base repo '
+                  'access (${widget.team!.permission.isNotEmpty ? widget.team!.permission : 'push'}).'
+              : 'Give ${widget.workspace.githubOrgLogin} members access to '
+                  '${widget.workspace.repositoryName}.',
           style: AppTextStyles.body.copyWith(
             color: AppColors.secondary,
             fontSize: 14,
@@ -313,7 +327,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
   /// Filters the organization member list held by [ProfileBloc].
   Widget _buildSearchResultsContent() {
     final profileState = context.watch<ProfileBloc>().state;
-    final orgName = widget._workspace.githubOrgLogin;
+    final orgName = widget.workspace.githubOrgLogin;
 
     final isCurrentOrg =
         profileState is OrgMembersLoaded && profileState.orgName == orgName;
@@ -385,7 +399,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           const SizedBox(height: AppSpacing.sm),
           TextButton(
             onPressed: () => context.read<ProfileBloc>().add(
-              LoadOrgMembers(orgName: widget._workspace.githubOrgLogin),
+              LoadOrgMembers(orgName: widget.workspace.githubOrgLogin),
             ),
             child: Text(
               'Retry',
@@ -512,7 +526,8 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                 context.read<MembershipBloc>().add(
                   InviteMembersEvent(
                     invitees: _selectedUsers,
-                    workspace: widget._workspace,
+                    workspace: widget.workspace,
+                    team: widget.team,
                   ),
                 );
               },

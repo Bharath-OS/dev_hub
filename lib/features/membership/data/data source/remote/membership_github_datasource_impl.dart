@@ -45,6 +45,24 @@ abstract interface class MembershipGithubDatasource {
     required username,
     required userRole
   });
+
+  /// Adds or updates [username] on the GitHub team identified by [teamSlug].
+  /// [role] must be `member` or `maintainer`. Returns the membership `state`
+  /// (`active` / `pending`) from GitHub, or throws [Failure].
+  Future<String> addOrUpdateTeamMembership({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+    required String role,
+  });
+
+  /// Returns the current team membership role for [username], or empty when
+  /// the user is not on the team (`404`).
+  Future<String> getTeamMembershipRole({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+  });
 }
 
 class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
@@ -236,5 +254,83 @@ final result = await _apiClient.put(params);
       username: username as String? ?? '',
     );
     return permission.isNotEmpty && permission == userRole;
+  }
+
+  @override
+  Future<String> addOrUpdateTeamMembership({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+    required String role,
+  }) async {
+    final String? accessToken = await _tokenManager.getToken();
+    if (accessToken == null) {
+      throw Failure('Could not find a valid access token');
+    }
+    final normalizedRole =
+        role == 'maintainer' ? 'maintainer' : 'member';
+    final result = await _apiClient.put(
+      ApiParams(
+        accessToken: accessToken,
+        endpoint: _apiEndpoints.addOrUpdateTeamMembershipEndpoint(
+          orgName: orgName,
+          teamSlug: teamSlug,
+          username: username,
+        ),
+        data: {'role': normalizedRole},
+      ),
+    );
+    return result.fold(
+      (failure) => throw Failure(failure.message),
+      (response) {
+        return ApiResponseValidator.validate(
+          response,
+          validCodes: const [200],
+        ).fold(
+          (failure) => throw failure,
+          (ok) {
+            final data = ok.data;
+            if (data is Map<String, dynamic>) {
+              return (data['state'] ?? 'active').toString();
+            }
+            return 'active';
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Future<String> getTeamMembershipRole({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+  }) async {
+    final String? accessToken = await _tokenManager.getToken();
+    if (accessToken == null) {
+      return '';
+    }
+    final result = await _apiClient.get(
+      ApiParams(
+        accessToken: accessToken,
+        endpoint: _apiEndpoints.getTeamMembershipEndpoint(
+          orgName: orgName,
+          teamSlug: teamSlug,
+          username: username,
+        ),
+      ),
+    );
+    return result.fold(
+      (_) => '',
+      (response) {
+        if (response.statusCode == 404) return '';
+        if (response.statusCode != 200) return '';
+        final data = response.data;
+        if (data is Map<String, dynamic>) {
+          return (data['role'] ?? '').toString();
+        }
+        return '';
+      },
+    );
   }
 }

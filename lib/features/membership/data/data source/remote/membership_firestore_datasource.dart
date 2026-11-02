@@ -26,4 +26,13 @@ abstract interface class MembershipFirestoreDatasource {
   /// `Members` sub-collection and strips the member id from each workspace's
   /// `memberUids` index. Returns the number of member documents removed.
   Future<int> removeMemberFromAllWorkspaces({required String username});
+
+  /// Records [username] on the Firestore team document after a successful
+  /// GitHub team membership invite. Updates member arrays and count.
+  Future<void> addUsernameToTeam({
+    required String workspaceId,
+    required String teamId,
+    required String username,
+    required bool isTeamLead,
+  });
 }

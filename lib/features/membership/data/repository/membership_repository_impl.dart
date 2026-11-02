@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_github_datasource_impl.dart';
@@ -146,6 +147,129 @@ class MembershipRepositoryImpl implements MembershipRepository {
         MemberAddedSuccess(
           member,
           message: '@$username was granted $requestedRoleLabel access.',
+        ),
+      );
+    } on Failure catch (failure) {
+      return left(failure);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, MemberAddedSuccess>> addTeamMember(
+    InvitationParams params,
+  ) async {
+    final username = params.userName ?? '';
+    final orgName = params.orgName ?? params.ownerName ?? '';
+    final teamSlug = params.teamSlug ?? '';
+    final workspaceId = params.workspaceId ?? '';
+    final teamId = params.teamId ?? '';
+    final role = params.repoRole ?? RepoRoles.developer;
+    final membershipRole = role.githubTeamMembershipRole;
+    final roleLabel = role.label;
+
+    if (username.isEmpty || orgName.isEmpty || teamSlug.isEmpty) {
+      return left(
+        Failure('Missing org, team, or username for team invitation.'),
+      );
+    }
+
+    try {
+      final existingMembershipRole =
+          await _gitHubApiService.getTeamMembershipRole(
+        orgName: orgName,
+        teamSlug: teamSlug,
+        username: username,
+      );
+
+      if (existingMembershipRole.isNotEmpty &&
+          existingMembershipRole == membershipRole) {
+        return left(
+          Failure(
+            '@$username is already a $membershipRole of this team. '
+            'Choose a different role to change their membership.',
+          ),
+        );
+      }
+
+      final membershipState =
+          await _gitHubApiService.addOrUpdateTeamMembership(
+        orgName: orgName,
+        teamSlug: teamSlug,
+        username: username,
+        role: membershipRole,
+      );
+
+      final githubProfile = await _gitHubApiService.fetchGithubUserProfile(
+        username: username,
+      );
+
+      final githubUserId = (githubProfile?.inviteeId ?? 0) > 0
+          ? githubProfile!.inviteeId.toString()
+          : (params.inviteeId ?? 0) > 0
+              ? params.inviteeId.toString()
+              : username;
+      final displayName = params.memberName.isNotEmpty
+          ? params.memberName
+          : (githubProfile?.fullName.isNotEmpty ?? false)
+              ? githubProfile!.fullName
+              : username;
+      final memberEmail = params.memberEmail.isNotEmpty
+          ? params.memberEmail
+          : (githubProfile?.email ?? '');
+      final memberAvatar = params.memberAvatarUrl.isNotEmpty
+          ? params.memberAvatarUrl
+          : (githubProfile?.avatarUrl ?? '');
+
+      final existing = await _remoteDatabaseService.findMemberByUsername(
+        workspaceId: workspaceId,
+        username: username,
+      );
+
+      late final MemberEntity storedMember;
+      if (existing != null) {
+        await _remoteDatabaseService.updateMemberRole(
+          workspaceId: workspaceId,
+          uid: existing.uid,
+          role: roleLabel,
+        );
+        storedMember = existing.copyWith(role: roleLabel);
+      } else {
+        storedMember = await _remoteDatabaseService.addMember(
+          InvitationParams.toMemberModel(
+            MemberModel(
+              uid: githubUserId,
+              memberName: displayName,
+              memberEmail: memberEmail,
+              memberAvatarUrl: memberAvatar,
+              role: roleLabel,
+              joinedAt: DateTime.now(),
+              githubUsername: username,
+              workspaceId: workspaceId,
+              invitedBy: params.invitedBy ?? '',
+            ),
+          ),
+        );
+      }
+
+      if (workspaceId.isNotEmpty && teamId.isNotEmpty) {
+        await _remoteDatabaseService.addUsernameToTeam(
+          workspaceId: workspaceId,
+          teamId: teamId,
+          username: username,
+          isTeamLead: role.isTeamLead,
+        );
+      }
+
+      final pendingNote = membershipState == 'pending'
+          ? ' Invitation is pending until @$username accepts.'
+          : '';
+      return right(
+        MemberAddedSuccess(
+          storedMember,
+          message:
+              '@$username was added to the team as $roleLabel.$pendingNote',
         ),
       );
     } on Failure catch (failure) {

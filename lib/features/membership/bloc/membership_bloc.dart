@@ -1,5 +1,6 @@
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
 import 'package:dev_hub/features/membership/params/invitation_params.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
@@ -18,6 +19,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
       emit(InvitingMembersState());
       //for storing the invitation results for handling multiple invitations as a batch.
       final results = <InviteeInviteResult>[];
+      final team = event.team;
 
       for (final user in event.invitees) {
         final result = await _inviteMemberToWorkspaceUseCase.call(
@@ -32,6 +34,8 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
             invitedBy: event.workspace.adminId,
             memberName: user.fullName,
             memberAvatarUrl: user.avatarUrl,
+            teamSlug: team?.githubTeamSlug,
+            teamId: team?.id.toString(),
           ),
         );
         result.fold(

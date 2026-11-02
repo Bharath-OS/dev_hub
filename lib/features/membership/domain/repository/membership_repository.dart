@@ -26,6 +26,14 @@ abstract interface class MembershipRepository {
     InvitationParams params,
   );
 
+  /// Adds [params.userName] to the GitHub team in [params.teamSlug] using the
+  /// team membership role derived from [params.repoRole] (`member` /
+  /// `maintainer`). Also mirrors the member into Firestore workspace + team
+  /// docs. Repo access is inherited from the team's base permission.
+  Future<Either<Failure, MemberAddedSuccess>> addTeamMember(
+    InvitationParams params,
+  );
+
   /// Streams the members of [workspaceId] from Firestore.
   Future<Either<Failure, Stream<List<MemberEntity>>>> getWorkspaceMembers(
     String workspaceId,

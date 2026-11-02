@@ -50,7 +50,10 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
   void _openInvite(BuildContext context) {
     CustomBottomSheet.show(
       context: context,
-      child: InviteMemberSheet(workspace: widget.workspace),
+      child: InviteMemberSheet(
+        workspace: widget.workspace,
+        team: widget.team,
+      ),
     );
   }
 

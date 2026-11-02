@@ -14,6 +14,12 @@ class InviteMemberToWorkspaceUseCase
   Future<Either<Failure, MemberAddedSuccess>> call(
     InvitationParams params,
   ) {
+    // Team-scoped invites (Team Info → Add) join the GitHub team so members
+    // inherit the team's base repo permission. Workspace-scoped invites still
+    // grant direct repository collaborator access.
+    if (params.isTeamInvite) {
+      return _repository.addTeamMember(params);
+    }
     return _repository.addRepositoryCollaborator(params);
   }
 }

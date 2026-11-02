@@ -111,4 +111,63 @@ class MembershipFirestoreDatasourceImpl
       value: username,
     );
   }
+
+  @override
+  Future<void> addUsernameToTeam({
+    required String workspaceId,
+    required String teamId,
+    required String username,
+    required bool isTeamLead,
+  }) async {
+    final teamPath = 'Workspaces/$workspaceId/Teams';
+    final snap = await _firestoreService.read(
+      FirestoreParams(collectionPath: teamPath, id: teamId),
+    );
+    final data = snap.data() ?? <String, dynamic>{};
+    final memberList = (data['members'] as List?) ??
+        (data['member ids'] as List?) ??
+        const [];
+    final alreadyOnTeam = memberList
+        .map((e) => e.toString().toLowerCase())
+        .contains(username.toLowerCase());
+    final current = (data['members count'] as num?)?.toInt() ??
+        (data['members_count'] as num?)?.toInt() ??
+        memberList.length;
+
+    // TeamModel writes `member ids` / reads `members` — keep both in sync.
+    await _firestoreService.addToArray(
+      FirestoreParams(collectionPath: teamPath, id: teamId),
+      array: 'member ids',
+      value: username,
+    );
+    await _firestoreService.addToArray(
+      FirestoreParams(collectionPath: teamPath, id: teamId),
+      array: 'members',
+      value: username,
+    );
+    if (isTeamLead) {
+      await _firestoreService.addToArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'team lead ids',
+        value: username,
+      );
+      await _firestoreService.addToArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'team leads',
+        value: username,
+      );
+    }
+    if (!alreadyOnTeam) {
+      await _firestoreService.update(
+        FirestoreParams(
+          collectionPath: teamPath,
+          id: teamId,
+          data: {
+            'members count': current + 1,
+            'updated at': DateTime.now().toIso8601String(),
+          },
+        ),
+      );
+    }
+  }
 }

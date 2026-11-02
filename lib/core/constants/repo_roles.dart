@@ -17,4 +17,10 @@ enum RepoRoles {
   bool get isDeveloper => this == RepoRoles.developer;
 
   bool get isTeamLead => this == RepoRoles.teamLead;
+
+  /// GitHub team membership role (`member` | `maintainer`).
+  /// Team Leads become maintainers; everyone else is a regular team member.
+  /// Repo access still comes from the team's base `permission` on linked repos.
+  String get githubTeamMembershipRole =>
+      isTeamLead ? 'maintainer' : 'member';
 }
