@@ -6,7 +6,7 @@ class CreateIssueParams {
   final String owner;
   final String repo;
   final String state;
-  final String assignee;
+  final List<String> assignees;
   final String? milestone;
   final String? priority;
 
@@ -18,7 +18,7 @@ class CreateIssueParams {
     required this.owner,
     required this.repo,
     this.state = 'open',
-    required this.assignee,
+    this.assignees = const [],
     this.milestone,
     this.priority,
   });
@@ -28,7 +28,7 @@ class CreateIssueParams {
     return {
       'title': title,
       'body': description,
-      if (assignee.isNotEmpty) 'assignees': [assignee],
+      if (assignees.isNotEmpty) 'assignees': assignees,
     };
   }
 }
@@ -41,7 +41,7 @@ class UpdateIssueParams {
   final String teamId;
   final String? title;
   final String? description;
-  final String? assignee;
+  final List<String>? assignees;
   final String? milestone;
   final String? state;
   final String? priority;
@@ -54,7 +54,7 @@ class UpdateIssueParams {
     required this.teamId,
     this.title,
     this.description,
-    this.assignee,
+    this.assignees,
     this.milestone,
     this.state,
     this.priority,
@@ -65,7 +65,7 @@ class UpdateIssueParams {
     return {
       if (title != null) 'title': title,
       if (description != null) 'body': description,
-      if (assignee != null) 'assignees': [assignee],
+      if (assignees != null) 'assignees': assignees,
       if (state != null) 'state': state,
     };
   }

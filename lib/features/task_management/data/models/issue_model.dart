@@ -7,6 +7,7 @@ class IssueModel {
   final String title;
   final String description;
   final String assignee;
+  final List<String> assignees;
   final String workspaceId;
   final String teamId;
   final String state;
@@ -20,11 +21,12 @@ class IssueModel {
     required this.issueId,
     required this.title,
     required this.description,
-    required this.assignee,
     required this.workspaceId,
     required this.teamId,
     required this.createdAt,
     required this.updatedAt,
+    this.assignee = '',
+    this.assignees = const [],
     this.githubIssueNumber,
     this.state = 'open',
     this.milestone,
@@ -32,13 +34,38 @@ class IssueModel {
     this.htmlUrl,
   });
 
+  static List<String> _parseAssignees(Map<String, dynamic> json) {
+    final raw = json['assignees'];
+    if (raw is List) {
+      return raw
+          .map((e) {
+            if (e is String) return e;
+            if (e is Map) return (e['login'] ?? '').toString();
+            return e.toString();
+          })
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    final single = (json['assignee'] ?? '').toString();
+    if (single.isEmpty) return const [];
+    return single
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
   factory IssueModel.fromFirestore(Map<String, dynamic> json) {
+    final parsed = _parseAssignees(json);
     return IssueModel(
       issueId: (json['issueId'] ?? json['issue_id'] ?? '').toString(),
       githubIssueNumber: json['github_issue_number'] as int?,
       title: (json['title'] ?? '') as String,
       description: (json['description'] ?? json['body'] ?? '') as String,
-      assignee: (json['assignee'] ?? '') as String,
+      assignee: parsed.isNotEmpty
+          ? parsed.first
+          : (json['assignee'] ?? '') as String,
+      assignees: parsed,
       workspaceId: (json['workspaceId'] ?? json['workspace_id'] ?? '') as String,
       teamId: (json['teamId'] ?? json['team_id'] ?? '').toString(),
       state: (json['state'] ?? 'open') as String,
@@ -59,17 +86,21 @@ class IssueModel {
     String? priority,
   }) {
     final number = json['number'] as int?;
-    final assignees = json['assignees'] as List<dynamic>?;
-    final firstAssignee = assignees != null && assignees.isNotEmpty
-        ? (assignees.first as Map<String, dynamic>)['login'] as String? ?? ''
-        : '';
+    final rawAssignees = json['assignees'] as List<dynamic>?;
+    final parsed = rawAssignees == null
+        ? <String>[]
+        : rawAssignees
+            .map((e) => (e as Map<String, dynamic>)['login'] as String? ?? '')
+            .where((e) => e.isNotEmpty)
+            .toList();
 
     return IssueModel(
       issueId: number?.toString() ?? (json['id']?.toString() ?? ''),
       githubIssueNumber: number,
       title: (json['title'] ?? '') as String,
       description: (json['body'] ?? '') as String,
-      assignee: firstAssignee,
+      assignee: parsed.isNotEmpty ? parsed.first : '',
+      assignees: parsed,
       workspaceId: workspaceId,
       teamId: teamId,
       state: (json['state'] ?? 'open') as String,
@@ -89,7 +120,10 @@ class IssueModel {
       'github_issue_number': githubIssueNumber,
       'title': title,
       'description': description,
-      'assignee': assignee,
+      'assignee': assignees.isNotEmpty ? assignees.first : assignee,
+      'assignees': assignees.isNotEmpty
+          ? assignees
+          : (assignee.isEmpty ? <String>[] : [assignee]),
       'workspace_id': workspaceId,
       'team_id': teamId,
       'state': state,
@@ -113,25 +147,29 @@ class IssueModel {
       _ => TaskStatus.todo,
     };
 
+    final names = assignees.isNotEmpty
+        ? assignees
+        : (assignee.isEmpty ? <String>[] : [assignee]);
+
     return TasksEntity(
       id: issueId,
       title: title,
       description: description,
-      assignees: assignee.isEmpty
-          ? const []
-          : [
-              MemberModel(
-                uid: assignee,
-                memberName: assignee,
-                memberEmail: '',
-                memberAvatarUrl: '',
-                role: 'developer',
-                joinedAt: DateTime.now(),
-                githubUsername: assignee,
-                workspaceId: workspaceId,
-                invitedBy: null,
-              ),
-            ],
+      assignees: names
+          .map(
+            (login) => MemberModel(
+              uid: login,
+              memberName: login,
+              memberEmail: '',
+              memberAvatarUrl: '',
+              role: 'developer',
+              joinedAt: DateTime.now(),
+              githubUsername: login,
+              workspaceId: workspaceId,
+              invitedBy: null,
+            ),
+          )
+          .toList(),
       priority: parsedPriority,
       milestone: milestone,
       workspaceId: workspaceId,

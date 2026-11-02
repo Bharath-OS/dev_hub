@@ -61,7 +61,11 @@ class IssueRepositoryImpl implements IssueRepository {
           final firestoreData = <String, dynamic>{
             if (params.title != null) 'title': params.title,
             if (params.description != null) 'description': params.description,
-            if (params.assignee != null) 'assignee': params.assignee,
+            if (params.assignees != null) ...{
+              'assignee':
+                  params.assignees!.isNotEmpty ? params.assignees!.first : '',
+              'assignees': params.assignees,
+            },
             if (params.milestone != null) 'milestone': params.milestone,
             if (params.priority != null) 'priority': params.priority,
             if (params.state != null) 'state': params.state,

@@ -1,14 +1,17 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/invite_member_sheet.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// WhatsApp-style group info for a team. Call / video / search are console stubs.
-class TeamInfoScreen extends StatelessWidget {
+/// WhatsApp-style group info. Member count comes from live workspace members.
+class TeamInfoScreen extends StatefulWidget {
   final TeamEntity team;
   final WorkspaceEntity workspace;
 
@@ -17,6 +20,19 @@ class TeamInfoScreen extends StatelessWidget {
     required this.team,
     required this.workspace,
   });
+
+  @override
+  State<TeamInfoScreen> createState() => _TeamInfoScreenState();
+}
+
+class _TeamInfoScreenState extends State<TeamInfoScreen> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<WatchMembersBloc>().add(
+          WatchAllMembersEvent(widget.team.workspaceId),
+        );
+  }
 
   String _acronym(String name) {
     if (name.trim().isEmpty) return 'T';
@@ -34,181 +50,288 @@ class TeamInfoScreen extends StatelessWidget {
   void _openInvite(BuildContext context) {
     CustomBottomSheet.show(
       context: context,
-      child: InviteMemberSheet(workspace: workspace),
+      child: InviteMemberSheet(workspace: widget.workspace),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final name = team.name.isNotEmpty ? team.name : 'Team';
-    final memberCount = team.memberCount;
+    final name = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
     final color = Color(
       (name.hashCode & 0x00FFFFFF) | 0xFF000000,
     ).withValues(alpha: 0.85);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: AppColors.headingTextColor),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          'Team info',
-          style: AppTextStyles.title.copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.headingTextColor,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: ListView(
-        children: [
-          const SizedBox(height: AppSpacing.lg),
-          Center(
-            child: CircleAvatar(
-              radius: 56,
-              backgroundColor: color,
-              backgroundImage:
-                  team.avatarUrl.isNotEmpty ? NetworkImage(team.avatarUrl) : null,
-              child: team.avatarUrl.isEmpty
-                  ? Text(
-                      _acronym(name),
-                      style: AppTextStyles.heading.copyWith(
-                        color: AppColors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    )
-                  : null,
+    return BlocBuilder<WatchMembersBloc, WatchMembersState>(
+      builder: (context, membersState) {
+        final members = membersState is MembersLoaded
+            ? membersState.members
+            : <MemberEntity>[];
+        final memberCount = members.isNotEmpty
+            ? members.length
+            : widget.team.memberCount;
+
+        return Scaffold(
+          backgroundColor: AppColors.surfaceContainerLow,
+          appBar: AppBar(
+            backgroundColor: AppColors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.close, color: AppColors.headingTextColor),
+              onPressed: () => Navigator.of(context).pop(),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Center(
-            child: Text(
-              name,
-              style: AppTextStyles.heading.copyWith(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
+            title: Text(
+              'Team info',
+              style: AppTextStyles.title.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
                 color: AppColors.headingTextColor,
               ),
-              textAlign: TextAlign.center,
             ),
+            centerTitle: true,
           ),
-          const SizedBox(height: 4),
-          Center(
-            child: Text(
-              'Team · $memberCount ${memberCount == 1 ? 'member' : 'members'}',
-              style: AppTextStyles.caption.copyWith(
-                fontSize: 14,
-                color: AppColors.surfaceTint,
+          body: ListView(
+            children: [
+              Container(
+                width: double.infinity,
+                color: AppColors.white,
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 56,
+                      backgroundColor: color,
+                      backgroundImage: widget.team.avatarUrl.isNotEmpty
+                          ? NetworkImage(widget.team.avatarUrl)
+                          : null,
+                      child: widget.team.avatarUrl.isEmpty
+                          ? Text(
+                              _acronym(name),
+                              style: AppTextStyles.heading.copyWith(
+                                color: AppColors.white,
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            )
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      name,
+                      style: AppTextStyles.heading.copyWith(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.headingTextColor,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Team · $memberCount ${memberCount == 1 ? 'member' : 'members'}',
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 14,
+                        color: AppColors.surfaceTint,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _ActionButton(
+                          icon: Icons.call_outlined,
+                          label: 'Audio',
+                          onTap: () => _logStub('start audio calling'),
+                        ),
+                        _ActionButton(
+                          icon: Icons.videocam_outlined,
+                          label: 'Video',
+                          onTap: () => _logStub('start video calling'),
+                        ),
+                        _ActionButton(
+                          icon: Icons.person_add_alt_1_outlined,
+                          label: 'Add',
+                          onTap: () => _openInvite(context),
+                        ),
+                        _ActionButton(
+                          icon: Icons.search,
+                          label: 'Search',
+                          onTap: () => _logStub('search in chat'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _ActionButton(
-                  icon: Icons.call_outlined,
-                  label: 'Audio',
-                  onTap: () => _logStub('start audio calling'),
+              const SizedBox(height: AppSpacing.sm),
+              _InfoCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Linked repository',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.mutedTextColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      widget.team.githubRepoFullName.isNotEmpty
+                          ? widget.team.githubRepoFullName
+                          : widget.workspace.repositoryName,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.headingTextColor,
+                      ),
+                    ),
+                    if (widget.team.description.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.team.description,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.mutedTextColor,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                _ActionButton(
-                  icon: Icons.videocam_outlined,
-                  label: 'Video',
-                  onTap: () => _logStub('start video calling'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _InfoCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(
+                        Icons.photo_library_outlined,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                      title: Text(
+                        'Media, links and docs',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      trailing: Text(
+                        '0',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.mutedTextColor,
+                        ),
+                      ),
+                      onTap: () => _logStub('open media gallery'),
+                    ),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.group_outlined,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                      title: Text(
+                        '$memberCount members',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _logStub('open members list'),
+                    ),
+                  ],
                 ),
-                _ActionButton(
-                  icon: Icons.person_add_alt_1_outlined,
-                  label: 'Add',
-                  onTap: () => _openInvite(context),
-                ),
-                _ActionButton(
-                  icon: Icons.search,
-                  label: 'Search',
-                  onTap: () => _logStub('search in chat'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: AppRadius.mdBorderRadius,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Linked repository',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.mutedTextColor,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  team.githubRepoFullName.isNotEmpty
-                      ? team.githubRepoFullName
-                      : workspace.repositoryName,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.headingTextColor,
-                  ),
-                ),
-                if (team.description.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    team.description,
+              ),
+              if (members.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  child: Text(
+                    'Members',
                     style: AppTextStyles.caption.copyWith(
+                      fontWeight: FontWeight.w700,
                       color: AppColors.mutedTextColor,
+                      letterSpacing: 0.2,
                     ),
                   ),
-                ],
+                ),
+                _InfoCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < members.length; i++) ...[
+                        if (i > 0)
+                          const Divider(height: 1, indent: 72, endIndent: 16),
+                        ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: AppColors.primaryFixed,
+                            backgroundImage:
+                                members[i].memberAvatarUrl.isNotEmpty
+                                    ? NetworkImage(members[i].memberAvatarUrl)
+                                    : null,
+                            child: members[i].memberAvatarUrl.isEmpty
+                                ? Text(
+                                    members[i].memberName.isNotEmpty
+                                        ? members[i].memberName[0].toUpperCase()
+                                        : '?',
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          title: Text(
+                            members[i].memberName.isNotEmpty
+                                ? members[i].memberName
+                                : members[i].githubUsername,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '@${members[i].githubUsername}',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.mutedTextColor,
+                            ),
+                          ),
+                          trailing: Text(
+                            members[i].role,
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.surfaceTint,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
-            ),
+              const SizedBox(height: 32),
+            ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: Text(
-              'Media, links and docs',
-              style: AppTextStyles.bodyMedium.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            trailing: Text(
-              '0',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.mutedTextColor,
-              ),
-            ),
-            onTap: () => _logStub('open media gallery'),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.group_outlined),
-            title: Text(
-              '$memberCount members',
-              style: AppTextStyles.bodyMedium.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _logStub('open members list'),
-          ),
-        ],
+        );
+      },
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  const _InfoCard({required this.child, this.padding});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      padding: padding ?? const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: AppRadius.mdBorderRadius,
+        border: Border.all(color: AppColors.border),
       ),
+      child: child,
     );
   }
 }
@@ -239,7 +362,7 @@ class _ActionButton extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.border),
-                color: AppColors.white,
+                color: AppColors.surfaceContainerLow,
               ),
               child: Icon(icon, color: AppColors.surfaceTint, size: 22),
             ),
@@ -249,7 +372,7 @@ class _ActionButton extends StatelessWidget {
               style: AppTextStyles.caption.copyWith(
                 fontSize: 12,
                 color: AppColors.surfaceTint,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

@@ -1,3 +1,4 @@
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/search_user_tile.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/selected_user_tile.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
@@ -86,17 +87,29 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
     );
   }
 
+  /// Current signed-in GitHub login, used to hide self from the invite list.
+  String? get _currentGithubUsername {
+    final authState = context.read<AuthBloc>().state;
+    if (authState is AuthenticatedState) {
+      final login = authState.user.githubUsername.trim().toLowerCase();
+      return login.isEmpty ? null : login;
+    }
+    return null;
+  }
+
   /// Organization members matching the typed query, minus anyone already
-  /// picked. An empty query returns all remaining members so the list shows
-  /// everyone until a filter is entered.
+  /// picked and minus the current user. An empty query returns all remaining
+  /// members so the list shows everyone until a filter is entered.
   List<OrgMemberPreviewEntity> _matchingMembers(
     List<OrgMemberPreviewEntity> members,
   ) {
     final query = _searchController.text.trim().toLowerCase();
     final selected = _selectedUsernames;
+    final selfLogin = _currentGithubUsername;
     return members.where((member) {
       final login = member.githubUsername.toLowerCase();
       if (login.isEmpty || selected.contains(login)) return false;
+      if (selfLogin != null && login == selfLogin) return false;
       if (query.isEmpty) return true;
       return login.contains(query) ||
           member.displayName.toLowerCase().contains(query);

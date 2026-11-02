@@ -4,6 +4,7 @@ import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
+import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/presentation/team_tasks_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
@@ -17,7 +18,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-/// Team chat room (formerly [TeamDetailScreen] entry). Dummy messages for UI demo.
+/// Team chat room — chat-first shell; create task via attachment sheet.
 class TeamChatScreen extends ConsumerStatefulWidget {
   final TeamEntity team;
 
@@ -35,6 +36,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   void initState() {
     super.initState();
     _messages = _buildDummyMessages();
+    context.read<WatchMembersBloc>().add(
+          WatchAllMembersEvent(widget.team.workspaceId),
+        );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadTeamTasks();
       _scrollToBottom(animate: false);
@@ -183,57 +187,72 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     );
   }
 
+  int _liveMemberCount(WatchMembersState membersState) {
+    if (membersState is MembersLoaded) {
+      return membersState.members.length;
+    }
+    return widget.team.memberCount;
+  }
+
   @override
   Widget build(BuildContext context) {
     final teamName =
         widget.team.name.isNotEmpty ? widget.team.name : 'Frontend Team';
-    final tasksState = ref.watch(tasksProvider(_tasksKey));
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: ChatAppBar(
-        team: widget.team,
-        teamTitle: teamName,
-        onTasksTap: _openTasksScreen,
-        onInfoTap: _openTeamInfo,
-        onCallTap: () => debugPrint('[TeamChat] start audio calling'),
-        onVideoTap: () => debugPrint('[TeamChat] start video calling'),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openCreateTaskSheet,
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.onPrimary,
-        icon: const Icon(Icons.add_task_rounded),
-        label: Text(
-          tasksState.isLoading
-              ? 'Loading...'
-              : 'Create Task (${tasksState.tasks.length})',
-        ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 12,
+    return BlocBuilder<WatchMembersBloc, WatchMembersState>(
+      builder: (context, membersState) {
+        final memberCount = _liveMemberCount(membersState);
+
+        return Scaffold(
+          backgroundColor: AppColors.surfaceContainerLow,
+          appBar: ChatAppBar(
+            team: widget.team,
+            teamTitle: teamName,
+            memberCount: memberCount,
+            onTasksTap: _openTasksScreen,
+            onInfoTap: _openTeamInfo,
+            onCallTap: () => debugPrint('[TeamChat] start audio calling'),
+            onVideoTap: () => debugPrint('[TeamChat] start video calling'),
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AppColors.surfaceContainerLow,
+                        AppColors.background,
+                      ],
+                    ),
+                  ),
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      return ChatTextMessageBubble(message: _messages[index]);
+                    },
+                  ),
                 ),
-                itemCount: _messages.length,
-                itemBuilder: (context, index) {
-                  return ChatTextMessageBubble(message: _messages[index]);
-                },
               ),
-            ),
-            ChatInputBar(
-              teamName: teamName,
-              onSendMessage: _handleSendMessage,
-            ),
-          ],
-        ),
-      ),
+              ChatInputBar(
+                teamName: teamName,
+                onSendMessage: _handleSendMessage,
+                onCreateTask: _openCreateTaskSheet,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

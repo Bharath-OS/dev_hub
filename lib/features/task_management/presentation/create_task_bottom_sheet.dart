@@ -103,9 +103,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       if (index >= 0) {
         _selectedAssignees.removeAt(index);
       } else {
-        _selectedAssignees
-          ..clear()
-          ..add(member);
+        _selectedAssignees.add(member);
       }
     });
   }
@@ -123,7 +121,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     final repo = team.githubRepoName.isNotEmpty
         ? team.githubRepoName
         : team.githubRepoFullName.split('/').last;
-    final assignee = _selectedAssignees.first.githubUsername;
+    final assignees = _selectedAssignees
+        .map((m) => m.githubUsername)
+        .where((u) => u.isNotEmpty)
+        .toList();
     final key = teamTasksKey(
       workspaceId: team.workspaceId,
       teamId: team.id.toString(),
@@ -139,7 +140,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         teamId: team.id.toString(),
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
-        assignee: assignee,
+        assignees: assignees,
         milestone: _selectedMilestone,
         priority: _selectedPriority.name,
       );
@@ -153,7 +154,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         teamId: team.id.toString(),
         owner: owner,
         repo: repo,
-        assignee: assignee,
+        assignees: assignees,
         milestone: _selectedMilestone,
         priority: _selectedPriority.name,
       );
@@ -370,7 +371,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildRequiredLabel('Assignee'),
+        _buildRequiredLabel('Assignees'),
         const SizedBox(height: AppSpacing.sm),
         BlocBuilder<WatchMembersBloc, WatchMembersState>(
           builder: (context, state) {

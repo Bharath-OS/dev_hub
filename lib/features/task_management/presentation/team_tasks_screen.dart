@@ -68,15 +68,16 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    final success = await ref.read(tasksProvider(_tasksKey).notifier).deleteTask(
-          DeleteIssueParams(
-            issueId: task.id,
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
-            owner: _owner,
-            repo: _repo,
-          ),
-        );
+    final success =
+        await ref.read(tasksProvider(_tasksKey).notifier).deleteTask(
+              DeleteIssueParams(
+                issueId: task.id,
+                workspaceId: widget.team.workspaceId,
+                teamId: widget.team.id.toString(),
+                owner: _owner,
+                repo: _repo,
+              ),
+            );
 
     if (!mounted) return;
 
@@ -107,11 +108,13 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   @override
   Widget build(BuildContext context) {
     final tasksState = ref.watch(tasksProvider(_tasksKey));
-    final teamName =
-        widget.team.name.isNotEmpty ? widget.team.name : 'Team';
+    final teamName = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
+    final openCount = tasksState.tasks
+        .where((t) => t.status != TaskStatus.done)
+        .length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.surfaceContainerLow,
       appBar: AppBar(
         backgroundColor: AppColors.white,
         elevation: 0,
@@ -139,6 +142,32 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             ),
           ],
         ),
+        actions: [
+          if (tasksState.tasks.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.md),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryFixed,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$openCount open',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(height: 1, color: AppColors.border),
@@ -146,8 +175,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: tasksState.isSubmitting ? null : _openCreateTaskSheet,
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.primaryContainer,
         foregroundColor: AppColors.onPrimary,
+        elevation: 2,
         icon: const Icon(Icons.add_task_rounded),
         label: const Text('Create Task'),
       ),
@@ -182,7 +212,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-          Icon(Icons.error_outline, size: 48, color: AppColors.error),
+          const Icon(Icons.error_outline, size: 48, color: AppColors.error),
           const SizedBox(height: AppSpacing.md),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -207,18 +237,25 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          SizedBox(height: MediaQuery.of(context).size.height * 0.22),
+          SizedBox(height: MediaQuery.of(context).size.height * 0.2),
           Center(
             child: Container(
-              width: 72,
-              height: 72,
-              decoration: const BoxDecoration(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
                 color: AppColors.primaryFixed,
                 shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.12),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
               child: const Icon(
                 Icons.assignment_outlined,
-                size: 34,
+                size: 36,
                 color: AppColors.primary,
               ),
             ),
@@ -285,134 +322,159 @@ class _TaskListTile extends StatelessWidget {
     final priorityStyle = _priorityStyle(task.priority);
     final statusLabel = _statusLabel(task.status);
     final dateLabel = DateFormat('MMM d, yyyy').format(task.createdAt);
-    final assignee = task.assignees.isNotEmpty
-        ? task.assignees.first.memberName
-        : 'Unassigned';
+    final assigneeLabel = task.assignees.isEmpty
+        ? 'Unassigned'
+        : task.assignees.length == 1
+            ? task.assignees.first.memberName
+            : '${task.assignees.first.memberName} +${task.assignees.length - 1}';
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.white,
+    return Material(
+      color: AppColors.white,
+      borderRadius: AppRadius.mdBorderRadius,
+      child: InkWell(
+        onTap: onEdit,
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  task.title,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
-                ),
-                decoration: BoxDecoration(
-                  color: priorityStyle.background,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: Border.all(color: priorityStyle.accent),
-                ),
-                child: Text(
-                  priorityStyle.label,
-                  style: AppTextStyles.caption.copyWith(
-                    fontWeight: FontWeight.w700,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.mdBorderRadius,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: 4,
+                  decoration: BoxDecoration(
                     color: priorityStyle.accent,
-                    fontSize: 11,
+                    borderRadius: const BorderRadius.horizontal(
+                      left: Radius.circular(AppRadius.md),
+                    ),
                   ),
                 ),
-              ),
-              PopupMenuButton<String>(
-                padding: EdgeInsets.zero,
-                icon: const Icon(
-                  Icons.more_vert,
-                  size: 20,
-                  color: AppColors.mutedTextColor,
-                ),
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    onEdit();
-                  } else if (value == 'delete') {
-                    onDelete();
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.edit_outlined, size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Edit',
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.headingTextColor,
-                            fontWeight: FontWeight.w500,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                task.title,
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                            ),
+                            PopupMenuButton<String>(
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(
+                                Icons.more_vert,
+                                size: 20,
+                                color: AppColors.mutedTextColor,
+                              ),
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  onEdit();
+                                } else if (value == 'delete') {
+                                  onDelete();
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.edit_outlined, size: 18),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Edit',
+                                        style: AppTextStyles.caption.copyWith(
+                                          color: AppColors.headingTextColor,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.delete_outline,
+                                        size: 18,
+                                        color: AppColors.error,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Delete',
+                                        style: AppTextStyles.caption.copyWith(
+                                          color: AppColors.error,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        if (task.description.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            task.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.mutedTextColor,
+                            ),
                           ),
+                        ],
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            _MetaChip(
+                              icon: Icons.flag_outlined,
+                              label: priorityStyle.label,
+                              foreground: priorityStyle.accent,
+                              background: priorityStyle.background,
+                            ),
+                            _MetaChip(
+                              icon: Icons.person_outline,
+                              label: assigneeLabel,
+                            ),
+                            _MetaChip(
+                              icon: Icons.circle,
+                              label: statusLabel,
+                            ),
+                            if (task.milestone != null &&
+                                task.milestone!.isNotEmpty)
+                              _MetaChip(
+                                icon: Icons.timeline_outlined,
+                                label: task.milestone!,
+                              ),
+                            _MetaChip(
+                              icon: Icons.calendar_today_outlined,
+                              label: dateLabel,
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.delete_outline,
-                          size: 18,
-                          color: AppColors.error,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Delete',
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.error,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          if (task.description.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              task.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.mutedTextColor,
-              ),
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              _MetaChip(icon: Icons.person_outline, label: assignee),
-              _MetaChip(icon: Icons.flag_outlined, label: statusLabel),
-              if (task.milestone != null && task.milestone!.isNotEmpty)
-                _MetaChip(
-                  icon: Icons.timeline_outlined,
-                  label: task.milestone!,
-                ),
-              _MetaChip(icon: Icons.calendar_today_outlined, label: dateLabel),
-            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -475,21 +537,31 @@ class _PriorityChipStyle {
 class _MetaChip extends StatelessWidget {
   final IconData icon;
   final String label;
+  final Color? foreground;
+  final Color? background;
 
-  const _MetaChip({required this.icon, required this.label});
+  const _MetaChip({
+    required this.icon,
+    required this.label,
+    this.foreground,
+    this.background,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final fg = foreground ?? AppColors.headingTextColor;
+    final bg = background ?? AppColors.surfaceContainerLow;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: bg,
         borderRadius: AppRadius.smBorderRadius,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: AppColors.mutedTextColor),
+          Icon(icon, size: 12, color: foreground ?? AppColors.mutedTextColor),
           const SizedBox(width: 4),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 140),
@@ -499,8 +571,8 @@ class _MetaChip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.caption.copyWith(
                 fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: AppColors.headingTextColor,
+                fontWeight: FontWeight.w600,
+                color: fg,
               ),
             ),
           ),
