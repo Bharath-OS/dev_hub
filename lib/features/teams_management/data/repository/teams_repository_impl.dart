@@ -1,5 +1,8 @@
+import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/api_response_validator.dart';
+import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
+import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_remote_data_source_impl.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
@@ -13,11 +16,13 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
   final TeamsGitHubDataSource _gitHubDataSource;
   final TeamsRemoteDataSource _remoteDataSource;
   final WorkspaceDataSource _workspaceDataSource;
+  final MembershipFirestoreDatasource _membershipFirestore;
 
   TeamsRepositoryImpl({
     required this._gitHubDataSource,
     required this._remoteDataSource,
     required this._workspaceDataSource,
+    required this._membershipFirestore,
   });
 
   @override
@@ -32,22 +37,71 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
         apiResponse,
       ) async {
         final teamModel = TeamModel.fromMap(apiResponse.data);
-        // Inject workspaceId and use GitHub ID as document ID
+        // Start with empty membership; seed creator below so count stays accurate.
         final teamWithWorkspace = teamModel.copyWith(
           workspaceId: teamParams.workspaceId,
           githubRepoFullName: teamParams.githubRepoFullName,
           githubRepoName: teamParams.githubRepoFullName!.split('/').last,
+          memberCount: 0,
+          membersIds: const [],
+          teamLeadIds: const [],
         );
         final savedTeam = await _remoteDataSource.createTeam(teamWithWorkspace);
         await _workspaceDataSource.updateTeamCount(
           workspaceId: teamParams.workspaceId!,
           increment: 1,
         );
-        return right(savedTeam);
+        await _seedCreatorAsTeamMember(savedTeam, teamParams);
+        return right(
+          savedTeam.copyWith(
+            memberCount: teamParams.creatorUsername?.isNotEmpty == true ? 1 : 0,
+            membersIds: teamParams.creatorUsername?.isNotEmpty == true
+                ? [teamParams.creatorUsername!]
+                : const [],
+            teamLeadIds: teamParams.creatorUsername?.isNotEmpty == true
+                ? [teamParams.creatorUsername!]
+                : const [],
+          ),
+        );
       });
     } catch (e) {
       return left(Failure(e.toString()));
     }
+  }
+
+  Future<void> _seedCreatorAsTeamMember(
+    TeamEntity team,
+    TeamParams params,
+  ) async {
+    final username = params.creatorUsername?.trim() ?? '';
+    final githubId = params.creatorGithubId?.trim() ?? '';
+    if (username.isEmpty || githubId.isEmpty || params.workspaceId == null) {
+      return;
+    }
+    final teamId = team.id.toString();
+    await _membershipFirestore.addTeamMemberDocument(
+      workspaceId: params.workspaceId!,
+      teamId: teamId,
+      member: MemberModel(
+        uid: githubId,
+        memberName: (params.creatorDisplayName?.isNotEmpty ?? false)
+            ? params.creatorDisplayName!
+            : username,
+        memberEmail: params.creatorEmail ?? '',
+        memberAvatarUrl: params.creatorAvatarUrl ?? '',
+        role: RepoRoles.teamLead.label,
+        joinedAt: DateTime.now(),
+        githubUsername: username,
+        workspaceId: params.workspaceId!,
+        invitedBy: null,
+      ),
+    );
+    await _membershipFirestore.addUsernameToTeam(
+      workspaceId: params.workspaceId!,
+      teamId: teamId,
+      username: username,
+      isTeamLead: true,
+    );
   }
 
   @override

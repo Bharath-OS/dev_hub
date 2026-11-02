@@ -1,10 +1,14 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
-import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
+import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/presentation/team_tasks_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
@@ -31,18 +35,49 @@ class TeamChatScreen extends ConsumerStatefulWidget {
 class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   late final List<ChatMessage> _messages;
   final ScrollController _scrollController = ScrollController();
+  bool _ensureSelfRequested = false;
 
   @override
   void initState() {
     super.initState();
     _messages = _buildDummyMessages();
-    context.read<WatchMembersBloc>().add(
-          WatchAllMembersEvent(widget.team.workspaceId),
+    context.read<WatchTeamMembersBloc>().add(
+          WatchTeamMembersStarted(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+          ),
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadTeamTasks();
       _scrollToBottom(animate: false);
     });
+  }
+
+  void _ensureSelfInTeam(List<MemberEntity> members) {
+    if (_ensureSelfRequested) return;
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+    final user = auth.user;
+    if (user.githubUsername.isEmpty) return;
+    final already = members.any(
+      (m) =>
+          m.githubUsername.toLowerCase() == user.githubUsername.toLowerCase(),
+    );
+    if (already) return;
+    _ensureSelfRequested = true;
+    context.read<MembershipBloc>().add(
+          EnsureSelfOnTeamEvent(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            memberUid: '${user.githubId}',
+            username: user.githubUsername,
+            displayName: user.displayName,
+            avatarUrl: user.avatarUrl ?? '',
+            email: user.email,
+            role: RepoRoles.teamLead.label,
+            isTeamLead: true,
+          ),
+        );
   }
 
   @override
@@ -185,8 +220,8 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     );
   }
 
-  int _liveMemberCount(WatchMembersState membersState) {
-    if (membersState is MembersLoaded) {
+  int _liveMemberCount(WatchTeamMembersState membersState) {
+    if (membersState is WatchTeamMembersLoaded) {
       return membersState.members.length;
     }
     return widget.team.memberCount;
@@ -197,11 +232,17 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     final teamName =
         widget.team.name.isNotEmpty ? widget.team.name : 'Frontend Team';
 
-    return BlocBuilder<WatchMembersBloc, WatchMembersState>(
-      builder: (context, membersState) {
-        final memberCount = _liveMemberCount(membersState);
+    return BlocListener<WatchTeamMembersBloc, WatchTeamMembersState>(
+      listener: (context, state) {
+        if (state is WatchTeamMembersLoaded) {
+          _ensureSelfInTeam(state.members);
+        }
+      },
+      child: BlocBuilder<WatchTeamMembersBloc, WatchTeamMembersState>(
+        builder: (context, membersState) {
+          final memberCount = _liveMemberCount(membersState);
 
-        return Scaffold(
+          return Scaffold(
           backgroundColor: AppColors.surfaceContainerLow,
           appBar: ChatAppBar(
             team: widget.team,
@@ -250,7 +291,8 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
             ],
           ),
         );
-      },
+        },
+      ),
     );
   }
 }

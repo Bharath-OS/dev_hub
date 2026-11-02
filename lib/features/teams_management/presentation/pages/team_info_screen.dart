@@ -3,6 +3,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -30,6 +31,8 @@ class TeamInfoScreen extends StatefulWidget {
 }
 
 class _TeamInfoScreenState extends State<TeamInfoScreen> {
+  bool _ensureSelfRequested = false;
+
   @override
   void initState() {
     super.initState();
@@ -39,6 +42,61 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
             teamId: widget.team.id.toString(),
           ),
         );
+  }
+
+  String? get _myUsername {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) {
+      return auth.user.githubUsername;
+    }
+    return null;
+  }
+
+  bool _isMe(MemberEntity member, String? myUsername) {
+    if (myUsername == null || myUsername.isEmpty) return false;
+    return member.githubUsername.toLowerCase() == myUsername.toLowerCase();
+  }
+
+  void _ensureSelfInTeam(List<MemberEntity> members) {
+    if (_ensureSelfRequested) return;
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+    final user = auth.user;
+    if (user.githubUsername.isEmpty) return;
+    final already = members.any(
+      (m) =>
+          m.githubUsername.toLowerCase() == user.githubUsername.toLowerCase(),
+    );
+    if (already) return;
+    _ensureSelfRequested = true;
+    context.read<MembershipBloc>().add(
+          EnsureSelfOnTeamEvent(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            memberUid: '${user.githubId}',
+            username: user.githubUsername,
+            displayName: user.displayName,
+            avatarUrl: user.avatarUrl ?? '',
+            email: user.email,
+            role: RepoRoles.teamLead.label,
+            isTeamLead: true,
+          ),
+        );
+  }
+
+  List<MemberEntity> _sortedMembers(
+    List<MemberEntity> members,
+    String? myUsername,
+  ) {
+    if (myUsername == null || myUsername.isEmpty) return members;
+    final copy = [...members];
+    copy.sort((a, b) {
+      final aMe = _isMe(a, myUsername);
+      final bMe = _isMe(b, myUsername);
+      if (aMe == bMe) return 0;
+      return aMe ? -1 : 1;
+    });
+    return copy;
   }
 
   String _acronym(String name) {
@@ -89,17 +147,33 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
   }
 
   void _changeRole(MemberEntity member, RepoRoles role) {
+    final orgName = widget.team.resolvedOwner.isNotEmpty
+        ? widget.team.resolvedOwner
+        : widget.workspace.githubOrgLogin;
+    final teamSlug = widget.team.githubTeamSlug.trim();
+    if (orgName.isEmpty || teamSlug.isEmpty) {
+      CustomSnackBar.show(
+        context: context,
+        message:
+            'Cannot update GitHub role: this team is missing org or slug.',
+        color: AppColors.error,
+      );
+      return;
+    }
+
     context.read<MembershipBloc>().add(
           UpdateTeamMemberRoleEvent(
-            orgName: widget.team.orgName.isNotEmpty
-                ? widget.team.orgName
-                : widget.workspace.githubOrgLogin,
-            teamSlug: widget.team.githubTeamSlug,
+            orgName: orgName,
+            teamSlug: teamSlug,
             workspaceId: widget.team.workspaceId,
             teamId: widget.team.id.toString(),
             memberUid: member.uid,
             username: member.githubUsername,
             role: role,
+            owner: orgName,
+            repo: widget.team.resolvedRepo.isNotEmpty
+                ? widget.team.resolvedRepo
+                : widget.workspace.repositoryName.split('/').last,
           ),
         );
   }
@@ -132,13 +206,22 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
             }
           },
         ),
+        BlocListener<WatchTeamMembersBloc, WatchTeamMembersState>(
+          listener: (context, state) {
+            if (state is WatchTeamMembersLoaded) {
+              _ensureSelfInTeam(state.members);
+            }
+          },
+        ),
       ],
       child: BlocBuilder<WatchTeamMembersBloc, WatchTeamMembersState>(
         builder: (context, membersState) {
-          final members = membersState is WatchTeamMembersLoaded
+          final myUsername = _myUsername;
+          final rawMembers = membersState is WatchTeamMembersLoaded
               ? membersState.members
               : <MemberEntity>[];
-          final memberCount = members.isNotEmpty
+          final members = _sortedMembers(rawMembers, myUsername);
+          final memberCount = membersState is WatchTeamMembersLoaded
               ? members.length
               : widget.team.memberCount;
           final isBusy = context.watch<MembershipBloc>().state
@@ -318,6 +401,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                                 ),
                               _MemberTile(
                                 member: members[i],
+                                isCurrentUser: _isMe(members[i], myUsername),
                                 onMakeDeveloper: () => _changeRole(
                                   members[i],
                                   RepoRoles.developer,
@@ -355,12 +439,14 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
 
 class _MemberTile extends StatelessWidget {
   final MemberEntity member;
+  final bool isCurrentUser;
   final VoidCallback onMakeDeveloper;
   final VoidCallback onMakeTeamLead;
   final VoidCallback onRemove;
 
   const _MemberTile({
     required this.member,
+    required this.isCurrentUser,
     required this.onMakeDeveloper,
     required this.onMakeTeamLead,
     required this.onRemove,
@@ -368,6 +454,12 @@ class _MemberTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final displayName = isCurrentUser
+        ? 'You'
+        : (member.memberName.isNotEmpty
+            ? member.memberName
+            : member.githubUsername);
+
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: AppColors.primaryFixed,
@@ -376,9 +468,7 @@ class _MemberTile extends StatelessWidget {
             : null,
         child: member.memberAvatarUrl.isEmpty
             ? Text(
-                member.memberName.isNotEmpty
-                    ? member.memberName[0].toUpperCase()
-                    : '?',
+                displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
                 style: const TextStyle(
                   color: AppColors.primary,
                   fontWeight: FontWeight.bold,
@@ -387,9 +477,7 @@ class _MemberTile extends StatelessWidget {
             : null,
       ),
       title: Text(
-        member.memberName.isNotEmpty
-            ? member.memberName
-            : member.githubUsername,
+        displayName,
         style: AppTextStyles.bodyMedium.copyWith(
           fontWeight: FontWeight.w600,
         ),
@@ -410,47 +498,48 @@ class _MemberTile extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          PopupMenuButton<String>(
-            icon: const Icon(
-              Icons.more_vert,
-              size: 20,
-              color: AppColors.mutedTextColor,
-            ),
-            onSelected: (value) {
-              if (value == 'developer') {
-                onMakeDeveloper();
-              } else if (value == 'lead') {
-                onMakeTeamLead();
-              } else if (value == 'remove') {
-                onRemove();
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'developer',
-                child: Text(
-                  'Set as ${RepoRoles.developer.label}',
-                  style: AppTextStyles.caption,
-                ),
+          if (!isCurrentUser)
+            PopupMenuButton<String>(
+              icon: const Icon(
+                Icons.more_vert,
+                size: 20,
+                color: AppColors.mutedTextColor,
               ),
-              PopupMenuItem(
-                value: 'lead',
-                child: Text(
-                  'Set as ${RepoRoles.teamLead.label}',
-                  style: AppTextStyles.caption,
-                ),
-              ),
-              PopupMenuItem(
-                value: 'remove',
-                child: Text(
-                  'Remove from team',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.error,
+              onSelected: (value) {
+                if (value == 'developer') {
+                  onMakeDeveloper();
+                } else if (value == 'lead') {
+                  onMakeTeamLead();
+                } else if (value == 'remove') {
+                  onRemove();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'developer',
+                  child: Text(
+                    'Set as ${RepoRoles.developer.label}',
+                    style: AppTextStyles.caption,
                   ),
                 ),
-              ),
-            ],
-          ),
+                PopupMenuItem(
+                  value: 'lead',
+                  child: Text(
+                    'Set as ${RepoRoles.teamLead.label}',
+                    style: AppTextStyles.caption,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'remove',
+                  child: Text(
+                    'Remove from team',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );

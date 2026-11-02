@@ -46,7 +46,8 @@ abstract interface class MembershipRepository {
     required String username,
   });
 
-  /// Updates GitHub team membership role and Firestore team/workspace roles.
+  /// Updates GitHub team membership role (and linked-repo collaborator
+  /// permission when [owner]/[repo] are set), then Firestore team/workspace roles.
   Future<Either<Failure, void>> updateTeamMemberRole({
     required String orgName,
     required String teamSlug,
@@ -55,6 +56,8 @@ abstract interface class MembershipRepository {
     required String memberUid,
     required String username,
     required RepoRoles role,
+    String? owner,
+    String? repo,
   });
 
   /// Streams the members of [workspaceId] from Firestore.
@@ -66,5 +69,19 @@ abstract interface class MembershipRepository {
   Future<Either<Failure, Stream<List<MemberEntity>>>> getTeamMembers({
     required String workspaceId,
     required String teamId,
+  });
+
+  /// Ensures the current user has a Firestore team Members doc + team arrays
+  /// entry (no GitHub call). Used when the creator was missing from the list.
+  Future<Either<Failure, void>> ensureLocalTeamMember({
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String username,
+    required String displayName,
+    required String avatarUrl,
+    required String email,
+    required String role,
+    required bool isTeamLead,
   });
 }

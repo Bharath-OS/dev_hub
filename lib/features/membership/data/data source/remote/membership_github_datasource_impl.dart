@@ -270,6 +270,13 @@ final result = await _apiClient.put(params);
     required String username,
     required String role,
   }) async {
+    if (orgName.trim().isEmpty ||
+        teamSlug.trim().isEmpty ||
+        username.trim().isEmpty) {
+      throw Failure(
+        'Missing org, team slug, or username for GitHub team role update.',
+      );
+    }
     final String? accessToken = await _tokenManager.getToken();
     if (accessToken == null) {
       throw Failure('Could not find a valid access token');
@@ -280,9 +287,9 @@ final result = await _apiClient.put(params);
       ApiParams(
         accessToken: accessToken,
         endpoint: _apiEndpoints.addOrUpdateTeamMembershipEndpoint(
-          orgName: orgName,
-          teamSlug: teamSlug,
-          username: username,
+          orgName: orgName.trim(),
+          teamSlug: teamSlug.trim(),
+          username: username.trim(),
         ),
         data: {'role': normalizedRole},
       ),
@@ -292,12 +299,22 @@ final result = await _apiClient.put(params);
       (response) {
         return ApiResponseValidator.validate(
           response,
-          validCodes: const [200],
+          // GitHub documents 200; accept 201 defensively.
+          validCodes: const [200, 201],
         ).fold(
-          (failure) => throw failure,
+          (failure) => throw Failure(
+            'GitHub team role update failed for @$username: ${failure.message}',
+          ),
           (ok) {
             final data = ok.data;
-            if (data is Map<String, dynamic>) {
+            if (data is Map) {
+              final applied = (data['role'] ?? '').toString();
+              if (applied.isNotEmpty && applied != normalizedRole) {
+                throw Failure(
+                  'GitHub did not apply $normalizedRole for @$username '
+                  '(got $applied).',
+                );
+              }
               return (data['state'] ?? 'active').toString();
             }
             return 'active';

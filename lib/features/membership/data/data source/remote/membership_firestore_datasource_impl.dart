@@ -194,6 +194,21 @@ class MembershipFirestoreDatasourceImpl
   }
 
   @override
+  Future<bool> teamMemberDocumentExists({
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+  }) async {
+    final snap = await _firestoreService.read(
+      FirestoreParams(
+        collectionPath: _teamMembersPath(workspaceId, teamId),
+        id: memberUid,
+      ),
+    );
+    return snap.exists;
+  }
+
+  @override
   Future<Stream<List<MemberEntity>>> getTeamMembers({
     required String workspaceId,
     required String teamId,

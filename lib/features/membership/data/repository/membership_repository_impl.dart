@@ -335,14 +335,42 @@ class MembershipRepositoryImpl implements MembershipRepository {
     required String memberUid,
     required String username,
     required RepoRoles role,
+    String? owner,
+    String? repo,
   }) async {
     try {
+      if (orgName.trim().isEmpty || teamSlug.trim().isEmpty) {
+        return left(
+          Failure(
+            'Cannot update GitHub role: team is missing organization or slug.',
+          ),
+        );
+      }
+
+      // 1) GitHub team membership role (`member` | `maintainer`).
       await _gitHubApiService.addOrUpdateTeamMembership(
         orgName: orgName,
         teamSlug: teamSlug,
         username: username,
         role: role.githubTeamMembershipRole,
       );
+
+      // 2) Linked-repo collaborator permission (`pull` | `maintain` | …)
+      // so the change is visible on the repository as well as the team.
+      final repoOwner = (owner ?? '').trim();
+      final repoName = (repo ?? '').trim();
+      if (repoOwner.isNotEmpty && repoName.isNotEmpty) {
+        await _gitHubApiService.giveRepoAccess(
+          username: username,
+          role: role.apiValue,
+          ownerName: repoOwner,
+          repoName: repoName,
+          workspaceId: workspaceId,
+          invitedBy: '',
+        );
+      }
+
+      // 3) Firestore only after GitHub succeeds.
       await _remoteDatabaseService.updateTeamMemberRole(
         workspaceId: workspaceId,
         teamId: teamId,
@@ -351,7 +379,6 @@ class MembershipRepositoryImpl implements MembershipRepository {
         username: username,
         isTeamLead: role.isTeamLead,
       );
-      // Keep workspace-level role label in sync when present.
       final existing = await _remoteDatabaseService.findMemberByUsername(
         workspaceId: workspaceId,
         username: username,
@@ -382,6 +409,55 @@ class MembershipRepositoryImpl implements MembershipRepository {
         teamId: teamId,
       );
       return right(stream);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> ensureLocalTeamMember({
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String username,
+    required String displayName,
+    required String avatarUrl,
+    required String email,
+    required String role,
+    required bool isTeamLead,
+  }) async {
+    try {
+      final exists = await _remoteDatabaseService.teamMemberDocumentExists(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        memberUid: memberUid,
+      );
+      if (!exists) {
+        await _remoteDatabaseService.addTeamMemberDocument(
+          workspaceId: workspaceId,
+          teamId: teamId,
+          member: MemberModel(
+            uid: memberUid,
+            memberName: displayName.isNotEmpty ? displayName : username,
+            memberEmail: email,
+            memberAvatarUrl: avatarUrl,
+            role: role,
+            joinedAt: DateTime.now(),
+            githubUsername: username,
+            workspaceId: workspaceId,
+            invitedBy: null,
+          ),
+        );
+      }
+      await _remoteDatabaseService.addUsernameToTeam(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        username: username,
+        isTeamLead: isTeamLead,
+      );
+      return right(null);
+    } on Failure catch (failure) {
+      return left(failure);
     } catch (error) {
       return left(Failure(error.toString()));
     }

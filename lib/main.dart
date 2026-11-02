@@ -8,6 +8,7 @@ import 'package:dev_hub/features/membership/data/data%20source/remote/membership
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_github_datasource_impl.dart';
 import 'package:dev_hub/features/membership/data/repository/membership_repository_impl.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/usecases/ensure_local_team_member_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/get_team_members_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/remove_team_member_usecase.dart';
@@ -207,6 +208,7 @@ void main() async {
       FirestoreService(firestoreInstance),
     ),
     workspaceDataSource: workspaceRemoteDatabase,
+    membershipFirestore: membershipRemoteDatabase,
   );
 
   final milestoneFirestoreDatasource = MilestoneFirestoreDatasourceImpl(
@@ -260,6 +262,8 @@ void main() async {
   final removeTeamMemberUseCase = RemoveTeamMemberUseCase(membershipRepository);
   final updateTeamMemberRoleUseCase =
       UpdateTeamMemberRoleUseCase(membershipRepository);
+  final ensureLocalTeamMemberUseCase =
+      EnsureLocalTeamMemberUseCase(membershipRepository);
   final getTeamMembersUseCase = GetTeamMembersUseCase(membershipRepository);
   final editUserDetailsUseCase = EditUserDetailsUsecase(profileRepository);
   final getOrgMembersUseCase = GetOrgMembersUseCase(profileRepository);
@@ -342,6 +346,7 @@ void main() async {
               inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase,
               removeTeamMemberUseCase: removeTeamMemberUseCase,
               updateTeamMemberRoleUseCase: updateTeamMemberRoleUseCase,
+              ensureLocalTeamMemberUseCase: ensureLocalTeamMemberUseCase,
             ),
           ),
           BlocProvider(

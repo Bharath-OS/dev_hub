@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
+import 'package:dev_hub/features/membership/domain/usecases/ensure_local_team_member_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/remove_team_member_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/update_team_member_role_usecase.dart';
@@ -17,18 +18,22 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
   final InviteMemberToWorkspaceUseCase _inviteMemberToWorkspaceUseCase;
   final RemoveTeamMemberUseCase _removeTeamMemberUseCase;
   final UpdateTeamMemberRoleUseCase _updateTeamMemberRoleUseCase;
+  final EnsureLocalTeamMemberUseCase _ensureLocalTeamMemberUseCase;
 
   MembershipBloc({
     required InviteMemberToWorkspaceUseCase inviteMemberToWorkspaceUseCase,
     required RemoveTeamMemberUseCase removeTeamMemberUseCase,
     required UpdateTeamMemberRoleUseCase updateTeamMemberRoleUseCase,
+    required EnsureLocalTeamMemberUseCase ensureLocalTeamMemberUseCase,
   })  : _inviteMemberToWorkspaceUseCase = inviteMemberToWorkspaceUseCase,
         _removeTeamMemberUseCase = removeTeamMemberUseCase,
         _updateTeamMemberRoleUseCase = updateTeamMemberRoleUseCase,
+        _ensureLocalTeamMemberUseCase = ensureLocalTeamMemberUseCase,
         super(MembershipInitial()) {
     on<InviteMembersEvent>(_onInviteMembers);
     on<RemoveTeamMemberEvent>(_onRemoveTeamMember);
     on<UpdateTeamMemberRoleEvent>(_onUpdateTeamMemberRole);
+    on<EnsureSelfOnTeamEvent>(_onEnsureSelfOnTeam);
   }
 
   Future<void> _onInviteMembers(
@@ -134,6 +139,8 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
         memberUid: event.memberUid,
         username: event.username,
         role: event.role,
+        owner: event.owner,
+        repo: event.repo,
       ),
     );
     result.fold(
@@ -142,6 +149,26 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
         TeamMemberActionSuccess(
           '@${event.username} is now ${event.role.label}.',
         ),
+      ),
+    );
+  }
+
+  /// Silent backfill — does not emit loading/success to avoid UI noise.
+  Future<void> _onEnsureSelfOnTeam(
+    EnsureSelfOnTeamEvent event,
+    Emitter<MembershipState> emit,
+  ) async {
+    await _ensureLocalTeamMemberUseCase.call(
+      EnsureLocalTeamMemberParams(
+        workspaceId: event.workspaceId,
+        teamId: event.teamId,
+        memberUid: event.memberUid,
+        username: event.username,
+        displayName: event.displayName,
+        avatarUrl: event.avatarUrl,
+        email: event.email,
+        role: event.role,
+        isTeamLead: event.isTeamLead,
       ),
     );
   }

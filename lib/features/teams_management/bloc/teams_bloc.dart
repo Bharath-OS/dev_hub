@@ -29,6 +29,11 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
             name: event.teamName,
             description: event.description,
             githubRepoFullName: event.repoFullName,
+            creatorGithubId: event.creatorGithubId,
+            creatorUsername: event.creatorUsername,
+            creatorDisplayName: event.creatorDisplayName,
+            creatorAvatarUrl: event.creatorAvatarUrl,
+            creatorEmail: event.creatorEmail,
           ),
         );
         result.fold(

@@ -52,6 +52,8 @@ class UpdateTeamMemberRoleEvent extends MembershipEvent {
   final String memberUid;
   final String username;
   final RepoRoles role;
+  final String? owner;
+  final String? repo;
 
   const UpdateTeamMemberRoleEvent({
     required this.orgName,
@@ -61,9 +63,58 @@ class UpdateTeamMemberRoleEvent extends MembershipEvent {
     required this.memberUid,
     required this.username,
     required this.role,
+    this.owner,
+    this.repo,
   });
 
   @override
-  List<Object?> get props =>
-      [orgName, teamSlug, workspaceId, teamId, memberUid, username, role];
+  List<Object?> get props => [
+        orgName,
+        teamSlug,
+        workspaceId,
+        teamId,
+        memberUid,
+        username,
+        role,
+        owner,
+        repo,
+      ];
+}
+
+/// Backfills the signed-in user into team Members when missing (e.g. creator).
+class EnsureSelfOnTeamEvent extends MembershipEvent {
+  final String workspaceId;
+  final String teamId;
+  final String memberUid;
+  final String username;
+  final String displayName;
+  final String avatarUrl;
+  final String email;
+  final String role;
+  final bool isTeamLead;
+
+  const EnsureSelfOnTeamEvent({
+    required this.workspaceId,
+    required this.teamId,
+    required this.memberUid,
+    required this.username,
+    required this.displayName,
+    required this.avatarUrl,
+    required this.email,
+    required this.role,
+    this.isTeamLead = true,
+  });
+
+  @override
+  List<Object?> get props => [
+        workspaceId,
+        teamId,
+        memberUid,
+        username,
+        displayName,
+        avatarUrl,
+        email,
+        role,
+        isTeamLead,
+      ];
 }

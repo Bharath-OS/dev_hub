@@ -12,6 +12,8 @@ class UpdateTeamMemberRoleParams {
   final String memberUid;
   final String username;
   final RepoRoles role;
+  final String? owner;
+  final String? repo;
 
   const UpdateTeamMemberRoleParams({
     required this.orgName,
@@ -21,6 +23,8 @@ class UpdateTeamMemberRoleParams {
     required this.memberUid,
     required this.username,
     required this.role,
+    this.owner,
+    this.repo,
   });
 }
 
@@ -40,6 +44,8 @@ class UpdateTeamMemberRoleUseCase
       memberUid: params.memberUid,
       username: params.username,
       role: params.role,
+      owner: params.owner,
+      repo: params.repo,
     );
   }
 }

@@ -44,6 +44,13 @@ abstract interface class MembershipFirestoreDatasource {
     required MemberModel member,
   });
 
+  /// True when `Teams/{teamId}/Members/{memberUid}` already exists.
+  Future<bool> teamMemberDocumentExists({
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+  });
+
   /// Streams team-scoped members from
   /// `Workspaces/{workspaceId}/Teams/{teamId}/Members`.
   Future<Stream<List<MemberEntity>>> getTeamMembers({
