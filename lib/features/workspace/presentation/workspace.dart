@@ -102,24 +102,23 @@ class _WorkspacePageState extends State<WorkspacePage> {
                             hasScrollBody: false,
                             child: Center(child: Text('No Workspace detected')),
                           )
-                        : SliverPadding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                            ),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate((
-                                context,
-                                index,
-                              ) {
-                                final workspace = state.workspaces[index];
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12.0),
-                                  child: WorkspaceCard(
-                                    workspace: workspace,
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate((
+                              context,
+                              index,
+                            ) {
+                              final workspace = state.workspaces[index];
+                              return Column(
+                                children: [
+                                  WorkspaceCard(workspace: workspace),
+                                  const Divider(
+                                    height: 1,
+                                    indent: 76,
+                                    color: AppColors.border,
                                   ),
-                                );
-                              }, childCount: state.workspaces.length),
-                            ),
+                                ],
+                              );
+                            }, childCount: state.workspaces.length),
                           )
                   else if (state is WorkspaceFailure)
                     SliverFillRemaining(

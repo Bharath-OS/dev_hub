@@ -3,7 +3,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/features/teams_management/presentation/pages/team_detail_screen.dart';
+import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/team_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/teams_empty_state.dart';
 import 'package:flutter/material.dart';
@@ -88,7 +88,7 @@ class WorkspaceTeamsTab extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => TeamDetailScreen(team: team),
+                builder: (_) => TeamChatScreen(team: team),
               ),
             );
           },
