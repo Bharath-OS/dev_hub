@@ -2,7 +2,6 @@ import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/auth/domain/repository/auth_repository.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../../../../core/usecases/usecase.dart';
-import '../../entities/user_entity.dart';
 
 class AuthLogoutUseCase implements UseCase<void, NoParams>{
   final AuthRepository _repo;

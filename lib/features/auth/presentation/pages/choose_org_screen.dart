@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
@@ -7,49 +8,74 @@ import '../../../../../main_screen.dart';
 import '../../../../shared/presentation/widgets/primary_button.dart';
 import '../../domain/entities/user_entity.dart';
 import '../bloc/auth_bloc.dart';
-import '../widgets/choose_org_widgets/admin_success_illustration.dart';
-import '../widgets/choose_org_widgets/choose_org_texts.dart';
-import '../widgets/choose_org_widgets/org_dropdown_selector.dart';
+import 'auth_screen.dart';
+import 'member_only_screen.dart';
+
+enum OrgFilter { all, admin, member }
 
 class ChooseOrgScreen extends StatefulWidget {
   final UserEntity user;
 
-  const ChooseOrgScreen({
-    super.key,
-    required this.user,
-  });
+  const ChooseOrgScreen({super.key, required this.user});
 
   @override
   State<ChooseOrgScreen> createState() => _ChooseOrgScreenState();
 }
 
 class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
-  List<GitHubOrgInfo> _orgs = [];
+  List<GitHubOrgInfo> _allOrgs = [];
   GitHubOrgInfo? _selectedOrg;
+  OrgFilter _currentFilter = OrgFilter.all;
   bool _isDialogShowing = false;
 
   @override
   void initState() {
     super.initState();
-    // Default to ownOrganizations, fallback to allOrganizations if empty
-    _orgs = widget.user.ownOrganizations ?? [];
-    if (_orgs.isEmpty) {
-      _orgs = widget.user.allOrganizations ?? [];
+    _allOrgs = widget.user.allOrganizations ?? [];
+    if (_allOrgs.isEmpty) {
+      _allOrgs = widget.user.ownOrganizations ?? [];
     }
 
-    if (_orgs.isNotEmpty) {
-      _selectedOrg = _orgs.first;
+    if (_allOrgs.isNotEmpty) {
+      // Prefer previously selected organization if still present
+      if (widget.user.currentOrganizationLogin != null) {
+        final existingMatch = _allOrgs.where(
+          (currentOrganization) =>
+              currentOrganization.login == widget.user.currentOrganizationLogin,
+        );
+        _selectedOrg = existingMatch.isNotEmpty
+            ? existingMatch.first
+            : _allOrgs.first;
+      } else {
+        _selectedOrg = _allOrgs.first;
+      }
     }
   }
 
-  void _onGoToWorkspaces() {
+  bool _isAdmin(GitHubOrgInfo org) {
+    final role = org.role?.toLowerCase() ?? '';
+    return role == 'admin' || role == 'owner';
+  }
+
+  List<GitHubOrgInfo> get _filteredOrgs {
+    switch (_currentFilter) {
+      case OrgFilter.admin:
+        return _allOrgs.where(_isAdmin).toList();
+      case OrgFilter.member:
+        return _allOrgs.where((org) => !_isAdmin(org)).toList();
+      case OrgFilter.all:
+        return _allOrgs;
+    }
+  }
+
+  int get _adminCount => _allOrgs.where(_isAdmin).length;
+  int get _memberCount => _allOrgs.where((org) => !_isAdmin(org)).length;
+
+  void _onContinue() {
     if (_selectedOrg == null) return;
 
     context.read<AuthBloc>().add(
-      AuthUpdateOrganization(
-        user: widget.user,
-        selectedOrg: _selectedOrg!,
-      ),
+      AuthUpdateOrganization(user: widget.user, selectedOrg: _selectedOrg!),
     );
   }
 
@@ -72,17 +98,45 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
     }
   }
 
+  Future<void> _confirmSignOut() async {
+    final shouldSignOut = await showAlertDialog(
+      context: context,
+      title: 'Sign out?',
+      description:
+          'Are you sure you want to sign out and choose a different GitHub account?',
+    );
+
+    if (shouldSignOut == true && mounted) {
+      context.read<AuthBloc>().add(AuthLogOut());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final selectedIsAdmin = _selectedOrg != null && _isAdmin(_selectedOrg!);
+
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state is AuthOrgUpdating) {
           _showLoadingDialog();
         } else if (state is AuthOrgUpdateSuccess) {
           _dismissLoadingDialog();
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const MainClass()),
-          );
+
+          // Navigate based on the selected organization's role
+          if (_selectedOrg != null && _isAdmin(_selectedOrg!)) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const MainClass()),
+            );
+          } else {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => MemberOnlyScreen(
+                  user: state.user,
+                  selectedOrg: _selectedOrg,
+                ),
+              ),
+            );
+          }
         } else if (state is AuthOrgUpdateFailure) {
           _dismissLoadingDialog();
           ScaffoldMessenger.of(context).showSnackBar(
@@ -91,77 +145,82 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
               backgroundColor: AppColors.error,
             ),
           );
+        } else if (state is AuthLogoutSuccess) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const AuthScreen()),
+            (route) => false,
+          );
         }
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: Text(
+            'Select Organization',
+            style: AppTextStyles.title.copyWith(
+              color: AppColors.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(
+                Icons.logout_rounded,
+                color: AppColors.mutedTextColor,
+              ),
+              tooltip: 'Sign Out',
+              onPressed: _confirmSignOut,
+            ),
+          ],
+        ),
         body: SafeArea(
           child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.marginMobile,
-                vertical: AppSpacing.lg,
-              ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Crown and Shield success illustration
-                  const AdminSuccessIllustration(),
-                  const SizedBox(height: AppSpacing.md),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Header illustration & title
+                          _buildHeader(),
+                          const SizedBox(height: AppSpacing.lg),
 
-                  // Success Headers
-                  const AdminSuccessTitleText(),
-                  const SizedBox(height: AppSpacing.sm),
-                  const ChooseOrgSubtitleText(),
-                  const SizedBox(height: AppSpacing.md),
+                          // Filter chips (All / Admin / Member)
+                          if (_allOrgs.length > 1) ...[
+                            _buildFilterChips(),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
 
-                  const Divider(color: AppColors.border, height: 1),
-                  const SizedBox(height: AppSpacing.md),
+                          // Organization list
+                          if (_filteredOrgs.isEmpty) ...[
+                            _buildEmptyState(),
+                          ] else ...[
+                            ..._filteredOrgs.map(_buildOrgCard),
+                          ],
+                          const SizedBox(height: AppSpacing.md),
 
-                  // Selection Section Header
-                  const YourOrgsHeadingText(),
-                  const SizedBox(height: AppSpacing.sm),
-
-                  // Dropdown Selector or empty state message
-                  if (_orgs.isNotEmpty) ...[
-                    OrgDropdownSelector(
-                      organizations: _orgs,
-                      selectedOrg: _selectedOrg,
-                      onChanged: (GitHubOrgInfo? org) {
-                        setState(() {
-                          _selectedOrg = org;
-                        });
-                      },
-                    ),
-                  ] else ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                      child: Text(
-                        'No organizations available.',
-                        style: AppTextStyles.body.copyWith(
-                          color: AppColors.outline,
-                        ),
-                        textAlign: TextAlign.center,
+                          // Role insight card
+                          if (_selectedOrg != null) ...[
+                            _buildRoleInsightCard(selectedIsAdmin),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
+                        ],
                       ),
                     ),
-                  ],
-                  const SizedBox(height: AppSpacing.md),
-
-                  // Info Tip Card
-                  const TipCardWidget(),
-                  const SizedBox(height: AppSpacing.xl),
-
-                  // Submit / Navigate Button
-                  PrimaryButton(
-                    text: 'Go to Workspaces',
-                    onPressed: _selectedOrg != null ? _onGoToWorkspaces : null,
-                    icon: const Icon(
-                      Icons.dashboard_customize_rounded,
-                      color: AppColors.onPrimary,
-                      size: 20,
-                    ),
                   ),
+
+                  // Bottom Action Bar
+                  _buildBottomBar(selectedIsAdmin),
                 ],
               ),
             ),
@@ -170,7 +229,362 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
       ),
     );
   }
+
+  Widget _buildHeader() {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: AppRadius.lgBorderRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.primaryFixed,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.corporate_fare_rounded,
+              color: AppColors.primary,
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Choose Your Organization',
+                  style: AppTextStyles.title.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.headingTextColor,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Select an organization to work with. Your permissions and available tools adapt automatically based on your role.',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.mutedTextColor,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _buildFilterChip(
+            label: 'All (${_allOrgs.length})',
+            filter: OrgFilter.all,
+          ),
+          const SizedBox(width: 8),
+          _buildFilterChip(
+            label: 'Admin ($_adminCount)',
+            filter: OrgFilter.admin,
+          ),
+          const SizedBox(width: 8),
+          _buildFilterChip(
+            label: 'Member ($_memberCount)',
+            filter: OrgFilter.member,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip({required String label, required OrgFilter filter}) {
+    final isSelected = _currentFilter == filter;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (_) {
+        setState(() {
+          _currentFilter = filter;
+        });
+      },
+      selectedColor: AppColors.primaryFixed,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      labelStyle: AppTextStyles.caption.copyWith(
+        color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+      ),
+      side: BorderSide(
+        color: isSelected ? AppColors.primary : AppColors.border,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+    );
+  }
+
+  Widget _buildOrgCard(GitHubOrgInfo org) {
+    final isSelected = _selectedOrg?.id == org.id;
+    final isAdmin = _isAdmin(org);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: isSelected ? AppColors.white : AppColors.surfaceContainerLowest,
+        borderRadius: AppRadius.mdBorderRadius,
+        border: Border.all(
+          color: isSelected ? AppColors.primary : AppColors.border,
+          width: isSelected ? 1.8 : 1.0,
+        ),
+        boxShadow: isSelected
+            ? [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
+      ),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedOrg = org;
+          });
+        },
+        borderRadius: AppRadius.mdBorderRadius,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              // Org Avatar
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: org.avatarUrl.isNotEmpty
+                    ? Image.network(
+                        org.avatarUrl,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            _buildFallbackAvatar(org),
+                      )
+                    : _buildFallbackAvatar(org),
+              ),
+              const SizedBox(width: AppSpacing.md),
+
+              // Org Name and state
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      org.login,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onSurface,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        _buildRoleBadge(isAdmin),
+                        if (org.state != null &&
+                            org.state!.isNotEmpty &&
+                            org.state != 'active') ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            org.state!,
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.mutedTextColor,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Selection Radio indicator
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected ? AppColors.primary : AppColors.outline,
+                    width: isSelected ? 6 : 1.5,
+                  ),
+                  color: isSelected ? AppColors.white : Colors.transparent,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoleBadge(bool isAdmin) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: isAdmin
+            ? AppColors.primaryFixed
+            : AppColors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isAdmin ? Icons.shield_rounded : Icons.person_rounded,
+            size: 13,
+            color: isAdmin ? AppColors.primary : AppColors.onSurfaceVariant,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            isAdmin ? 'Admin' : 'Member',
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: isAdmin ? AppColors.primary : AppColors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFallbackAvatar(GitHubOrgInfo org) {
+    final letter = org.login.isNotEmpty ? org.login[0].toUpperCase() : 'O';
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppColors.primaryFixed,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        letter,
+        style: AppTextStyles.title.copyWith(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w800,
+          fontSize: 18,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoleInsightCard(bool isAdmin) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: isAdmin
+            ? AppColors.primaryFixed.withValues(alpha: 0.4)
+            : AppColors.surfaceContainerLow,
+        borderRadius: AppRadius.mdBorderRadius,
+        border: Border.all(
+          color: isAdmin
+              ? AppColors.primary.withValues(alpha: 0.3)
+              : AppColors.border,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isAdmin ? Icons.admin_panel_settings_rounded : Icons.badge_outlined,
+            color: isAdmin ? AppColors.primary : AppColors.secondary,
+            size: 24,
+          ),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isAdmin ? 'Admin Access' : 'Member Access',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  isAdmin
+                      ? 'You can create workspaces, manage teams, assign repository access, and invite new members.'
+                      : 'You will enter this organization as a team member. You can access teams and workspaces you are assigned to.',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+      child: Column(
+        children: [
+          Icon(Icons.search_off_rounded, size: 40, color: AppColors.outline),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'No organizations match the selected filter.',
+            style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomBar(bool selectedIsAdmin) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: const Border(
+          top: BorderSide(color: AppColors.border, width: 1.0),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: PrimaryButton(
+        text: _selectedOrg != null
+            ? (selectedIsAdmin ? 'Continue as Admin' : 'Continue as Member')
+            : 'Select an Organization',
+        onPressed: _selectedOrg != null ? _onContinue : null,
+        icon: const Icon(
+          Icons.arrow_forward_rounded,
+          color: AppColors.onPrimary,
+          size: 20,
+        ),
+      ),
+    );
+  }
 }
-
-
-

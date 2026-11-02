@@ -1,5 +1,3 @@
-import 'package:dev_hub/core/errors/failures.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecases/usecase.dart';
@@ -45,14 +43,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         (failure) => emit(AuthOrgError(failure.message, event.user)),
         (user) {
           final allOrgs = user.allOrganizations;
-          final ownOrgs = user.ownOrganizations;
 
           if (allOrgs == null || allOrgs.isEmpty) {
             emit(AuthNoOrganization(user));
-          } else if (ownOrgs != null && ownOrgs.isNotEmpty) {
-            emit(AuthOrgAdminSuccess(user));
           } else {
-            emit(AuthMemberOnly(user));
+            // User has access to organizations (admin, member, or both).
+            // Direct them to ChooseOrgScreen where all organizations are listed.
+            emit(AuthOrgAdminSuccess(user));
           }
         },
       );

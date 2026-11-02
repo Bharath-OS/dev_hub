@@ -59,7 +59,7 @@ class UserEntity {
       displayName: displayName ?? this.displayName,
       email: email ?? this.email,
       lastSeen: lastSeen ?? this.lastSeen,
-      createdAt: this.createdAt,
+      createdAt: createdAt,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       allOrganizations: allOrganizations ?? this.allOrganizations,
       ownOrganizations: ownOrganizations ?? this.ownOrganizations,

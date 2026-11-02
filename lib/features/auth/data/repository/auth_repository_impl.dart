@@ -41,31 +41,48 @@ class AuthRepositoryImpl implements AuthRepository {
       // Sets isAuthenticated flag locally
       await _localDB.setIsAuthenticated(true);
 
-      // Save the basic user profile to the remote database.
-      // A picture the user uploaded to this app always wins, because GitHub
-      // sends its own avatar on every sign-in and would otherwise replace it.
-      // The provider avatar is only used as a fallback for a first-time user.
+      // Save the user profile to the remote database.
+      // If the user already exists in Firestore, preserve their custom displayName,
+      // custom avatar, previously selected organization, and workspace associations
+      // so GitHub OAuth login does not overwrite them.
       final existingUser = await _remoteDB.getUser(id: userModel.id);
-      UserModel userToSave = userModel;
+      UserModel userToSave;
       if (existingUser != null) {
-        if (existingUser.displayName.isNotEmpty) {
-          userToSave = userToSave.copyWith(
-            displayName: existingUser.displayName,
-          );
-        }
-        final storedAvatar = existingUser.avatarUrl?.trim() ?? '';
-        if (storedAvatar.isNotEmpty) {
-          userToSave = userToSave.copyWith(avatarUrl: storedAvatar);
-        }
+        final resolvedDisplayName = existingUser.displayName.trim().isNotEmpty
+            ? existingUser.displayName
+            : userModel.displayName;
+        final resolvedAvatar =
+            (existingUser.avatarUrl?.trim().isNotEmpty ?? false)
+            ? existingUser.avatarUrl
+            : userModel.avatarUrl;
+
+        userToSave = existingUser.copyWith(
+          displayName: resolvedDisplayName,
+          avatarUrl: resolvedAvatar,
+          lastSeen: DateTime.now(),
+          githubId: userModel.githubId,
+          githubUsername: userModel.githubUsername,
+          email: userModel.email.isNotEmpty
+              ? userModel.email
+              : existingUser.email,
+        );
+      } else {
+        userToSave = userModel;
       }
       await _remoteDB.saveUser(user: userToSave);
 
-      // Keep the Firebase Auth photoPath in step with Firestore so the stored
-      // avatar is reused the next time the session is restored.
-      final authAvatar = _firebaseAuth.currentUser?.photoURL?.trim() ?? '';
-      final resolvedAvatar = userToSave.avatarUrl?.trim() ?? '';
-      if (resolvedAvatar.isNotEmpty && resolvedAvatar != authAvatar) {
-        await _firebaseAuth.currentUser?.updatePhotoURL(resolvedAvatar);
+      // Keep Firebase Auth displayName and photoURL in sync with Firestore
+      final currentAuthUser = _firebaseAuth.currentUser;
+      if (currentAuthUser != null) {
+        if (userToSave.displayName.isNotEmpty &&
+            currentAuthUser.displayName != userToSave.displayName) {
+          await currentAuthUser.updateDisplayName(userToSave.displayName);
+        }
+        final authAvatar = currentAuthUser.photoURL?.trim() ?? '';
+        final resolvedAvatar = userToSave.avatarUrl?.trim() ?? '';
+        if (resolvedAvatar.isNotEmpty && resolvedAvatar != authAvatar) {
+          await currentAuthUser.updatePhotoURL(resolvedAvatar);
+        }
       }
 
       return right(userToSave);
@@ -96,12 +113,6 @@ class AuthRepositoryImpl implements AuthRepository {
         await _localDB.setIsLoggedIn(value: false);
         return left(AuthFailure("User data not found in database."));
       }
-
-      // 1. Fetch the GitHub access token from local storage
-      final localToken = await _tokenManager.getToken();
-
-      // 2. Attach the token to the user model so subsequent API calls don't fail
-      // final userWithToken = userModel.copyWith(githubAccessToken: localToken);
 
       return right(userModel);
     } catch (e) {

@@ -100,6 +100,24 @@ service cloud.firestore {
       // ----- Teams (nested) -----
       match /Teams/{teamId} {
         allow read, write: if true;
+
+        // Issues / tasks live under each team:
+        // Workspaces/{workspaceId}/Teams/{teamId}/Issues/{issueId}
+        match /Issues/{issueId} {
+          function issueMember() {
+            return isSignedIn()
+                && request.auth.uid in workspaceMemberUids(workspaceId);
+          }
+
+          function issueAdmin() {
+            return isSignedIn()
+                && request.auth.uid in workspaceAdminUids(workspaceId);
+          }
+
+          allow read: if issueMember() || issueAdmin();
+          allow create, update: if issueMember() || issueAdmin();
+          allow delete: if issueAdmin();
+        }
       }
     }
   }
