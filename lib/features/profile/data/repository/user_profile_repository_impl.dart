@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';

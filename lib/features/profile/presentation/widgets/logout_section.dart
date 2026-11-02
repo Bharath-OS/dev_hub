@@ -24,9 +24,13 @@ class LogoutSection extends StatelessWidget {
         titleColor: AppColors.error,
         subtitle: 'Sign out from DevHub',
         onTap: () async {
-          final bool? shouldLogOut = await showAlertDialog(context: context, title: 'Log Out', description: "Do you want to logout from the app?");
-          if(shouldLogOut != null){
-            if(shouldLogOut)context.read<AuthBloc>().add(AuthLogOut());
+          final bool? shouldLogOut = await showAlertDialog(
+            context: context,
+            title: 'Log Out',
+            description: "Do you want to logout from the app?",
+          );
+          if (context.mounted && shouldLogOut == true) {
+            context.read<AuthBloc>().add(AuthLogOut());
           }
         },
       ),

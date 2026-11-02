@@ -32,7 +32,7 @@ class CurrentOrganizationSection extends StatelessWidget {
         InkWell(
           onTap: () {
             // TODO: Add backend logic for switching/viewing current organization
-            print('Clicked: Current Organization Card');
+            debugPrint('Clicked: Current Organization Card');
           },
           borderRadius: BorderRadius.circular(16),
           child: Container(
@@ -580,10 +580,6 @@ class _InviteOrganizationMemberDialogState
       listener: (context, state) {
         if (!mounted) return;
         if (state is OrgMembersInviteSuccess) {
-          final succeeded = state.results
-              .where((r) => r.success)
-              .map((r) => r.username)
-              .toSet();
           CustomSnackBar.show(
             context: context,
             message: state.failureCount == 0

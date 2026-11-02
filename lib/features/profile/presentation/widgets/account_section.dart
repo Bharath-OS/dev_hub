@@ -62,7 +62,7 @@ class AccountSection extends StatelessWidget {
                     subtitle: userGitHubUsername,
                     onTap: () {
                       // TODO: Add backend logic for GitHub account link/manage
-                      print('Clicked: GitHub Account');
+                      debugPrint('Clicked: GitHub Account');
                     },
                   );
                 },
@@ -83,7 +83,7 @@ class AccountSection extends StatelessWidget {
                     subtitle: email,
                     onTap: () {
                       // TODO: Add backend logic to manage email address
-                      print('Clicked: Email');
+                      debugPrint('Clicked: Email');
                     },
                   );
                 },
@@ -95,7 +95,7 @@ class AccountSection extends StatelessWidget {
                 subtitle: 'Change password, Manage sessions',
                 onTap: () {
                   // TODO: Add backend logic for Security settings
-                  print('Clicked: Security');
+                  debugPrint('Clicked: Security');
                 },
               ),
               const Divider(height: 1, color: AppColors.border),
@@ -105,7 +105,7 @@ class AccountSection extends StatelessWidget {
                 subtitle: '2 active sessions',
                 onTap: () {
                   // TODO: Add backend logic for active devices session view
-                  print('Clicked: Devices');
+                  debugPrint('Clicked: Devices');
                 },
               ),
             ],

@@ -65,7 +65,7 @@ class GithubOrganizationDatasourceImpl implements GithubOrganizationDatasource {
       );
       final result = await _apiClient.get(params);
 
-      return result.fold((error) => throw (Exception(error.message)), (
+      return await result.fold((error) => throw (Exception(error.message)), (
         response,
       ) {
         // GitHub returns 204 if the user is a member, 404 if not.

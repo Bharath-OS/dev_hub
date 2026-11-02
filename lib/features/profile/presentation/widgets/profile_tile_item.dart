@@ -66,7 +66,7 @@ class ProfileTileItem extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailingWidget != null) trailingWidget!,
+            ?trailingWidget,
             const Icon(
               Icons.chevron_right_rounded,
               color: AppColors.outline,

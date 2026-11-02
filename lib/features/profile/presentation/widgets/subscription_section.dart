@@ -45,7 +45,7 @@ class SubscriptionSection extends StatelessWidget {
             ),
             onTap: () {
               // TODO: Add backend logic for subscription details
-              print('Clicked: Subscription');
+              debugPrint('Clicked: Subscription');
             },
           ),
         ),
