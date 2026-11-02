@@ -20,11 +20,18 @@ const List<String> _dummyMilestones = [
   'Q4 Release',
 ];
 
-/// Content for [CustomBottomSheet] — create a GitHub-issue-backed task.
+/// Content for [CustomBottomSheet] — create or edit a GitHub-issue-backed task.
 class CreateTaskBottomSheet extends ConsumerStatefulWidget {
   final TeamEntity team;
+  final TasksEntity? task;
 
-  const CreateTaskBottomSheet({super.key, required this.team});
+  const CreateTaskBottomSheet({
+    super.key,
+    required this.team,
+    this.task,
+  });
+
+  bool get isEditing => task != null;
 
   @override
   ConsumerState<CreateTaskBottomSheet> createState() =>
@@ -42,12 +49,40 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   @override
   void initState() {
     super.initState();
+    final existing = widget.task;
+    if (existing != null) {
+      _titleController.text = existing.title;
+      _descriptionController.text = existing.description;
+      _selectedPriority = existing.priority;
+      _selectedMilestone = existing.milestone;
+      _selectedAssignees.addAll(existing.assignees);
+    }
+
     final watchState = context.read<WatchMembersBloc>().state;
     if (watchState is! MembersLoaded && watchState is! MembersLoadingState) {
       context.read<WatchMembersBloc>().add(
             WatchAllMembersEvent(widget.team.workspaceId),
           );
+    } else if (watchState is MembersLoaded && existing != null) {
+      _syncAssigneesFromMembers(watchState.members);
     }
+  }
+
+  /// Prefer live workspace members when editing so avatar/uid stay current.
+  void _syncAssigneesFromMembers(List<MemberEntity> members) {
+    if (_selectedAssignees.isEmpty) return;
+    final usernames = _selectedAssignees
+        .map((a) => a.githubUsername.toLowerCase())
+        .toSet();
+    final matched = members
+        .where((m) => usernames.contains(m.githubUsername.toLowerCase()))
+        .toList();
+    if (matched.isEmpty) return;
+    setState(() {
+      _selectedAssignees
+        ..clear()
+        ..addAll(matched);
+    });
   }
 
   @override
@@ -59,8 +94,12 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
 
   void _toggleAssignee(MemberEntity member) {
     setState(() {
-      final index =
-          _selectedAssignees.indexWhere((m) => m.uid == member.uid);
+      final index = _selectedAssignees.indexWhere(
+        (m) =>
+            m.uid == member.uid ||
+            m.githubUsername.toLowerCase() ==
+                member.githubUsername.toLowerCase(),
+      );
       if (index >= 0) {
         _selectedAssignees.removeAt(index);
       } else {
@@ -76,7 +115,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         _selectedAssignees.isNotEmpty;
   }
 
-  Future<void> _onCreateTask() async {
+  Future<void> _onSubmit() async {
     if (!_canSubmit) return;
 
     final team = widget.team;
@@ -85,43 +124,59 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         ? team.githubRepoName
         : team.githubRepoFullName.split('/').last;
     final assignee = _selectedAssignees.first.githubUsername;
-    final params = CreateIssueParams(
-      title: _titleController.text.trim(),
-      description: _descriptionController.text.trim(),
-      workspaceId: team.workspaceId,
-      teamId: team.id.toString(),
-      owner: owner,
-      repo: repo,
-      assignee: assignee,
-      milestone: _selectedMilestone,
-      priority: _selectedPriority.name,
-    );
-
-    // ignore: avoid_print
-    print(
-      'Creating task: title=${params.title}, assignee=$assignee, '
-      'priority=${params.priority}, milestone=${params.milestone}, '
-      'owner=$owner, repo=$repo',
-    );
-
     final key = teamTasksKey(
       workspaceId: team.workspaceId,
       teamId: team.id.toString(),
     );
-    final success =
-        await ref.read(tasksProvider(key).notifier).createTask(params);
+
+    final bool success;
+    if (widget.isEditing) {
+      final params = UpdateIssueParams(
+        issueId: widget.task!.id,
+        owner: owner,
+        repo: repo,
+        workspaceId: team.workspaceId,
+        teamId: team.id.toString(),
+        title: _titleController.text.trim(),
+        description: _descriptionController.text.trim(),
+        assignee: assignee,
+        milestone: _selectedMilestone,
+        priority: _selectedPriority.name,
+      );
+      success =
+          await ref.read(tasksProvider(key).notifier).updateTask(params);
+    } else {
+      final params = CreateIssueParams(
+        title: _titleController.text.trim(),
+        description: _descriptionController.text.trim(),
+        workspaceId: team.workspaceId,
+        teamId: team.id.toString(),
+        owner: owner,
+        repo: repo,
+        assignee: assignee,
+        milestone: _selectedMilestone,
+        priority: _selectedPriority.name,
+      );
+      success =
+          await ref.read(tasksProvider(key).notifier).createTask(params);
+    }
 
     if (!mounted) return;
 
     if (success) {
       CustomSnackBar.show(
         context: context,
-        message: 'Task created successfully',
+        message: widget.isEditing
+            ? 'Task updated successfully'
+            : 'Task created successfully',
         color: AppColors.success,
       );
       Navigator.of(context).pop(true);
     } else {
-      final error = ref.read(tasksProvider(key)).error ?? 'Failed to create task';
+      final error = ref.read(tasksProvider(key)).error ??
+          (widget.isEditing
+              ? 'Failed to update task'
+              : 'Failed to create task');
       CustomSnackBar.show(
         context: context,
         message: error,
@@ -132,24 +187,31 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildHeader(context),
-        const SizedBox(height: AppSpacing.lg),
-        _buildTitleField(),
-        const SizedBox(height: AppSpacing.md),
-        _buildDescriptionField(),
-        const SizedBox(height: AppSpacing.md),
-        _buildAssigneeSection(),
-        const SizedBox(height: AppSpacing.md),
-        _buildPrioritySection(),
-        const SizedBox(height: AppSpacing.md),
-        _buildMilestoneField(),
-        const SizedBox(height: AppSpacing.xl),
-        _buildCreateButton(),
-      ],
+    return BlocListener<WatchMembersBloc, WatchMembersState>(
+      listener: (context, state) {
+        if (state is MembersLoaded && widget.isEditing) {
+          _syncAssigneesFromMembers(state.members);
+        }
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(context),
+          const SizedBox(height: AppSpacing.lg),
+          _buildTitleField(),
+          const SizedBox(height: AppSpacing.md),
+          _buildDescriptionField(),
+          const SizedBox(height: AppSpacing.md),
+          _buildAssigneeSection(),
+          const SizedBox(height: AppSpacing.md),
+          _buildPrioritySection(),
+          const SizedBox(height: AppSpacing.md),
+          _buildMilestoneField(),
+          const SizedBox(height: AppSpacing.xl),
+          _buildCreateButton(),
+        ],
+      ),
     );
   }
 
@@ -161,7 +223,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Create Task',
+              widget.isEditing ? 'Edit Task' : 'Create Task',
               style: AppTextStyles.heading.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColors.onSurface,
@@ -180,7 +242,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Create a new task (GitHub issue) for the team.',
+          widget.isEditing
+              ? 'Update this task on GitHub and in the workspace.'
+              : 'Create a new task (GitHub issue) for the team.',
           style: AppTextStyles.body.copyWith(
             color: AppColors.secondary,
             fontSize: 14,
@@ -355,7 +419,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 itemBuilder: (context, index) {
                   final member = members[index];
                   final isSelected = _selectedAssignees.any(
-                    (m) => m.uid == member.uid,
+                    (m) =>
+                        m.uid == member.uid ||
+                        m.githubUsername.toLowerCase() ==
+                            member.githubUsername.toLowerCase(),
                   );
                   return _AssigneeAvatarTile(
                     member: member,
@@ -493,12 +560,14 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       teamId: widget.team.id.toString(),
     );
     final isSubmitting = ref.watch(tasksProvider(key)).isSubmitting;
+    final idleLabel = widget.isEditing ? 'Save Changes' : 'Create Task';
+    final busyLabel = widget.isEditing ? 'Saving...' : 'Creating...';
 
     return SizedBox(
       width: double.infinity,
       height: AppHeights.buttonHeight,
       child: ElevatedButton.icon(
-        onPressed: (_canSubmit && !isSubmitting) ? _onCreateTask : null,
+        onPressed: (_canSubmit && !isSubmitting) ? _onSubmit : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
@@ -517,9 +586,12 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                   color: AppColors.onPrimary,
                 ),
               )
-            : const Icon(Icons.send_rounded, size: 18),
+            : Icon(
+                widget.isEditing ? Icons.save_rounded : Icons.send_rounded,
+                size: 18,
+              ),
         label: Text(
-          isSubmitting ? 'Creating...' : 'Create Task',
+          isSubmitting ? busyLabel : idleLabel,
           style: AppTextStyles.button,
         ),
       ),

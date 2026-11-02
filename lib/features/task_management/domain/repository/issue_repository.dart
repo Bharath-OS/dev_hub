@@ -8,8 +8,8 @@ abstract class IssueRepository {
 
   Future<Either<Failure, IssueModel>> updateIssue(UpdateIssueParams params);
 
-  /// Deletes the issue document from Firestore only.
-  /// GitHub does not support deleting issues via the REST API.
+  /// Closes the issue on GitHub (issues cannot be deleted via API),
+  /// then removes the Firestore document.
   Future<Either<Failure, void>> deleteIssue(DeleteIssueParams params);
 
   Future<Either<Failure, IssueModel>> getIssue(GetIssueParams params);

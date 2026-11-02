@@ -75,11 +75,15 @@ class DeleteIssueParams {
   final String issueId;
   final String workspaceId;
   final String teamId;
+  final String owner;
+  final String repo;
 
   DeleteIssueParams({
     required this.issueId,
     required this.workspaceId,
     required this.teamId,
+    required this.owner,
+    required this.repo,
   });
 }
 

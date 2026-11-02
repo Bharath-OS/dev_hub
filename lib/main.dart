@@ -23,6 +23,7 @@ import 'package:dev_hub/features/task_management/data/datasource/issue_github_da
 import 'package:dev_hub/features/task_management/data/datasource/issue_remote_datasource.dart';
 import 'package:dev_hub/features/task_management/data/repository/issue_repository_impl.dart';
 import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
+import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
@@ -257,6 +258,10 @@ void main() async {
         deleteIssueUseCaseProvider.overrideWithValue(deleteIssueUseCase),
         getIssueUseCaseProvider.overrideWithValue(getIssueUseCase),
         getAllIssuesUseCaseProvider.overrideWithValue(getAllIssuesUseCase),
+        getTeamsUseCaseProvider.overrideWithValue(getTeamsUseCase),
+        getWorkspaceMembersUseCaseProvider.overrideWithValue(
+          getWorkspaceMembersUseCase,
+        ),
       ],
       child: MultiBlocProvider(
         providers: [

@@ -86,13 +86,29 @@ class IssueRepositoryImpl implements IssueRepository {
   @override
   Future<Either<Failure, void>> deleteIssue(DeleteIssueParams params) async {
     try {
-      // GitHub has no delete-issue API — remove from Firestore only.
-      await issueRemoteDatasource.deleteIssue(
-        workspaceId: params.workspaceId,
-        teamId: params.teamId,
-        issueId: params.issueId,
+      // GitHub cannot delete issues — close them, then drop Firestore doc.
+      final closeResponse = await issueGithubDatasource.updateIssue(
+        UpdateIssueParams(
+          issueId: params.issueId,
+          owner: params.owner,
+          repo: params.repo,
+          workspaceId: params.workspaceId,
+          teamId: params.teamId,
+          state: 'closed',
+        ),
       );
-      return right(null);
+      final validated = ApiResponseValidator.validate(closeResponse);
+      return await validated.fold(
+        (failure) async => left(failure),
+        (_) async {
+          await issueRemoteDatasource.deleteIssue(
+            workspaceId: params.workspaceId,
+            teamId: params.teamId,
+            issueId: params.issueId,
+          );
+          return right(null);
+        },
+      );
     } catch (error) {
       return left(Failure(error.toString()));
     }

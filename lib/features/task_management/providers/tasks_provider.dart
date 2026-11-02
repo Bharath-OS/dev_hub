@@ -59,6 +59,33 @@ class TasksState {
   }
 }
 
+/// Per-team task counts keyed by [teamTasksKey]. Used to derive workspace totals.
+final teamTaskCountsProvider =
+    NotifierProvider<TeamTaskCountsNotifier, Map<String, int>>(
+  TeamTaskCountsNotifier.new,
+);
+
+class TeamTaskCountsNotifier extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() => {};
+
+  void setCount(String teamKey, int count) {
+    state = {...state, teamKey: count};
+  }
+}
+
+/// Total tasks across every loaded team in a workspace.
+final workspaceTaskCountProvider = Provider.family<int, String>((
+  ref,
+  workspaceId,
+) {
+  final counts = ref.watch(teamTaskCountsProvider);
+  final prefix = '$workspaceId|';
+  return counts.entries
+      .where((entry) => entry.key.startsWith(prefix))
+      .fold(0, (sum, entry) => sum + entry.value);
+});
+
 /// Per-team task list. Family argument is [teamTasksKey].
 final tasksProvider =
     NotifierProvider.family<TasksNotifier, TasksState, String>(
@@ -76,6 +103,13 @@ class TasksNotifier extends Notifier<TasksState> {
   (String workspaceId, String teamId) get _ids {
     final parts = teamKey.split('|');
     return (parts[0], parts.length > 1 ? parts[1] : '');
+  }
+
+  void _syncTeamCount() {
+    ref.read(teamTaskCountsProvider.notifier).setCount(
+          teamKey,
+          state.tasks.length,
+        );
   }
 
   Future<void> loadTasks({
@@ -97,11 +131,14 @@ class TasksNotifier extends Notifier<TasksState> {
         isLoading: false,
         error: failure.message,
       ),
-      (issues) => state = state.copyWith(
-        isLoading: false,
-        tasks: issues.map((issue) => issue.toEntity()).toList(),
-        clearError: true,
-      ),
+      (issues) {
+        state = state.copyWith(
+          isLoading: false,
+          tasks: issues.map((issue) => issue.toEntity()).toList(),
+          clearError: true,
+        );
+        _syncTeamCount();
+      },
     );
   }
 
@@ -123,6 +160,7 @@ class TasksNotifier extends Notifier<TasksState> {
           tasks: [...state.tasks, entity],
           clearError: true,
         );
+        _syncTeamCount();
         return true;
       },
     );
@@ -149,6 +187,7 @@ class TasksNotifier extends Notifier<TasksState> {
           ],
           clearError: true,
         );
+        _syncTeamCount();
         return true;
       },
     );
@@ -171,6 +210,7 @@ class TasksNotifier extends Notifier<TasksState> {
           tasks: state.tasks.where((task) => task.id != params.issueId).toList(),
           clearError: true,
         );
+        _syncTeamCount();
         return true;
       },
     );

@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/team_tasks_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
@@ -26,9 +27,9 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
   }
 
   String get _tasksKey => teamTasksKey(
-        workspaceId: widget.team.workspaceId,
-        teamId: widget.team.id.toString(),
-      );
+    workspaceId: widget.team.workspaceId,
+    teamId: widget.team.id.toString(),
+  );
 
   String get _owner => widget.team.orgName;
 
@@ -37,10 +38,9 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
       : widget.team.githubRepoFullName.split('/').last;
 
   void _loadTeamTasks() {
-    ref.read(tasksProvider(_tasksKey).notifier).loadTasks(
-          owner: _owner,
-          repo: _repo,
-        );
+    ref
+        .read(tasksProvider(_tasksKey).notifier)
+        .loadTasks(owner: _owner, repo: _repo);
   }
 
   void _openCreateTaskSheet() {
@@ -50,12 +50,19 @@ class _TeamDetailScreenState extends ConsumerState<TeamDetailScreen> {
     );
   }
 
+  void _openTasksScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => TeamTasksScreen(team: widget.team)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tasksState = ref.watch(tasksProvider(_tasksKey));
 
     return TeamChatScreen(
       team: widget.team,
+      onTasksTap: _openTasksScreen,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateTaskSheet,
         backgroundColor: AppColors.primary,
