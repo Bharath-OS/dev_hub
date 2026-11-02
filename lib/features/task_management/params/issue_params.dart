@@ -8,6 +8,7 @@ class CreateIssueParams {
   final String state;
   final List<String> assignees;
   final String? milestone;
+  final String? milestoneId;
   final String? priority;
 
   CreateIssueParams({
@@ -20,6 +21,7 @@ class CreateIssueParams {
     this.state = 'open',
     this.assignees = const [],
     this.milestone,
+    this.milestoneId,
     this.priority,
   });
 
@@ -43,7 +45,12 @@ class UpdateIssueParams {
   final String? description;
   final List<String>? assignees;
   final String? milestone;
+  final String? milestoneId;
+  final bool clearMilestone;
   final String? state;
+
+  /// GitHub close reason: `completed`, `not_planned`, or `reopened`.
+  final String? stateReason;
   final String? priority;
 
   UpdateIssueParams({
@@ -56,7 +63,10 @@ class UpdateIssueParams {
     this.description,
     this.assignees,
     this.milestone,
+    this.milestoneId,
+    this.clearMilestone = false,
     this.state,
+    this.stateReason,
     this.priority,
   });
 
@@ -67,6 +77,7 @@ class UpdateIssueParams {
       if (description != null) 'body': description,
       if (assignees != null) 'assignees': assignees,
       if (state != null) 'state': state,
+      if (stateReason != null) 'state_reason': stateReason,
     };
   }
 }

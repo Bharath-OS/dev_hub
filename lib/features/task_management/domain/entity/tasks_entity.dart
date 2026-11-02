@@ -21,6 +21,7 @@ class TasksEntity {
   final List<MemberEntity> assignees;
   final TaskPriority priority;
   final String? milestone;
+  final String? milestoneId;
   final String workspaceId;
   final int teamId;
   final TaskStatus status;
@@ -36,6 +37,7 @@ class TasksEntity {
     required this.teamId,
     required this.createdAt,
     this.milestone,
+    this.milestoneId,
     this.status = TaskStatus.todo,
   });
 
@@ -50,6 +52,7 @@ class TasksEntity {
         'assignees: [$assigneeNames], '
         'priority: ${priority.name}, '
         'milestone: $milestone, '
+        'milestoneId: $milestoneId, '
         'workspaceId: $workspaceId, '
         'teamId: $teamId, '
         'status: ${status.name}, '

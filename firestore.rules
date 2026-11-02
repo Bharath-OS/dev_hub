@@ -97,9 +97,43 @@ service cloud.firestore {
         allow update, delete: if invitationIsAdmin();
       }
 
+      // ----- Milestones (nested) -----
+      // Workspaces/{workspaceId}/Milestones/{milestoneId}
+      match /Milestones/{milestoneId} {
+        function milestoneMember() {
+          return isSignedIn()
+              && request.auth.uid in workspaceMemberUids(workspaceId);
+        }
+
+        function milestoneAdmin() {
+          return isSignedIn()
+              && request.auth.uid in workspaceAdminUids(workspaceId);
+        }
+
+        allow read: if milestoneMember() || milestoneAdmin();
+        allow create, update, delete: if milestoneMember() || milestoneAdmin();
+      }
+
       // ----- Teams (nested) -----
       match /Teams/{teamId} {
         allow read, write: if true;
+
+        // Team-scoped members:
+        // Workspaces/{workspaceId}/Teams/{teamId}/Members/{memberId}
+        match /Members/{memberId} {
+          function teamMemberReader() {
+            return isSignedIn()
+                && request.auth.uid in workspaceMemberUids(workspaceId);
+          }
+
+          function teamMemberAdmin() {
+            return isSignedIn()
+                && request.auth.uid in workspaceAdminUids(workspaceId);
+          }
+
+          allow read: if teamMemberReader() || teamMemberAdmin();
+          allow create, update, delete: if teamMemberAdmin();
+        }
 
         // Issues / tasks live under each team:
         // Workspaces/{workspaceId}/Teams/{teamId}/Issues/{issueId}

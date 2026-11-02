@@ -21,3 +21,49 @@ class InviteMembersEvent extends MembershipEvent {
   @override
   List<Object?> get props => [invitees, workspace, team];
 }
+
+class RemoveTeamMemberEvent extends MembershipEvent {
+  final String orgName;
+  final String teamSlug;
+  final String workspaceId;
+  final String teamId;
+  final String memberUid;
+  final String username;
+
+  const RemoveTeamMemberEvent({
+    required this.orgName,
+    required this.teamSlug,
+    required this.workspaceId,
+    required this.teamId,
+    required this.memberUid,
+    required this.username,
+  });
+
+  @override
+  List<Object?> get props =>
+      [orgName, teamSlug, workspaceId, teamId, memberUid, username];
+}
+
+class UpdateTeamMemberRoleEvent extends MembershipEvent {
+  final String orgName;
+  final String teamSlug;
+  final String workspaceId;
+  final String teamId;
+  final String memberUid;
+  final String username;
+  final RepoRoles role;
+
+  const UpdateTeamMemberRoleEvent({
+    required this.orgName,
+    required this.teamSlug,
+    required this.workspaceId,
+    required this.teamId,
+    required this.memberUid,
+    required this.username,
+    required this.role,
+  });
+
+  @override
+  List<Object?> get props =>
+      [orgName, teamSlug, workspaceId, teamId, memberUid, username, role];
+}

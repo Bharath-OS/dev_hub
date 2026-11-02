@@ -1,3 +1,4 @@
+import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
@@ -112,6 +113,14 @@ class TasksNotifier extends Notifier<TasksState> {
         );
   }
 
+  Future<void> _refreshMilestones(String workspaceId) async {
+    try {
+      await ref.read(milestonesProvider(workspaceId).notifier).load();
+    } catch (_) {
+      // Milestone refresh is best-effort; task mutation already succeeded.
+    }
+  }
+
   Future<void> loadTasks({
     required String owner,
     required String repo,
@@ -145,15 +154,15 @@ class TasksNotifier extends Notifier<TasksState> {
   Future<bool> createTask(CreateIssueParams params) async {
     state = state.copyWith(isSubmitting: true, clearError: true);
     final result = await ref.read(createIssueUseCaseProvider).call(params);
-    return result.fold(
-      (failure) {
+    return await result.fold(
+      (failure) async {
         state = state.copyWith(
           isSubmitting: false,
           error: failure.message,
         );
         return false;
       },
-      (issue) {
+      (issue) async {
         final entity = issue.toEntity();
         state = state.copyWith(
           isSubmitting: false,
@@ -161,6 +170,9 @@ class TasksNotifier extends Notifier<TasksState> {
           clearError: true,
         );
         _syncTeamCount();
+        if (params.milestoneId != null && params.milestoneId!.isNotEmpty) {
+          await _refreshMilestones(params.workspaceId);
+        }
         return true;
       },
     );
@@ -169,15 +181,15 @@ class TasksNotifier extends Notifier<TasksState> {
   Future<bool> updateTask(UpdateIssueParams params) async {
     state = state.copyWith(isSubmitting: true, clearError: true);
     final result = await ref.read(updateIssueUseCaseProvider).call(params);
-    return result.fold(
-      (failure) {
+    return await result.fold(
+      (failure) async {
         state = state.copyWith(
           isSubmitting: false,
           error: failure.message,
         );
         return false;
       },
-      (issue) {
+      (issue) async {
         final entity = issue.toEntity();
         state = state.copyWith(
           isSubmitting: false,
@@ -188,6 +200,7 @@ class TasksNotifier extends Notifier<TasksState> {
           clearError: true,
         );
         _syncTeamCount();
+        await _refreshMilestones(params.workspaceId);
         return true;
       },
     );
@@ -196,21 +209,22 @@ class TasksNotifier extends Notifier<TasksState> {
   Future<bool> deleteTask(DeleteIssueParams params) async {
     state = state.copyWith(isSubmitting: true, clearError: true);
     final result = await ref.read(deleteIssueUseCaseProvider).call(params);
-    return result.fold(
-      (failure) {
+    return await result.fold(
+      (failure) async {
         state = state.copyWith(
           isSubmitting: false,
           error: failure.message,
         );
         return false;
       },
-      (_) {
+      (_) async {
         state = state.copyWith(
           isSubmitting: false,
           tasks: state.tasks.where((task) => task.id != params.issueId).toList(),
           clearError: true,
         );
         _syncTeamCount();
+        await _refreshMilestones(params.workspaceId);
         return true;
       },
     );

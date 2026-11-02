@@ -35,4 +35,37 @@ abstract interface class MembershipFirestoreDatasource {
     required String username,
     required bool isTeamLead,
   });
+
+  /// Writes a member doc under
+  /// `Workspaces/{workspaceId}/Teams/{teamId}/Members/{uid}`.
+  Future<MemberModel> addTeamMemberDocument({
+    required String workspaceId,
+    required String teamId,
+    required MemberModel member,
+  });
+
+  /// Streams team-scoped members from
+  /// `Workspaces/{workspaceId}/Teams/{teamId}/Members`.
+  Future<Stream<List<MemberEntity>>> getTeamMembers({
+    required String workspaceId,
+    required String teamId,
+  });
+
+  /// Deletes the team Members doc and strips [username] from team arrays.
+  Future<void> removeMemberFromTeam({
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String username,
+  });
+
+  /// Updates the role field on the team Members document.
+  Future<void> updateTeamMemberRole({
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String role,
+    required String username,
+    required bool isTeamLead,
+  });
 }

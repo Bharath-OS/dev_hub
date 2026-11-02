@@ -1,16 +1,20 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
-import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
+import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/invite_member_sheet.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// WhatsApp-style group info. Member count comes from live workspace members.
+/// WhatsApp-style group info with live team members + role/remove actions.
 class TeamInfoScreen extends StatefulWidget {
   final TeamEntity team;
   final WorkspaceEntity workspace;
@@ -29,8 +33,11 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<WatchMembersBloc>().add(
-          WatchAllMembersEvent(widget.team.workspaceId),
+    context.read<WatchTeamMembersBloc>().add(
+          WatchTeamMembersStarted(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+          ),
         );
   }
 
@@ -57,6 +64,46 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     );
   }
 
+  Future<void> _confirmRemove(MemberEntity member) async {
+    final confirmed = await showAlertDialog(
+      context: context,
+      title: 'Remove member',
+      description:
+          'Remove @${member.githubUsername} from ${widget.team.name}? '
+          'They will lose this GitHub team membership.',
+    );
+    if (confirmed != true || !mounted) return;
+
+    context.read<MembershipBloc>().add(
+          RemoveTeamMemberEvent(
+            orgName: widget.team.orgName.isNotEmpty
+                ? widget.team.orgName
+                : widget.workspace.githubOrgLogin,
+            teamSlug: widget.team.githubTeamSlug,
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            memberUid: member.uid,
+            username: member.githubUsername,
+          ),
+        );
+  }
+
+  void _changeRole(MemberEntity member, RepoRoles role) {
+    context.read<MembershipBloc>().add(
+          UpdateTeamMemberRoleEvent(
+            orgName: widget.team.orgName.isNotEmpty
+                ? widget.team.orgName
+                : widget.workspace.githubOrgLogin,
+            teamSlug: widget.team.githubTeamSlug,
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            memberUid: member.uid,
+            username: member.githubUsername,
+            role: role,
+          ),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
@@ -64,256 +111,348 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
       (name.hashCode & 0x00FFFFFF) | 0xFF000000,
     ).withValues(alpha: 0.85);
 
-    return BlocBuilder<WatchMembersBloc, WatchMembersState>(
-      builder: (context, membersState) {
-        final members = membersState is MembersLoaded
-            ? membersState.members
-            : <MemberEntity>[];
-        final memberCount = members.isNotEmpty
-            ? members.length
-            : widget.team.memberCount;
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<MembershipBloc, MembershipState>(
+          listener: (context, state) {
+            if (state is TeamMemberActionSuccess) {
+              CustomSnackBar.show(
+                context: context,
+                message: state.message,
+                color: AppColors.success,
+              );
+            } else if (state is TeamMemberActionFailure) {
+              CustomSnackBar.show(
+                context: context,
+                message: state.message,
+                color: AppColors.error,
+              );
+            } else if (state is InviteMemberSuccess && state.failureCount == 0) {
+              // Team members stream updates itself; snackbar comes from sheet.
+            }
+          },
+        ),
+      ],
+      child: BlocBuilder<WatchTeamMembersBloc, WatchTeamMembersState>(
+        builder: (context, membersState) {
+          final members = membersState is WatchTeamMembersLoaded
+              ? membersState.members
+              : <MemberEntity>[];
+          final memberCount = members.isNotEmpty
+              ? members.length
+              : widget.team.memberCount;
+          final isBusy = context.watch<MembershipBloc>().state
+              is TeamMemberActionInProgress;
 
-        return Scaffold(
-          backgroundColor: AppColors.surfaceContainerLow,
-          appBar: AppBar(
-            backgroundColor: AppColors.white,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.close, color: AppColors.headingTextColor),
-              onPressed: () => Navigator.of(context).pop(),
+          return Scaffold(
+            backgroundColor: AppColors.surfaceContainerLow,
+            appBar: AppBar(
+              backgroundColor: AppColors.white,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.close, color: AppColors.headingTextColor),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              title: Text(
+                'Team info',
+                style: AppTextStyles.title.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.headingTextColor,
+                ),
+              ),
+              centerTitle: true,
             ),
-            title: Text(
-              'Team info',
-              style: AppTextStyles.title.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.headingTextColor,
-              ),
-            ),
-            centerTitle: true,
-          ),
-          body: ListView(
-            children: [
-              Container(
-                width: double.infinity,
-                color: AppColors.white,
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-                child: Column(
+            body: Stack(
+              children: [
+                ListView(
                   children: [
-                    CircleAvatar(
-                      radius: 56,
-                      backgroundColor: color,
-                      backgroundImage: widget.team.avatarUrl.isNotEmpty
-                          ? NetworkImage(widget.team.avatarUrl)
-                          : null,
-                      child: widget.team.avatarUrl.isEmpty
-                          ? Text(
-                              _acronym(name),
-                              style: AppTextStyles.heading.copyWith(
-                                color: AppColors.white,
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      name,
-                      style: AppTextStyles.heading.copyWith(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.headingTextColor,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Team · $memberCount ${memberCount == 1 ? 'member' : 'members'}',
-                      style: AppTextStyles.caption.copyWith(
-                        fontSize: 14,
-                        color: AppColors.surfaceTint,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _ActionButton(
-                          icon: Icons.call_outlined,
-                          label: 'Audio',
-                          onTap: () => _logStub('start audio calling'),
-                        ),
-                        _ActionButton(
-                          icon: Icons.videocam_outlined,
-                          label: 'Video',
-                          onTap: () => _logStub('start video calling'),
-                        ),
-                        _ActionButton(
-                          icon: Icons.person_add_alt_1_outlined,
-                          label: 'Add',
-                          onTap: () => _openInvite(context),
-                        ),
-                        _ActionButton(
-                          icon: Icons.search,
-                          label: 'Search',
-                          onTap: () => _logStub('search in chat'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _InfoCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Linked repository',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.mutedTextColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      widget.team.githubRepoFullName.isNotEmpty
-                          ? widget.team.githubRepoFullName
-                          : widget.workspace.repositoryName,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.headingTextColor,
-                      ),
-                    ),
-                    if (widget.team.description.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        widget.team.description,
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.mutedTextColor,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _InfoCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(
-                        Icons.photo_library_outlined,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                      title: Text(
-                        'Media, links and docs',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      trailing: Text(
-                        '0',
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.mutedTextColor,
-                        ),
-                      ),
-                      onTap: () => _logStub('open media gallery'),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.group_outlined,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                      title: Text(
-                        '$memberCount members',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _logStub('open members list'),
-                    ),
-                  ],
-                ),
-              ),
-              if (members.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                  child: Text(
-                    'Members',
-                    style: AppTextStyles.caption.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.mutedTextColor,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                _InfoCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < members.length; i++) ...[
-                        if (i > 0)
-                          const Divider(height: 1, indent: 72, endIndent: 16),
-                        ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: AppColors.primaryFixed,
-                            backgroundImage:
-                                members[i].memberAvatarUrl.isNotEmpty
-                                    ? NetworkImage(members[i].memberAvatarUrl)
-                                    : null,
-                            child: members[i].memberAvatarUrl.isEmpty
+                    Container(
+                      width: double.infinity,
+                      color: AppColors.white,
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                      child: Column(
+                        children: [
+                          CircleAvatar(
+                            radius: 56,
+                            backgroundColor: color,
+                            backgroundImage: widget.team.avatarUrl.isNotEmpty
+                                ? NetworkImage(widget.team.avatarUrl)
+                                : null,
+                            child: widget.team.avatarUrl.isEmpty
                                 ? Text(
-                                    members[i].memberName.isNotEmpty
-                                        ? members[i].memberName[0].toUpperCase()
-                                        : '?',
-                                    style: const TextStyle(
-                                      color: AppColors.primary,
+                                    _acronym(name),
+                                    style: AppTextStyles.heading.copyWith(
+                                      color: AppColors.white,
+                                      fontSize: 28,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   )
                                 : null,
                           ),
-                          title: Text(
-                            members[i].memberName.isNotEmpty
-                                ? members[i].memberName
-                                : members[i].githubUsername,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              fontWeight: FontWeight.w600,
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            name,
+                            style: AppTextStyles.heading.copyWith(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.headingTextColor,
                             ),
+                            textAlign: TextAlign.center,
                           ),
-                          subtitle: Text(
-                            '@${members[i].githubUsername}',
+                          const SizedBox(height: 4),
+                          Text(
+                            'Team · $memberCount ${memberCount == 1 ? 'member' : 'members'}',
                             style: AppTextStyles.caption.copyWith(
-                              color: AppColors.mutedTextColor,
-                            ),
-                          ),
-                          trailing: Text(
-                            members[i].role,
-                            style: AppTextStyles.caption.copyWith(
+                              fontSize: 14,
                               color: AppColors.surfaceTint,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              _ActionButton(
+                                icon: Icons.call_outlined,
+                                label: 'Audio',
+                                onTap: () => _logStub('start audio calling'),
+                              ),
+                              _ActionButton(
+                                icon: Icons.videocam_outlined,
+                                label: 'Video',
+                                onTap: () => _logStub('start video calling'),
+                              ),
+                              _ActionButton(
+                                icon: Icons.person_add_alt_1_outlined,
+                                label: 'Add',
+                                onTap: () => _openInvite(context),
+                              ),
+                              _ActionButton(
+                                icon: Icons.search,
+                                label: 'Search',
+                                onTap: () => _logStub('search in chat'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    _InfoCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Linked repository',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.mutedTextColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            widget.team.githubRepoFullName.isNotEmpty
+                                ? widget.team.githubRepoFullName
+                                : widget.workspace.repositoryName,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.headingTextColor,
+                            ),
+                          ),
+                          if (widget.team.description.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              widget.team.description,
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.mutedTextColor,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                      child: Text(
+                        'Members',
+                        style: AppTextStyles.caption.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.mutedTextColor,
+                          letterSpacing: 0.2,
                         ),
-                      ],
-                    ],
+                      ),
+                    ),
+                    if (membersState is WatchTeamMembersLoading)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      )
+                    else if (members.isEmpty)
+                      _InfoCard(
+                        child: Text(
+                          'No team members yet. Tap Add to invite someone.',
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.mutedTextColor,
+                          ),
+                        ),
+                      )
+                    else
+                      _InfoCard(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < members.length; i++) ...[
+                              if (i > 0)
+                                const Divider(
+                                  height: 1,
+                                  indent: 72,
+                                  endIndent: 16,
+                                ),
+                              _MemberTile(
+                                member: members[i],
+                                onMakeDeveloper: () => _changeRole(
+                                  members[i],
+                                  RepoRoles.developer,
+                                ),
+                                onMakeTeamLead: () => _changeRole(
+                                  members[i],
+                                  RepoRoles.teamLead,
+                                ),
+                                onRemove: () => _confirmRemove(members[i]),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 32),
+                  ],
+                ),
+                if (isBusy)
+                  const ColoredBox(
+                    color: Color(0x33000000),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MemberTile extends StatelessWidget {
+  final MemberEntity member;
+  final VoidCallback onMakeDeveloper;
+  final VoidCallback onMakeTeamLead;
+  final VoidCallback onRemove;
+
+  const _MemberTile({
+    required this.member,
+    required this.onMakeDeveloper,
+    required this.onMakeTeamLead,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: AppColors.primaryFixed,
+        backgroundImage: member.memberAvatarUrl.isNotEmpty
+            ? NetworkImage(member.memberAvatarUrl)
+            : null,
+        child: member.memberAvatarUrl.isEmpty
+            ? Text(
+                member.memberName.isNotEmpty
+                    ? member.memberName[0].toUpperCase()
+                    : '?',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              )
+            : null,
+      ),
+      title: Text(
+        member.memberName.isNotEmpty
+            ? member.memberName
+            : member.githubUsername,
+        style: AppTextStyles.bodyMedium.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      subtitle: Text(
+        '@${member.githubUsername}',
+        style: AppTextStyles.caption.copyWith(
+          color: AppColors.mutedTextColor,
+        ),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            member.role,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.surfaceTint,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.more_vert,
+              size: 20,
+              color: AppColors.mutedTextColor,
+            ),
+            onSelected: (value) {
+              if (value == 'developer') {
+                onMakeDeveloper();
+              } else if (value == 'lead') {
+                onMakeTeamLead();
+              } else if (value == 'remove') {
+                onRemove();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'developer',
+                child: Text(
+                  'Set as ${RepoRoles.developer.label}',
+                  style: AppTextStyles.caption,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'lead',
+                child: Text(
+                  'Set as ${RepoRoles.teamLead.label}',
+                  style: AppTextStyles.caption,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'remove',
+                child: Text(
+                  'Remove from team',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.error,
                   ),
                 ),
-              ],
-              const SizedBox(height: 32),
+              ),
             ],
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

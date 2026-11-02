@@ -7,8 +7,12 @@ import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource_impl.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_github_datasource_impl.dart';
 import 'package:dev_hub/features/membership/data/repository/membership_repository_impl.dart';
+import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/usecases/get_team_members_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
+import 'package:dev_hub/features/membership/domain/usecases/remove_team_member_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/search_users_usecase.dart';
+import 'package:dev_hub/features/membership/domain/usecases/update_team_member_role_usecase.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/data/datasource/github_organization_datasource.dart';
 import 'package:dev_hub/features/profile/data/datasource/profile_org_invitation_datasource.dart';
@@ -19,6 +23,11 @@ import 'package:dev_hub/features/profile/domain/usecase/get_org_members_usecase.
 import 'package:dev_hub/features/profile/domain/usecase/invite_member_to_organization_use_case.dart';
 import 'package:dev_hub/features/profile/domain/usecase/remove_org_member_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/update_personal_info_usecase.dart';
+import 'package:dev_hub/features/milestone/data/datasource/milestone_firestore_datasource.dart';
+import 'package:dev_hub/features/milestone/data/repository/milestone_repository_impl.dart';
+import 'package:dev_hub/features/milestone/domain/usecases/milestone_usecases.dart';
+import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
+import 'package:dev_hub/features/milestone/providers/repo_permission_provider.dart';
 import 'package:dev_hub/features/task_management/data/datasource/issue_github_datasource.dart';
 import 'package:dev_hub/features/task_management/data/datasource/issue_remote_datasource.dart';
 import 'package:dev_hub/features/task_management/data/repository/issue_repository_impl.dart';
@@ -200,6 +209,23 @@ void main() async {
     workspaceDataSource: workspaceRemoteDatabase,
   );
 
+  final milestoneFirestoreDatasource = MilestoneFirestoreDatasourceImpl(
+    FirestoreService(firestoreInstance),
+    firestore: firestoreInstance,
+  );
+  final milestoneRepository = MilestoneRepositoryImpl(
+    remoteDatasource: milestoneFirestoreDatasource,
+  );
+  final createMilestoneUseCase = CreateMilestoneUseCase(milestoneRepository);
+  final updateMilestoneUseCase = UpdateMilestoneUseCase(milestoneRepository);
+  final deleteMilestoneUseCase = DeleteMilestoneUseCase(milestoneRepository);
+  final getMilestonesUseCase = GetMilestonesUseCase(milestoneRepository);
+  final adjustMilestoneCountsUseCase =
+      AdjustMilestoneCountsUseCase(milestoneRepository);
+  final getRepoPermissionUseCase = GetRepoPermissionUseCase(
+    membershipGitHubDataSource.getUserRepoPermission,
+  );
+
   final issueGithubDatasource = IssueGithubDatasourceImpl(
     apiService: apiClient,
     endpoints: ApiEndpoints(),
@@ -210,6 +236,7 @@ void main() async {
   final issueRepository = IssueRepositoryImpl(
     issueRemoteDatasource: issueRemoteDatasource,
     issueGithubDatasource: issueGithubDatasource,
+    milestoneRepository: milestoneRepository,
   );
   final createIssueUseCase = CreateIssueUseCase(issueRepository);
   final updateIssueUseCase = UpdateIssueUseCase(issueRepository);
@@ -230,6 +257,10 @@ void main() async {
   final inviteMemberToWorkspaceUseCase = InviteMemberToWorkspaceUseCase(
     membershipRepository,
   );
+  final removeTeamMemberUseCase = RemoveTeamMemberUseCase(membershipRepository);
+  final updateTeamMemberRoleUseCase =
+      UpdateTeamMemberRoleUseCase(membershipRepository);
+  final getTeamMembersUseCase = GetTeamMembersUseCase(membershipRepository);
   final editUserDetailsUseCase = EditUserDetailsUsecase(profileRepository);
   final getOrgMembersUseCase = GetOrgMembersUseCase(profileRepository);
   final inviteMemberToOrganizationUseCase = InviteMemberToOrganizationUseCase(
@@ -258,6 +289,22 @@ void main() async {
         deleteIssueUseCaseProvider.overrideWithValue(deleteIssueUseCase),
         getIssueUseCaseProvider.overrideWithValue(getIssueUseCase),
         getAllIssuesUseCaseProvider.overrideWithValue(getAllIssuesUseCase),
+        createMilestoneUseCaseProvider.overrideWithValue(
+          createMilestoneUseCase,
+        ),
+        updateMilestoneUseCaseProvider.overrideWithValue(
+          updateMilestoneUseCase,
+        ),
+        deleteMilestoneUseCaseProvider.overrideWithValue(
+          deleteMilestoneUseCase,
+        ),
+        getMilestonesUseCaseProvider.overrideWithValue(getMilestonesUseCase),
+        adjustMilestoneCountsUseCaseProvider.overrideWithValue(
+          adjustMilestoneCountsUseCase,
+        ),
+        getRepoPermissionUseCaseProvider.overrideWithValue(
+          getRepoPermissionUseCase,
+        ),
         getTeamsUseCaseProvider.overrideWithValue(getTeamsUseCase),
         getWorkspaceMembersUseCaseProvider.overrideWithValue(
           getWorkspaceMembersUseCase,
@@ -293,7 +340,12 @@ void main() async {
           BlocProvider(
             create: (_) => MembershipBloc(
               inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase,
+              removeTeamMemberUseCase: removeTeamMemberUseCase,
+              updateTeamMemberRoleUseCase: updateTeamMemberRoleUseCase,
             ),
+          ),
+          BlocProvider(
+            create: (_) => WatchTeamMembersBloc(getTeamMembersUseCase),
           ),
           BlocProvider(
             create: (_) => ProfileBloc(

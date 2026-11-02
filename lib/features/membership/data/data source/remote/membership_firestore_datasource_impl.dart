@@ -170,4 +170,143 @@ class MembershipFirestoreDatasourceImpl
       );
     }
   }
+
+  String _teamMembersPath(String workspaceId, String teamId) =>
+      'Workspaces/$workspaceId/Teams/$teamId/Members';
+
+  @override
+  Future<MemberModel> addTeamMemberDocument({
+    required String workspaceId,
+    required String teamId,
+    required MemberModel member,
+  }) async {
+    await _firestoreService.create(
+      FirestoreParams(
+        collectionPath: _teamMembersPath(workspaceId, teamId),
+        id: member.uid,
+        data: {
+          ...member.toMap(),
+          'team_id': teamId,
+        },
+      ),
+    );
+    return member;
+  }
+
+  @override
+  Future<Stream<List<MemberEntity>>> getTeamMembers({
+    required String workspaceId,
+    required String teamId,
+  }) async {
+    final stream = _firestoreService.readAll(
+      FirestoreParams(
+        collectionPath: _teamMembersPath(workspaceId, teamId),
+      ),
+    );
+    return stream.map((snapshot) {
+      return snapshot.docs.map((doc) {
+        return MemberModel.fromFirestore(
+          data: doc.data(),
+          uid: doc.id,
+          workspaceId: workspaceId,
+        );
+      }).toList();
+    });
+  }
+
+  @override
+  Future<void> removeMemberFromTeam({
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String username,
+  }) async {
+    final teamPath = 'Workspaces/$workspaceId/Teams';
+    await _firestoreService.delete(
+      FirestoreParams(
+        collectionPath: _teamMembersPath(workspaceId, teamId),
+        id: memberUid,
+      ),
+    );
+    await _firestoreService.removeFromArray(
+      FirestoreParams(collectionPath: teamPath, id: teamId),
+      array: 'member ids',
+      value: username,
+    );
+    await _firestoreService.removeFromArray(
+      FirestoreParams(collectionPath: teamPath, id: teamId),
+      array: 'members',
+      value: username,
+    );
+    await _firestoreService.removeFromArray(
+      FirestoreParams(collectionPath: teamPath, id: teamId),
+      array: 'team lead ids',
+      value: username,
+    );
+    await _firestoreService.removeFromArray(
+      FirestoreParams(collectionPath: teamPath, id: teamId),
+      array: 'team leads',
+      value: username,
+    );
+
+    final snap = await _firestoreService.read(
+      FirestoreParams(collectionPath: teamPath, id: teamId),
+    );
+    final data = snap.data() ?? <String, dynamic>{};
+    final current = (data['members count'] as num?)?.toInt() ??
+        (data['members_count'] as num?)?.toInt() ??
+        0;
+    await _firestoreService.update(
+      FirestoreParams(
+        collectionPath: teamPath,
+        id: teamId,
+        data: {
+          'members count': current > 0 ? current - 1 : 0,
+          'updated at': DateTime.now().toIso8601String(),
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<void> updateTeamMemberRole({
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String role,
+    required String username,
+    required bool isTeamLead,
+  }) async {
+    final teamPath = 'Workspaces/$workspaceId/Teams';
+    await _firestoreService.update(
+      FirestoreParams(
+        collectionPath: _teamMembersPath(workspaceId, teamId),
+        id: memberUid,
+        data: {'role': role},
+      ),
+    );
+    if (isTeamLead) {
+      await _firestoreService.addToArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'team lead ids',
+        value: username,
+      );
+      await _firestoreService.addToArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'team leads',
+        value: username,
+      );
+    } else {
+      await _firestoreService.removeFromArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'team lead ids',
+        value: username,
+      );
+      await _firestoreService.removeFromArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'team leads',
+        value: username,
+      );
+    }
+  }
 }

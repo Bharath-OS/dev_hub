@@ -37,3 +37,26 @@ class InviteMemberSuccess extends MembershipState {
   @override
   List<Object?> get props => [results, successCount, failureCount];
 }
+
+class TeamMemberActionInProgress extends MembershipState {
+  @override
+  List<Object?> get props => [];
+}
+
+class TeamMemberActionSuccess extends MembershipState {
+  final String message;
+
+  const TeamMemberActionSuccess(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
+
+class TeamMemberActionFailure extends MembershipState {
+  final String message;
+
+  const TeamMemberActionFailure(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}

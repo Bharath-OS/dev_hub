@@ -59,12 +59,53 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     );
   }
 
+  Future<void> _markTaskComplete(TasksEntity task) async {
+    if (task.status == TaskStatus.done) {
+      CustomSnackBar.show(
+        context: context,
+        message: 'Task is already completed',
+        color: AppColors.info,
+      );
+      return;
+    }
+
+    final success = await ref.read(tasksProvider(_tasksKey).notifier).updateTask(
+          UpdateIssueParams(
+            issueId: task.id,
+            owner: _owner,
+            repo: _repo,
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            state: 'closed',
+            stateReason: 'completed',
+          ),
+        );
+
+    if (!mounted) return;
+
+    if (success) {
+      CustomSnackBar.show(
+        context: context,
+        message: 'Task marked complete — GitHub issue closed',
+        color: AppColors.success,
+      );
+    } else {
+      final error = ref.read(tasksProvider(_tasksKey)).error ??
+          'Failed to mark task complete';
+      CustomSnackBar.show(
+        context: context,
+        message: error,
+        color: AppColors.error,
+      );
+    }
+  }
+
   Future<void> _confirmDeleteTask(TasksEntity task) async {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
       description:
-          'This will close the issue on GitHub and remove it from DevHub. Continue?',
+          'This will close the GitHub issue as not planned and remove it from DevHub. Continue?',
     );
     if (confirmed != true || !mounted) return;
 
@@ -84,7 +125,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     if (success) {
       CustomSnackBar.show(
         context: context,
-        message: 'Task closed on GitHub and removed from DevHub',
+        message: 'Issue closed as not planned and removed from DevHub',
         color: AppColors.success,
       );
     } else {
@@ -299,6 +340,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         return _TaskListTile(
           task: task,
           onEdit: () => _openEditTaskSheet(task),
+          onComplete: () => _markTaskComplete(task),
           onDelete: () => _confirmDeleteTask(task),
         );
       },
@@ -309,11 +351,13 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
 class _TaskListTile extends StatelessWidget {
   final TasksEntity task;
   final VoidCallback onEdit;
+  final VoidCallback onComplete;
   final VoidCallback onDelete;
 
   const _TaskListTile({
     required this.task,
     required this.onEdit,
+    required this.onComplete,
     required this.onDelete,
   });
 
@@ -380,6 +424,8 @@ class _TaskListTile extends StatelessWidget {
                               onSelected: (value) {
                                 if (value == 'edit') {
                                   onEdit();
+                                } else if (value == 'complete') {
+                                  onComplete();
                                 } else if (value == 'delete') {
                                   onDelete();
                                 }
@@ -401,6 +447,27 @@ class _TaskListTile extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+                                if (task.status != TaskStatus.done)
+                                  PopupMenuItem(
+                                    value: 'complete',
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.check_circle_outline,
+                                          size: 18,
+                                          color: AppColors.success,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Mark as complete',
+                                          style: AppTextStyles.caption.copyWith(
+                                            color: AppColors.headingTextColor,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 PopupMenuItem(
                                   value: 'delete',
                                   child: Row(

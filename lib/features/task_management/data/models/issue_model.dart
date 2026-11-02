@@ -12,6 +12,7 @@ class IssueModel {
   final String teamId;
   final String state;
   final String? milestone;
+  final String? milestoneId;
   final String? priority;
   final String? htmlUrl;
   final String createdAt;
@@ -30,6 +31,7 @@ class IssueModel {
     this.githubIssueNumber,
     this.state = 'open',
     this.milestone,
+    this.milestoneId,
     this.priority,
     this.htmlUrl,
   });
@@ -70,6 +72,7 @@ class IssueModel {
       teamId: (json['teamId'] ?? json['team_id'] ?? '').toString(),
       state: (json['state'] ?? 'open') as String,
       milestone: json['milestone'] as String?,
+      milestoneId: (json['milestoneId'] ?? json['milestone_id']) as String?,
       priority: json['priority'] as String?,
       htmlUrl: json['html_url'] as String?,
       createdAt: (json['createdAt'] ?? json['created_at'] ?? '').toString(),
@@ -83,6 +86,7 @@ class IssueModel {
     required String workspaceId,
     required String teamId,
     String? milestone,
+    String? milestoneId,
     String? priority,
   }) {
     final number = json['number'] as int?;
@@ -105,6 +109,7 @@ class IssueModel {
       teamId: teamId,
       state: (json['state'] ?? 'open') as String,
       milestone: milestone,
+      milestoneId: milestoneId,
       priority: priority,
       htmlUrl: json['html_url'] as String?,
       createdAt: (json['created_at'] ?? DateTime.now().toIso8601String())
@@ -128,12 +133,15 @@ class IssueModel {
       'team_id': teamId,
       'state': state,
       'milestone': milestone,
+      'milestoneId': milestoneId,
       'priority': priority,
       'html_url': htmlUrl,
       'created_at': createdAt,
       'updated_at': updatedAt,
     };
   }
+
+  bool get isClosed => state == 'closed';
 
   TasksEntity toEntity() {
     final parsedPriority = TaskPriority.values.firstWhere(
@@ -172,6 +180,7 @@ class IssueModel {
           .toList(),
       priority: parsedPriority,
       milestone: milestone,
+      milestoneId: milestoneId,
       workspaceId: workspaceId,
       teamId: int.tryParse(teamId) ?? 0,
       status: parsedStatus,

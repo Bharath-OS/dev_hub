@@ -94,6 +94,14 @@ class ApiEndpoints {
     required String username,
   }) => '/orgs/$orgName/teams/$teamSlug/memberships/$username';
 
+  /// Remove a user from a GitHub team
+  /// (`DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}`).
+  String removeTeamMembershipEndpoint({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+  }) => '/orgs/$orgName/teams/$teamSlug/memberships/$username';
+
   String checkUserRepoStatusEndpoint({
     required String orgNameWithRepoName,
     required String username,

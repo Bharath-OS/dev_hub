@@ -84,6 +84,21 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
         .onError((error, _) => throw Exception(error.toString()));
   }
 
+  /// Atomically removes [value] from an array field using `arrayRemove`.
+  Future<void> removeFromArray(
+    FirestoreParams params, {
+    required String array,
+    required dynamic value,
+  }) async {
+    await _firestore
+        .collection(params.collectionPath)
+        .doc(params.id)
+        .set({
+          array: FieldValue.arrayRemove([value]),
+        }, SetOptions(merge: true))
+        .onError((error, _) => throw Exception(error.toString()));
+  }
+
   @override
   Future<void> delete(FirestoreParams params) async {
     await _firestore.collection(params.collectionPath).doc(params.id).delete();

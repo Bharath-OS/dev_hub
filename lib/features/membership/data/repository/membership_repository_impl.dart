@@ -260,6 +260,24 @@ class MembershipRepositoryImpl implements MembershipRepository {
           username: username,
           isTeamLead: role.isTeamLead,
         );
+        final teamMember = storedMember is MemberModel
+            ? storedMember
+            : MemberModel(
+                uid: storedMember.uid,
+                memberName: storedMember.memberName,
+                memberEmail: storedMember.memberEmail,
+                memberAvatarUrl: storedMember.memberAvatarUrl,
+                role: roleLabel,
+                joinedAt: storedMember.joinedAt,
+                githubUsername: username,
+                workspaceId: workspaceId,
+                invitedBy: params.invitedBy ?? '',
+              );
+        await _remoteDatabaseService.addTeamMemberDocument(
+          workspaceId: workspaceId,
+          teamId: teamId,
+          member: teamMember.copyWith(role: roleLabel),
+        );
       }
 
       final pendingNote = membershipState == 'pending'
@@ -274,6 +292,96 @@ class MembershipRepositoryImpl implements MembershipRepository {
       );
     } on Failure catch (failure) {
       return left(failure);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> removeTeamMember({
+    required String orgName,
+    required String teamSlug,
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String username,
+  }) async {
+    try {
+      await _gitHubApiService.removeTeamMembership(
+        orgName: orgName,
+        teamSlug: teamSlug,
+        username: username,
+      );
+      await _remoteDatabaseService.removeMemberFromTeam(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        memberUid: memberUid,
+        username: username,
+      );
+      return right(null);
+    } on Failure catch (failure) {
+      return left(failure);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> updateTeamMemberRole({
+    required String orgName,
+    required String teamSlug,
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String username,
+    required RepoRoles role,
+  }) async {
+    try {
+      await _gitHubApiService.addOrUpdateTeamMembership(
+        orgName: orgName,
+        teamSlug: teamSlug,
+        username: username,
+        role: role.githubTeamMembershipRole,
+      );
+      await _remoteDatabaseService.updateTeamMemberRole(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        memberUid: memberUid,
+        role: role.label,
+        username: username,
+        isTeamLead: role.isTeamLead,
+      );
+      // Keep workspace-level role label in sync when present.
+      final existing = await _remoteDatabaseService.findMemberByUsername(
+        workspaceId: workspaceId,
+        username: username,
+      );
+      if (existing != null) {
+        await _remoteDatabaseService.updateMemberRole(
+          workspaceId: workspaceId,
+          uid: existing.uid,
+          role: role.label,
+        );
+      }
+      return right(null);
+    } on Failure catch (failure) {
+      return left(failure);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Stream<List<MemberEntity>>>> getTeamMembers({
+    required String workspaceId,
+    required String teamId,
+  }) async {
+    try {
+      final stream = await _remoteDatabaseService.getTeamMembers(
+        workspaceId: workspaceId,
+        teamId: teamId,
+      );
+      return right(stream);
     } catch (error) {
       return left(Failure(error.toString()));
     }

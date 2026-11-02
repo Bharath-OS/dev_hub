@@ -63,6 +63,13 @@ abstract interface class MembershipGithubDatasource {
     required String teamSlug,
     required String username,
   });
+
+  /// Removes [username] from the GitHub team. Succeeds on `204`.
+  Future<void> removeTeamMembership({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+  });
 }
 
 class MembershipGithubDatasourceImpl implements MembershipGithubDatasource {
@@ -330,6 +337,39 @@ final result = await _apiClient.put(params);
           return (data['role'] ?? '').toString();
         }
         return '';
+      },
+    );
+  }
+
+  @override
+  Future<void> removeTeamMembership({
+    required String orgName,
+    required String teamSlug,
+    required String username,
+  }) async {
+    final String? accessToken = await _tokenManager.getToken();
+    if (accessToken == null) {
+      throw Failure('Could not find a valid access token');
+    }
+    final result = await _apiClient.delete(
+      ApiParams(
+        accessToken: accessToken,
+        endpoint: _apiEndpoints.removeTeamMembershipEndpoint(
+          orgName: orgName,
+          teamSlug: teamSlug,
+          username: username,
+        ),
+      ),
+    );
+    result.fold(
+      (failure) => throw Failure(failure.message),
+      (response) {
+        if (response.statusCode != 204 && response.statusCode != 200) {
+          throw Failure(
+            'Failed to remove @$username from team '
+            '(status ${response.statusCode}).',
+          );
+        }
       },
     );
   }

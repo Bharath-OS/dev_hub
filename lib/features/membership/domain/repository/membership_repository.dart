@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/invite_member_result.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -34,8 +35,36 @@ abstract interface class MembershipRepository {
     InvitationParams params,
   );
 
+  /// Removes [username] from the GitHub team and from
+  /// `Workspaces/{workspaceId}/Teams/{teamId}/Members`.
+  Future<Either<Failure, void>> removeTeamMember({
+    required String orgName,
+    required String teamSlug,
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String username,
+  });
+
+  /// Updates GitHub team membership role and Firestore team/workspace roles.
+  Future<Either<Failure, void>> updateTeamMemberRole({
+    required String orgName,
+    required String teamSlug,
+    required String workspaceId,
+    required String teamId,
+    required String memberUid,
+    required String username,
+    required RepoRoles role,
+  });
+
   /// Streams the members of [workspaceId] from Firestore.
   Future<Either<Failure, Stream<List<MemberEntity>>>> getWorkspaceMembers(
     String workspaceId,
   );
+
+  /// Streams team-scoped members for [teamId].
+  Future<Either<Failure, Stream<List<MemberEntity>>>> getTeamMembers({
+    required String workspaceId,
+    required String teamId,
+  });
 }

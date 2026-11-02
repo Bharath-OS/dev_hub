@@ -3,6 +3,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
@@ -11,14 +12,6 @@ import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// Dummy milestones until milestone management ChangeNotifier is wired.
-const List<String> _dummyMilestones = [
-  'Sprint 1 — Foundation',
-  'Sprint 2 — Core Features',
-  'MVP Launch',
-  'Q4 Release',
-];
 
 /// Content for [CustomBottomSheet] — create or edit a GitHub-issue-backed task.
 class CreateTaskBottomSheet extends ConsumerStatefulWidget {
@@ -44,7 +37,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
 
   final List<MemberEntity> _selectedAssignees = [];
   TaskPriority _selectedPriority = TaskPriority.high;
-  String? _selectedMilestone;
+  String? _selectedMilestoneId;
 
   @override
   void initState() {
@@ -54,9 +47,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       _titleController.text = existing.title;
       _descriptionController.text = existing.description;
       _selectedPriority = existing.priority;
-      _selectedMilestone = existing.milestone;
+      _selectedMilestoneId = existing.milestoneId;
       _selectedAssignees.addAll(existing.assignees);
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref
+          .read(milestonesProvider(widget.team.workspaceId).notifier)
+          .load();
+    });
 
     final watchState = context.read<WatchMembersBloc>().state;
     if (watchState is! MembersLoaded && watchState is! MembersLoadingState) {
@@ -130,6 +129,16 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       teamId: team.id.toString(),
     );
 
+    final milestones =
+        ref.read(milestonesProvider(team.workspaceId)).openMilestones;
+    final selectedTitle = _selectedMilestoneId == null
+        ? null
+        : milestones
+            .where((m) => m.id == _selectedMilestoneId)
+            .map((m) => m.title)
+            .cast<String?>()
+            .firstWhere((_) => true, orElse: () => widget.task?.milestone);
+
     final bool success;
     if (widget.isEditing) {
       final params = UpdateIssueParams(
@@ -141,7 +150,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
         assignees: assignees,
-        milestone: _selectedMilestone,
+        milestone: selectedTitle,
+        milestoneId: _selectedMilestoneId,
+        clearMilestone: _selectedMilestoneId == null &&
+            (widget.task?.milestoneId?.isNotEmpty ?? false),
         priority: _selectedPriority.name,
       );
       success =
@@ -155,7 +167,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         owner: owner,
         repo: repo,
         assignees: assignees,
-        milestone: _selectedMilestone,
+        milestone: selectedTitle,
+        milestoneId: _selectedMilestoneId,
         priority: _selectedPriority.name,
       );
       success =
@@ -492,6 +505,18 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   }
 
   Widget _buildMilestoneField() {
+    final milestonesState =
+        ref.watch(milestonesProvider(widget.team.workspaceId));
+    final open = milestonesState.openMilestones;
+    // Keep a closed/selected id visible while editing even if not in open list.
+    final items = [
+      ...open,
+      if (_selectedMilestoneId != null &&
+          !open.any((m) => m.id == _selectedMilestoneId))
+        ...milestonesState.milestones
+            .where((m) => m.id == _selectedMilestoneId),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -505,10 +530,18 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         const SizedBox(height: AppSpacing.sm),
         DropdownButtonFormField<String>(
           // ignore: deprecated_member_use
-          value: _selectedMilestone,
+          value: _selectedMilestoneId == null
+              ? ''
+              : (items.any((m) => m.id == _selectedMilestoneId)
+                  ? _selectedMilestoneId
+                  : ''),
           isExpanded: true,
           hint: Text(
-            'Select milestone (optional)',
+            milestonesState.isLoading
+                ? 'Loading milestones…'
+                : items.isEmpty
+                    ? 'No open milestones'
+                    : 'Select milestone (optional)',
             style: AppTextStyles.body.copyWith(color: AppColors.outline),
           ),
           icon: const Icon(
@@ -534,21 +567,34 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               ),
             ),
           ),
-          items: _dummyMilestones
-              .map(
-                (milestone) => DropdownMenuItem<String>(
-                  value: milestone,
-                  child: Text(
-                    milestone,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.onSurface,
-                    ),
-                  ),
+          items: [
+            DropdownMenuItem<String>(
+              value: '',
+              child: Text(
+                'None',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.outline,
                 ),
-              )
-              .toList(),
+              ),
+            ),
+            ...items.map(
+              (milestone) => DropdownMenuItem<String>(
+                value: milestone.id,
+                child: Text(
+                  milestone.title,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
           onChanged: (value) {
-            setState(() => _selectedMilestone = value);
+            setState(() {
+              _selectedMilestoneId =
+                  (value == null || value.isEmpty) ? null : value;
+            });
           },
         ),
       ],
