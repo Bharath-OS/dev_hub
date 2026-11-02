@@ -1,6 +1,8 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
+import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
@@ -38,6 +40,18 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
   void initState() {
     super.initState();
     context.read<WatchTeamBloc>().add(WatchAllTeamsEvent(widget.workspaceId));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(milestonesProvider(widget.workspaceId).notifier).load();
+    });
+  }
+
+  void _openMilestones(WorkspaceEntity workspace) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MilestoneListScreen(workspace: workspace),
+      ),
+    );
   }
 
   void _ensureTeamTasksLoaded(List<TeamEntity> teams) {
@@ -51,10 +65,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
         workspaceId: team.workspaceId,
         teamId: team.id.toString(),
       );
-      final owner = team.orgName;
-      final repo = team.githubRepoName.isNotEmpty
-          ? team.githubRepoName
-          : team.githubRepoFullName.split('/').last;
+      final owner = team.resolvedOwner;
+      final repo = team.resolvedRepo;
       ref.read(tasksProvider(key).notifier).loadTasks(
             owner: owner,
             repo: repo,
@@ -213,8 +225,9 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
             }
 
             final workspace = state.workspaces[workspaceIndex];
-            final taskCount =
-                ref.watch(workspaceTaskCountProvider(widget.workspaceId));
+            final activeMilestone =
+                ref.watch(activeMilestoneProvider(widget.workspaceId));
+            final remainingOpen = activeMilestone?.openIssueCount ?? 0;
 
             return Scaffold(
               backgroundColor: AppColors.background,
@@ -238,9 +251,12 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                     slivers: [
                       SliverToBoxAdapter(
                         child: WorkspaceProgressHeader(
-                          progress: 0.65,
-                          milestoneName: 'MVP Release',
-                          remainingTasks: taskCount,
+                          progress: activeMilestone?.progress ?? 0,
+                          milestoneName:
+                              activeMilestone?.title ?? 'No active milestone',
+                          remainingTasks: remainingOpen,
+                          hasMilestone: activeMilestone != null,
+                          onTap: () => _openMilestones(workspace),
                         ),
                       ),
                       const SliverToBoxAdapter(

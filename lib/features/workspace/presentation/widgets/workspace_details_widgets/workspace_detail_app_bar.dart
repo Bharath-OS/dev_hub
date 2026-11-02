@@ -3,6 +3,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/pages/edit_workspace_content.dart';
@@ -46,7 +47,13 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert, color: AppColors.black),
           onSelected: (option) async {
-            if (option == 'edit') {
+            if (option == 'milestones') {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => MilestoneListScreen(workspace: workspace),
+                ),
+              );
+            } else if (option == 'edit') {
               CustomBottomSheet.show(
                 context: context,
                 child: EditWorkspaceContent(workspace: workspace),
@@ -66,6 +73,10 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
             }
           },
           itemBuilder: (BuildContext context) => [
+            const PopupMenuItem(
+              value: 'milestones',
+              child: Text('Milestones'),
+            ),
             const PopupMenuItem(value: 'edit', child: Text('Edit')),
             const PopupMenuItem(
               value: 'delete',
