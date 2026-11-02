@@ -7,7 +7,6 @@ part 'workspace_state.dart';
 
 class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
   final GetWorkspaceUseCase _getWorkspaceUseCase;
-  List<WorkspaceEntity> _currentWorkspaces = [];
 
   WorkspaceBloc({
     required this._getWorkspaceUseCase,
@@ -20,10 +19,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
         (stream) async {
           await emit.forEach<List<WorkspaceEntity>>(
             stream,
-            onData: (workspaces) {
-              _currentWorkspaces = workspaces;
-              return WorkspaceLoaded(workspaces);
-            },
+            onData: (workspaces) => WorkspaceLoaded(workspaces),
             onError: (error, stackTrace) => WorkspaceFailure(error.toString()),
           );
         },

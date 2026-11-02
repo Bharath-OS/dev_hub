@@ -116,8 +116,6 @@ class _WorkspacePageState extends State<WorkspacePage> {
                                   padding: const EdgeInsets.only(bottom: 12.0),
                                   child: WorkspaceCard(
                                     workspace: workspace,
-                                    memberCount: workspace.members.length,
-                                    teamCount: workspace.numberOfTeams,
                                   ),
                                 );
                               }, childCount: state.workspaces.length),

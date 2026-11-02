@@ -1,6 +1,5 @@
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
-import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
@@ -151,7 +150,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                       title: 'Delete Team',
                       description: "Do you really want to delete the team?",
                     );
-                    if (shouldDelete != null && shouldDelete) {
+                    if (context.mounted && shouldDelete == true) {
                       context.read<TeamsBloc>().add(
                         DeleteTeamEvent(
                           orgName: team.orgName,

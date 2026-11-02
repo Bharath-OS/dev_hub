@@ -1,39 +1,47 @@
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/pages/edit_workspace_content.dart';
+import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import '../workspace_detail_screen.dart';
 
-class WorkspaceCard extends StatelessWidget {
+class WorkspaceCard extends ConsumerWidget {
   final WorkspaceEntity workspace;
-  final int teamCount;
-  final int memberCount;
   final bool isActive;
   final double progress; // 0.0 to 1.0
   final String dueDate;
   final String badgeText;
-  final int badgeCount;
 
   const WorkspaceCard({
     super.key,
-    this.teamCount = 12,
-    this.memberCount = 45,
     this.isActive = true,
     this.progress = 0.68,
     this.dueDate = 'Aug 15, 2026',
     this.badgeText = 'MVP Release',
-    this.badgeCount = 3,
     required this.workspace,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statsAsync = ref.watch(workspaceCardStatsProvider(workspace.id));
+    final liveStats = statsAsync.asData?.value;
+
+    // Prefer live subcollection counts; fall back to denormalized doc fields
+    // while the first fetch is in flight.
+    final teamCount = liveStats?.teamCount ?? workspace.numberOfTeams;
+    final memberCount = liveStats?.memberCount ??
+        (workspace.memberUids.isNotEmpty
+            ? workspace.memberUids.length
+            : workspace.members.length);
+    final taskCount = liveStats?.taskCount ?? 0;
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -143,7 +151,7 @@ class WorkspaceCard extends StatelessWidget {
                                   description:
                                       "Do you really want to delete the workspace permanently?\nBy deleting the workspace you will revoke the repository access of the members of the workspace.",
                                 );
-                                if (result != null && result) {
+                                if (context.mounted && result == true) {
                                   context.read<WorkspaceActionBloc>().add(
                                     DeleteWorkspaceEvent(workspace),
                                   );
@@ -224,7 +232,7 @@ class WorkspaceCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (badgeCount > 0) ...[
+                if (taskCount > 0) ...[
                   const SizedBox(width: AppSpacing.sm),
                   Container(
                     padding: const EdgeInsets.all(6),
@@ -233,7 +241,7 @@ class WorkspaceCard extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: Text(
-                      '$badgeCount',
+                      '$taskCount',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.white,
                         fontSize: 11,
@@ -246,21 +254,27 @@ class WorkspaceCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // Chips section: Teams, Members, Active Status
-            Row(
+            // Chips section: Teams, Members, Tasks, Active Status
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _buildMetaChip(
                   icon: Icons.groups_outlined,
-                  label: '${workspace.numberOfTeams} Teams',
+                  label: '$teamCount Teams',
                 ),
-                const SizedBox(width: AppSpacing.sm),
                 _buildMetaChip(
                   icon: Icons.person_outline,
-                  label: '${workspace.memberUids.length} Members',
+                  label: '$memberCount Members',
                 ),
-                const Spacer(),
+                _buildMetaChip(
+                  icon: Icons.assignment_outlined,
+                  label: '$taskCount Tasks',
+                ),
                 if (isActive)
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
                         width: 7,

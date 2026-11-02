@@ -4,6 +4,7 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -23,19 +24,22 @@ import 'package:dev_hub/features/workspace/presentation/widgets/workspace_detail
 import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class WorkspaceDetailScreen extends StatefulWidget {
+class WorkspaceDetailScreen extends ConsumerStatefulWidget {
   final String workspaceId;
 
   const WorkspaceDetailScreen({super.key, required this.workspaceId});
 
   @override
-  State<WorkspaceDetailScreen> createState() => _WorkspaceDetailScreenState();
+  ConsumerState<WorkspaceDetailScreen> createState() =>
+      _WorkspaceDetailScreenState();
 }
 
-class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
+class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
   int _selectedTabIndex = 0;
   bool _isDeleting = false;
+  String? _loadedTasksForTeamsSignature;
 
   @override
   void initState() {
@@ -44,6 +48,28 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
     context.read<WatchMembersBloc>().add(
       WatchAllMembersEvent(widget.workspaceId),
     );
+  }
+
+  void _ensureTeamTasksLoaded(List<TeamEntity> teams) {
+    if (teams.isEmpty) return;
+    final signature = teams.map((t) => t.id).join(',');
+    if (_loadedTasksForTeamsSignature == signature) return;
+    _loadedTasksForTeamsSignature = signature;
+
+    for (final team in teams) {
+      final key = teamTasksKey(
+        workspaceId: team.workspaceId,
+        teamId: team.id.toString(),
+      );
+      final owner = team.orgName;
+      final repo = team.githubRepoName.isNotEmpty
+          ? team.githubRepoName
+          : team.githubRepoFullName.split('/').last;
+      ref.read(tasksProvider(key).notifier).loadTasks(
+            owner: owner,
+            repo: repo,
+          );
+    }
   }
 
   void _onTabSelected(int index) {
@@ -182,6 +208,7 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
                         List<TeamEntity> teams = [];
                         if (watchTeamState is TeamLoaded) {
                           teams = watchTeamState.teams;
+                          _ensureTeamTasksLoaded(teams);
                         }
                         return _buildTabContent(
                           workspace,
@@ -242,6 +269,8 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
     if (watchMembersState is MembersLoaded) {
       members = watchMembersState.members;
     }
+    final taskCount =
+        ref.watch(workspaceTaskCountProvider(widget.workspaceId));
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -259,7 +288,7 @@ class _WorkspaceDetailScreenState extends State<WorkspaceDetailScreen> {
                 ? teams.length
                 : workspace.numberOfTeams,
             developerCount: _countDevelopers(workspace, members),
-            taskCount: 0,
+            taskCount: taskCount,
             openPRCount: 0,
           ),
           const SizedBox(height: AppSpacing.lg),

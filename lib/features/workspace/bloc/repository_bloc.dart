@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
 import 'package:dev_hub/features/workspace/domain/usecases/workspace_usecases.dart';
 import 'package:equatable/equatable.dart';

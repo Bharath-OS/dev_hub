@@ -12,7 +12,7 @@ class WorkspaceActionBloc
   final CreateWorkspaceUsecase _createWorkspaceUseCase;
   final DeleteWorkspaceUseCase _deleteWorkspaceUseCase;
   final UpdateWorkspaceUseCase _editWorkspaceUseCase;
-  List<WorkspaceEntity> _currentWorkspaces = [];
+  final List<WorkspaceEntity> _currentWorkspaces = [];
 
   WorkspaceActionBloc({
     required this._createWorkspaceUseCase,

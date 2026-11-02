@@ -27,9 +27,14 @@ class WorkspaceModel extends WorkspaceEntity {
       repositoryName: data['Repository Name'] ?? '',
       avatarUrl: data['Avatar Url'] ?? data['avatarUrl'],
       adminId: data['Admin Id'],
-      numberOfTeams: data['number of teams'] ?? 0,
+      numberOfTeams: _readInt(
+        data['number of teams'] ?? data['numberOfTeams'],
+      ),
       adminUids: (data['adminUids'] as List<dynamic>?)?.cast<String>() ?? [],
-      memberUids: (data['memberUids'] as List<dynamic>?)?.cast<String>() ?? [],
+      memberUids: (data['memberUids'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          [],
       createdAt: data['Created At'] != null
           ? DateTime.parse(data['Created At'])
           : null,
@@ -55,5 +60,12 @@ class WorkspaceModel extends WorkspaceEntity {
       'Created At': super.createdAt.toIso8601String(),
       'Updated At': super.updatedAt.toIso8601String(),
     };
+  }
+
+  static int _readInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
   }
 }
