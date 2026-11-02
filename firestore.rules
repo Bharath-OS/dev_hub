@@ -6,16 +6,28 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Read the adminUids of the workspace that owns the current subcollection doc.
-    function workspaceAdminUids(workspaceId) {
-      return get(/databases/$(database)/documents/Workspaces/$(workspaceId))
-          .data.adminUids;
+    function workspaceData(workspaceId) {
+      return get(/databases/$(database)/documents/Workspaces/$(workspaceId)).data;
     }
 
-    // Read the memberUids of the workspace that owns the current subcollection doc.
-    function workspaceMemberUids(workspaceId) {
-      return get(/databases/$(database)/documents/Workspaces/$(workspaceId))
-          .data.memberUids;
+    // Prefer adminUids; fall back to legacy "Admin Id" for older workspace docs.
+    function isWorkspaceAdmin(workspaceId) {
+      let data = workspaceData(workspaceId);
+      return isSignedIn()
+          && (
+            request.auth.uid in data.get('adminUids', [])
+            || data.get('Admin Id', '') == request.auth.uid
+          );
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      let data = workspaceData(workspaceId);
+      return isSignedIn()
+          && (
+            request.auth.uid in data.get('memberUids', [])
+            || request.auth.uid in data.get('adminUids', [])
+            || data.get('Admin Id', '') == request.auth.uid
+          );
     }
 
     // ----- Users -----
@@ -33,13 +45,15 @@ service cloud.firestore {
     match /Workspaces/{workspaceId} {
       function canReadWorkspace() {
         return isSignedIn()
-            && (request.auth.uid in resource.data.memberUids
-                || request.auth.uid in resource.data.adminUids);
+            && (request.auth.uid in resource.data.get('memberUids', [])
+                || request.auth.uid in resource.data.get('adminUids', [])
+                || resource.data.get('Admin Id', '') == request.auth.uid);
       }
 
       function canWriteWorkspace() {
         return isSignedIn()
-            && request.auth.uid in resource.data.adminUids;
+            && (request.auth.uid in resource.data.get('adminUids', [])
+                || resource.data.get('Admin Id', '') == request.auth.uid);
       }
 
       // Reading a single workspace document.
@@ -63,94 +77,50 @@ service cloud.firestore {
 
       // ----- Members (nested) -----
       match /Members/{memberId} {
-        function memberIsAdmin() {
-          return isSignedIn()
-              && request.auth.uid in workspaceAdminUids(workspaceId);
-        }
-
-        function memberIsPartOfWorkspace() {
-          return isSignedIn()
-              && request.auth.uid in workspaceMemberUids(workspaceId);
-        }
-
         // Admins always; a member can read their own entry.
-        allow read: if memberIsAdmin()
-            || memberIsPartOfWorkspace()
+        allow read: if isWorkspaceAdmin(workspaceId)
+            || isWorkspaceMember(workspaceId)
             || (isSignedIn() && request.auth.uid == memberId);
         // Only admins add members (or the member themselves on accept).
-        allow create: if memberIsAdmin()
+        allow create: if isWorkspaceAdmin(workspaceId)
             || request.auth.uid == memberId;
-        allow update, delete: if memberIsAdmin();
+        allow update, delete: if isWorkspaceAdmin(workspaceId);
       }
 
       // ----- Invitations (nested) -----
       match /Invitations/{invitationId} {
-        function invitationIsAdmin() {
-          return isSignedIn()
-              && request.auth.uid in workspaceAdminUids(workspaceId);
-        }
-
         // Admins, or the invitee whose uid is stored in the document.
-        allow read: if invitationIsAdmin()
+        allow read: if isWorkspaceAdmin(workspaceId)
             || (isSignedIn() && request.auth.uid == resource.data.uid);
-        allow create: if invitationIsAdmin();
-        allow update, delete: if invitationIsAdmin();
+        allow create: if isWorkspaceAdmin(workspaceId);
+        allow update, delete: if isWorkspaceAdmin(workspaceId);
       }
 
       // ----- Milestones (nested) -----
       // Workspaces/{workspaceId}/Milestones/{milestoneId}
       match /Milestones/{milestoneId} {
-        function milestoneMember() {
-          return isSignedIn()
-              && request.auth.uid in workspaceMemberUids(workspaceId);
-        }
-
-        function milestoneAdmin() {
-          return isSignedIn()
-              && request.auth.uid in workspaceAdminUids(workspaceId);
-        }
-
-        allow read: if milestoneMember() || milestoneAdmin();
-        allow create, update, delete: if milestoneMember() || milestoneAdmin();
+        allow read: if isWorkspaceMember(workspaceId);
+        allow create, update, delete: if isWorkspaceMember(workspaceId);
       }
 
       // ----- Teams (nested) -----
       match /Teams/{teamId} {
-        allow read, write: if true;
+        allow read, write: if isWorkspaceMember(workspaceId);
 
         // Team-scoped members:
         // Workspaces/{workspaceId}/Teams/{teamId}/Members/{memberId}
+        // Any workspace member may manage team membership docs (invite flow).
         match /Members/{memberId} {
-          function teamMemberReader() {
-            return isSignedIn()
-                && request.auth.uid in workspaceMemberUids(workspaceId);
-          }
-
-          function teamMemberAdmin() {
-            return isSignedIn()
-                && request.auth.uid in workspaceAdminUids(workspaceId);
-          }
-
-          allow read: if teamMemberReader() || teamMemberAdmin();
-          allow create, update, delete: if teamMemberAdmin();
+          allow read: if isWorkspaceMember(workspaceId);
+          allow create, update, delete: if isWorkspaceMember(workspaceId);
         }
 
         // Issues / tasks live under each team:
         // Workspaces/{workspaceId}/Teams/{teamId}/Issues/{issueId}
         match /Issues/{issueId} {
-          function issueMember() {
-            return isSignedIn()
-                && request.auth.uid in workspaceMemberUids(workspaceId);
-          }
-
-          function issueAdmin() {
-            return isSignedIn()
-                && request.auth.uid in workspaceAdminUids(workspaceId);
-          }
-
-          allow read: if issueMember() || issueAdmin();
-          allow create, update: if issueMember() || issueAdmin();
-          allow delete: if issueAdmin();
+          allow read: if isWorkspaceMember(workspaceId);
+          allow create, update: if isWorkspaceMember(workspaceId);
+          allow delete: if isWorkspaceAdmin(workspaceId);
         }
       }
     }

@@ -116,10 +116,17 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     if (!_canSubmit) return;
 
     final team = widget.team;
-    final owner = team.orgName;
-    final repo = team.githubRepoName.isNotEmpty
-        ? team.githubRepoName
-        : team.githubRepoFullName.split('/').last;
+    final owner = team.resolvedOwner;
+    final repo = team.resolvedRepo;
+    if (owner.isEmpty || repo.isEmpty) {
+      CustomSnackBar.show(
+        context: context,
+        message:
+            'This team has no linked GitHub repository. Re-link the repo and try again.',
+        color: AppColors.error,
+      );
+      return;
+    }
     final assignees = _selectedAssignees
         .map((m) => m.githubUsername)
         .where((u) => u.isNotEmpty)

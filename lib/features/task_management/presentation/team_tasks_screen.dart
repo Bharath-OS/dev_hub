@@ -28,11 +28,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         teamId: widget.team.id.toString(),
       );
 
-  String get _owner => widget.team.orgName;
+  String get _owner => widget.team.resolvedOwner;
 
-  String get _repo => widget.team.githubRepoName.isNotEmpty
-      ? widget.team.githubRepoName
-      : widget.team.githubRepoFullName.split('/').last;
+  String get _repo => widget.team.resolvedRepo;
 
   @override
   void initState() {

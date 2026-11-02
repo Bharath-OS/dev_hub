@@ -50,15 +50,12 @@ final workspaceCardStatsProvider =
 
   var taskCount = 0;
   for (final team in teams) {
-    final repo = team.githubRepoName.isNotEmpty
-        ? team.githubRepoName
-        : team.githubRepoFullName.split('/').last;
     final result = await issuesUseCase(
       GetAllIssuesParams(
         workspaceId: workspaceId,
         teamId: team.id.toString(),
-        owner: team.orgName,
-        repo: repo,
+        owner: team.resolvedOwner,
+        repo: team.resolvedRepo,
       ),
     );
     result.fold(
