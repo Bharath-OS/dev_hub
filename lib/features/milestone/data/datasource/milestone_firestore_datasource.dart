@@ -174,25 +174,26 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
         );
       }
 
+      // Avoid Firestore runTransaction — its platform EventChannel cancel
+      // path throws MissingPluginException on some FlutterFire builds when the
+      // transaction stream is torn down. A get + update is enough here because
+      // count deltas are small, sequential, and clamped client-side.
       final ref = _firestore
           .collection(_collectionPath(workspaceId))
           .doc(milestoneId);
-
-      await _firestore.runTransaction((tx) async {
-        final snap = await tx.get(ref);
-        if (!snap.exists || snap.data() == null) {
-          throw Exception('Milestone $milestoneId not found');
-        }
-        final data = snap.data()!;
-        final open = (data['openIssueCount'] as num?)?.toInt() ?? 0;
-        final closed = (data['closedIssueCount'] as num?)?.toInt() ?? 0;
-        final nextOpen = (open + openDelta).clamp(0, 1 << 30);
-        final nextClosed = (closed + closedDelta).clamp(0, 1 << 30);
-        tx.update(ref, {
-          'openIssueCount': nextOpen,
-          'closedIssueCount': nextClosed,
-          'updatedAt': DateTime.now().toIso8601String(),
-        });
+      final snap = await ref.get();
+      if (!snap.exists || snap.data() == null) {
+        throw Exception('Milestone $milestoneId not found');
+      }
+      final data = snap.data()!;
+      final open = (data['openIssueCount'] as num?)?.toInt() ?? 0;
+      final closed = (data['closedIssueCount'] as num?)?.toInt() ?? 0;
+      final nextOpen = (open + openDelta).clamp(0, 1 << 30);
+      final nextClosed = (closed + closedDelta).clamp(0, 1 << 30);
+      await ref.update({
+        'openIssueCount': nextOpen,
+        'closedIssueCount': nextClosed,
+        'updatedAt': DateTime.now().toIso8601String(),
       });
 
       return await getMilestone(
