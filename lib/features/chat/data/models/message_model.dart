@@ -1,0 +1,62 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
+
+class MessageModel extends MessageEntity {
+  const MessageModel({
+    required super.id,
+    required super.workspaceId,
+    required super.teamId,
+    required super.senderId,
+    required super.senderName,
+    required super.type,
+    required super.text,
+    required super.createdAt,
+    required super.status,
+    super.senderAvatarUrl,
+  });
+
+  factory MessageModel.fromFirestore({
+    required String id,
+    required Map<String, dynamic> data,
+  }) {
+    return MessageModel(
+      id: id,
+      workspaceId: (data['workspaceId'] ?? '').toString(),
+      teamId: (data['teamId'] ?? '').toString(),
+      senderId: (data['senderId'] ?? '').toString(),
+      senderName: (data['senderName'] ?? '') as String,
+      senderAvatarUrl: data['senderAvatarUrl'] as String?,
+      type: (data['type'] ?? 'text') as String,
+      text: (data['text'] ?? '') as String,
+      createdAt: _parseDate(data['createdAt']) ?? DateTime.now(),
+      status: (data['status'] ?? 'sent') as String,
+    );
+  }
+
+  Map<String, dynamic> toFirestore() {
+    return {
+      'id': id,
+      'workspaceId': workspaceId,
+      'teamId': teamId,
+      'senderId': senderId,
+      'senderName': senderName,
+      'senderAvatarUrl': senderAvatarUrl ?? '',
+      'type': type,
+      'text': text,
+      // Client timestamp keeps orderBy stable on first snapshot (serverTimestamp
+      // is null until the write is acknowledged, which breaks chat ordering).
+      'createdAt': Timestamp.fromDate(createdAt),
+      'status': status,
+    };
+  }
+
+  MessageEntity toEntity() => this;
+
+  static DateTime? _parseDate(dynamic value) {
+    if (value == null) return null;
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
+    return null;
+  }
+}

@@ -24,6 +24,11 @@ import 'package:dev_hub/features/profile/domain/usecase/get_org_members_usecase.
 import 'package:dev_hub/features/profile/domain/usecase/invite_member_to_organization_use_case.dart';
 import 'package:dev_hub/features/profile/domain/usecase/remove_org_member_usecase.dart';
 import 'package:dev_hub/features/profile/domain/usecase/update_personal_info_usecase.dart';
+import 'package:dev_hub/features/chat/data/datasource/chat_firestore_datasource.dart';
+import 'package:dev_hub/features/chat/data/repository/chat_repository_impl.dart';
+import 'package:dev_hub/features/chat/domain/usecases/send_text_message_usecase.dart';
+import 'package:dev_hub/features/chat/domain/usecases/watch_messages_usecase.dart';
+import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:dev_hub/features/milestone/data/datasource/milestone_firestore_datasource.dart';
 import 'package:dev_hub/features/milestone/data/repository/milestone_repository_impl.dart';
 import 'package:dev_hub/features/milestone/domain/usecases/milestone_usecases.dart';
@@ -246,6 +251,14 @@ void main() async {
   final getIssueUseCase = GetIssueUseCase(issueRepository);
   final getAllIssuesUseCase = GetAllIssuesUseCase(issueRepository);
 
+  final chatRepository = ChatRepositoryImpl(
+    remoteDatasource: ChatFirestoreDatasourceImpl(
+      firestore: firestoreInstance,
+    ),
+  );
+  final watchMessagesUseCase = WatchMessagesUseCase(chatRepository);
+  final sendTextMessageUseCase = SendTextMessageUseCase(chatRepository);
+
   final authUseCase = AuthUseCase(authRepository);
   final fetchUserOrgsUseCase = FetchUserOrgsUseCase(orgRepository);
   final getCurrentUserUseCase = GetCurrentUserUseCase(authRepository);
@@ -377,6 +390,12 @@ void main() async {
           BlocProvider(create: (_) => WatchTeamBloc(getTeamsUseCase)),
           BlocProvider(
             create: (_) => WatchMembersBloc(getWorkspaceMembersUseCase),
+          ),
+          BlocProvider(
+            create: (_) => ChatBloc(
+              watchMessagesUseCase: watchMessagesUseCase,
+              sendTextMessageUseCase: sendTextMessageUseCase,
+            ),
           ),
         ],
         child: MyApp(),

@@ -1,11 +1,13 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
-import 'package:dev_hub/features/chat/data/chat_message_model.dart';
+import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
+import 'package:dev_hub/features/chat/presentation/mappers/message_ui_mapper.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -20,9 +22,8 @@ import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
-/// Team chat room — chat-first shell; create task via attachment sheet.
+/// Team chat room — Firestore-backed realtime text messages.
 class TeamChatScreen extends ConsumerStatefulWidget {
   final TeamEntity team;
 
@@ -33,23 +34,27 @@ class TeamChatScreen extends ConsumerStatefulWidget {
 }
 
 class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
-  late final List<ChatMessage> _messages;
   final ScrollController _scrollController = ScrollController();
   bool _ensureSelfRequested = false;
+  int _lastMessageCount = 0;
 
   @override
   void initState() {
     super.initState();
-    _messages = _buildDummyMessages();
     context.read<WatchTeamMembersBloc>().add(
           WatchTeamMembersStarted(
             workspaceId: widget.team.workspaceId,
             teamId: widget.team.id.toString(),
           ),
         );
+    context.read<ChatBloc>().add(
+          ChatWatchStarted(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+          ),
+        );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadTeamTasks();
-      _scrollToBottom(animate: false);
     });
   }
 
@@ -102,49 +107,6 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         );
   }
 
-  List<ChatMessage> _buildDummyMessages() {
-    final teamName =
-        widget.team.name.isNotEmpty ? widget.team.name : 'the team';
-    return [
-      ChatMessage(
-        id: 'dummy-1',
-        senderName: 'Alex',
-        time: '9:41 AM',
-        isOutgoing: false,
-        type: ChatMessageType.text,
-        text: 'Hey $teamName — standup in 10?',
-        status: ChatMessageStatus.read,
-      ),
-      ChatMessage(
-        id: 'dummy-2',
-        senderName: 'You',
-        time: '9:42 AM',
-        isOutgoing: true,
-        type: ChatMessageType.text,
-        text: 'On it. Reviewing the open PR first.',
-        status: ChatMessageStatus.read,
-      ),
-      ChatMessage(
-        id: 'dummy-3',
-        senderName: 'Sam',
-        time: '9:45 AM',
-        isOutgoing: false,
-        type: ChatMessageType.text,
-        text: 'I dropped notes in the task board. Ping me if blocked.',
-        status: ChatMessageStatus.read,
-      ),
-      ChatMessage(
-        id: 'dummy-4',
-        senderName: 'You',
-        time: '9:47 AM',
-        isOutgoing: true,
-        type: ChatMessageType.text,
-        text: 'Thanks — will sync after the call.',
-        status: ChatMessageStatus.delivered,
-      ),
-    ];
-  }
-
   void _scrollToBottom({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
@@ -162,19 +124,28 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   }
 
   void _handleSendMessage(String text) {
-    final now = DateTime.now();
-    final timeStr = DateFormat('h:mm a').format(now);
-    final newMessage = ChatMessage(
-      id: 'msg-${now.millisecondsSinceEpoch}',
-      senderName: 'You',
-      time: timeStr,
-      isOutgoing: true,
-      type: ChatMessageType.text,
-      text: text,
-      status: ChatMessageStatus.read,
-    );
-    setState(() => _messages.add(newMessage));
-    _scrollToBottom();
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to send messages')),
+      );
+      return;
+    }
+    final user = auth.user;
+    final displayName = user.displayName.isNotEmpty
+        ? user.displayName
+        : user.githubUsername;
+
+    context.read<ChatBloc>().add(
+          ChatSendTextRequested(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            senderId: user.id,
+            senderName: displayName,
+            senderAvatarUrl: user.avatarUrl,
+            text: text,
+          ),
+        );
   }
 
   WorkspaceEntity? _resolveWorkspace() {
@@ -227,6 +198,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     return widget.team.memberCount;
   }
 
+  String _currentUserId() {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) return auth.user.id;
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
     final teamName =
@@ -238,60 +215,151 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
           _ensureSelfInTeam(state.members);
         }
       },
-      child: BlocBuilder<WatchTeamMembersBloc, WatchTeamMembersState>(
-        builder: (context, membersState) {
-          final memberCount = _liveMemberCount(membersState);
-
-          return Scaffold(
-          backgroundColor: AppColors.surfaceContainerLow,
-          appBar: ChatAppBar(
-            team: widget.team,
-            teamTitle: teamName,
-            memberCount: memberCount,
-            onTasksTap: _openTasksScreen,
-            onInfoTap: _openTeamInfo,
-            onCallTap: () => debugPrint('[TeamChat] start audio calling'),
-            onVideoTap: () => debugPrint('[TeamChat] start video calling'),
-          ),
-          body: Column(
-            children: [
-              Expanded(
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.surfaceContainerLow,
-                        AppColors.background,
-                      ],
-                    ),
-                  ),
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.sm,
-                      AppSpacing.md,
-                      AppSpacing.md,
-                    ),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) {
-                      return ChatTextMessageBubble(message: _messages[index]);
-                    },
-                  ),
-                ),
-              ),
-              ChatInputBar(
-                teamName: teamName,
-                onSendMessage: _handleSendMessage,
-                onCreateTask: _openCreateTaskSheet,
-              ),
-            ],
-          ),
-        );
+      child: BlocListener<ChatBloc, ChatState>(
+        listener: (context, chatState) {
+          if (chatState is ChatLoaded) {
+            if (chatState.sendError != null &&
+                chatState.sendError!.isNotEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(chatState.sendError!)),
+              );
+            }
+            if (chatState.messages.length != _lastMessageCount) {
+              _lastMessageCount = chatState.messages.length;
+              _scrollToBottom(animate: _lastMessageCount > 0);
+            }
+          }
         },
+        child: BlocBuilder<WatchTeamMembersBloc, WatchTeamMembersState>(
+          builder: (context, membersState) {
+            final memberCount = _liveMemberCount(membersState);
+
+            return Scaffold(
+              backgroundColor: AppColors.surfaceContainerLow,
+              appBar: ChatAppBar(
+                team: widget.team,
+                teamTitle: teamName,
+                memberCount: memberCount,
+                onTasksTap: _openTasksScreen,
+                onInfoTap: _openTeamInfo,
+                onCallTap: () => debugPrint('[TeamChat] start audio calling'),
+                onVideoTap: () => debugPrint('[TeamChat] start video calling'),
+              ),
+              body: Column(
+                children: [
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            AppColors.surfaceContainerLow,
+                            AppColors.background,
+                          ],
+                        ),
+                      ),
+                      child: BlocBuilder<ChatBloc, ChatState>(
+                        builder: (context, chatState) {
+                          if (chatState is ChatLoading ||
+                              chatState is ChatInitial) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          if (chatState is ChatFailure) {
+                            return Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(AppSpacing.lg),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      chatState.message,
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.body.copyWith(
+                                        color: AppColors.error,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    FilledButton(
+                                      onPressed: () {
+                                        context.read<ChatBloc>().add(
+                                              ChatWatchStarted(
+                                                workspaceId:
+                                                    widget.team.workspaceId,
+                                                teamId:
+                                                    widget.team.id.toString(),
+                                              ),
+                                            );
+                                      },
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor:
+                                            AppColors.primaryContainer,
+                                      ),
+                                      child: const Text(
+                                        'Retry',
+                                        style: TextStyle(color: AppColors.white),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
+
+                          final loaded = chatState as ChatLoaded;
+                          final currentUserId = _currentUserId();
+                          final uiMessages = loaded.messages
+                              .map(
+                                (m) => m.toChatMessage(
+                                  currentUserId: currentUserId,
+                                ),
+                              )
+                              .toList();
+
+                          if (uiMessages.isEmpty) {
+                            return Center(
+                              child: Text(
+                                'No messages yet.\nSay hello to the team.',
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.body.copyWith(
+                                  color: AppColors.mutedTextColor,
+                                ),
+                              ),
+                            );
+                          }
+
+                          return ListView.builder(
+                            controller: _scrollController,
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              AppSpacing.sm,
+                              AppSpacing.md,
+                              AppSpacing.md,
+                            ),
+                            itemCount: uiMessages.length,
+                            itemBuilder: (context, index) {
+                              return ChatTextMessageBubble(
+                                message: uiMessages[index],
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  ChatInputBar(
+                    teamName: teamName,
+                    onSendMessage: _handleSendMessage,
+                    onCreateTask: _openCreateTaskSheet,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

@@ -122,6 +122,17 @@ service cloud.firestore {
           allow create, update: if isWorkspaceMember(workspaceId);
           allow delete: if isWorkspaceAdmin(workspaceId);
         }
+
+        // Team chat messages:
+        // Workspaces/{workspaceId}/Teams/{teamId}/Messages/{messageId}
+        match /Messages/{messageId} {
+          allow read: if isWorkspaceMember(workspaceId);
+          allow create: if isWorkspaceMember(workspaceId)
+              && request.resource.data.senderId == request.auth.uid
+              && request.resource.data.workspaceId == workspaceId
+              && request.resource.data.teamId == teamId;
+          allow update, delete: if isWorkspaceAdmin(workspaceId);
+        }
       }
     }
   }
