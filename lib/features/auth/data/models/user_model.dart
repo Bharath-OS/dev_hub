@@ -18,6 +18,7 @@ class UserModel extends UserEntity {
     super.workspaces,
     super.subscription,
     super.fcmToken,
+    super.currentRole,
     // super.githubAccessToken,
   });
 
@@ -86,6 +87,7 @@ class UserModel extends UserEntity {
     String? currentOrganizationLogin,
     List<String>? workspaces,
     SubscriptionInfo? subscription,
+    String? currentRole,
     String? fcmToken,
     // String? githubAccessToken,
   }) {
@@ -106,6 +108,7 @@ class UserModel extends UserEntity {
           currentOrganizationLogin ?? super.currentOrganizationLogin,
       workspaces: workspaces ?? super.workspaces,
       subscription: subscription ?? super.subscription,
+      currentRole: currentRole ?? super.currentRole,
       fcmToken: fcmToken ?? super.fcmToken,
       // githubAccessToken: githubAccessToken ?? super.githubAccessToken,
     );
@@ -125,6 +128,7 @@ class UserModel extends UserEntity {
       'ownOrganizations': ownOrganizations?.map((org) => org.toMap()).toList(),
       'currentOrganizationId': currentOrganizationId,
       'currentOrganizationLogin': currentOrganizationLogin,
+      'current_role':currentRole,
       'workspaces': workspaces,
       'subscription': subscription?.toMap(),
       'fcmToken': fcmToken,
@@ -166,6 +170,7 @@ class UserModel extends UserEntity {
               map['subscription'] as Map<String, dynamic>,
             )
           : null,
+      currentRole: map['current_role'],
       fcmToken: map['fcmToken'] as String?,
     );
   }

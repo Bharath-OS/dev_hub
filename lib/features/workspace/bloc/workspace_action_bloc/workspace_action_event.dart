@@ -27,3 +27,15 @@ class ModifyWorkspaceEvent extends WorkspaceActionEvent {
   @override
   List<Object?> get props => [params];
 }
+
+class LeaveFromTheWorkspaceEvent extends WorkspaceActionEvent{
+  final String userId;
+  final String userRole;
+  final String workspaceId;
+  final String repoName;
+  final String gitHubUsername;
+  const LeaveFromTheWorkspaceEvent({required this.userId, required this.userRole, required this.workspaceId, required this.repoName, required this.gitHubUsername});
+
+  @override
+  List<Object?> get props => [userId, userRole, workspaceId, repoName, gitHubUsername];
+}

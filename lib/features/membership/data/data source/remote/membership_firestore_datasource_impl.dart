@@ -113,10 +113,10 @@ class MembershipFirestoreDatasourceImpl
   }
 
   @override
-  Future<void> addUsernameToTeam({
+  Future<void> addMemberIdToTeam({
     required String workspaceId,
     required String teamId,
-    required String username,
+    required String memberGithubId,
     required bool isTeamLead,
   }) async {
     final teamPath = 'Workspaces/$workspaceId/Teams';
@@ -124,37 +124,27 @@ class MembershipFirestoreDatasourceImpl
       FirestoreParams(collectionPath: teamPath, id: teamId),
     );
     final data = snap.data() ?? <String, dynamic>{};
-    final memberList = (data['members'] as List?) ??
-        (data['member ids'] as List?) ??
+    // Prefer `member ids`; fall back to legacy `members` (usernames) for count.
+    final memberList = (data['member ids'] as List?) ??
+        (data['members'] as List?) ??
         const [];
     final alreadyOnTeam = memberList
-        .map((e) => e.toString().toLowerCase())
-        .contains(username.toLowerCase());
+        .map((e) => e.toString())
+        .contains(memberGithubId);
     final current = (data['members count'] as num?)?.toInt() ??
         (data['members_count'] as num?)?.toInt() ??
         memberList.length;
 
-    // TeamModel writes `member ids` / reads `members` — keep both in sync.
     await _firestoreService.addToArray(
       FirestoreParams(collectionPath: teamPath, id: teamId),
       array: 'member ids',
-      value: username,
-    );
-    await _firestoreService.addToArray(
-      FirestoreParams(collectionPath: teamPath, id: teamId),
-      array: 'members',
-      value: username,
+      value: memberGithubId,
     );
     if (isTeamLead) {
       await _firestoreService.addToArray(
         FirestoreParams(collectionPath: teamPath, id: teamId),
         array: 'team lead ids',
-        value: username,
-      );
-      await _firestoreService.addToArray(
-        FirestoreParams(collectionPath: teamPath, id: teamId),
-        array: 'team leads',
-        value: username,
+        value: memberGithubId,
       );
     }
     if (!alreadyOnTeam) {
@@ -243,26 +233,30 @@ class MembershipFirestoreDatasourceImpl
         id: memberUid,
       ),
     );
-    await _firestoreService.removeFromArray(
-      FirestoreParams(collectionPath: teamPath, id: teamId),
-      array: 'member ids',
-      value: username,
-    );
-    await _firestoreService.removeFromArray(
-      FirestoreParams(collectionPath: teamPath, id: teamId),
-      array: 'members',
-      value: username,
-    );
-    await _firestoreService.removeFromArray(
-      FirestoreParams(collectionPath: teamPath, id: teamId),
-      array: 'team lead ids',
-      value: username,
-    );
-    await _firestoreService.removeFromArray(
-      FirestoreParams(collectionPath: teamPath, id: teamId),
-      array: 'team leads',
-      value: username,
-    );
+    // Canonical index: GitHub id. Also strip legacy username entries.
+    for (final value in {memberUid, username}) {
+      if (value.isEmpty) continue;
+      await _firestoreService.removeFromArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'member ids',
+        value: value,
+      );
+      await _firestoreService.removeFromArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'members',
+        value: value,
+      );
+      await _firestoreService.removeFromArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'team lead ids',
+        value: value,
+      );
+      await _firestoreService.removeFromArray(
+        FirestoreParams(collectionPath: teamPath, id: teamId),
+        array: 'team leads',
+        value: value,
+      );
+    }
 
     final snap = await _firestoreService.read(
       FirestoreParams(collectionPath: teamPath, id: teamId),
@@ -289,7 +283,6 @@ class MembershipFirestoreDatasourceImpl
     required String teamId,
     required String memberUid,
     required String role,
-    required String username,
     required bool isTeamLead,
   }) async {
     final teamPath = 'Workspaces/$workspaceId/Teams';
@@ -304,23 +297,19 @@ class MembershipFirestoreDatasourceImpl
       await _firestoreService.addToArray(
         FirestoreParams(collectionPath: teamPath, id: teamId),
         array: 'team lead ids',
-        value: username,
-      );
-      await _firestoreService.addToArray(
-        FirestoreParams(collectionPath: teamPath, id: teamId),
-        array: 'team leads',
-        value: username,
+        value: memberUid,
       );
     } else {
       await _firestoreService.removeFromArray(
         FirestoreParams(collectionPath: teamPath, id: teamId),
         array: 'team lead ids',
-        value: username,
+        value: memberUid,
       );
+      // Clean legacy username-based lead entries if any remain under old key.
       await _firestoreService.removeFromArray(
         FirestoreParams(collectionPath: teamPath, id: teamId),
         array: 'team leads',
-        value: username,
+        value: memberUid,
       );
     }
   }

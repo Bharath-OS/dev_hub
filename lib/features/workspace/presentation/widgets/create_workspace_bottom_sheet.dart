@@ -420,7 +420,7 @@ class _CreateWorkspaceBottomSheetState
                         final orgId = authState.user.currentOrganizationId;
                         final orgLogin =
                             authState.user.currentOrganizationLogin;
-                        final adminId = authState.user.id;
+                        final adminId = authState.user.githubId.toString();
 
                         if (orgId == null || orgLogin == null) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -453,7 +453,7 @@ class _CreateWorkspaceBottomSheetState
                         context.read<WorkspaceActionBloc>().add(
                           CreateWorkspaceEvent(
                             WorkspaceParams(
-                              name: _nameController.text,
+                              name: _nameController.text.trim(),
                               id: DateTime.now().millisecondsSinceEpoch
                                   .toString(),
                               orgId: orgId,

@@ -13,7 +13,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
   }) : super(WorkspaceInitial()) {
     on<WatchWorkspacesEvent>((event, emit) async {
       emit(WorkspaceLoadingState());
-      final result = await _getWorkspaceUseCase.call(event.userId);
+      final result = await _getWorkspaceUseCase.call(event.userGithubId);
       await result.fold(
         (failure) async => emit(WorkspaceFailure(failure.message)),
         (stream) async {

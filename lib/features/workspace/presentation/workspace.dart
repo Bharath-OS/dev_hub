@@ -1,3 +1,4 @@
+import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
@@ -20,17 +21,18 @@ class WorkspacePage extends StatefulWidget {
 
 class _WorkspacePageState extends State<WorkspacePage> {
   bool _deleteInProgress = false;
+  UserEntity? user;
 
   @override
   void initState() {
     super.initState();
     final authState = context.read<AuthBloc>().state;
-    String? userId;
     if (authState is AuthenticatedState) {
-      userId = authState.user.id;
+      user = authState.user;
+      debugPrint('Here is the user: ${user!.currentRole}');
     }
-    if (userId != null) {
-      context.read<WorkspaceBloc>().add(WatchWorkspacesEvent(userId));
+    if (user != null) {
+      context.read<WorkspaceBloc>().add(WatchWorkspacesEvent(user!.githubId.toString()));
     }
   }
 
@@ -98,9 +100,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     )
                   else if (state is WorkspaceDisplayState)
                     state.workspaces.isEmpty
-                        ? const SliverFillRemaining(
+                        ? SliverFillRemaining(
                             hasScrollBody: false,
-                            child: Center(child: Text('No Workspace detected')),
+                            child: Center(child: Text(textAlign: TextAlign.center,user!.currentRole == 'member'? 'No Workspaces found. Inform the team lead or the admin to invite you to any workspaces.':'No workspaces found. Create one to start.')),
                           )
                         : SliverList(
                             delegate: SliverChildBuilderDelegate((
@@ -110,7 +112,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                               final workspace = state.workspaces[index];
                               return Column(
                                 children: [
-                                  WorkspaceCard(workspace: workspace),
+                                  WorkspaceCard(workspace: workspace,userRole: user!.currentRole!, userId: user!.githubId.toString(),gitHubUsername: user!.githubUsername,),
                                   const Divider(
                                     height: 1,
                                     indent: 76,
@@ -138,12 +140,12 @@ class _WorkspacePageState extends State<WorkspacePage> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: user!.currentRole != 'member' ? FloatingActionButton(
         onPressed: _showCreateWorkspaceBottomSheet,
         backgroundColor: AppColors.primaryContainer,
         shape: const CircleBorder(),
         child: const Icon(Icons.add, color: AppColors.white, size: 28),
-      ),
+      ): null,
     );
   }
 }

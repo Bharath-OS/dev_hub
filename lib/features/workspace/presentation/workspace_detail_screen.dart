@@ -24,8 +24,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Workspace hub: slim progress + Announcements stub + teams list (WhatsApp Community).
 class WorkspaceDetailScreen extends ConsumerStatefulWidget {
   final String workspaceId;
+  final String userId;
+  /// GitHub login — legacy fallback for older team `member ids` values.
+  final String gitHubUsername;
 
-  const WorkspaceDetailScreen({super.key, required this.workspaceId});
+  const WorkspaceDetailScreen({
+    super.key,
+    required this.workspaceId,
+    required this.userId,
+    required this.gitHubUsername,
+  });
 
   @override
   ConsumerState<WorkspaceDetailScreen> createState() =>
@@ -39,7 +47,13 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<WatchTeamBloc>().add(WatchAllTeamsEvent(widget.workspaceId));
+    context.read<WatchTeamBloc>().add(
+      WatchAllTeamsEvent(
+        workspaceId: widget.workspaceId,
+        memberId: widget.userId,
+        memberUsername: widget.gitHubUsername,
+      ),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(milestonesProvider(widget.workspaceId).notifier).load();
     });
@@ -60,18 +74,20 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
     if (_loadedTasksForTeamsSignature == signature) return;
     _loadedTasksForTeamsSignature = signature;
 
-    for (final team in teams) {
-      final key = teamTasksKey(
-        workspaceId: team.workspaceId,
-        teamId: team.id.toString(),
-      );
-      final owner = team.resolvedOwner;
-      final repo = team.resolvedRepo;
-      ref.read(tasksProvider(key).notifier).loadTasks(
-            owner: owner,
-            repo: repo,
-          );
-    }
+    // loadTasks updates Riverpod state — must not run during build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final team in teams) {
+        final key = teamTasksKey(
+          workspaceId: team.workspaceId,
+          teamId: team.id.toString(),
+        );
+        ref.read(tasksProvider(key).notifier).loadTasks(
+              owner: team.resolvedOwner,
+              repo: team.resolvedRepo,
+            );
+      }
+    });
   }
 
   void _showCreateTeamSheet(WorkspaceEntity workspace) {

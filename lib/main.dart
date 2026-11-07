@@ -267,6 +267,7 @@ void main() async {
   final createWorkspaceUseCase = CreateWorkspaceUsecase(workspaceRepository);
   final logoutUseCase = AuthLogoutUseCase(authRepository);
   final getWorkspacesUseCase = GetWorkspaceUseCase(workspaceRepository);
+  final leaveFromWorkspaceUseCase = LeaveWorkspaceUseCase(workspaceRepository);
   final getRepositoriesUseCase = GetRepositoriesUseCase(workspaceRepository);
   final searchUserUseCase = SearchUsersUseCase(membershipRepository);
   final inviteMemberToWorkspaceUseCase = InviteMemberToWorkspaceUseCase(
@@ -334,6 +335,7 @@ void main() async {
               createWorkspaceUseCase: createWorkspaceUseCase,
               deleteWorkspaceUseCase: deleteWorkspaceUseCase,
               editWorkspaceUseCase: updateWorkspaceUseCase,
+              leaveWorkspaceUseCase: leaveFromWorkspaceUseCase,
             ),
           ),
           BlocProvider(

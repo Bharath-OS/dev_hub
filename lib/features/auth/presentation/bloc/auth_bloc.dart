@@ -39,17 +39,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthOrgVerification>((event, emit) async {
       emit(AuthOrgVerifying(event.user));
       final result = await _fetchUserOrgsUseCase.call(event.user);
-      result.fold(
-        (failure) => emit(AuthOrgError(failure.message, event.user)),
-        (user) {
+      await result.fold(
+        (failure) async=> emit(AuthOrgError(failure.message, event.user)),
+        (user) async {
           final allOrgs = user.allOrganizations;
-
           if (allOrgs == null || allOrgs.isEmpty) {
             emit(AuthNoOrganization(user));
+          } else if (allOrgs.length == 1) {
+            final result = await _updateOrganizationUseCase.call(
+              UpdateOrgParams(
+                user: user,
+                selectedOrg: user.allOrganizations!.first,
+              ),
+            );
+            await result.fold((failure)async=>emit(AuthOrgError('Failed to select an Organization', user)), (currentUser)async{
+              if (currentUser.allOrganizations!.first.role == 'member') {
+                emit(AuthOrgMember(user));
+              } else {
+                emit(AuthOrgAdminSuccess(user));
+              }
+            });
           } else {
-            // User has access to organizations (admin, member, or both).
-            // Direct them to ChooseOrgScreen where all organizations are listed.
-            emit(AuthOrgAdminSuccess(user));
+            emit(AuthOrgSuccess(user));
           }
         },
       );
@@ -80,7 +91,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         UpdateOrgParams(user: event.user, selectedOrg: event.selectedOrg),
       );
       result.fold(
-        (failure) => emit(AuthOrgUpdateFailure(failure.message)),
+        (failure) => emit(AuthOrgUpdateFailure(failure.message, event.user)),
         (updatedUser) => emit(AuthOrgUpdateSuccess(updatedUser)),
       );
     });

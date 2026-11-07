@@ -76,6 +76,7 @@ class OrgRepositoryImpl implements OrgRepository {
         fields: {
           'currentOrganizationId': selectedOrg.id,
           'currentOrganizationLogin': selectedOrg.login,
+          'current_role': selectedOrg.role,
           'lastSeen': now.toIso8601String(),
         },
       );

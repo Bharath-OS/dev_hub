@@ -5,6 +5,7 @@ import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/teams_management/domain/usecases/get_teams_use_case.dart';
+import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -36,23 +37,23 @@ class WorkspaceCardStats {
 /// Reads Teams + Members subcollections and sums Issues under each team so
 /// stale denormalized fields (e.g. `number of teams`) do not show 0.
 final workspaceCardStatsProvider =
-    FutureProvider.autoDispose.family<WorkspaceCardStats, String>((
+    FutureProvider.autoDispose.family<WorkspaceCardStats, TeamParams>((
   ref,
-  workspaceId,
+  teamParams,
 ) async {
   final teamsUseCase = ref.watch(getTeamsUseCaseProvider);
   final membersUseCase = ref.watch(getWorkspaceMembersUseCaseProvider);
   final issuesUseCase = ref.watch(getAllIssuesUseCaseProvider);
 
-  final teams = await _firstList<TeamEntity>(await teamsUseCase(workspaceId));
+  final teams = await _firstList<TeamEntity>(await teamsUseCase(teamParams));
   final members =
-      await _firstList<MemberEntity>(await membersUseCase(workspaceId));
+      await _firstList<MemberEntity>(await membersUseCase(teamParams.workspaceId!));
 
   var taskCount = 0;
   for (final team in teams) {
     final result = await issuesUseCase(
       GetAllIssuesParams(
-        workspaceId: workspaceId,
+        workspaceId: teamParams.workspaceId!,
         teamId: team.id.toString(),
         owner: team.resolvedOwner,
         repo: team.resolvedRepo,
@@ -64,7 +65,7 @@ final workspaceCardStatsProvider =
         taskCount += issues.length;
         ref.read(teamTaskCountsProvider.notifier).setCount(
               teamTasksKey(
-                workspaceId: workspaceId,
+                workspaceId: teamParams.workspaceId!,
                 teamId: team.id.toString(),
               ),
               issues.length,

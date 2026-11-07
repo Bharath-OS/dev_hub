@@ -107,7 +107,7 @@ class MemberOnlyScreen extends StatelessWidget {
                 builder: (_) => NoOrganizationScreen(user: state.user),
               ),
             );
-          } else if (state is AuthMemberOnly) {
+          } else if (state is AuthOrgMember) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text(

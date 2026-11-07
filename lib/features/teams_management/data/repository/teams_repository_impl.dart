@@ -52,15 +52,13 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
           increment: 1,
         );
         await _seedCreatorAsTeamMember(savedTeam, teamParams);
+        final creatorId = teamParams.creatorGithubId?.trim() ?? '';
+        final seeded = creatorId.isNotEmpty;
         return right(
           savedTeam.copyWith(
-            memberCount: teamParams.creatorUsername?.isNotEmpty == true ? 1 : 0,
-            membersIds: teamParams.creatorUsername?.isNotEmpty == true
-                ? [teamParams.creatorUsername!]
-                : const [],
-            teamLeadIds: teamParams.creatorUsername?.isNotEmpty == true
-                ? [teamParams.creatorUsername!]
-                : const [],
+            memberCount: seeded ? 1 : 0,
+            membersIds: seeded ? [creatorId] : const [],
+            teamLeadIds: seeded ? [creatorId] : const [],
           ),
         );
       });
@@ -96,12 +94,30 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
         invitedBy: null,
       ),
     );
-    await _membershipFirestore.addUsernameToTeam(
+    await _membershipFirestore.addMemberIdToTeam(
       workspaceId: params.workspaceId!,
       teamId: teamId,
-      username: username,
+      memberGithubId: githubId,
       isTeamLead: true,
     );
+  }
+
+  @override
+  Future<Either<Failure, Stream<List<TeamEntity>>>> getTeams({
+    required String workspaceId,
+    required String memberGithubId,
+    String? memberUsername,
+  }) async {
+    try {
+      final result = await _remoteDataSource.getTeams(
+        workspaceId,
+        memberGithubId: memberGithubId,
+        memberUsername: memberUsername,
+      );
+      return right(result);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
   }
 
   @override
@@ -117,23 +133,11 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
       );
       await _workspaceDataSource.updateTeamCount(
         workspaceId: teamParams.workspaceId!,
-        increment:  -1,
+        increment: -1,
       );
       return right("Team deleted successfully");
     } catch (e) {
       return left(Failure(e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, Stream<List<TeamEntity>>>> getTeams(
-    String workspaceId,
-  ) async {
-    try {
-      final result = await _remoteDataSource.getTeams(workspaceId);
-      return right(result);
-    } catch (error) {
-      return left(Failure(error.toString()));
     }
   }
 
@@ -150,7 +154,9 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
         data: dataMap,
       );
       final response = ApiResponseValidator.validate(result);
-      return await response.fold((failure) => left(failure), (gitHubResponse) async {
+      return await response.fold((failure) => left(failure), (
+        gitHubResponse,
+      ) async {
         if (gitHubResponse.data['slug'] != null) {
           dataMap['team slug'] = gitHubResponse.data['slug'];
         }

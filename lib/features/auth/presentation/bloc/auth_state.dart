@@ -48,9 +48,9 @@ final class AuthNoOrganization extends AuthState {
   AuthNoOrganization(this.user);
 }
 
-final class AuthMemberOnly extends AuthenticatedState {
+final class AuthOrgMember extends AuthenticatedState {
   // final UserEntity user;
-  AuthMemberOnly(super.user);
+  AuthOrgMember(super.user);
 }
 
 final class AuthSessionChecking extends AuthState {}
@@ -69,9 +69,9 @@ final class AuthOrgUpdateSuccess extends AuthenticatedState {
   AuthOrgUpdateSuccess(super.user);
 }
 
-final class AuthOrgUpdateFailure extends AuthState {
+final class AuthOrgUpdateFailure extends AuthenticatedState {
   final String message;
-  AuthOrgUpdateFailure(this.message);
+  AuthOrgUpdateFailure(this.message,UserEntity user) : super(user);
 }
 
 final class AuthLogoutSuccess extends AuthState{

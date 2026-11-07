@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/pages/edit_workspace_content.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
@@ -19,6 +20,9 @@ class WorkspaceCard extends ConsumerWidget {
   final double progress;
   final String dueDate;
   final String badgeText;
+  final String userRole;
+  final String userId;
+  final String gitHubUsername;
 
   const WorkspaceCard({
     super.key,
@@ -27,7 +31,17 @@ class WorkspaceCard extends ConsumerWidget {
     this.dueDate = 'Aug 15, 2026',
     this.badgeText = 'MVP Release',
     required this.workspace,
+    required this.userRole,
+    required this.userId,
+    required this.gitHubUsername,
   });
+
+  // Teams index membership by GitHub id in `member ids` (username = legacy).
+  TeamParams get teamParams => TeamParams(
+        workspaceId: workspace.id,
+        memberId: userId,
+        memberUsername: gitHubUsername,
+      );
 
   String _initials(String name) {
     if (name.trim().isEmpty) return 'W';
@@ -40,7 +54,7 @@ class WorkspaceCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statsAsync = ref.watch(workspaceCardStatsProvider(workspace.id));
+    final statsAsync = ref.watch(workspaceCardStatsProvider(teamParams));
     final liveStats = statsAsync.asData?.value;
     final teamCount = liveStats?.teamCount ?? workspace.numberOfTeams;
 
@@ -52,7 +66,11 @@ class WorkspaceCard extends ConsumerWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => WorkspaceDetailScreen(workspaceId: workspace.id),
+            builder: (_) => WorkspaceDetailScreen(
+              workspaceId: workspace.id,
+              userId: userId,
+              gitHubUsername: gitHubUsername,
+            ),
           ),
         );
       },
@@ -66,8 +84,9 @@ class WorkspaceCard extends ConsumerWidget {
             CircleAvatar(
               radius: 26,
               backgroundColor: AppColors.primaryContainer,
-              backgroundImage:
-                  hasAvatar ? NetworkImage(workspace.avatarUrl!) : null,
+              backgroundImage: hasAvatar
+                  ? NetworkImage(workspace.avatarUrl!)
+                  : null,
               child: hasAvatar
                   ? null
                   : Text(
@@ -141,20 +160,45 @@ class WorkspaceCard extends ConsumerWidget {
                       );
                       if (context.mounted && result == true) {
                         context.read<WorkspaceActionBloc>().add(
-                              DeleteWorkspaceEvent(workspace),
-                            );
+                          DeleteWorkspaceEvent(workspace),
+                        );
+                      }
+                    } else if (option == 'leave_team') {
+                      final result = await showAlertDialog(
+                        context: context,
+                        title: 'Leave Workspace',
+                        description:
+                            'Do you really want to leave from this workspace?',
+                      );
+                      if (context.mounted && result == true) {
+                        context.read<WorkspaceActionBloc>().add(
+                          LeaveFromTheWorkspaceEvent(
+                            userId: userId,
+                            userRole: userRole,
+                            workspaceId: workspace.id,
+                            repoName: workspace.repositoryName,
+                            gitHubUsername: gitHubUsername,
+                          ),
+                        );
                       }
                     }
                   },
                   itemBuilder: (context) => [
-                    const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text(
-                        'Delete',
-                        style: TextStyle(color: AppColors.error),
+                    if (userRole == 'member' || userRole == 'teamLead') ...[
+                      const PopupMenuItem(
+                        value: 'leave_team',
+                        child: Text('leave team'),
                       ),
-                    ),
+                    ] else ...[
+                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text(
+                          'Delete',
+                          style: TextStyle(color: AppColors.error),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ],

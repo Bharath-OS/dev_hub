@@ -6,13 +6,12 @@ import '../../domain/entity/workspace_entity.dart';
 import '../model/workspace_model.dart';
 
 abstract interface class WorkspaceDataSource {
-  //create workspace method
   Future<WorkspaceModel> createWorkspace(
     WorkspaceParams params, {
     String? avatarUrl,
   });
 
-  Stream<List<WorkspaceEntity>> getWorkspaceStream(String userId);
+  Stream<List<WorkspaceEntity>> getWorkspaceStream(String userGithubId);
 
   Future<WorkspaceModel> updateWorkspace(WorkspaceParams params);
 
@@ -21,6 +20,8 @@ abstract interface class WorkspaceDataSource {
     required String workspaceId,
     required int increment,
   });
+
+  Future<void> leaveFromWorkspace({required String workspaceId, required String userId}) async {}
 }
 
 class WorkspaceDatasourceImpl implements WorkspaceDataSource {
@@ -34,11 +35,11 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
     String? avatarUrl,
   }) async {
     final workspace = WorkspaceModel(
-      name: params.name,
+      name: params.name!,
       id: params.id,
-      orgId: params.orgId,
-      githubOrgLogin: params.githubOrgLogin,
-      repositoryName: params.repositoryName,
+      orgId: params.orgId!,
+      githubOrgLogin: params.githubOrgLogin!,
+      repositoryName: params.repositoryName!,
       avatarUrl: avatarUrl ?? params.avatarUrl,
       adminId: params.adminId,
       adminUids: params.adminUids,
@@ -59,13 +60,13 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
   }
 
   @override
-  Stream<List<WorkspaceEntity>> getWorkspaceStream(String userId) {
+  Stream<List<WorkspaceEntity>> getWorkspaceStream(String userGithubId) {
     return _firestoreService
         .readAll(
           FirestoreParams(
             collectionPath: collectionPath,
             arrayContainsField: 'memberUids',
-            arrayContainsValue: userId,
+            arrayContainsValue: userGithubId,
           ),
         )
         .map((snapshot) {
@@ -79,11 +80,11 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
   @override
   Future<WorkspaceModel> updateWorkspace(WorkspaceParams params) async {
     final updatedWorkspaceModel = WorkspaceModel(
-      name: params.name,
+      name: params.name!,
       id: params.id,
-      orgId: params.orgId,
-      githubOrgLogin: params.githubOrgLogin,
-      repositoryName: params.repositoryName,
+      orgId: params.orgId!,
+      githubOrgLogin: params.githubOrgLogin!,
+      repositoryName: params.repositoryName!,
       avatarUrl: params.avatarUrl,
       adminId: params.adminId,
     );
@@ -117,7 +118,22 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
       FirestoreParams(
         collectionPath: collectionPath,
         id: workspaceId,
-        data: <String, dynamic>{'number of teams': FieldValue.increment(increment)},
+        data: <String, dynamic>{
+          'number of teams': FieldValue.increment(increment),
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<void> leaveFromWorkspace({required String userId,required String workspaceId}) async {
+    await _firestoreService.update(
+      FirestoreParams(
+        collectionPath: collectionPath,
+        id: workspaceId,
+        data: {
+          'memberUids': FieldValue.arrayRemove([userId]),
+        },
       ),
     );
   }

@@ -3,8 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../bloc/auth_bloc.dart';
 import 'auth_screen.dart';
-import 'choose_org_screen.dart';
-import 'member_only_screen.dart';
 import 'no_organization_screen.dart';
 import '../../../../../main_screen.dart';
 
@@ -48,7 +46,7 @@ class _SplashScreenState extends State<SplashScreen> {
           } else if (state is AuthOrgAdminSuccess) {
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (_) => ChooseOrgScreen(user: state.user),
+                builder: (_) => MainClass(),
               ),
             );
           } else if (state is AuthNoOrganization) {
@@ -57,10 +55,16 @@ class _SplashScreenState extends State<SplashScreen> {
                 builder: (_) => NoOrganizationScreen(user: state.user),
               ),
             );
-          } else if (state is AuthMemberOnly) {
+          } else if(state is AuthOrgSuccess){
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (_) => MemberOnlyScreen(user: state.user),
+                builder: (_) => MainClass(),
+              ),
+            );
+          }else if (state is AuthOrgMember) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => MainClass(),
               ),
             );
           } else if (state is AuthFailure || state is AuthOrgError) {

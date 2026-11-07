@@ -51,10 +51,6 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
         params,
         avatarUrl: avatarUrl,
       );
-      // Best-effort: pick up collaborators already present on the attached
-      // repository (including org members granted access via the base role)
-      // and create their workspace member documents. Failures are logged and
-      // never cause the workspace creation to fail.
       await _syncRepoCollaborators(result);
       return right(result);
     } catch (error) {
@@ -184,9 +180,9 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
   }
 
   @override
-  Stream<List<WorkspaceEntity>> getWorkspaces(String userId) {
+  Stream<List<WorkspaceEntity>> getWorkspaces(String userGithubId) {
     try {
-      return _dataSource.getWorkspaceStream(userId);
+      return _dataSource.getWorkspaceStream(userGithubId);
     } catch (error) {
       throw (Failure(error.toString()));
     }
@@ -245,6 +241,17 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
       }
     } catch (e) {
       return left(Failure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> leaveFromTheWorkspace({required String userId, required String workspaceId, required String repositoryName, required String githubUsername}) async {
+    try{
+      await _githubApiService.revokeRepoAccess(repositoryName, githubUsername);
+      await _dataSource.leaveFromWorkspace(userId: userId, workspaceId: workspaceId);
+      return right(null);
+    }catch (error){
+      return left(Failure(error.toString()));
     }
   }
 }

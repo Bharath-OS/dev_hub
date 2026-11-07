@@ -134,7 +134,6 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
     );
     final params = ApiParams(endpoint: endpoint);
 
-    //Todo: Implement the network error exception.
     final result = await _apiClient.delete(params);
     return result.fold((failure) => throw Exception(failure.message), (
       response,

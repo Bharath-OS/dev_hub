@@ -254,10 +254,10 @@ class MembershipRepositoryImpl implements MembershipRepository {
       }
 
       if (workspaceId.isNotEmpty && teamId.isNotEmpty) {
-        await _remoteDatabaseService.addUsernameToTeam(
+        await _remoteDatabaseService.addMemberIdToTeam(
           workspaceId: workspaceId,
           teamId: teamId,
-          username: username,
+          memberGithubId: githubUserId,
           isTeamLead: role.isTeamLead,
         );
         final teamMember = storedMember is MemberModel
@@ -376,7 +376,6 @@ class MembershipRepositoryImpl implements MembershipRepository {
         teamId: teamId,
         memberUid: memberUid,
         role: role.label,
-        username: username,
         isTeamLead: role.isTeamLead,
       );
       final existing = await _remoteDatabaseService.findMemberByUsername(
@@ -449,10 +448,10 @@ class MembershipRepositoryImpl implements MembershipRepository {
           ),
         );
       }
-      await _remoteDatabaseService.addUsernameToTeam(
+      await _remoteDatabaseService.addMemberIdToTeam(
         workspaceId: workspaceId,
         teamId: teamId,
-        username: username,
+        memberGithubId: memberUid,
         isTeamLead: isTeamLead,
       );
       return right(null);

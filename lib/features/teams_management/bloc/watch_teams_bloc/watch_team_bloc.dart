@@ -1,4 +1,5 @@
 import 'package:dev_hub/features/teams_management/domain/usecases/get_teams_use_case.dart';
+import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 
@@ -13,7 +14,13 @@ class WatchTeamBloc extends Bloc<WatchTeamEvent, WatchTeamState> {
   WatchTeamBloc(this._getTeamsUseCase) : super(WatchTeamInitial()) {
     on<WatchAllTeamsEvent>((event, emit) async {
       emit(TeamsLoadingState());
-      final result = await _getTeamsUseCase.call(event.workspaceId);
+      final result = await _getTeamsUseCase.call(
+        TeamParams(
+          workspaceId: event.workspaceId,
+          memberId: event.memberId,
+          memberUsername: event.memberUsername,
+        ),
+      );
       await result.fold((failure) async => emit(WatchTeamsFailure(failure.message)), (
         stream,
       ) async {

@@ -46,26 +46,26 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
 
   @override
   Stream<QuerySnapshot<Map<String, dynamic>>> readAll(FirestoreParams params) {
-    CollectionReference<Map<String, dynamic>> collection = _firestore
-        .collection(params.collectionPath);
+    Query<Map<String, dynamic>> query = _firestore.collection(
+      params.collectionPath,
+    );
 
     if (params.arrayContainsField != null &&
         params.arrayContainsValue != null) {
-      return collection
-          .where(
-            params.arrayContainsField!,
-            arrayContains: params.arrayContainsValue,
-          )
-          .snapshots();
+      query = query.where(
+        params.arrayContainsField!,
+        arrayContains: params.arrayContainsValue,
+      );
+    } else if (params.queryField != null && params.queryValue != null) {
+      query = query.where(params.queryField!, isEqualTo: params.queryValue);
     }
 
-    if (params.queryField != null && params.queryValue != null) {
-      return collection
-          .where(params.queryField!, isEqualTo: params.queryValue)
-          .snapshots();
+    final orderByField = params.orderByField;
+    if (orderByField != null && orderByField.isNotEmpty) {
+      query = query.orderBy(orderByField, descending: true);
     }
 
-    return collection.snapshots();
+    return query.snapshots();
   }
 
   /// Atomically adds [value] to an array field on a document using

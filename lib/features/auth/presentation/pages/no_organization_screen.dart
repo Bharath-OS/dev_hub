@@ -1,3 +1,4 @@
+import 'package:dev_hub/main_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -7,46 +8,52 @@ import '../../../../shared/presentation/widgets/primary_button.dart';
 import '../../domain/entities/user_entity.dart';
 import '../bloc/auth_bloc.dart';
 import 'choose_org_screen.dart';
-import 'member_only_screen.dart';
 
 class NoOrganizationScreen extends StatelessWidget {
   final UserEntity user;
-
   const NoOrganizationScreen({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
+    String message = 'Something went wrong.';
+    Color color = AppColors.error;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
-          if (state is AuthOrgAdminSuccess) {
+          if (state is AuthOrgSuccess) {
+            message = 'Successfully found an organization.';
+            color = AppColors.success;
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
                 builder: (_) => ChooseOrgScreen(user: state.user),
               ),
             );
-          } else if (state is AuthNoOrganization) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Still no organizations found. Try again later.'),
-                backgroundColor: AppColors.warning,
-              ),
+          } else if (state is AuthOrgAdminSuccess) {
+            color = AppColors.success;
+            message = 'Found an organization. Navigating to the main screen';
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => MainClass()),
             );
-          } else if (state is AuthMemberOnly) {
+          } else if (state is AuthNoOrganization) {
+            color = AppColors.error;
+            message = 'Couldn\'t find any organizations. Try again later.';
+          } else if (state is AuthOrgMember) {
+            message = 'Found an organization. Navigating you to the home screen';
+            color = AppColors.success;
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
-                builder: (_) => MemberOnlyScreen(user: state.user),
+                builder: (_) => MainClass(),
               ),
             );
           } else if (state is AuthOrgError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: AppColors.error,
-              ),
-            );
+            message = state.message;
+            color = AppColors.error;
           }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(message), backgroundColor: color),
+          );
         },
         child: SafeArea(
           child: Center(
@@ -95,9 +102,7 @@ class NoOrganizationScreen extends StatelessWidget {
                   PrimaryButton(
                     text: 'Refresh',
                     onPressed: () {
-                      context.read<AuthBloc>().add(
-                        AuthOrgVerification(user),
-                      );
+                      context.read<AuthBloc>().add(AuthOrgVerification(user));
                     },
                     icon: const Icon(
                       Icons.refresh_rounded,

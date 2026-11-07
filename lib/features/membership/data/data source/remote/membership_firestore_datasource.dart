@@ -27,12 +27,12 @@ abstract interface class MembershipFirestoreDatasource {
   /// `memberUids` index. Returns the number of member documents removed.
   Future<int> removeMemberFromAllWorkspaces({required String username});
 
-  /// Records [username] on the Firestore team document after a successful
-  /// GitHub team membership invite. Updates member arrays and count.
-  Future<void> addUsernameToTeam({
+  /// Records [memberGithubId] on the team doc `member ids` / `team lead ids`
+  /// arrays (same stable id scheme as workspace `memberUids`).
+  Future<void> addMemberIdToTeam({
     required String workspaceId,
     required String teamId,
-    required String username,
+    required String memberGithubId,
     required bool isTeamLead,
   });
 
@@ -58,7 +58,8 @@ abstract interface class MembershipFirestoreDatasource {
     required String teamId,
   });
 
-  /// Deletes the team Members doc and strips [username] from team arrays.
+  /// Deletes the team Members doc and strips [memberUid] from team arrays.
+  /// [username] is only used to clean legacy username entries in those arrays.
   Future<void> removeMemberFromTeam({
     required String workspaceId,
     required String teamId,
@@ -66,13 +67,12 @@ abstract interface class MembershipFirestoreDatasource {
     required String username,
   });
 
-  /// Updates the role field on the team Members document.
+  /// Updates the role field on the team Members document and lead index arrays.
   Future<void> updateTeamMemberRole({
     required String workspaceId,
     required String teamId,
     required String memberUid,
     required String role,
-    required String username,
     required bool isTeamLead,
   });
 }

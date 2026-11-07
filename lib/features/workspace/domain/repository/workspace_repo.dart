@@ -10,7 +10,9 @@ abstract interface class WorkspaceRepository {
 
   Future<Either<Failure, List<GitHubRepositoryEntity>>> getRepositories(String orgName);
 
-  Stream<List<WorkspaceEntity>> getWorkspaces(String userId);
+  Stream<List<WorkspaceEntity>> getWorkspaces(String userGithubId);
 
   Future<Either<Failure, bool>> deleteWorkspace(WorkspaceEntity workspace);
+
+  Future<Either<Failure, void>> leaveFromTheWorkspace({required String userId, required String workspaceId, required String repositoryName, required String githubUsername});
 }

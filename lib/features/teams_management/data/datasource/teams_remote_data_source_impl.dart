@@ -8,7 +8,14 @@ abstract interface class TeamsRemoteDataSource {
 
   Future<void> deleteTeam({required String workspaceId, required int teamId});
 
-  Future<Stream<List<TeamEntity>>> getTeams(String workspaceId);
+  /// [memberGithubId] is the stable GitHub numeric id (string).
+  /// [memberUsername] is optional legacy fallback while old team docs still
+  /// store usernames in `member ids`.
+  Future<Stream<List<TeamEntity>>> getTeams(
+    String workspaceId, {
+    String? memberGithubId,
+    String? memberUsername,
+  });
 
   Future<void> updateTeam({
     required String workspaceId,
@@ -39,17 +46,46 @@ class TeamsRemoteDataSourceImpl implements TeamsRemoteDataSource {
   }
 
   @override
-  Future<Stream<List<TeamEntity>>> getTeams(String workspaceId) async {
+  Future<Stream<List<TeamEntity>>> getTeams(
+    String workspaceId, {
+    String? memberGithubId,
+    String? memberUsername,
+  }) async {
+    final githubId = memberGithubId?.trim() ?? '';
+    final username = memberUsername?.trim().toLowerCase() ?? '';
+
+    // Listen to all teams in the workspace, then keep only teams that include
+    // this user. Server `array-contains` alone cannot match both new GitHub-id
+    // entries and legacy username entries in one query.
     return _remoteDatabaseService
         .readAll(
           FirestoreParams(
             collectionPath: 'Workspaces/$workspaceId/$_teamCollectionName',
+            orderByField: null,
           ),
         )
         .map((snapshot) {
-          return snapshot.docs.map((doc) {
-            return TeamModel.fromMap(doc.data());
-          }).toList();
+          var teams = snapshot.docs
+              .map((doc) => TeamModel.fromMap(doc.data()))
+              .toList();
+
+          if (githubId.isNotEmpty || username.isNotEmpty) {
+            teams = teams.where((team) {
+              final ids =
+                  team.membersIds.map((e) => e.toLowerCase()).toSet();
+              if (githubId.isNotEmpty &&
+                  ids.contains(githubId.toLowerCase())) {
+                return true;
+              }
+              if (username.isNotEmpty && ids.contains(username)) {
+                return true;
+              }
+              return false;
+            }).toList();
+          }
+
+          teams.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return teams;
         });
   }
 
