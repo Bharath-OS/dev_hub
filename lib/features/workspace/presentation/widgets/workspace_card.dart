@@ -1,12 +1,9 @@
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
-import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/pages/edit_workspace_content.dart';
-import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -14,7 +11,7 @@ import '../../bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import '../workspace_detail_screen.dart';
 
 /// WhatsApp-style workspace row for the main Workspaces list.
-class WorkspaceCard extends ConsumerWidget {
+class WorkspaceCard extends StatelessWidget {
   final WorkspaceEntity workspace;
   final bool isActive;
   final double progress;
@@ -36,13 +33,6 @@ class WorkspaceCard extends ConsumerWidget {
     required this.gitHubUsername,
   });
 
-  // Teams index membership by GitHub id in `member ids` (username = legacy).
-  TeamParams get teamParams => TeamParams(
-        workspaceId: workspace.id,
-        memberId: userId,
-        memberUsername: gitHubUsername,
-      );
-
   String _initials(String name) {
     if (name.trim().isEmpty) return 'W';
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -53,10 +43,10 @@ class WorkspaceCard extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final statsAsync = ref.watch(workspaceCardStatsProvider(teamParams));
-    final liveStats = statsAsync.asData?.value;
-    final teamCount = liveStats?.teamCount ?? workspace.numberOfTeams;
+  Widget build(BuildContext context) {
+    // Use denormalized count only. Live stats (teams + members + all issues
+    // per team) caused massive Firestore read spikes on the workspaces list.
+    final teamCount = workspace.numberOfTeams;
 
     final hasAvatar =
         workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty;

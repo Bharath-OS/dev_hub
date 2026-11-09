@@ -3,18 +3,21 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
+import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/team_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/teams_empty_state.dart';
 import 'package:flutter/material.dart';
 
 class WorkspaceTeamsSection extends StatelessWidget {
   final List<TeamEntity> teams;
+  final WorkspaceEntity? workspace;
   final VoidCallback? onViewAll;
   final VoidCallback? onCreateTeam;
 
   const WorkspaceTeamsSection({
     super.key,
     required this.teams,
+    this.workspace,
     this.onViewAll,
     this.onCreateTeam,
   });
@@ -76,7 +79,10 @@ class WorkspaceTeamsSection extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => TeamChatScreen(team: team),
+                      builder: (_) => TeamChatScreen(
+                        team: team,
+                        workspace: workspace,
+                      ),
                     ),
                   );
                 },

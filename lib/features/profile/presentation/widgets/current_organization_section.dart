@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/search_user_tile.dart';
@@ -14,10 +16,27 @@ import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../../core/utils/show_alert_dialog.dart';
 
 class CurrentOrganizationSection extends StatelessWidget {
-  const CurrentOrganizationSection({super.key});
+  final UserEntity user;
+  const CurrentOrganizationSection({super.key, required this.user});
+
+  String get _orgName =>
+      user.currentOrganizationLogin?.trim().isNotEmpty == true
+      ? user.currentOrganizationLogin!
+      : 'No organization selected';
+
+  String get _roleLabel {
+    final role = user.currentRole?.trim();
+    if (role == null || role.isEmpty) return 'unknown';
+    return role;
+  }
+
+  bool get _canInviteOrgMembers => AccessControl.isOrgAdmin(user.currentRole);
 
   @override
   Widget build(BuildContext context) {
+    final roleBadge = _roleLabel.toUpperCase();
+    final orgInitial = _orgName.isNotEmpty ? _orgName[0].toUpperCase() : 'O';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -31,7 +50,6 @@ class CurrentOrganizationSection extends StatelessWidget {
         const SizedBox(height: 12),
         InkWell(
           onTap: () {
-            // TODO: Add backend logic for switching/viewing current organization
             debugPrint('Clicked: Current Organization Card');
           },
           borderRadius: BorderRadius.circular(16),
@@ -48,7 +66,7 @@ class CurrentOrganizationSection extends StatelessWidget {
                   radius: 22,
                   backgroundColor: AppColors.primaryFixed,
                   child: Text(
-                    'O',
+                    orgInitial,
                     style: AppTextStyles.title.copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w700,
@@ -61,7 +79,7 @@ class CurrentOrganizationSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Organization1',
+                        _orgName,
                         style: AppTextStyles.bodyMedium.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColors.onSurface,
@@ -69,7 +87,7 @@ class CurrentOrganizationSection extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Role: admin Status: active',
+                        'Role: $_roleLabel · Status: active',
                         style: AppTextStyles.caption,
                       ),
                     ],
@@ -88,7 +106,7 @@ class CurrentOrganizationSection extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'ADMIN',
+                        roleBadge,
                         style: AppTextStyles.overline.copyWith(
                           color: AppColors.primary,
                         ),
@@ -115,12 +133,11 @@ class CurrentOrganizationSection extends StatelessWidget {
           child: ProfileTileItem(
             icon: Icons.groups_outlined,
             title: 'Organization Members',
-            subtitle: 'View members and invite people',
+            subtitle: _canInviteOrgMembers
+                ? 'View members and invite people'
+                : 'View organization members',
             onTap: () {
-              final authState = context.read<AuthBloc>().state;
-              final orgName = authState is AuthenticatedState
-                  ? authState.user.currentOrganizationLogin
-                  : null;
+              final orgName = user.currentOrganizationLogin;
 
               if (orgName == null || orgName.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -137,7 +154,10 @@ class CurrentOrganizationSection extends StatelessWidget {
               context.read<ProfileBloc>().add(LoadOrgMembers(orgName: orgName));
               CustomBottomSheet.show(
                 context: context,
-                child: _OrganizationMembersSheetContent(orgName: orgName),
+                child: _OrganizationMembersSheetContent(
+                  orgName: orgName,
+                  canInvite: _canInviteOrgMembers,
+                ),
               );
             },
           ),
@@ -149,8 +169,12 @@ class CurrentOrganizationSection extends StatelessWidget {
 
 class _OrganizationMembersSheetContent extends StatefulWidget {
   final String orgName;
+  final bool canInvite;
 
-  const _OrganizationMembersSheetContent({required this.orgName});
+  const _OrganizationMembersSheetContent({
+    required this.orgName,
+    required this.canInvite,
+  });
 
   @override
   State<_OrganizationMembersSheetContent> createState() =>
@@ -165,6 +189,15 @@ class _OrganizationMembersSheetContentState
   /// which replace [ProfileState] while the invite dialog is open, do not blank
   /// out the member list underneath.
   List<OrgMemberPreviewEntity> _loadedMembers = const [];
+
+  String? get username{
+    final authBloc = context.read<AuthBloc>();
+    final state = authBloc.state;
+    if(state is AuthenticatedState){
+      return state.user.displayName;
+    }
+    return null;
+  }
 
   List<OrgMemberPreviewEntity> _membersFor(ProfileState state) {
     if (state is OrgMembersLoaded) {
@@ -192,6 +225,17 @@ class _OrganizationMembersSheetContentState
   }
 
   Future<void> _openInviteDialog(List<OrgMemberPreviewEntity> loaded) async {
+    if (!widget.canInvite) {
+      CustomSnackBar.show(
+        context: context,
+        message:
+            'Only organization admins can invite members. '
+            'You are signed in as an organization member.',
+        color: AppColors.error,
+      );
+      return;
+    }
+
     final authState = context.read<AuthBloc>().state;
     final invitedBy = authState is AuthenticatedState ? authState.user.id : '';
 
@@ -240,6 +284,16 @@ class _OrganizationMembersSheetContentState
                 'revoked.',
     );
     if (confirmed != true || !mounted) return;
+
+    if (!widget.canInvite) {
+      CustomSnackBar.show(
+        context: context,
+        message:
+            'Only organization admins can remove members or cancel invitations.',
+        color: AppColors.error,
+      );
+      return;
+    }
 
     context.read<ProfileBloc>().add(
       RemoveOrgMember(
@@ -343,7 +397,9 @@ class _OrganizationMembersSheetContentState
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   child: Text(
-                    'No members yet. Invite someone to get started.',
+                    widget.canInvite
+                        ? 'No members yet. Invite someone to get started.'
+                        : 'No members to show yet.',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.outline,
                     ),
@@ -361,10 +417,13 @@ class _OrganizationMembersSheetContentState
                           member.githubUsername.toLowerCase(),
                         );
                         return _OrganizationMemberRow(
+                          currentUsername: username ?? 'Guest',
                           member: member,
                           isPending: isPending,
-                          onRemove: () =>
-                              _confirmRemove(member, isPending: isPending),
+                          onRemove: widget.canInvite
+                              ? () =>
+                                    _confirmRemove(member, isPending: isPending)
+                              : null,
                         );
                       },
                     ),
@@ -375,30 +434,32 @@ class _OrganizationMembersSheetContentState
               );
             },
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Builder(
-            builder: (context) {
-              final state = context.watch<ProfileBloc>().state;
-              final loaded = _membersFor(state);
-              return SizedBox(
-                width: double.infinity,
-                height: AppHeights.buttonHeight,
-                child: ElevatedButton.icon(
-                  onPressed: () => _openInviteDialog(loaded),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.onPrimary,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: AppRadius.primaryBorderRadius,
+          if (widget.canInvite) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Builder(
+              builder: (context) {
+                final state = context.watch<ProfileBloc>().state;
+                final loaded = _membersFor(state);
+                return SizedBox(
+                  width: double.infinity,
+                  height: AppHeights.buttonHeight,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openInviteDialog(loaded),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.onPrimary,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadius.primaryBorderRadius,
+                      ),
                     ),
+                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                    label: Text('Invite member', style: AppTextStyles.button),
                   ),
-                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                  label: Text('Invite member', style: AppTextStyles.button),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -406,6 +467,7 @@ class _OrganizationMembersSheetContentState
 }
 
 class _OrganizationMemberRow extends StatelessWidget {
+  final String currentUsername;
   final OrgMemberPreviewEntity member;
   final bool isPending;
   final VoidCallback? onRemove;
@@ -414,6 +476,7 @@ class _OrganizationMemberRow extends StatelessWidget {
     required this.member,
     this.isPending = false,
     this.onRemove,
+    required this.currentUsername,
   });
 
   /// Organization admins cannot be removed from this sheet.
@@ -451,7 +514,9 @@ class _OrganizationMemberRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  member.displayName,
+                  currentUsername == member.githubUsername
+                      ? 'You'
+                      : member.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium.copyWith(

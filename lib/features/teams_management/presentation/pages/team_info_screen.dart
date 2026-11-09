@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
@@ -52,9 +53,27 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     return null;
   }
 
+  String get _myGithubId {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) {
+      return '${auth.user.githubId}';
+    }
+    return '';
+  }
+
   bool _isMe(MemberEntity member, String? myUsername) {
     if (myUsername == null || myUsername.isEmpty) return false;
     return member.githubUsername.toLowerCase() == myUsername.toLowerCase();
+  }
+
+  bool _canManageTeam(List<MemberEntity> members) {
+    return AccessControl.canManageTeam(
+      workspace: widget.workspace,
+      team: widget.team,
+      githubId: _myGithubId,
+      githubUsername: _myUsername,
+      members: members,
+    );
   }
 
   void _ensureSelfInTeam(List<MemberEntity> members) {
@@ -221,9 +240,11 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
               ? membersState.members
               : <MemberEntity>[];
           final members = _sortedMembers(rawMembers, myUsername);
-          final memberCount = membersState is WatchTeamMembersLoaded
+          // Prefer live list; fall back to denormalized team.memberCount.
+          final memberCount = members.isNotEmpty
               ? members.length
               : widget.team.memberCount;
+          final canManageTeam = _canManageTeam(rawMembers);
           final isBusy = context.watch<MembershipBloc>().state
               is TeamMemberActionInProgress;
 
@@ -307,11 +328,12 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                                 label: 'Video',
                                 onTap: () => _logStub('start video calling'),
                               ),
-                              _ActionButton(
-                                icon: Icons.person_add_alt_1_outlined,
-                                label: 'Add',
-                                onTap: () => _openInvite(context),
-                              ),
+                              if (canManageTeam)
+                                _ActionButton(
+                                  icon: Icons.person_add_alt_1_outlined,
+                                  label: 'Add',
+                                  onTap: () => _openInvite(context),
+                                ),
                               _ActionButton(
                                 icon: Icons.search,
                                 label: 'Search',
@@ -381,7 +403,9 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                     else if (members.isEmpty)
                       _InfoCard(
                         child: Text(
-                          'No team members yet. Tap Add to invite someone.',
+                          canManageTeam
+                              ? 'No team members yet. Tap Add to invite someone.'
+                              : 'No team members yet.',
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.mutedTextColor,
                           ),
@@ -402,6 +426,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                               _MemberTile(
                                 member: members[i],
                                 isCurrentUser: _isMe(members[i], myUsername),
+                                canManage: canManageTeam,
                                 onMakeDeveloper: () => _changeRole(
                                   members[i],
                                   RepoRoles.developer,
@@ -440,6 +465,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
 class _MemberTile extends StatelessWidget {
   final MemberEntity member;
   final bool isCurrentUser;
+  final bool canManage;
   final VoidCallback onMakeDeveloper;
   final VoidCallback onMakeTeamLead;
   final VoidCallback onRemove;
@@ -447,6 +473,7 @@ class _MemberTile extends StatelessWidget {
   const _MemberTile({
     required this.member,
     required this.isCurrentUser,
+    required this.canManage,
     required this.onMakeDeveloper,
     required this.onMakeTeamLead,
     required this.onRemove,
@@ -498,7 +525,7 @@ class _MemberTile extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          if (!isCurrentUser)
+          if (canManage && !isCurrentUser)
             PopupMenuButton<String>(
               icon: const Icon(
                 Icons.more_vert,

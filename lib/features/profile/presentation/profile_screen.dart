@@ -7,14 +7,32 @@ import 'package:dev_hub/features/profile/presentation/widgets/logout_section.dar
 import 'package:dev_hub/features/profile/presentation/widgets/profile_footer_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_header_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/subscription_section.dart';
+import 'package:dev_hub/shared/presentation/widgets/drag_to_refresh.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../auth/domain/entities/user_entity.dart';
 import '../../auth/presentation/bloc/auth_bloc.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _onRefresh(BuildContext context) async {
+    final authBloc = context.read<AuthBloc>();
+    final state = authBloc.state;
+    if (state is! AuthenticatedState) return;
+
+    authBloc.add(AuthOrgVerification(state.user));
+    await authBloc.stream.firstWhere(
+      (next) =>
+          next is AuthOrgAdminSuccess ||
+          next is AuthOrgMember ||
+          next is AuthOrgSuccess ||
+          next is AuthOrgError ||
+          next is AuthNoOrganization,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,30 +73,44 @@ class ProfileScreen extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
-              // Responsive container
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
+              child: DragToRefresh.scrollView(
+                onRefresh: () => _onRefresh(context),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16.0,
                   vertical: 20.0,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    ProfileHeaderSection(),
-                    SizedBox(height: 24),
-                    CurrentOrganizationSection(),
-                    SizedBox(height: 24),
-                    AccountSection(),
-                    SizedBox(height: 24),
-                    AdminSection(),
-                    SizedBox(height: 24),
-                    SubscriptionSection(),
-                    SizedBox(height: 24),
-                    LogoutSection(),
-                    SizedBox(height: 24),
-                    ProfileFooterSection(),
-                    SizedBox(height: 16),
+                  children: [
+                    const ProfileHeaderSection(),
+                    const SizedBox(height: 24),
+                    BlocSelector<AuthBloc, AuthState, UserEntity?>(
+                      selector: (state) {
+                        if (state is AuthenticatedState) return state.user;
+                        // Keep last org UI visible while refresh re-verifies.
+                        if (state is AuthOrgVerifying) return state.user;
+                        if (state is AuthOrgError) return state.user;
+                        if (state is AuthNoOrganization) return state.user;
+                        return null;
+                      },
+                      builder: (context, user) {
+                        if (user == null) {
+                          return const SizedBox.shrink();
+                        }
+                        return CurrentOrganizationSection(user: user);
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    const AccountSection(),
+                    const SizedBox(height: 24),
+                    const AdminSection(),
+                    const SizedBox(height: 24),
+                    const SubscriptionSection(),
+                    const SizedBox(height: 24),
+                    const LogoutSection(),
+                    const SizedBox(height: 24),
+                    const ProfileFooterSection(),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),

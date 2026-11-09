@@ -144,6 +144,7 @@ class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
       final stream = _databaseService.readAll(
         FirestoreParams(
           collectionPath: _collectionPath(workspaceId, teamId),
+          orderByField: null,
         ),
       );
       final snapshot = await stream.first;

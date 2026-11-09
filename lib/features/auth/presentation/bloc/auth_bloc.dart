@@ -52,13 +52,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
                 selectedOrg: user.allOrganizations!.first,
               ),
             );
-            await result.fold((failure)async=>emit(AuthOrgError('Failed to select an Organization', user)), (currentUser)async{
-              if (currentUser.allOrganizations!.first.role == 'member') {
-                emit(AuthOrgMember(user));
-              } else {
-                emit(AuthOrgAdminSuccess(user));
-              }
-            });
+            await result.fold(
+              (failure) async => emit(
+                AuthOrgError('Failed to select an Organization', user),
+              ),
+              (currentUser) async {
+                final role =
+                    currentUser.currentRole?.toLowerCase() ??
+                    currentUser.allOrganizations!.first.role?.toLowerCase();
+                if (role == 'member') {
+                  emit(AuthOrgMember(currentUser));
+                } else {
+                  emit(AuthOrgAdminSuccess(currentUser));
+                }
+              },
+            );
           } else {
             emit(AuthOrgSuccess(user));
           }

@@ -36,8 +36,12 @@ class MembershipFirestoreDatasourceImpl
 
   @override
   Future<Stream<List<MemberEntity>>> getMembers(String workspaceId) async {
+    // Members docs use `joined_at`, not workspace `Created At`.
     final stream = _firestoreService.readAll(
-      FirestoreParams(collectionPath: "Workspaces/$workspaceId/Members"),
+      FirestoreParams(
+        collectionPath: "Workspaces/$workspaceId/Members",
+        orderByField: null,
+      ),
     );
     return stream.map((snapshot) {
       return snapshot.docs.map((doc) {
@@ -62,6 +66,7 @@ class MembershipFirestoreDatasourceImpl
               collectionPath: "Workspaces/$workspaceId/Members",
               queryField: 'login',
               queryValue: username,
+              orderByField: null,
             ),
           )
           .first;
@@ -203,19 +208,26 @@ class MembershipFirestoreDatasourceImpl
     required String workspaceId,
     required String teamId,
   }) async {
+    // Team Members docs use `joined_at`, not workspace `Created At`.
+    // Default orderBy would drop every doc that lacks that field.
     final stream = _firestoreService.readAll(
       FirestoreParams(
         collectionPath: _teamMembersPath(workspaceId, teamId),
+        orderByField: null,
       ),
     );
     return stream.map((snapshot) {
-      return snapshot.docs.map((doc) {
-        return MemberModel.fromFirestore(
-          data: doc.data(),
-          uid: doc.id,
-          workspaceId: workspaceId,
-        );
-      }).toList();
+      final members = snapshot.docs
+          .map(
+            (doc) => MemberModel.fromFirestore(
+              data: doc.data(),
+              uid: doc.id,
+              workspaceId: workspaceId,
+            ),
+          )
+          .toList();
+      members.sort((a, b) => b.joinedAt.compareTo(a.joinedAt));
+      return members;
     });
   }
 

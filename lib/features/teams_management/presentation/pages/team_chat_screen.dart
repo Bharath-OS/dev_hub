@@ -2,6 +2,8 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
@@ -26,8 +28,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Team chat room — Firestore-backed realtime text messages.
 class TeamChatScreen extends ConsumerStatefulWidget {
   final TeamEntity team;
+  /// Prefer passing this from workspace detail so RBAC does not depend on
+  /// [WorkspaceBloc] (invited users may not have the workspace in that list).
+  final WorkspaceEntity? workspace;
 
-  const TeamChatScreen({super.key, required this.team});
+  const TeamChatScreen({super.key, required this.team, this.workspace});
 
   @override
   ConsumerState<TeamChatScreen> createState() => _TeamChatScreenState();
@@ -149,6 +154,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   }
 
   WorkspaceEntity? _resolveWorkspace() {
+    if (widget.workspace != null) return widget.workspace;
     final state = context.read<WorkspaceBloc>().state;
     if (state is! WorkspaceDisplayState) return null;
     try {
@@ -191,8 +197,10 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     );
   }
 
-  int _liveMemberCount(WatchTeamMembersState membersState) {
-    if (membersState is WatchTeamMembersLoaded) {
+  /// Prefer live Members stream; fall back to denormalized [TeamEntity.memberCount].
+  int _displayMemberCount(WatchTeamMembersState membersState) {
+    if (membersState is WatchTeamMembersLoaded &&
+        membersState.members.isNotEmpty) {
       return membersState.members.length;
     }
     return widget.team.memberCount;
@@ -202,6 +210,27 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     final auth = context.read<AuthBloc>().state;
     if (auth is AuthenticatedState) return auth.user.id;
     return '';
+  }
+
+  UserEntity? _authUser() {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) return auth.user;
+    return null;
+  }
+
+  bool _canCreateTask({
+    required WorkspaceEntity? workspace,
+    required List<MemberEntity> members,
+  }) {
+    final user = _authUser();
+    if (user == null) return false;
+    return AccessControl.canManageTeam(
+      workspace: workspace,
+      team: widget.team,
+      githubId: '${user.githubId}',
+      githubUsername: user.githubUsername,
+      members: members,
+    );
   }
 
   @override
@@ -232,7 +261,15 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         },
         child: BlocBuilder<WatchTeamMembersBloc, WatchTeamMembersState>(
           builder: (context, membersState) {
-            final memberCount = _liveMemberCount(membersState);
+            final memberCount = _displayMemberCount(membersState);
+            final members = membersState is WatchTeamMembersLoaded
+                ? membersState.members
+                : <MemberEntity>[];
+            final workspace = _resolveWorkspace();
+            final canCreateTask = _canCreateTask(
+              workspace: workspace,
+              members: members,
+            );
 
             return Scaffold(
               backgroundColor: AppColors.surfaceContainerLow,
@@ -353,7 +390,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                   ChatInputBar(
                     teamName: teamName,
                     onSendMessage: _handleSendMessage,
-                    onCreateTask: _openCreateTaskSheet,
+                    onCreateTask: canCreateTask ? _openCreateTaskSheet : null,
                   ),
                 ],
               ),

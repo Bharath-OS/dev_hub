@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
@@ -105,10 +106,12 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
     );
   }
 
-  void _openTeamChat(TeamEntity team) {
+  void _openTeamChat(TeamEntity team, WorkspaceEntity workspace) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => TeamChatScreen(team: team)),
+      MaterialPageRoute(
+        builder: (_) => TeamChatScreen(team: team, workspace: workspace),
+      ),
     );
   }
 
@@ -244,16 +247,25 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
             final activeMilestone =
                 ref.watch(activeMilestoneProvider(widget.workspaceId));
             final remainingOpen = activeMilestone?.openIssueCount ?? 0;
+            final canCreateTeam = AccessControl.isWorkspaceAdmin(
+              workspace: workspace,
+              githubId: widget.userId,
+            );
 
             return Scaffold(
               backgroundColor: AppColors.background,
               appBar: WorkspaceDetailAppBar(workspace: workspace),
-              floatingActionButton: FloatingActionButton(
-                onPressed: () => _showCreateTeamSheet(workspace),
-                backgroundColor: AppColors.primaryContainer,
-                shape: const CircleBorder(),
-                child: const Icon(Icons.group_add, color: AppColors.white),
-              ),
+              floatingActionButton: canCreateTeam
+                  ? FloatingActionButton(
+                      onPressed: () => _showCreateTeamSheet(workspace),
+                      backgroundColor: AppColors.primaryContainer,
+                      shape: const CircleBorder(),
+                      child: const Icon(
+                        Icons.group_add,
+                        color: AppColors.white,
+                      ),
+                    )
+                  : null,
               body: BlocBuilder<WatchTeamBloc, WatchTeamState>(
                 builder: (context, watchTeamState) {
                   List<TeamEntity> teams = [];
@@ -388,7 +400,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                                         )
                                       : null,
                                 ),
-                                onTap: () => _openTeamChat(team),
+                                onTap: () => _openTeamChat(team, workspace),
                               );
                             },
                             childCount: teams.length,

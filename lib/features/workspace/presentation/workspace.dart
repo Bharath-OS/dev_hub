@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
@@ -102,7 +103,14 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     state.workspaces.isEmpty
                         ? SliverFillRemaining(
                             hasScrollBody: false,
-                            child: Center(child: Text(textAlign: TextAlign.center,user!.currentRole == 'member'? 'No Workspaces found. Inform the team lead or the admin to invite you to any workspaces.':'No workspaces found. Create one to start.')),
+                            child: Center(
+                              child: Text(
+                                textAlign: TextAlign.center,
+                                AccessControl.isOrgMember(user!.currentRole)
+                                    ? 'No Workspaces found. Inform the team lead or the admin to invite you to any workspaces.'
+                                    : 'No workspaces found. Create one to start.',
+                              ),
+                            ),
                           )
                         : SliverList(
                             delegate: SliverChildBuilderDelegate((
@@ -112,7 +120,12 @@ class _WorkspacePageState extends State<WorkspacePage> {
                               final workspace = state.workspaces[index];
                               return Column(
                                 children: [
-                                  WorkspaceCard(workspace: workspace,userRole: user!.currentRole!, userId: user!.githubId.toString(),gitHubUsername: user!.githubUsername,),
+                                  WorkspaceCard(
+                                    workspace: workspace,
+                                    userRole: user!.currentRole ?? 'member',
+                                    userId: user!.githubId.toString(),
+                                    gitHubUsername: user!.githubUsername,
+                                  ),
                                   const Divider(
                                     height: 1,
                                     indent: 76,
@@ -140,12 +153,14 @@ class _WorkspacePageState extends State<WorkspacePage> {
           ),
         ),
       ),
-      floatingActionButton: user!.currentRole != 'member' ? FloatingActionButton(
-        onPressed: _showCreateWorkspaceBottomSheet,
-        backgroundColor: AppColors.primaryContainer,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: AppColors.white, size: 28),
-      ): null,
+      floatingActionButton: AccessControl.isOrgAdmin(user?.currentRole)
+          ? FloatingActionButton(
+              onPressed: _showCreateWorkspaceBottomSheet,
+              backgroundColor: AppColors.primaryContainer,
+              shape: const CircleBorder(),
+              child: const Icon(Icons.add, color: AppColors.white, size: 28),
+            )
+          : null,
     );
   }
 }

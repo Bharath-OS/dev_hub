@@ -266,15 +266,16 @@ class _ChatInputBarState extends State<ChatInputBar> {
                         }
                       },
                     ),
-                    _buildAttachmentOption(
-                      icon: Icons.add_task_rounded,
-                      label: 'Task',
-                      color: AppColors.primary,
-                      onTap: () {
-                        Navigator.pop(bottomSheetContext);
-                        widget.onCreateTask?.call();
-                      },
-                    ),
+                    if (widget.onCreateTask != null)
+                      _buildAttachmentOption(
+                        icon: Icons.add_task_rounded,
+                        label: 'Task',
+                        color: AppColors.primary,
+                        onTap: () {
+                          Navigator.pop(bottomSheetContext);
+                          widget.onCreateTask!();
+                        },
+                      ),
                   ],
                 ),
                 const SizedBox(height: 12),

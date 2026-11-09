@@ -11,6 +11,8 @@ class UserEntity {
   final List<GitHubOrgInfo>? ownOrganizations;
   final String? currentOrganizationId; // selected org ID
   final String? currentOrganizationLogin; // selected org login
+  /// Role in the currently selected GitHub organization
+  /// (`admin` / `owner` / `member`). Not a repository or team role.
   final String? currentRole;
   final List<String> workspaces; // ids of workspaces the user can access
   final SubscriptionInfo? subscription; // subscription state

@@ -81,9 +81,12 @@ class OrgRepositoryImpl implements OrgRepository {
         },
       );
 
+      // currentRole is the GitHub *organization* membership role
+      // (admin / owner / member), not a repository or team role.
       final updatedUser = user.copyWith(
         currentOrganizationId: selectedOrg.id,
         currentOrganizationLogin: selectedOrg.login,
+        currentRole: selectedOrg.role,
         lastSeen: now,
       );
 
