@@ -89,9 +89,41 @@ class GithubOrganizationDatasourceImpl implements GithubOrganizationDatasource {
     int page = 1,
     int perPage = 100,
   }) async {
+    // Member payloads omit `role`. Fetch admins and members separately so we
+    // can label each row correctly.
+    final admins = await _getOrgMembersByRole(
+      orgName: orgName,
+      role: 'admin',
+      page: page,
+      perPage: perPage,
+    );
+    final members = await _getOrgMembersByRole(
+      orgName: orgName,
+      role: 'member',
+      page: page,
+      perPage: perPage,
+    );
+
+    final seen = <String>{};
+    return [
+      ...admins,
+      ...members,
+    ].where((member) => seen.add(member.githubUsername.toLowerCase())).toList();
+  }
+
+  Future<List<OrgMemberPreviewModel>> _getOrgMembersByRole({
+    required String orgName,
+    required String role,
+    required int page,
+    required int perPage,
+  }) async {
     final params = ApiParams(
       endpoint: _apiEndpoints.getOrgMembersEndpoint(orgName: orgName),
-      queryParams: {'page': '$page', 'per_page': '$perPage'},
+      queryParams: {
+        'page': '$page',
+        'per_page': '$perPage',
+        'role': role,
+      },
     );
 
     final result = await _apiClient.get(params);
@@ -103,7 +135,7 @@ class GithubOrganizationDatasourceImpl implements GithubOrganizationDatasource {
         if (data is! List) return <OrgMemberPreviewModel>[];
         return data
             .whereType<Map<String, dynamic>>()
-            .map(OrgMemberPreviewModel.fromMap)
+            .map((map) => OrgMemberPreviewModel.fromMap(map, roleLabel: role))
             .toList();
       });
     });

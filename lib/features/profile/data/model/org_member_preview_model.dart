@@ -8,12 +8,19 @@ class OrgMemberPreviewModel extends OrgMemberPreviewEntity {
     super.avatarUrl,
   });
 
-  factory OrgMemberPreviewModel.fromMap(Map<String, dynamic> map) {
+  factory OrgMemberPreviewModel.fromMap(
+    Map<String, dynamic> map, {
+    String? roleLabel,
+  }) {
     return OrgMemberPreviewModel(
       displayName: (map['name'] ?? map['display_name'] ?? map['login'] ?? '')
           as String,
       githubUsername: (map['login'] ?? map['github_username'] ?? '') as String,
-      roleLabel: (map['role'] ?? map['role_label'] ?? 'member') as String,
+      // GitHub GET /orgs/{org}/members does not include role on each user;
+      // callers pass [roleLabel] from the `role` query filter.
+      roleLabel:
+          roleLabel ??
+          (map['role'] ?? map['role_label'] ?? 'member') as String,
       avatarUrl: (map['avatar_url'] ?? '') as String?,
     );
   }

@@ -157,6 +157,7 @@ class CurrentOrganizationSection extends StatelessWidget {
                 child: _OrganizationMembersSheetContent(
                   orgName: orgName,
                   canInvite: _canInviteOrgMembers,
+                  currentGithubUsername: user.githubUsername,
                 ),
               );
             },
@@ -170,10 +171,12 @@ class CurrentOrganizationSection extends StatelessWidget {
 class _OrganizationMembersSheetContent extends StatefulWidget {
   final String orgName;
   final bool canInvite;
+  final String currentGithubUsername;
 
   const _OrganizationMembersSheetContent({
     required this.orgName,
     required this.canInvite,
+    required this.currentGithubUsername,
   });
 
   @override
@@ -189,15 +192,6 @@ class _OrganizationMembersSheetContentState
   /// which replace [ProfileState] while the invite dialog is open, do not blank
   /// out the member list underneath.
   List<OrgMemberPreviewEntity> _loadedMembers = const [];
-
-  String? get username{
-    final authBloc = context.read<AuthBloc>();
-    final state = authBloc.state;
-    if(state is AuthenticatedState){
-      return state.user.displayName;
-    }
-    return null;
-  }
 
   List<OrgMemberPreviewEntity> _membersFor(ProfileState state) {
     if (state is OrgMembersLoaded) {
@@ -417,7 +411,7 @@ class _OrganizationMembersSheetContentState
                           member.githubUsername.toLowerCase(),
                         );
                         return _OrganizationMemberRow(
-                          currentUsername: username ?? 'Guest',
+                          currentGithubUsername: widget.currentGithubUsername,
                           member: member,
                           isPending: isPending,
                           onRemove: widget.canInvite
@@ -467,7 +461,7 @@ class _OrganizationMembersSheetContentState
 }
 
 class _OrganizationMemberRow extends StatelessWidget {
-  final String currentUsername;
+  final String currentGithubUsername;
   final OrgMemberPreviewEntity member;
   final bool isPending;
   final VoidCallback? onRemove;
@@ -476,11 +470,15 @@ class _OrganizationMemberRow extends StatelessWidget {
     required this.member,
     this.isPending = false,
     this.onRemove,
-    required this.currentUsername,
+    required this.currentGithubUsername,
   });
 
   /// Organization admins cannot be removed from this sheet.
   bool get _isAdmin => member.roleLabel.toLowerCase().contains('admin');
+
+  bool get _isCurrentUser =>
+      member.githubUsername.toLowerCase() ==
+      currentGithubUsername.toLowerCase();
 
   @override
   Widget build(BuildContext context) {
@@ -514,9 +512,7 @@ class _OrganizationMemberRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  currentUsername == member.githubUsername
-                      ? 'You'
-                      : member.displayName,
+                  _isCurrentUser ? 'You' : member.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium.copyWith(
