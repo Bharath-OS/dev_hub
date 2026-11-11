@@ -61,4 +61,46 @@ class ChatRepositoryImpl implements ChatRepository {
       return left(Failure(error.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, MessageEntity>> sendMediaMessage(
+    SendMediaMessageParams params,
+  ) async {
+    try {
+      if (params.mediaUrl.isEmpty) {
+        return left(Failure('Attachment is missing'));
+      }
+
+      final id = remoteDatasource.generateId(
+        workspaceId: params.workspaceId,
+        teamId: params.teamId,
+      );
+      final model = MessageModel(
+        id: id,
+        workspaceId: params.workspaceId,
+        teamId: params.teamId,
+        senderId: params.senderId,
+        senderName: params.senderName,
+        senderAvatarUrl: params.senderAvatarUrl,
+        type: params.type,
+        // Readable fallback for clients that only understand text messages.
+        text: switch (params.type) {
+          'image' => 'Photo',
+          'audio' => 'Voice message',
+          _ => params.fileName,
+        },
+        createdAt: DateTime.now(),
+        status: 'sent',
+        mediaUrl: params.mediaUrl,
+        fileName: params.fileName,
+        fileSizeBytes: params.fileSizeBytes,
+        mimeType: params.mimeType,
+        durationMs: params.durationMs,
+      );
+      final saved = await remoteDatasource.sendTextMessage(model);
+      return right(saved.toEntity());
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
 }

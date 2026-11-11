@@ -11,4 +11,8 @@ abstract class ChatRepository {
   Future<Either<Failure, MessageEntity>> sendTextMessage(
     SendTextMessageParams params,
   );
+
+  Future<Either<Failure, MessageEntity>> sendMediaMessage(
+    SendMediaMessageParams params,
+  );
 }

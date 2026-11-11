@@ -9,6 +9,11 @@ class MessageEntity {
   final String text;
   final DateTime createdAt;
   final String status;
+  final String? mediaUrl;
+  final String? fileName;
+  final int? fileSizeBytes;
+  final String? mimeType;
+  final int? durationMs;
 
   const MessageEntity({
     required this.id,
@@ -21,6 +26,11 @@ class MessageEntity {
     required this.createdAt,
     required this.status,
     this.senderAvatarUrl,
+    this.mediaUrl,
+    this.fileName,
+    this.fileSizeBytes,
+    this.mimeType,
+    this.durationMs,
   });
 
   bool get isText => type == 'text';

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
+import 'package:dev_hub/features/chat/domain/usecases/send_media_message_usecase.dart';
 import 'package:dev_hub/features/chat/domain/usecases/send_text_message_usecase.dart';
 import 'package:dev_hub/features/chat/domain/usecases/watch_messages_usecase.dart';
 import 'package:dev_hub/features/chat/params/chat_params.dart';
@@ -13,16 +14,19 @@ part 'chat_state.dart';
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final WatchMessagesUseCase _watchMessagesUseCase;
   final SendTextMessageUseCase _sendTextMessageUseCase;
+  final SendMediaMessageUseCase _sendMediaMessageUseCase;
   StreamSubscription<List<MessageEntity>>? _messagesSub;
 
   ChatBloc({
     required WatchMessagesUseCase watchMessagesUseCase,
     required SendTextMessageUseCase sendTextMessageUseCase,
+    required this._sendMediaMessageUseCase,
   })  : _watchMessagesUseCase = watchMessagesUseCase,
         _sendTextMessageUseCase = sendTextMessageUseCase,
         super(ChatInitial()) {
     on<ChatWatchStarted>(_onWatchStarted);
     on<ChatSendTextRequested>(_onSendText);
+    on<ChatSendMediaRequested>(_onSendMedia);
     on<_ChatMessagesUpdated>(_onMessagesUpdated);
     on<_ChatStreamFailed>(_onStreamFailed);
   }
@@ -107,6 +111,47 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         senderName: event.senderName,
         senderAvatarUrl: event.senderAvatarUrl,
         text: event.text,
+      ),
+    );
+
+    result.fold(
+      (failure) {
+        final loaded = state;
+        if (loaded is ChatLoaded) {
+          emit(loaded.copyWith(isSending: false, sendError: failure.message));
+        }
+      },
+      (_) {
+        final loaded = state;
+        if (loaded is ChatLoaded) {
+          emit(loaded.copyWith(isSending: false, clearSendError: true));
+        }
+      },
+    );
+  }
+
+  Future<void> _onSendMedia(
+    ChatSendMediaRequested event,
+    Emitter<ChatState> emit,
+  ) async {
+    final current = state;
+    if (current is ChatLoaded) {
+      emit(current.copyWith(isSending: true, clearSendError: true));
+    }
+
+    final result = await _sendMediaMessageUseCase(
+      SendMediaMessageParams(
+        workspaceId: event.workspaceId,
+        teamId: event.teamId,
+        senderId: event.senderId,
+        senderName: event.senderName,
+        senderAvatarUrl: event.senderAvatarUrl,
+        type: event.type,
+        mediaUrl: event.mediaUrl,
+        fileName: event.fileName,
+        fileSizeBytes: event.fileSizeBytes,
+        mimeType: event.mimeType,
+        durationMs: event.durationMs,
       ),
     );
 

@@ -2,6 +2,8 @@ enum ChatMessageType {
   text,
   pullRequest,
   audio,
+  image,
+  file,
 }
 
 enum ChatMessageStatus {
@@ -30,6 +32,13 @@ class ChatMessage {
   final String? audioDuration;
   final List<double>? waveform;
 
+  // Media details (image / file / audio)
+  final String? mediaUrl;
+  final String? fileName;
+  final int? fileSizeBytes;
+  final String? mimeType;
+  final int? durationMs;
+
   const ChatMessage({
     required this.id,
     required this.senderName,
@@ -44,6 +53,11 @@ class ChatMessage {
     this.prUrl,
     this.audioDuration,
     this.waveform,
+    this.mediaUrl,
+    this.fileName,
+    this.fileSizeBytes,
+    this.mimeType,
+    this.durationMs,
   });
 
   ChatMessage copyWith({
@@ -60,6 +74,11 @@ class ChatMessage {
     String? prUrl,
     String? audioDuration,
     List<double>? waveform,
+    String? mediaUrl,
+    String? fileName,
+    int? fileSizeBytes,
+    String? mimeType,
+    int? durationMs,
   }) {
     return ChatMessage(
       id: id ?? this.id,
@@ -75,6 +94,11 @@ class ChatMessage {
       prUrl: prUrl ?? this.prUrl,
       audioDuration: audioDuration ?? this.audioDuration,
       waveform: waveform ?? this.waveform,
+      mediaUrl: mediaUrl ?? this.mediaUrl,
+      fileName: fileName ?? this.fileName,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      mimeType: mimeType ?? this.mimeType,
+      durationMs: durationMs ?? this.durationMs,
     );
   }
 

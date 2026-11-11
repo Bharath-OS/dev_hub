@@ -129,6 +129,7 @@ class ChatTextMessageBubble extends StatelessWidget {
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         message.text ?? '',
@@ -139,14 +140,11 @@ class ChatTextMessageBubble extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.bottomRight,
-                        child: Text(
-                          message.time,
-                          style: AppTextStyles.caption.copyWith(
-                            color: const Color(0xFF9CA3AF),
-                            fontSize: 11,
-                          ),
+                      Text(
+                        message.time,
+                        style: AppTextStyles.caption.copyWith(
+                          color: const Color(0xFF9CA3AF),
+                          fontSize: 11,
                         ),
                       ),
                     ],

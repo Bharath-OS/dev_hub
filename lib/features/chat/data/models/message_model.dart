@@ -13,6 +13,11 @@ class MessageModel extends MessageEntity {
     required super.createdAt,
     required super.status,
     super.senderAvatarUrl,
+    super.mediaUrl,
+    super.fileName,
+    super.fileSizeBytes,
+    super.mimeType,
+    super.durationMs,
   });
 
   factory MessageModel.fromFirestore({
@@ -30,6 +35,11 @@ class MessageModel extends MessageEntity {
       text: (data['text'] ?? '') as String,
       createdAt: _parseDate(data['createdAt']) ?? DateTime.now(),
       status: (data['status'] ?? 'sent') as String,
+      mediaUrl: data['mediaUrl'] as String?,
+      fileName: data['fileName'] as String?,
+      fileSizeBytes: (data['fileSizeBytes'] as num?)?.toInt(),
+      mimeType: data['mimeType'] as String?,
+      durationMs: (data['durationMs'] as num?)?.toInt(),
     );
   }
 
@@ -47,6 +57,11 @@ class MessageModel extends MessageEntity {
       // is null until the write is acknowledged, which breaks chat ordering).
       'createdAt': Timestamp.fromDate(createdAt),
       'status': status,
+      if (mediaUrl != null) 'mediaUrl': mediaUrl,
+      if (fileName != null) 'fileName': fileName,
+      if (fileSizeBytes != null) 'fileSizeBytes': fileSizeBytes,
+      if (mimeType != null) 'mimeType': mimeType,
+      if (durationMs != null) 'durationMs': durationMs,
     };
   }
 
