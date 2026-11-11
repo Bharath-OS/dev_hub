@@ -8,8 +8,15 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
+import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:dev_hub/features/chat/presentation/mappers/message_ui_mapper.dart';
+import 'package:dev_hub/features/media/domain/entity/media_attachment_entity.dart';
+import 'package:dev_hub/features/media/presentation/bloc/media_bloc.dart';
+import 'package:dev_hub/features/media/presentation/widgets/image_source_sheet.dart';
+import 'package:dev_hub/features/media/presentation/widgets/media_message_bubble.dart';
+import 'package:dev_hub/features/media/presentation/widgets/media_upload_banner.dart';
+import 'package:dev_hub/features/media/presentation/widgets/voice_recording_bar.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -42,10 +49,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _ensureSelfRequested = false;
   int _lastMessageCount = 0;
+  late final MediaBloc _mediaBloc;
 
   @override
   void initState() {
     super.initState();
+    _mediaBloc = context.read<MediaBloc>();
     context.read<WatchTeamMembersBloc>().add(
           WatchTeamMembersStarted(
             workspaceId: widget.team.workspaceId,
@@ -92,6 +101,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
   @override
   void dispose() {
+    _mediaBloc.add(const MediaRecordingCancelled());
     _scrollController.dispose();
     super.dispose();
   }
@@ -149,6 +159,90 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
             senderName: displayName,
             senderAvatarUrl: user.avatarUrl,
             text: text,
+          ),
+        );
+  }
+
+  bool _ensureSignedIn() {
+    if (_authUser() != null) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Sign in to send messages')),
+    );
+    return false;
+  }
+
+  Future<void> _pickImage() async {
+    if (!_ensureSignedIn()) return;
+    final source = await ImageSourceSheet.show(context);
+    if (source == null || !mounted) return;
+    _mediaBloc.add(
+      MediaImagePickRequested(
+        source: source,
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        userId: _currentUserId(),
+      ),
+    );
+  }
+
+  void _pickDocument() {
+    if (!_ensureSignedIn()) return;
+    _mediaBloc.add(
+      MediaDocumentPickRequested(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        userId: _currentUserId(),
+      ),
+    );
+  }
+
+  void _startRecording() {
+    if (!_ensureSignedIn()) return;
+    _mediaBloc.add(const MediaRecordingStarted());
+  }
+
+  void _sendRecording() {
+    _mediaBloc.add(
+      MediaRecordingFinished(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        userId: _currentUserId(),
+      ),
+    );
+  }
+
+  void _handleMediaState(BuildContext context, MediaState state) {
+    if (state is MediaFailure) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(state.message)),
+      );
+    } else if (state is MediaUploaded &&
+        state.workspaceId == widget.team.workspaceId &&
+        state.teamId == widget.team.id.toString()) {
+      _sendMediaMessage(state.attachment);
+    }
+  }
+
+  void _sendMediaMessage(MediaAttachmentEntity attachment) {
+    final user = _authUser();
+    if (user == null) return;
+    final displayName = user.displayName.isNotEmpty
+        ? user.displayName
+        : user.githubUsername;
+
+    context.read<ChatBloc>().add(
+          ChatSendMediaRequested(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            senderId: user.id,
+            senderName: displayName,
+            senderAvatarUrl: user.avatarUrl,
+            type: attachment.kind.wireName,
+            mediaUrl: attachment.url,
+            fileName: attachment.fileName,
+            fileSizeBytes: attachment.sizeBytes,
+            mimeType: attachment.mimeType,
+            durationMs: attachment.durationMs,
           ),
         );
   }
@@ -378,19 +472,48 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                             ),
                             itemCount: uiMessages.length,
                             itemBuilder: (context, index) {
-                              return ChatTextMessageBubble(
-                                message: uiMessages[index],
-                              );
+                              final message = uiMessages[index];
+                              if (message.type == ChatMessageType.image ||
+                                  message.type == ChatMessageType.file ||
+                                  message.type == ChatMessageType.audio) {
+                                return MediaMessageBubble(message: message);
+                              }
+                              return ChatTextMessageBubble(message: message);
                             },
                           );
                         },
                       ),
                     ),
                   ),
-                  ChatInputBar(
-                    teamName: teamName,
-                    onSendMessage: _handleSendMessage,
-                    onCreateTask: canCreateTask ? _openCreateTaskSheet : null,
+                  BlocConsumer<MediaBloc, MediaState>(
+                    listener: _handleMediaState,
+                    builder: (context, mediaState) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (mediaState is MediaUploading)
+                            MediaUploadBanner(kind: mediaState.kind),
+                          ChatInputBar(
+                            teamName: teamName,
+                            onSendMessage: _handleSendMessage,
+                            onCreateTask:
+                                canCreateTask ? _openCreateTaskSheet : null,
+                            onPickMedia: _pickImage,
+                            onPickDocument: _pickDocument,
+                            onVoiceRecord: _startRecording,
+                            recordingBar: mediaState is MediaRecording
+                                ? VoiceRecordingBar(
+                                    startedAt: mediaState.startedAt,
+                                    onCancel: () => _mediaBloc.add(
+                                      const MediaRecordingCancelled(),
+                                    ),
+                                    onSend: _sendRecording,
+                                  )
+                                : null,
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),

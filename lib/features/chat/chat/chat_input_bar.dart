@@ -11,6 +11,8 @@ class ChatInputBar extends StatefulWidget {
   final VoidCallback? onCreateTask;
   final VoidCallback? onPickMedia;
   final VoidCallback? onPickDocument;
+  /// Replaces the input row while a voice message is being recorded.
+  final Widget? recordingBar;
 
   const ChatInputBar({
     super.key,
@@ -21,6 +23,7 @@ class ChatInputBar extends StatefulWidget {
     this.onCreateTask,
     this.onPickMedia,
     this.onPickDocument,
+    this.recordingBar,
   });
 
   @override
@@ -87,7 +90,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
           ),
         ),
       ),
-      child: Row(
+      child: widget.recordingBar ?? Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           InkWell(

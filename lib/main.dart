@@ -26,9 +26,24 @@ import 'package:dev_hub/features/profile/domain/usecase/remove_org_member_usecas
 import 'package:dev_hub/features/profile/domain/usecase/update_personal_info_usecase.dart';
 import 'package:dev_hub/features/chat/data/datasource/chat_firestore_datasource.dart';
 import 'package:dev_hub/features/chat/data/repository/chat_repository_impl.dart';
+import 'package:dev_hub/features/chat/domain/usecases/send_media_message_usecase.dart';
 import 'package:dev_hub/features/chat/domain/usecases/send_text_message_usecase.dart';
 import 'package:dev_hub/features/chat/domain/usecases/watch_messages_usecase.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
+import 'package:dev_hub/features/media/data/datasources/media_compressor_data_source.dart';
+import 'package:dev_hub/features/media/data/datasources/media_document_data_source.dart';
+import 'package:dev_hub/features/media/data/datasources/media_file_opener_data_source.dart';
+import 'package:dev_hub/features/media/data/datasources/media_upload_data_source.dart';
+import 'package:dev_hub/features/media/data/datasources/voice_recorder_data_source.dart';
+import 'package:dev_hub/features/media/data/repository/media_repository_impl.dart';
+import 'package:dev_hub/features/media/domain/usecases/cancel_voice_recording_usecase.dart';
+import 'package:dev_hub/features/media/domain/usecases/open_document_usecase.dart';
+import 'package:dev_hub/features/media/domain/usecases/pick_document_usecase.dart';
+import 'package:dev_hub/features/media/domain/usecases/pick_image_usecase.dart';
+import 'package:dev_hub/features/media/domain/usecases/start_voice_recording_usecase.dart';
+import 'package:dev_hub/features/media/domain/usecases/stop_voice_recording_usecase.dart';
+import 'package:dev_hub/features/media/domain/usecases/upload_media_usecase.dart';
+import 'package:dev_hub/features/media/presentation/bloc/media_bloc.dart';
 import 'package:dev_hub/features/milestone/data/datasource/milestone_firestore_datasource.dart';
 import 'package:dev_hub/features/milestone/data/repository/milestone_repository_impl.dart';
 import 'package:dev_hub/features/milestone/domain/usecases/milestone_usecases.dart';
@@ -76,6 +91,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:record/record.dart' show AudioRecorder;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/auth/data/datasource/local/auth_local_database_impl.dart';
 import 'features/auth/data/datasource/remote/auth_remote_data_source.dart';
@@ -258,6 +274,24 @@ void main() async {
   );
   final watchMessagesUseCase = WatchMessagesUseCase(chatRepository);
   final sendTextMessageUseCase = SendTextMessageUseCase(chatRepository);
+  final sendMediaMessageUseCase = SendMediaMessageUseCase(chatRepository);
+
+  final mediaRepository = MediaRepositoryImpl(
+    imagePickerDataSource: MediaDataSourceImpl(ImagePicker()),
+    compressorDataSource: MediaCompressorDataSourceImpl(),
+    documentDataSource: MediaDocumentDataSourceImpl(),
+    fileOpenerDataSource: MediaFileOpenerDataSourceImpl(),
+    voiceRecorderDataSource: VoiceRecorderDataSourceImpl(AudioRecorder()),
+    uploadDataSource: MediaUploadDataSourceImpl(Supabase.instance.client.storage),
+  );
+  final pickImageUseCase = PickImageUseCase(mediaRepository);
+  final pickDocumentUseCase = PickDocumentUseCase(mediaRepository);
+  final startVoiceRecordingUseCase = StartVoiceRecordingUseCase(mediaRepository);
+  final stopVoiceRecordingUseCase = StopVoiceRecordingUseCase(mediaRepository);
+  final cancelVoiceRecordingUseCase =
+      CancelVoiceRecordingUseCase(mediaRepository);
+  final uploadMediaUseCase = UploadMediaUseCase(mediaRepository);
+  final openDocumentUseCase = OpenDocumentUseCase(mediaRepository);
 
   final authUseCase = AuthUseCase(authRepository);
   final fetchUserOrgsUseCase = FetchUserOrgsUseCase(orgRepository);
@@ -397,6 +431,18 @@ void main() async {
             create: (_) => ChatBloc(
               watchMessagesUseCase: watchMessagesUseCase,
               sendTextMessageUseCase: sendTextMessageUseCase,
+              sendMediaMessageUseCase: sendMediaMessageUseCase,
+            ),
+          ),
+          BlocProvider(
+            create: (_) => MediaBloc(
+              pickImageUseCase: pickImageUseCase,
+              pickDocumentUseCase: pickDocumentUseCase,
+              startVoiceRecordingUseCase: startVoiceRecordingUseCase,
+              stopVoiceRecordingUseCase: stopVoiceRecordingUseCase,
+              cancelVoiceRecordingUseCase: cancelVoiceRecordingUseCase,
+              uploadMediaUseCase: uploadMediaUseCase,
+              openDocumentUseCase: openDocumentUseCase,
             ),
           ),
         ],
