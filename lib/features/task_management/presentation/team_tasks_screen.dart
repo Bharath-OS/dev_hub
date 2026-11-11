@@ -1,7 +1,9 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
@@ -10,6 +12,7 @@ import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -31,6 +34,12 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   String get _owner => widget.team.resolvedOwner;
 
   String get _repo => widget.team.resolvedRepo;
+
+  bool get _isDeveloper {
+    final auth = context.read<AuthBloc>().state;
+    return auth is AuthenticatedState &&
+        AccessControl.isOrgMember(auth.user.currentRole);
+  }
 
   @override
   void initState() {
@@ -212,7 +221,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           child: Container(height: 1, color: AppColors.border),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: _isDeveloper
+          ? null
+          : FloatingActionButton.extended(
         onPressed: tasksState.isSubmitting ? null : _openCreateTaskSheet,
         backgroundColor: AppColors.primaryContainer,
         foregroundColor: AppColors.onPrimary,

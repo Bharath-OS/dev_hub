@@ -89,7 +89,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
                       delegate: SliverChildListDelegate([
                         const WorkspaceSearchBar(),
                         const SizedBox(height: 12),
-                        const WorkspaceFilterChips(),
+                        WorkspaceFilterChips(
+                          showOwned: !AccessControl.isOrgMember(user?.currentRole),
+                        ),
                         const SizedBox(height: 16),
                       ]),
                     ),

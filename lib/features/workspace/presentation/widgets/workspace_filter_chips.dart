@@ -6,9 +6,13 @@ import '../../../../core/constants/app_text_styles.dart';
 class WorkspaceFilterChips extends StatefulWidget {
   final ValueChanged<String>? onFilterSelected;
 
+  /// Hide the 'Owned' chip (e.g. developers don't own workspaces).
+  final bool showOwned;
+
   const WorkspaceFilterChips({
     super.key,
     this.onFilterSelected,
+    this.showOwned = true,
   });
 
   @override
@@ -18,7 +22,13 @@ class WorkspaceFilterChips extends StatefulWidget {
 class _WorkspaceFilterChipsState extends State<WorkspaceFilterChips> {
   int _selectedIndex = 0;
 
-  final List<String> _filters = ['All', 'Owned', 'Joined', 'Recent', 'Favorites'];
+  List<String> get _filters => [
+        'All',
+        if (widget.showOwned) 'Owned',
+        'Joined',
+        'Recent',
+        'Favorites',
+      ];
 
   @override
   Widget build(BuildContext context) {

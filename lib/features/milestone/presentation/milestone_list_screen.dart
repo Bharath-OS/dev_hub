@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
@@ -28,6 +29,7 @@ class MilestoneListScreen extends ConsumerStatefulWidget {
 class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
   String? _permissionKey;
   String _username = '';
+  bool _isDeveloper = false;
 
   @override
   void initState() {
@@ -41,6 +43,7 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
     final authState = context.read<AuthBloc>().state;
     if (authState is AuthenticatedState) {
       _username = authState.user.githubUsername;
+      _isDeveloper = AccessControl.isOrgMember(authState.user.currentRole);
     }
 
     final repoFullName = widget.workspace.repositoryName;
@@ -66,6 +69,7 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
   }
 
   bool get _canManage {
+    if (_isDeveloper) return false;
     final key = _permissionKey;
     if (key == null) return false;
     return ref.watch(repoPermissionProvider(key)).canManageMilestones;

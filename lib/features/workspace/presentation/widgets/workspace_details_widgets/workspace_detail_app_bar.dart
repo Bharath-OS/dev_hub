@@ -14,9 +14,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   final WorkspaceEntity workspace;
 
+  /// Workspace admins only: shows Edit / Delete. Developers see Milestones only.
+  final bool canManageWorkspace;
+
   const WorkspaceDetailAppBar({
     super.key,
     required this.workspace,
+    required this.canManageWorkspace,
   });
 
   String _getInitials(String name) {
@@ -77,11 +81,13 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
               value: 'milestones',
               child: Text('Milestones'),
             ),
-            const PopupMenuItem(value: 'edit', child: Text('Edit')),
-            const PopupMenuItem(
-              value: 'delete',
-              child: Text('Delete', style: TextStyle(color: AppColors.error)),
-            ),
+            if (canManageWorkspace) ...[
+              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              const PopupMenuItem(
+                value: 'delete',
+                child: Text('Delete', style: TextStyle(color: AppColors.error)),
+              ),
+            ],
           ],
         ),
       ],

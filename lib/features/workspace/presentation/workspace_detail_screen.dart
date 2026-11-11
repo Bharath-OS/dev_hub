@@ -254,7 +254,10 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
 
             return Scaffold(
               backgroundColor: AppColors.background,
-              appBar: WorkspaceDetailAppBar(workspace: workspace),
+              appBar: WorkspaceDetailAppBar(
+                workspace: workspace,
+                canManageWorkspace: canCreateTeam,
+              ),
               floatingActionButton: canCreateTeam
                   ? FloatingActionButton(
                       onPressed: () => _showCreateTeamSheet(workspace),
