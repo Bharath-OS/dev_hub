@@ -4,17 +4,20 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/milestone/presentation/create_edit_milestone_sheet.dart';
 import 'package:dev_hub/features/milestone/presentation/widgets/milestone_list_tile.dart';
 import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
-import 'package:dev_hub/features/milestone/providers/repo_permission_provider.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 class MilestoneListScreen extends ConsumerStatefulWidget {
   final WorkspaceEntity workspace;
@@ -27,36 +30,30 @@ class MilestoneListScreen extends ConsumerStatefulWidget {
 }
 
 class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
-  String? _permissionKey;
   String _username = '';
-  bool _isDeveloper = false;
+  String _githubId = '';
+  _MilestoneFilter _filter = _MilestoneFilter.open;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _bootstrap();
-    });
-  }
-
-  void _bootstrap() {
     final authState = context.read<AuthBloc>().state;
     if (authState is AuthenticatedState) {
       _username = authState.user.githubUsername;
-      _isDeveloper = AccessControl.isOrgMember(authState.user.currentRole);
+      _githubId = authState.user.githubId.toString();
     }
 
-    final repoFullName = widget.workspace.repositoryName;
-    ref.read(milestonesProvider(widget.workspace.id).notifier).load();
+    context.read<WatchMilestonesBloc>().add(
+          WatchAllMilestonesEvent(widget.workspace.id),
+        );
 
-    if (repoFullName.isNotEmpty && _username.isNotEmpty) {
-      _permissionKey = repoPermissionKey(
-        orgNameWithRepoName: repoFullName,
-        username: _username,
-      );
-      ref.read(repoPermissionProvider(_permissionKey!).notifier).load();
+    final membersState = context.read<WatchMembersBloc>().state;
+    if (membersState is! MembersLoaded &&
+        membersState is! MembersLoadingState) {
+      context.read<WatchMembersBloc>().add(
+            WatchAllMembersEvent(widget.workspace.id),
+          );
     }
-    setState(() {});
   }
 
   (String owner, String repo) get _ownerRepo {
@@ -68,15 +65,20 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
     return (widget.workspace.githubOrgLogin, full);
   }
 
-  bool get _canManage {
-    if (_isDeveloper) return false;
-    final key = _permissionKey;
-    if (key == null) return false;
-    return ref.watch(repoPermissionProvider(key)).canManageMilestones;
+  bool _canManage(List<MemberEntity> members) {
+    return AccessControl.canManageMilestones(
+      workspace: widget.workspace,
+      githubId: _githubId,
+      githubUsername: _username,
+      members: members,
+    );
   }
 
-  void _openCreateEdit({MilestoneEntity? milestone}) {
-    if (!_canManage) return;
+  void _openCreateEdit({
+    required bool canManage,
+    MilestoneEntity? milestone,
+  }) {
+    if (!canManage) return;
     final (owner, repo) = _ownerRepo;
     CustomBottomSheet.show(
       context: context,
@@ -134,155 +136,513 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
     );
   }
 
+  void _retryWatch() {
+    context.read<WatchMilestonesBloc>().add(
+          WatchAllMilestonesEvent(widget.workspace.id),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(milestonesProvider(widget.workspace.id));
-    final canManage = _canManage;
-    final permLoading = _permissionKey != null &&
-        ref.watch(repoPermissionProvider(_permissionKey!)).isLoading;
+    return BlocBuilder<WatchMembersBloc, WatchMembersState>(
+      builder: (context, membersState) {
+        final members = membersState is MembersLoaded
+            ? membersState.members
+            : <MemberEntity>[];
+        final canManage = _canManage(members);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.black),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          'Milestones',
-          style: AppTextStyles.heading.copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.headingTextColor,
-          ),
-        ),
-        actions: [
-          if (canManage)
-            IconButton(
-              tooltip: 'New milestone',
-              onPressed: () => _openCreateEdit(),
-              icon: const Icon(Icons.add, color: AppColors.primaryContainer),
+        return Scaffold(
+          backgroundColor: AppColors.surfaceContainerLow,
+          appBar: AppBar(
+            backgroundColor: AppColors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            surfaceTintColor: Colors.transparent,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: AppColors.black),
+              onPressed: () => Navigator.of(context).pop(),
             ),
-        ],
-      ),
-      floatingActionButton: canManage
-          ? FloatingActionButton(
-              onPressed: () => _openCreateEdit(),
-              backgroundColor: AppColors.primaryContainer,
-              shape: const CircleBorder(),
-              child: const Icon(Icons.flag, color: AppColors.white),
-            )
-          : null,
-      body: state.isLoading || permLoading
-          ? const Center(child: CircularProgressIndicator())
-          : state.error != null && state.milestones.isEmpty
-              ? _ErrorState(
-                  message: state.error!,
-                  onRetry: () {
-                    ref
-                        .read(milestonesProvider(widget.workspace.id).notifier)
-                        .load();
-                    if (_permissionKey != null) {
-                      ref
-                          .read(
-                            repoPermissionProvider(_permissionKey!).notifier,
-                          )
-                          .load();
-                    }
-                  },
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Milestones',
+                  style: AppTextStyles.heading.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.headingTextColor,
+                  ),
+                ),
+                Text(
+                  widget.workspace.name,
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 12,
+                    color: AppColors.mutedTextColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          floatingActionButton: canManage
+              ? FloatingActionButton.extended(
+                  onPressed: () => _openCreateEdit(canManage: canManage),
+                  backgroundColor: AppColors.primaryContainer,
+                  foregroundColor: AppColors.white,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Create milestone'),
                 )
-              : state.milestones.isEmpty
-                  ? _EmptyState(canManage: canManage, onCreate: _openCreateEdit)
-                  : RefreshIndicator(
-                      color: AppColors.primaryContainer,
-                      onRefresh: () => ref
-                          .read(
-                            milestonesProvider(widget.workspace.id).notifier,
-                          )
-                          .load(),
-                      child: ListView(
+              : null,
+          body: BlocBuilder<WatchMilestonesBloc, WatchMilestonesState>(
+            builder: (context, state) {
+              if (state is WatchMilestonesLoading ||
+                  state is WatchMilestonesInitial) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (state is WatchMilestonesFailure) {
+                return _ErrorState(
+                  message: state.message,
+                  onRetry: _retryWatch,
+                );
+              }
+              if (state is! WatchMilestonesLoaded) {
+                return const SizedBox.shrink();
+              }
+              if (state.workspaceId != widget.workspace.id) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              final open = state.openMilestones;
+              final closed = state.closedMilestones;
+              final overdue = state.overdueMilestones;
+              final all = state.milestones;
+
+              if (all.isEmpty) {
+                return _EmptyState(
+                  canManage: canManage,
+                  onCreate: () => _openCreateEdit(canManage: canManage),
+                );
+              }
+
+              final visible = switch (_filter) {
+                _MilestoneFilter.open => open,
+                _MilestoneFilter.closed => closed,
+                _MilestoneFilter.overdue => overdue,
+                _MilestoneFilter.all => all,
+              };
+
+              return RefreshIndicator(
+                color: AppColors.primaryContainer,
+                onRefresh: () async => _retryWatch(),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: _OverviewHeader(
+                        active: state.activeMilestone,
+                        openCount: open.length,
+                        closedCount: closed.length,
+                        overdueCount: overdue.length,
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.md,
                           AppSpacing.sm,
                           AppSpacing.md,
-                          88,
+                          AppSpacing.sm,
                         ),
-                        children: [
-                          if (!canManage && !permLoading)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Text(
-                                'You can view milestones. Write access is required to create or edit them.',
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.mutedTextColor,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          if (state.openMilestones.isNotEmpty) ...[
-                            _SectionLabel(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _FilterChip(
                               label: 'Open',
-                              count: state.openMilestones.length,
-                            ),
-                            const SizedBox(height: 8),
-                            ...state.openMilestones.map(
-                              (m) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: MilestoneListTile(
-                                  milestone: m,
-                                  canManage: canManage,
-                                  onEdit: () => _openCreateEdit(milestone: m),
-                                  onClose: () => _closeMilestone(m),
-                                  onDelete: () => _confirmDelete(m),
-                                ),
+                              count: open.length,
+                              selected: _filter == _MilestoneFilter.open,
+                              onTap: () => setState(
+                                () => _filter = _MilestoneFilter.open,
                               ),
                             ),
-                          ],
-                          if (state.closedMilestones.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            _SectionLabel(
+                            _FilterChip(
                               label: 'Closed',
-                              count: state.closedMilestones.length,
+                              count: closed.length,
+                              selected: _filter == _MilestoneFilter.closed,
+                              onTap: () => setState(
+                                () => _filter = _MilestoneFilter.closed,
+                              ),
                             ),
-                            const SizedBox(height: 8),
-                            ...state.closedMilestones.map(
-                              (m) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: MilestoneListTile(
-                                  milestone: m,
-                                  canManage: canManage,
-                                  onEdit: () => _openCreateEdit(milestone: m),
-                                  onReopen: () => _reopenMilestone(m),
-                                  onDelete: () => _confirmDelete(m),
-                                ),
+                            _FilterChip(
+                              label: 'Overdue',
+                              count: overdue.length,
+                              selected: _filter == _MilestoneFilter.overdue,
+                              onTap: () => setState(
+                                () => _filter = _MilestoneFilter.overdue,
+                              ),
+                            ),
+                            _FilterChip(
+                              label: 'All',
+                              count: all.length,
+                              selected: _filter == _MilestoneFilter.all,
+                              onTap: () => setState(
+                                () => _filter = _MilestoneFilter.all,
                               ),
                             ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
+                    if (visible.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: _FilterEmptyState(filter: _filter),
+                      )
+                    else
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          canManage ? 100 : AppSpacing.lg,
+                        ),
+                        sliver: SliverList.separated(
+                          itemCount: visible.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final m = visible[index];
+                            return MilestoneListTile(
+                              milestone: m,
+                              canManage: canManage,
+                              onEdit: () => _openCreateEdit(
+                                canManage: canManage,
+                                milestone: m,
+                              ),
+                              onClose: () => _closeMilestone(m),
+                              onReopen: () => _reopenMilestone(m),
+                              onDelete: () => _confirmDelete(m),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  final int count;
+enum _MilestoneFilter { open, closed, overdue, all }
 
-  const _SectionLabel({required this.label, required this.count});
+class _OverviewHeader extends StatelessWidget {
+  final MilestoneEntity? active;
+  final int openCount;
+  final int closedCount;
+  final int overdueCount;
+
+  const _OverviewHeader({
+    required this.active,
+    required this.openCount,
+    required this.closedCount,
+    required this.overdueCount,
+  });
+
+  String _dueLabel(MilestoneEntity m) {
+    if (m.dueDate == null) return 'No due date';
+    if (m.isOverdue) {
+      final days = m.daysOverdue;
+      if (days <= 0) return 'Overdue today';
+      return days == 1 ? 'Overdue · 1 day' : 'Overdue · $days days';
+    }
+    final due = DateTime(m.dueDate!.year, m.dueDate!.month, m.dueDate!.day);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final daysLeft = due.difference(today).inDays;
+    if (daysLeft == 0) return 'Due today';
+    if (daysLeft == 1) return 'Due in 1 day';
+    if (daysLeft <= 14) return 'Due in $daysLeft days';
+    return 'Due · ${DateFormat.yMMMd().format(m.dueDate!)}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      '$label · $count',
-      style: AppTextStyles.caption.copyWith(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: AppColors.mutedTextColor,
-        letterSpacing: 0.2,
+    final milestone = active;
+    final isOverdue = milestone?.isOverdue ?? false;
+    final percent = milestone == null
+        ? 0
+        : (milestone.progress * 100).clamp(0, 100).toInt();
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.xs,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.paddingCard),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.overviewGradientStart,
+            AppColors.overviewGradientEnd,
+          ],
+        ),
+        borderRadius: AppRadius.lgBorderRadius,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryContainer.withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                milestone == null
+                    ? 'MILESTONES'
+                    : (isOverdue ? 'OVERDUE' : 'CURRENT MILESTONE'),
+                style: AppTextStyles.caption.copyWith(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.9,
+                  color: AppColors.white.withValues(alpha: 0.75),
+                ),
+              ),
+              if (isOverdue) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningContainer,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'OVERDUE',
+                    style: AppTextStyles.caption.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: AppColors.onWarningContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (milestone == null) ...[
+            Text(
+              'No open milestone right now',
+              style: AppTextStyles.title.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.white,
+                height: 1.3,
+              ),
+            ),
+            if (closedCount > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                closedCount == 1
+                    ? '1 closed milestone'
+                    : '$closedCount closed milestones',
+                style: AppTextStyles.caption.copyWith(
+                  fontSize: 13,
+                  color: AppColors.white.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
+          ] else ...[
+            Text(
+              milestone.title,
+              style: AppTextStyles.title.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.white,
+                height: 1.25,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: milestone.progress.clamp(0.0, 1.0),
+                      minHeight: 8,
+                      backgroundColor: AppColors.white.withValues(alpha: 0.25),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        isOverdue
+                            ? AppColors.warningContainer
+                            : AppColors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  '$percent%',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.white,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '${_dueLabel(milestone)}  ·  '
+              '${milestone.closedIssueCount}/${milestone.totalIssueCount} done',
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.white.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _HeaderStat(value: '$openCount', label: 'Open'),
+              ),
+              Container(
+                width: 1,
+                height: 36,
+                color: AppColors.white.withValues(alpha: 0.25),
+              ),
+              Expanded(
+                child: _HeaderStat(value: '$closedCount', label: 'Closed'),
+              ),
+              Container(
+                width: 1,
+                height: 36,
+                color: AppColors.white.withValues(alpha: 0.25),
+              ),
+              Expanded(
+                child: _HeaderStat(value: '$overdueCount', label: 'Overdue'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderStat extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _HeaderStat({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: AppTextStyles.title.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: AppColors.white,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: AppTextStyles.caption.copyWith(
+            fontSize: 11,
+            color: AppColors.white.withValues(alpha: 0.75),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.primaryContainer : AppColors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? AppColors.primaryContainer : AppColors.border,
+            ),
+          ),
+          child: Text(
+            '$label · $count',
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: selected ? AppColors.white : AppColors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterEmptyState extends StatelessWidget {
+  final _MilestoneFilter filter;
+
+  const _FilterEmptyState({required this.filter});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (filter) {
+      _MilestoneFilter.open => 'No open milestones',
+      _MilestoneFilter.closed => 'No closed milestones',
+      _MilestoneFilter.overdue => 'No overdue milestones',
+      _MilestoneFilter.all => 'No milestones',
+    };
+    return Center(
+      child: Text(
+        label,
+        style: AppTextStyles.body.copyWith(color: AppColors.mutedTextColor),
       ),
     );
   }
@@ -302,41 +662,58 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.flag_outlined,
-              size: 48,
-              color: AppColors.outline.withValues(alpha: 0.8),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: AppColors.pillBackground,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.flag_rounded,
+                size: 34,
+                color: AppColors.primaryContainer,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text(
               'No milestones yet',
-              style: AppTextStyles.bodyMedium.copyWith(
+              style: AppTextStyles.title.copyWith(
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: AppColors.headingTextColor,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               canManage
-                  ? 'Create a milestone to track release progress across teams.'
-                  : 'Milestones will show up here once someone with write access creates them.',
+                  ? 'Create a milestone to track release progress across your teams.'
+                  : 'Milestones will show up here once a workspace admin creates them.',
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(
                 color: AppColors.mutedTextColor,
-                fontSize: 13,
+                fontSize: 14,
+                height: 1.4,
               ),
             ),
             if (canManage) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               FilledButton.icon(
                 onPressed: onCreate,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primaryContainer,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppRadius.mdBorderRadius,
+                  ),
                 ),
-                icon: const Icon(Icons.add, color: AppColors.white),
-                label: const Text(
-                  'New milestone',
-                  style: TextStyle(color: AppColors.white),
+                icon: const Icon(Icons.add_rounded, color: AppColors.white),
+                label: Text(
+                  'Create milestone',
+                  style: AppTextStyles.button.copyWith(color: AppColors.white),
                 ),
               ),
             ],
@@ -361,18 +738,51 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.errorContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                color: AppColors.error,
+                size: 30,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Couldn’t load milestones',
+              style: AppTextStyles.title.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppColors.headingTextColor,
+              ),
+            ),
+            const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: AppColors.error),
+              style: AppTextStyles.body.copyWith(
+                color: AppColors.mutedTextColor,
+                fontSize: 13,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             FilledButton(
               onPressed: onRetry,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primaryContainer,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
               ),
-              child: const Text('Retry', style: TextStyle(color: AppColors.white)),
+              child: Text(
+                'Retry',
+                style: AppTextStyles.button.copyWith(color: AppColors.white),
+              ),
             ),
           ],
         ),

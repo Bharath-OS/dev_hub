@@ -25,184 +25,302 @@ class MilestoneListTile extends StatelessWidget {
     this.onDelete,
   });
 
+  bool get _isOverdue => milestone.isOverdue;
+
+  Color get _accentColor {
+    if (milestone.isClosed) return AppColors.outline;
+    if (_isOverdue) return AppColors.warning;
+    return AppColors.primaryContainer;
+  }
+
+  String get _statusLabel {
+    if (milestone.isClosed) return 'CLOSED';
+    if (_isOverdue) return 'OVERDUE';
+    if (milestone.totalIssueCount == 0) return 'PLANNED';
+    if (milestone.progress >= 1) return 'COMPLETE';
+    return 'IN PROGRESS';
+  }
+
+  Color get _statusFg {
+    if (milestone.isClosed) return AppColors.mutedTextColor;
+    if (_isOverdue) return AppColors.onWarningContainer;
+    if (milestone.progress >= 1) return AppColors.onSuccessContainer;
+    return AppColors.surfaceTint;
+  }
+
+  Color get _statusBg {
+    if (milestone.isClosed) return AppColors.surfaceContainerHigh;
+    if (_isOverdue) return AppColors.warningContainer;
+    if (milestone.progress >= 1) return AppColors.successContainer;
+    return AppColors.pillBackground;
+  }
+
   @override
   Widget build(BuildContext context) {
     final percent = (milestone.progress * 100).clamp(0, 100).toInt();
     final dueLabel = milestone.dueDate == null
         ? 'No due date'
-        : 'Due ${DateFormat.yMMMd().format(milestone.dueDate!)}';
-    final closed = milestone.isClosed;
+        : DateFormat.yMMMd().format(milestone.dueDate!);
+    final remaining = milestone.openIssueCount;
 
     return Material(
       color: AppColors.white,
-      borderRadius: AppRadius.mdBorderRadius,
+      borderRadius: AppRadius.lgBorderRadius,
+      elevation: 0,
+      shadowColor: Colors.transparent,
       child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.mdBorderRadius,
-        child: Container(
+        onTap: onTap ?? (canManage ? onEdit : null),
+        borderRadius: AppRadius.lgBorderRadius,
+        child: Ink(
           decoration: BoxDecoration(
-            borderRadius: AppRadius.mdBorderRadius,
+            color: AppColors.white,
+            borderRadius: AppRadius.lgBorderRadius,
             border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.035),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.paddingCard),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 4,
-                  decoration: BoxDecoration(
-                    color: closed
-                        ? AppColors.outline
-                        : AppColors.primaryContainer,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(AppRadius.md),
-                      bottomLeft: Radius.circular(AppRadius.md),
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: _accentColor,
+                        shape: BoxShape.circle,
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _statusBg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        _statusLabel,
+                        style: AppTextStyles.caption.copyWith(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                          color: _statusFg,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 13,
+                      color: _isOverdue
+                          ? AppColors.warning
+                          : AppColors.mutedTextColor,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      dueLabel,
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _isOverdue
+                            ? AppColors.onWarningContainer
+                            : AppColors.mutedTextColor,
+                      ),
+                    ),
+                    if (canManage) ...[
+                      const SizedBox(width: 4),
+                      PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        icon: const Icon(
+                          Icons.more_horiz_rounded,
+                          size: 22,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        tooltip: 'Milestone actions',
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'edit':
+                              onEdit?.call();
+                            case 'close':
+                              onClose?.call();
+                            case 'reopen':
+                              onReopen?.call();
+                            case 'delete':
+                              onDelete?.call();
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(Icons.edit_outlined, size: 20),
+                              title: Text('Edit'),
+                            ),
+                          ),
+                          if (milestone.isClosed)
+                            const PopupMenuItem(
+                              value: 'reopen',
+                              child: ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(Icons.lock_open_outlined, size: 20),
+                                title: Text('Reopen'),
+                              ),
+                            )
+                          else
+                            const PopupMenuItem(
+                              value: 'close',
+                              child: ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(Icons.check_circle_outline, size: 20),
+                                title: Text('Close'),
+                              ),
+                            ),
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(
+                                Icons.delete_outline,
+                                size: 20,
+                                color: AppColors.error,
+                              ),
+                              title: Text(
+                                'Delete',
+                                style: TextStyle(color: AppColors.error),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        milestone.title,
+                        style: AppTextStyles.title.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.headingTextColor,
+                          height: 1.25,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '$percent%',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: _accentColor,
+                      ),
+                    ),
+                  ],
+                ),
+                if (milestone.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    milestone.description.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption.copyWith(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: AppColors.mutedTextColor,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.sm + 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: milestone.progress.clamp(0.0, 1.0),
+                    minHeight: 8,
+                    backgroundColor:
+                        AppColors.outlineVariant.withValues(alpha: 0.45),
+                    valueColor: AlwaysStoppedAnimation<Color>(_accentColor),
                   ),
                 ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      AppSpacing.sm,
-                      AppSpacing.md,
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    _StatChip(
+                      icon: Icons.task_alt_rounded,
+                      label:
+                          '${milestone.closedIssueCount}/${milestone.totalIssueCount} done',
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                milestone.title,
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.headingTextColor,
-                                  fontSize: 15,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (closed)
-                              Container(
-                                margin: const EdgeInsets.only(left: 8),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceContainerHigh,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  'Closed',
-                                  style: AppTextStyles.caption.copyWith(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.mutedTextColor,
-                                  ),
-                                ),
-                              ),
-                            if (canManage)
-                              PopupMenuButton<String>(
-                                icon: const Icon(
-                                  Icons.more_vert,
-                                  size: 20,
-                                  color: AppColors.onSurfaceVariant,
-                                ),
-                                onSelected: (value) {
-                                  switch (value) {
-                                    case 'edit':
-                                      onEdit?.call();
-                                    case 'close':
-                                      onClose?.call();
-                                    case 'reopen':
-                                      onReopen?.call();
-                                    case 'delete':
-                                      onDelete?.call();
-                                  }
-                                },
-                                itemBuilder: (_) => [
-                                  const PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Edit'),
-                                  ),
-                                  if (closed)
-                                    const PopupMenuItem(
-                                      value: 'reopen',
-                                      child: Text('Reopen'),
-                                    )
-                                  else
-                                    const PopupMenuItem(
-                                      value: 'close',
-                                      child: Text('Close'),
-                                    ),
-                                  const PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text(
-                                      'Delete',
-                                      style: TextStyle(color: AppColors.error),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          dueLabel,
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.mutedTextColor,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: milestone.progress.clamp(0.0, 1.0),
-                                  minHeight: 6,
-                                  backgroundColor: AppColors.outlineVariant,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    closed
-                                        ? AppColors.outline
-                                        : AppColors.primaryContainer,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              '$percent%',
-                              style: AppTextStyles.caption.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryContainer,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${milestone.closedIssueCount}/${milestone.totalIssueCount} issues completed',
-                          style: AppTextStyles.caption.copyWith(
-                            fontSize: 12,
-                            color: AppColors.mutedTextColor,
-                          ),
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    _StatChip(
+                      icon: Icons.pending_actions_outlined,
+                      label: remaining == 1
+                          ? '1 open'
+                          : '$remaining open',
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _StatChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppColors.surfaceTint),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
