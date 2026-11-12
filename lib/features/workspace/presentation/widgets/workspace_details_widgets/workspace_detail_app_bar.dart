@@ -3,10 +3,10 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
-import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
+import 'package:dev_hub/features/workspace/presentation/workspace_info_screen.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,7 +14,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   final WorkspaceEntity workspace;
 
-  /// Workspace admins only: shows Edit / Delete. Developers see Milestones only.
+  /// Workspace admins only: shows Edit / Delete. Everyone sees Details.
   final bool canManageWorkspace;
 
   const WorkspaceDetailAppBar({
@@ -51,10 +51,10 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert, color: AppColors.black),
           onSelected: (option) async {
-            if (option == 'milestones') {
+            if (option == 'details') {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => MilestoneListScreen(workspace: workspace),
+                  builder: (_) => WorkspaceInfoScreen(workspace: workspace),
                 ),
               );
             } else if (option == 'edit') {
@@ -83,8 +83,8 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
           },
           itemBuilder: (BuildContext context) => [
             const PopupMenuItem(
-              value: 'milestones',
-              child: Text('View Milestones'),
+              value: 'details',
+              child: Text('Details'),
             ),
             if (canManageWorkspace) ...[
               const PopupMenuItem(value: 'edit', child: Text('Edit')),

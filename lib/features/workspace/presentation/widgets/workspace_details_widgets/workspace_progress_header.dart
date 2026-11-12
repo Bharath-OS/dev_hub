@@ -8,21 +8,24 @@ class WorkspaceProgressHeader extends StatelessWidget {
   final double progress;
   final String milestoneName;
   final int remainingTasks;
-  final VoidCallback? onTap;
+  final VoidCallback? onViewAll;
   final bool hasMilestone;
+  final bool isOverdue;
 
   const WorkspaceProgressHeader({
     super.key,
     this.progress = 0,
     this.milestoneName = 'No active milestone',
     this.remainingTasks = 0,
-    this.onTap,
+    this.onViewAll,
     this.hasMilestone = false,
+    this.isOverdue = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final percentInt = (progress * 100).clamp(0, 100).toInt();
+    final accent = isOverdue ? AppColors.warning : AppColors.primaryContainer;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -31,83 +34,113 @@ class WorkspaceProgressHeader extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.sm,
       ),
-      child: Material(
-        color: AppColors.white,
-        borderRadius: AppRadius.mdBorderRadius,
-        child: InkWell(
-          onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.white,
           borderRadius: AppRadius.mdBorderRadius,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              borderRadius: AppRadius.mdBorderRadius,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
+                Expanded(
+                  child: Text(
+                    hasMilestone
+                        ? (isOverdue ? 'OVERDUE MILESTONE' : 'CURRENT MILESTONE')
+                        : 'MILESTONES',
+                    style: AppTextStyles.caption.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.7,
+                      color: isOverdue
+                          ? AppColors.onWarningContainer
+                          : AppColors.mutedTextColor,
+                    ),
+                  ),
+                ),
+                if (onViewAll != null)
+                  GestureDetector(
+                    onTap: onViewAll,
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 4,
+                      ),
                       child: Text(
-                        hasMilestone ? milestoneName : 'No active milestone',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.headingTextColor,
-                          fontSize: 14,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (hasMilestone)
-                      Text(
-                        '$percentInt%',
+                        'View all',
                         style: AppTextStyles.caption.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryContainer,
                           fontSize: 13,
-                        ),
-                      )
-                    else
-                      Text(
-                        'View',
-                        style: AppTextStyles.caption.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.primaryContainer,
-                          fontSize: 12,
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: hasMilestone ? progress.clamp(0.0, 1.0) : 0,
-                    minHeight: 6,
-                    backgroundColor: AppColors.outlineVariant,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppColors.primaryContainer,
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  hasMilestone
-                      ? (remainingTasks > 0
-                          ? '$remainingTasks open issues remaining'
-                          : 'All linked issues completed')
-                      : 'Tap to manage milestones',
-                  style: AppTextStyles.caption.copyWith(
-                    fontSize: 12,
-                    color: AppColors.mutedTextColor,
-                  ),
-                ),
               ],
             ),
-          ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    hasMilestone ? milestoneName : 'No active milestone',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.headingTextColor,
+                      fontSize: 15,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (hasMilestone) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '$percentInt%',
+                    style: AppTextStyles.caption.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: accent,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: hasMilestone ? progress.clamp(0.0, 1.0) : 0,
+                minHeight: 6,
+                backgroundColor: AppColors.outlineVariant,
+                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              hasMilestone
+                  ? (isOverdue
+                      ? (remainingTasks > 0
+                          ? 'Past due · $remainingTasks open issues remaining'
+                          : 'Past due · all linked issues completed')
+                      : (remainingTasks > 0
+                          ? '$remainingTasks open issues remaining'
+                          : 'All linked issues completed'))
+                  : 'Create or open a milestone to track release progress',
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 12,
+                color: isOverdue
+                    ? AppColors.onWarningContainer
+                    : AppColors.mutedTextColor,
+              ),
+            ),
+          ],
         ),
       ),
     );

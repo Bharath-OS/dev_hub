@@ -2,8 +2,8 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
-import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
@@ -55,9 +55,9 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
         memberUsername: widget.gitHubUsername,
       ),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(milestonesProvider(widget.workspaceId).notifier).load();
-    });
+    context.read<WatchMilestonesBloc>().add(
+          WatchAllMilestonesEvent(widget.workspaceId),
+        );
   }
 
   void _openMilestones(WorkspaceEntity workspace) {
@@ -244,9 +244,6 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
             }
 
             final workspace = state.workspaces[workspaceIndex];
-            final activeMilestone =
-                ref.watch(activeMilestoneProvider(widget.workspaceId));
-            final remainingOpen = activeMilestone?.openIssueCount ?? 0;
             final canCreateTeam = AccessControl.isWorkspaceAdmin(
               workspace: workspace,
               githubId: widget.userId,
@@ -269,15 +266,24 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                       ),
                     )
                   : null,
-              body: BlocBuilder<WatchTeamBloc, WatchTeamState>(
-                builder: (context, watchTeamState) {
-                  List<TeamEntity> teams = [];
-                  if (watchTeamState is TeamLoaded) {
-                    teams = watchTeamState.teams;
-                    _ensureTeamTasksLoaded(teams);
-                  }
+              body: BlocBuilder<WatchMilestonesBloc, WatchMilestonesState>(
+                builder: (context, milestonesState) {
+                  final activeMilestone =
+                      milestonesState is WatchMilestonesLoaded &&
+                              milestonesState.workspaceId == widget.workspaceId
+                          ? milestonesState.activeMilestone
+                          : null;
+                  final remainingOpen = activeMilestone?.openIssueCount ?? 0;
 
-                  return CustomScrollView(
+                  return BlocBuilder<WatchTeamBloc, WatchTeamState>(
+                    builder: (context, watchTeamState) {
+                      List<TeamEntity> teams = [];
+                      if (watchTeamState is TeamLoaded) {
+                        teams = watchTeamState.teams;
+                        _ensureTeamTasksLoaded(teams);
+                      }
+
+                      return CustomScrollView(
                     physics: const BouncingScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
@@ -287,7 +293,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                               activeMilestone?.title ?? 'No active milestone',
                           remainingTasks: remainingOpen,
                           hasMilestone: activeMilestone != null,
-                          onTap: () => _openMilestones(workspace),
+                          isOverdue: activeMilestone?.isOverdue ?? false,
+                          onViewAll: () => _openMilestones(workspace),
                         ),
                       ),
                       const SliverToBoxAdapter(
@@ -413,6 +420,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                         child: SizedBox(height: 88),
                       ),
                     ],
+                  );
+                    },
                   );
                 },
               ),
