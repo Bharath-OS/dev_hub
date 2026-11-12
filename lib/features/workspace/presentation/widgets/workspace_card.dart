@@ -1,6 +1,6 @@
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
-import 'package:dev_hub/features/workspace/presentation/pages/edit_workspace_content.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -139,7 +139,12 @@ class WorkspaceCard extends StatelessWidget {
                     if (option == 'edit') {
                       CustomBottomSheet.show(
                         context: context,
-                        child: EditWorkspaceContent(workspace: workspace),
+                        child: WorkspaceManagementBottomSheet(
+                          title: 'Edit Workspace',
+                          description: 'Update your workspace details.',
+                          isEditing: true,
+                          workspace: workspace,
+                        ),
                       );
                     } else if (option == 'delete') {
                       final result = await showAlertDialog(

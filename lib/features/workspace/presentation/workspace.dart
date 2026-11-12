@@ -4,7 +4,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
-import 'package:dev_hub/features/workspace/presentation/widgets/create_workspace_bottom_sheet.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_filter_chips.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_search_bar.dart';
@@ -40,7 +40,12 @@ class _WorkspacePageState extends State<WorkspacePage> {
   void _showCreateWorkspaceBottomSheet() {
     CustomBottomSheet.show(
       context: context,
-      child: const CreateWorkspaceBottomSheet(),
+      child: const WorkspaceManagementBottomSheet(
+        title: 'Create Workspace',
+        description:
+            'Set up your workspace and connect it with a project repository.',
+        isEditing: false,
+      ),
     );
   }
 
