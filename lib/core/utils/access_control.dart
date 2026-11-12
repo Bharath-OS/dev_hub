@@ -65,6 +65,19 @@ final class AccessControl {
         role == 'owner';
   }
 
+  /// Create / edit / delete workspace milestones.
+  ///
+  /// Only workspace admins (`adminUids` / primary `adminId`) may manage.
+  /// Team leads and developers may view milestones only.
+  static bool canManageMilestones({
+    required WorkspaceEntity workspace,
+    required String githubId,
+    String? githubUsername,
+    List<MemberEntity> members = const [],
+  }) {
+    return isWorkspaceAdmin(workspace: workspace, githubId: githubId);
+  }
+
   /// Create tasks and invite / manage team members.
   ///
   /// [workspace] is optional: invited users may not have the workspace in their
