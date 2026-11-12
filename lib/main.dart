@@ -44,6 +44,7 @@ import 'package:dev_hub/features/media/domain/usecases/start_voice_recording_use
 import 'package:dev_hub/features/media/domain/usecases/stop_voice_recording_usecase.dart';
 import 'package:dev_hub/features/media/domain/usecases/upload_media_usecase.dart';
 import 'package:dev_hub/features/media/presentation/bloc/media_bloc.dart';
+import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/data/datasource/milestone_firestore_datasource.dart';
 import 'package:dev_hub/features/milestone/data/repository/milestone_repository_impl.dart';
 import 'package:dev_hub/features/milestone/domain/usecases/milestone_usecases.dart';
@@ -242,6 +243,7 @@ void main() async {
   final updateMilestoneUseCase = UpdateMilestoneUseCase(milestoneRepository);
   final deleteMilestoneUseCase = DeleteMilestoneUseCase(milestoneRepository);
   final getMilestonesUseCase = GetMilestonesUseCase(milestoneRepository);
+  final watchMilestonesUseCase = WatchMilestonesUseCase(milestoneRepository);
   final adjustMilestoneCountsUseCase =
       AdjustMilestoneCountsUseCase(milestoneRepository);
   final getRepoPermissionUseCase = GetRepoPermissionUseCase(
@@ -423,6 +425,9 @@ void main() async {
             BlocProvider(create: (_) => WatchTeamBloc(getTeamsUseCase)),
             BlocProvider(
               create: (_) => WatchMembersBloc(getWorkspaceMembersUseCase),
+            ),
+            BlocProvider(
+              create: (_) => WatchMilestonesBloc(watchMilestonesUseCase),
             ),
             BlocProvider(
               create: (_) => ChatBloc(

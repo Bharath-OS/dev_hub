@@ -66,6 +66,20 @@ class GetMilestonesUseCase
   }
 }
 
+class WatchMilestonesUseCase
+    implements UseCase<Stream<List<MilestoneModel>>, GetMilestonesParams> {
+  final MilestoneRepository repository;
+
+  WatchMilestonesUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, Stream<List<MilestoneModel>>>> call(
+    GetMilestonesParams params,
+  ) {
+    return repository.watchMilestones(params);
+  }
+}
+
 class AdjustMilestoneCountsUseCase
     implements UseCase<MilestoneModel, AdjustMilestoneCountsParams> {
   final MilestoneRepository repository;

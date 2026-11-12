@@ -17,9 +17,13 @@ class MilestoneModel extends MilestoneEntity {
     super.dueDate,
   });
 
-  factory MilestoneModel.fromFirestore(Map<String, dynamic> data) {
+  factory MilestoneModel.fromFirestore(
+    Map<String, dynamic> data, {
+    String? documentId,
+  }) {
+    final rawId = (data['id'] ?? '').toString();
     return MilestoneModel(
-      id: (data['id'] ?? '').toString(),
+      id: rawId.isNotEmpty ? rawId : (documentId ?? ''),
       workspaceId: (data['workspaceId'] ?? data['workspace_id'] ?? '').toString(),
       title: (data['title'] ?? '') as String,
       description: (data['description'] ?? '') as String,

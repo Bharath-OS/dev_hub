@@ -30,6 +30,11 @@ abstract interface class MilestoneFirestoreDatasource {
     required String workspaceId,
   });
 
+  /// Live milestones for a workspace (survives navigation; not one-shot).
+  Stream<List<MilestoneModel>> watchMilestones({
+    required String workspaceId,
+  });
+
   Future<MilestoneModel> adjustCounts({
     required String workspaceId,
     required String milestoneId,
@@ -136,7 +141,10 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
       if (!snapshot.exists || snapshot.data() == null) {
         throw Exception('Milestone $milestoneId not found');
       }
-      return MilestoneModel.fromFirestore(snapshot.data()!);
+      return MilestoneModel.fromFirestore(
+        snapshot.data()!,
+        documentId: milestoneId,
+      );
     } catch (error) {
       throw Exception(error.toString());
     }
@@ -147,16 +155,48 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
     required String workspaceId,
   }) async {
     try {
-      final stream = _databaseService.readAll(
-        FirestoreParams(collectionPath: _collectionPath(workspaceId)),
-      );
-      final snapshot = await stream.first;
+      // Prefer a one-shot get over stream.first — the first snapshots()
+      // emission can be an empty cache hit and look like "no milestones".
+      final snapshot =
+          await _firestore.collection(_collectionPath(workspaceId)).get();
       return snapshot.docs
-          .map((doc) => MilestoneModel.fromFirestore(doc.data()))
+          .map(
+            (doc) => MilestoneModel.fromFirestore(
+              doc.data(),
+              documentId: doc.id,
+            ),
+          )
           .toList();
     } catch (error) {
       throw Exception(error.toString());
     }
+  }
+
+  @override
+  Stream<List<MilestoneModel>> watchMilestones({
+    required String workspaceId,
+  }) {
+    return _firestore
+        .collection(_collectionPath(workspaceId))
+        .snapshots()
+        .map(
+          (snapshot) {
+            final list = snapshot.docs
+                .map(
+                  (doc) => MilestoneModel.fromFirestore(
+                    doc.data(),
+                    documentId: doc.id,
+                  ),
+                )
+                .toList();
+            list.sort((a, b) {
+              final aDue = a.dueDate ?? DateTime.fromMillisecondsSinceEpoch(0);
+              final bDue = b.dueDate ?? DateTime.fromMillisecondsSinceEpoch(0);
+              return aDue.compareTo(bDue);
+            });
+            return list;
+          },
+        );
   }
 
   @override

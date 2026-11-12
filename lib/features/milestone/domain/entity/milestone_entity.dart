@@ -41,6 +41,24 @@ class MilestoneEntity {
   bool get isOpen => state == 'open';
   bool get isClosed => state == 'closed';
 
+  /// Open milestone whose due date is before today (calendar day).
+  bool get isOverdue {
+    if (isClosed || dueDate == null) return false;
+    final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return due.isBefore(today);
+  }
+
+  /// Whole days past due; 0 if due today or not overdue.
+  int get daysOverdue {
+    if (!isOverdue || dueDate == null) return 0;
+    final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return today.difference(due).inDays;
+  }
+
   MilestoneEntity copyWith({
     String? id,
     String? workspaceId,

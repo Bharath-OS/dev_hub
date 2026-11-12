@@ -22,6 +22,10 @@ abstract class MilestoneRepository {
     GetMilestonesParams params,
   );
 
+  Future<Either<Failure, Stream<List<MilestoneModel>>>> watchMilestones(
+    GetMilestonesParams params,
+  );
+
   Future<Either<Failure, MilestoneModel>> adjustMilestoneCounts(
     AdjustMilestoneCountsParams params,
   );

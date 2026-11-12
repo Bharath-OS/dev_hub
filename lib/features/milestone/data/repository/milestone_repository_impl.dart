@@ -112,6 +112,20 @@ class MilestoneRepositoryImpl implements MilestoneRepository {
   }
 
   @override
+  Future<Either<Failure, Stream<List<MilestoneModel>>>> watchMilestones(
+    GetMilestonesParams params,
+  ) async {
+    try {
+      final stream = remoteDatasource.watchMilestones(
+        workspaceId: params.workspaceId,
+      );
+      return right(stream);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
   Future<Either<Failure, MilestoneModel>> adjustMilestoneCounts(
     AdjustMilestoneCountsParams params,
   ) async {
