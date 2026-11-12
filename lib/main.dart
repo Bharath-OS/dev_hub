@@ -81,7 +81,6 @@ import 'package:dev_hub/shared/data/datasources/remote/github_api_data_source.da
 import 'package:dev_hub/shared/data/datasources/remote/supabase_storage_data_source.dart';
 import 'package:dev_hub/shared/data/repository/shared_repository_impl.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
-import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -362,11 +361,13 @@ void main() async {
           getWorkspaceMembersUseCase,
         ),
       ],
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider(
-            create: (_) => WorkspaceActionBloc(
-              createWorkspaceUseCase: createWorkspaceUseCase,
+      child: RepositoryProvider.value(
+        value: selectPictureUseCase,
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider(
+              create: (_) => WorkspaceActionBloc(
+                createWorkspaceUseCase: createWorkspaceUseCase,
               deleteWorkspaceUseCase: deleteWorkspaceUseCase,
               editWorkspaceUseCase: updateWorkspaceUseCase,
               leaveWorkspaceUseCase: leaveFromWorkspaceUseCase,
@@ -412,41 +413,38 @@ void main() async {
               removeOrgMemberUseCase: removeOrgMemberUseCase,
             ),
           ),
-          BlocProvider(
-            create: (_) => TeamsBloc(
-              createTeamUseCase: createTeamUseCase,
-              deleteTeamUseCase: deleteTeamUseCase,
-              updateTeamUseCase: updateTeamUseCase,
+            BlocProvider(
+              create: (_) => TeamsBloc(
+                createTeamUseCase: createTeamUseCase,
+                deleteTeamUseCase: deleteTeamUseCase,
+                updateTeamUseCase: updateTeamUseCase,
+              ),
             ),
-          ),
-          BlocProvider(
-            create: (_) =>
-                ImagePickerBloc(selectPictureUseCase: selectPictureUseCase),
-          ),
-          BlocProvider(create: (_) => WatchTeamBloc(getTeamsUseCase)),
-          BlocProvider(
-            create: (_) => WatchMembersBloc(getWorkspaceMembersUseCase),
-          ),
-          BlocProvider(
-            create: (_) => ChatBloc(
-              watchMessagesUseCase: watchMessagesUseCase,
-              sendTextMessageUseCase: sendTextMessageUseCase,
-              sendMediaMessageUseCase: sendMediaMessageUseCase,
+            BlocProvider(create: (_) => WatchTeamBloc(getTeamsUseCase)),
+            BlocProvider(
+              create: (_) => WatchMembersBloc(getWorkspaceMembersUseCase),
             ),
-          ),
-          BlocProvider(
-            create: (_) => MediaBloc(
-              pickImageUseCase: pickImageUseCase,
-              pickDocumentUseCase: pickDocumentUseCase,
-              startVoiceRecordingUseCase: startVoiceRecordingUseCase,
-              stopVoiceRecordingUseCase: stopVoiceRecordingUseCase,
-              cancelVoiceRecordingUseCase: cancelVoiceRecordingUseCase,
-              uploadMediaUseCase: uploadMediaUseCase,
-              openDocumentUseCase: openDocumentUseCase,
+            BlocProvider(
+              create: (_) => ChatBloc(
+                watchMessagesUseCase: watchMessagesUseCase,
+                sendTextMessageUseCase: sendTextMessageUseCase,
+                sendMediaMessageUseCase: sendMediaMessageUseCase,
+              ),
             ),
-          ),
-        ],
-        child: MyApp(),
+            BlocProvider(
+              create: (_) => MediaBloc(
+                pickImageUseCase: pickImageUseCase,
+                pickDocumentUseCase: pickDocumentUseCase,
+                startVoiceRecordingUseCase: startVoiceRecordingUseCase,
+                stopVoiceRecordingUseCase: stopVoiceRecordingUseCase,
+                cancelVoiceRecordingUseCase: cancelVoiceRecordingUseCase,
+                uploadMediaUseCase: uploadMediaUseCase,
+                openDocumentUseCase: openDocumentUseCase,
+              ),
+            ),
+          ],
+          child: MyApp(),
+        ),
       ),
     ),
   );

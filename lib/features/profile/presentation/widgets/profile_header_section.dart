@@ -1,22 +1,37 @@
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dev_hub/shared/presentation/widgets/image_preview_sheet.dart';
+import 'package:dev_hub/shared/presentation/widgets/image_source_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../../../../core/constants/app_colors.dart';
-import '../../../../../core/constants/app_constants.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../bloc/profile_bloc.dart';
 
-class ProfileHeaderSection extends StatefulWidget {
+class ProfileHeaderSection extends StatelessWidget {
   const ProfileHeaderSection({super.key});
 
   @override
-  State<ProfileHeaderSection> createState() => _ProfileHeaderSectionState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ImagePickerBloc(
+        selectPictureUseCase: context.read<SelectProfilePictureUseCase>(),
+      ),
+      child: const _ProfileHeaderSectionBody(),
+    );
+  }
 }
 
-class _ProfileHeaderSectionState extends State<ProfileHeaderSection> {
+class _ProfileHeaderSectionBody extends StatefulWidget {
+  const _ProfileHeaderSectionBody();
+
+  @override
+  State<_ProfileHeaderSectionBody> createState() =>
+      _ProfileHeaderSectionBodyState();
+}
+
+class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
   /// Guards against showing the preview sheet more than once for the same pick.
   bool _previewShown = false;
 
@@ -38,70 +53,19 @@ class _ProfileHeaderSectionState extends State<ProfileHeaderSection> {
     return null;
   }
 
-  void _onEditPictureTapped() {
-    final options = <({ImageSource source, String label})>[
-      (source: ImageSource.gallery, label: 'Choose from gallery'),
-      (source: ImageSource.camera, label: 'Take a photo'),
-    ];
-
-    showModalBottomSheet<void>(
+  Future<void> _onEditPictureTapped() async {
+    final source = await showImageSourceSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.lgBorderRadius),
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.sm,
-              ),
-              child: Text(
-                'Change profile picture',
-                style: AppTextStyles.title.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
-                ),
-              ),
-            ),
-            for (final option in options)
-              ListTile(
-                leading: Icon(
-                  option.source == ImageSource.camera
-                      ? Icons.photo_camera_outlined
-                      : Icons.photo_library_outlined,
-                  color: AppColors.primary,
-                ),
-                title: Text(
-                  option.label,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  context.read<ImagePickerBloc>().add(
-                    PickImageEvent(imageSource: option.source),
-                  );
-                },
-              ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
-      ),
+      title: 'Change profile picture',
     );
+    if (!mounted || source == null) return;
+    context.read<ImagePickerBloc>().add(PickImageEvent(imageSource: source));
   }
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
-        // Reuses the shared image picker, then asks the user to confirm the
-        // selection before anything is uploaded.
         BlocListener<ImagePickerBloc, ImagePickerState>(
           listener: (context, pickerState) {
             if (pickerState is ImagePickerInitial) {
@@ -178,7 +142,7 @@ class _ProfileHeaderSectionState extends State<ProfileHeaderSection> {
                       bottom: 0,
                       right: 0,
                       child: GestureDetector(
-                        onTap: isUpdating ? null : () => _onEditPictureTapped(),
+                        onTap: isUpdating ? null : _onEditPictureTapped,
                         child: Container(
                           padding: const EdgeInsets.all(6),
                           decoration: const BoxDecoration(
