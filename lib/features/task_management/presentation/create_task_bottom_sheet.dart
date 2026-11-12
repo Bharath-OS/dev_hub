@@ -3,7 +3,8 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
-import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
+import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
+import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
@@ -51,11 +52,13 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       _selectedAssignees.addAll(existing.assignees);
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref
-          .read(milestonesProvider(widget.team.workspaceId).notifier)
-          .load();
-    });
+    final milestonesState = context.read<WatchMilestonesBloc>().state;
+    if (milestonesState is! WatchMilestonesLoaded ||
+        milestonesState.workspaceId != widget.team.workspaceId) {
+      context.read<WatchMilestonesBloc>().add(
+            WatchAllMilestonesEvent(widget.team.workspaceId),
+          );
+    }
 
     final watchState = context.read<WatchMembersBloc>().state;
     if (watchState is! MembersLoaded && watchState is! MembersLoadingState) {
@@ -136,15 +139,20 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       teamId: team.id.toString(),
     );
 
-    final milestones =
-        ref.read(milestonesProvider(team.workspaceId)).openMilestones;
-    final selectedTitle = _selectedMilestoneId == null
-        ? null
-        : milestones
-            .where((m) => m.id == _selectedMilestoneId)
-            .map((m) => m.title)
-            .cast<String?>()
-            .firstWhere((_) => true, orElse: () => widget.task?.milestone);
+    final milestonesState = context.read<WatchMilestonesBloc>().state;
+    final milestones = milestonesState is WatchMilestonesLoaded
+        ? milestonesState.milestones
+        : const <MilestoneEntity>[];
+    String? selectedTitle;
+    if (_selectedMilestoneId != null) {
+      for (final m in milestones) {
+        if (m.id == _selectedMilestoneId) {
+          selectedTitle = m.title;
+          break;
+        }
+      }
+      selectedTitle ??= widget.task?.milestone;
+    }
 
     final bool success;
     if (widget.isEditing) {
@@ -512,19 +520,24 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   }
 
   Widget _buildMilestoneField() {
-    final milestonesState =
-        ref.watch(milestonesProvider(widget.team.workspaceId));
-    final open = milestonesState.openMilestones;
-    // Keep a closed/selected id visible while editing even if not in open list.
-    final items = [
-      ...open,
-      if (_selectedMilestoneId != null &&
-          !open.any((m) => m.id == _selectedMilestoneId))
-        ...milestonesState.milestones
-            .where((m) => m.id == _selectedMilestoneId),
-    ];
+    return BlocBuilder<WatchMilestonesBloc, WatchMilestonesState>(
+      builder: (context, milestonesState) {
+        final all = milestonesState is WatchMilestonesLoaded
+            ? milestonesState.milestones
+            : const <MilestoneEntity>[];
+        final open = milestonesState is WatchMilestonesLoaded
+            ? milestonesState.openMilestones
+            : const <MilestoneEntity>[];
+        final items = [
+          ...open,
+          if (_selectedMilestoneId != null &&
+              !open.any((m) => m.id == _selectedMilestoneId))
+            ...all.where((m) => m.id == _selectedMilestoneId),
+        ];
+        final isLoading = milestonesState is WatchMilestonesLoading ||
+            milestonesState is WatchMilestonesInitial;
 
-    return Column(
+        return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -544,7 +557,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                   : ''),
           isExpanded: true,
           hint: Text(
-            milestonesState.isLoading
+            isLoading
                 ? 'Loading milestones…'
                 : items.isEmpty
                     ? 'No open milestones'
@@ -605,6 +618,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           },
         ),
       ],
+    );
+      },
     );
   }
 
