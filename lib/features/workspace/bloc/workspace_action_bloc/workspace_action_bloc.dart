@@ -56,7 +56,7 @@ class WorkspaceActionBloc
         final response = await _editWorkspaceUseCase.call(event.params);
         response.fold(
           (failure) => emit(WorkspaceActionFailure(failure.message)),
-          (modifiedWorkspace) => emit(WorkspaceEditedState(modifiedWorkspace)),
+          (modifiedWorkspace) => emit(WorkspaceEditedState()),
         );
       } catch (e) {
         emit(WorkspaceActionFailure(e.toString()));

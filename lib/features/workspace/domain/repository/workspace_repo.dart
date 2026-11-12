@@ -6,7 +6,7 @@ import '../entity/workspace_entity.dart';
 abstract interface class WorkspaceRepository {
   Future<Either<Failure, WorkspaceEntity>> createWorkspace(WorkspaceParams params);
 
-  Future<Either<Failure, WorkspaceEntity>> updateWorkspace(WorkspaceParams updated);
+  Future<Either<Failure, void>> updateWorkspace(WorkspaceParams updated);
 
   Future<Either<Failure, List<GitHubRepositoryEntity>>> getRepositories(String orgName);
 

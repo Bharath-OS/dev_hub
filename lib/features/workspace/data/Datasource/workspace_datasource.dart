@@ -13,7 +13,7 @@ abstract interface class WorkspaceDataSource {
 
   Stream<List<WorkspaceEntity>> getWorkspaceStream(String userGithubId);
 
-  Future<WorkspaceModel> updateWorkspace(WorkspaceParams params);
+  Future<void> updateWorkspace(WorkspaceParams params);
 
   Future<void> deleteWorkspace(String workspaceId) async {}
   Future<void> updateTeamCount({
@@ -21,7 +21,10 @@ abstract interface class WorkspaceDataSource {
     required int increment,
   });
 
-  Future<void> leaveFromWorkspace({required String workspaceId, required String userId}) async {}
+  Future<void> leaveFromWorkspace({
+    required String workspaceId,
+    required String userId,
+  }) async {}
 }
 
 class WorkspaceDatasourceImpl implements WorkspaceDataSource {
@@ -37,11 +40,12 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
     final workspace = WorkspaceModel(
       name: params.name!,
       id: params.id,
+      description: params.description ?? '',
       orgId: params.orgId!,
       githubOrgLogin: params.githubOrgLogin!,
       repositoryName: params.repositoryName!,
       avatarUrl: avatarUrl ?? params.avatarUrl,
-      adminId: params.adminId,
+      adminId: params.adminId!,
       adminUids: params.adminUids,
       memberUids: params.memberUids,
     );
@@ -78,25 +82,23 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
   }
 
   @override
-  Future<WorkspaceModel> updateWorkspace(WorkspaceParams params) async {
-    final updatedWorkspaceModel = WorkspaceModel(
-      name: params.name!,
-      id: params.id,
-      orgId: params.orgId!,
-      githubOrgLogin: params.githubOrgLogin!,
-      repositoryName: params.repositoryName!,
-      avatarUrl: params.avatarUrl,
-      adminId: params.adminId,
-    );
+  Future<void> updateWorkspace(WorkspaceParams params) async {
+    final updatedWorkspaceMap = <String, dynamic>{
+      if (params.name != null) 'Name': params.name,
+      if (params.description != null) 'Description': params.description,
+      if (params.repositoryName != null)
+        'Repository Name': params.repositoryName,
+      if (params.avatarUrl != null) 'Avatar Url': params.avatarUrl,
+      'Updated At': params.updatedAt!.toIso8601String(),
+    };
     try {
       await _firestoreService.update(
         FirestoreParams(
           collectionPath: collectionPath,
-          id: updatedWorkspaceModel.id,
-          data: updatedWorkspaceModel.toMap(),
+          id: params.id,
+          data: updatedWorkspaceMap,
         ),
       );
-      return updatedWorkspaceModel;
     } catch (e) {
       throw Exception(e.toString());
     }
@@ -126,7 +128,10 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
   }
 
   @override
-  Future<void> leaveFromWorkspace({required String userId,required String workspaceId}) async {
+  Future<void> leaveFromWorkspace({
+    required String userId,
+    required String workspaceId,
+  }) async {
     await _firestoreService.update(
       FirestoreParams(
         collectionPath: collectionPath,

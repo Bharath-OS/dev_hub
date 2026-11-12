@@ -47,10 +47,10 @@ class WorkspaceParams {
   final String? orgId;
   final String? githubOrgLogin;
   final String? repositoryName;
-  final String adminId;
-  final List<String> adminUids;
-  final List<String> memberUids;
-  final int numberOfTeams;
+  final String? adminId;
+  final List<String>? adminUids;
+  final List<String>? memberUids;
+  final int? numberOfTeams;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -63,12 +63,11 @@ class WorkspaceParams {
     this.orgId,
     this.githubOrgLogin,
     this.repositoryName,
-    required this.adminId,
-    List<String>? adminUids,
-    List<String>? memberUids,
+    this.adminId,
+    this.adminUids,
+    this.memberUids,
     this.numberOfTeams = 0,
     this.createdAt,
     this.updatedAt,
-  }) : adminUids = adminUids ?? [adminId],
-       memberUids = memberUids ?? [adminId];
+  });
 }

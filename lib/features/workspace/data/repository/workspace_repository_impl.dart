@@ -139,14 +139,26 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
   }
 
   @override
-  Future<Either<Failure, WorkspaceEntity>> updateWorkspace(
+  Future<Either<Failure, void>> updateWorkspace(
     WorkspaceParams updatedWorkspace,
   ) async {
     try {
-      final updatedWorkspaceModel = await _dataSource.updateWorkspace(
-        updatedWorkspace,
+      var avatarUrl = updatedWorkspace.avatarUrl;
+      final avatarFile = updatedWorkspace.avatarFile;
+      if (avatarFile != null) {
+        avatarUrl = await _storageDataSource.saveImage(avatarFile);
+      }
+      await _dataSource.updateWorkspace(
+        WorkspaceParams(
+          id: updatedWorkspace.id,
+          name: updatedWorkspace.name,
+          description: updatedWorkspace.description,
+          avatarUrl: avatarUrl,
+          repositoryName: updatedWorkspace.repositoryName,
+          updatedAt: updatedWorkspace.updatedAt,
+        ),
       );
-      return right(updatedWorkspaceModel);
+      return right(null);
     } catch (e) {
       return left(Failure(e.toString()));
     }

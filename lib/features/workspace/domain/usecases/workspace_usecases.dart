@@ -21,12 +21,12 @@ class CreateWorkspaceUsecase
 }
 
 class UpdateWorkspaceUseCase
-    implements UseCase<WorkspaceEntity, WorkspaceParams> {
+    implements UseCase<void, WorkspaceParams> {
   final WorkspaceRepository _repository;
   UpdateWorkspaceUseCase(this._repository);
 
   @override
-  Future<Either<Failure, WorkspaceEntity>> call(WorkspaceParams params) async {
+  Future<Either<Failure, void>> call(WorkspaceParams params) async {
     try {
       return await _repository.updateWorkspace(params);
     } catch (e) {
@@ -85,7 +85,7 @@ class LeaveWorkspaceUseCase implements UseCase<void, WorkspaceParams> {
   @override
   Future<Either<Failure, void>> call(WorkspaceParams params) async {
     return await _repository.leaveFromTheWorkspace(
-      userId: params.adminId,
+      userId: params.adminId!,
       workspaceId: params.id,
       repositoryName: params.repositoryName!,
       githubUsername: params.githubOrgLogin!,
