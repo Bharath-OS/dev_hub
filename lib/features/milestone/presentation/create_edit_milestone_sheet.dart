@@ -66,7 +66,7 @@ class _CreateEditMilestoneSheetState
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate ?? now,
-      firstDate: DateTime(now.year - 1),
+      firstDate: DateTime.now(),
       lastDate: DateTime(now.year + 5),
       builder: (context, child) {
         return Theme(
