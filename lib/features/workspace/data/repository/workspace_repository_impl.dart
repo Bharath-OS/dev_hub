@@ -96,8 +96,8 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
           if (existing != null) {
             continue;
           }
-          await _membershipDatabaseService.addMember(
-            MemberModel(
+          await _membershipDatabaseService.upsertWorkspaceMember(
+            member: MemberModel(
               uid: '${collaborator.githubId}',
               workspaceId: workspace.id,
               memberName: collaborator.displayName.isEmpty

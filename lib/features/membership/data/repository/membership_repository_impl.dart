@@ -14,10 +14,27 @@ class MembershipRepositoryImpl implements MembershipRepository {
   final MembershipGithubDatasource _gitHubApiService;
   final MembershipFirestoreDatasource _remoteDatabaseService;
 
+  /// Workspaces already migrated from legacy `Teams/*/Members` this session.
+  final Set<String> _reconciledWorkspaceIds = {};
+
   MembershipRepositoryImpl({
     required this._gitHubApiService,
     required this._remoteDatabaseService,
   });
+
+  Future<void> _reconcileOnce(String workspaceId) async {
+    if (workspaceId.isEmpty || _reconciledWorkspaceIds.contains(workspaceId)) {
+      return;
+    }
+    try {
+      await _remoteDatabaseService.reconcileWorkspaceMembersFromTeams(
+        workspaceId: workspaceId,
+      );
+      _reconciledWorkspaceIds.add(workspaceId);
+    } catch (_) {
+      // Non-fatal: streams still serve whatever is already in workspace Members.
+    }
+  }
   @override
   Future<Either<Failure, List<InvitedUserEntity>>> searchUser(
     String searchQuery,
@@ -134,14 +151,14 @@ class MembershipRepositoryImpl implements MembershipRepository {
         return right(
           MemberAddedSuccess(
             updated,
-            message: "@$username's access level was updated to $requestedRoleLabel.",
+            message:
+                "@$username's access level was updated to $requestedRoleLabel.",
           ),
         );
       }
 
-      // New collaborator: create the Firestore member document.
-      final member = await _remoteDatabaseService.addMember(
-        InvitationParams.toMemberModel(grantedMember),
+      final member = await _remoteDatabaseService.upsertWorkspaceMember(
+        member: InvitationParams.toMemberModel(grantedMember),
       );
       return right(
         MemberAddedSuccess(
@@ -222,36 +239,25 @@ class MembershipRepositoryImpl implements MembershipRepository {
           ? params.memberAvatarUrl
           : (githubProfile?.avatarUrl ?? '');
 
-      final existing = await _remoteDatabaseService.findMemberByUsername(
+      final memberModel = MemberModel(
+        uid: githubUserId,
+        memberName: displayName,
+        memberEmail: memberEmail,
+        memberAvatarUrl: memberAvatar,
+        role: roleLabel,
+        joinedAt: DateTime.now(),
+        githubUsername: username,
         workspaceId: workspaceId,
-        username: username,
+        invitedBy: params.invitedBy ?? '',
+        teamIds: teamId.isNotEmpty ? [teamId] : const [],
+        teamRoles: teamId.isNotEmpty ? {teamId: roleLabel} : const {},
       );
 
-      late final MemberEntity storedMember;
-      if (existing != null) {
-        await _remoteDatabaseService.updateMemberRole(
-          workspaceId: workspaceId,
-          uid: existing.uid,
-          role: roleLabel,
-        );
-        storedMember = existing.copyWith(role: roleLabel);
-      } else {
-        storedMember = await _remoteDatabaseService.addMember(
-          InvitationParams.toMemberModel(
-            MemberModel(
-              uid: githubUserId,
-              memberName: displayName,
-              memberEmail: memberEmail,
-              memberAvatarUrl: memberAvatar,
-              role: roleLabel,
-              joinedAt: DateTime.now(),
-              githubUsername: username,
-              workspaceId: workspaceId,
-              invitedBy: params.invitedBy ?? '',
-            ),
-          ),
-        );
-      }
+      final storedMember = await _remoteDatabaseService.upsertWorkspaceMember(
+        member: memberModel,
+        teamId: teamId.isNotEmpty ? teamId : null,
+        teamRole: roleLabel,
+      );
 
       if (workspaceId.isNotEmpty && teamId.isNotEmpty) {
         await _remoteDatabaseService.addMemberIdToTeam(
@@ -259,24 +265,6 @@ class MembershipRepositoryImpl implements MembershipRepository {
           teamId: teamId,
           memberGithubId: githubUserId,
           isTeamLead: role.isTeamLead,
-        );
-        final teamMember = storedMember is MemberModel
-            ? storedMember
-            : MemberModel(
-                uid: storedMember.uid,
-                memberName: storedMember.memberName,
-                memberEmail: storedMember.memberEmail,
-                memberAvatarUrl: storedMember.memberAvatarUrl,
-                role: roleLabel,
-                joinedAt: storedMember.joinedAt,
-                githubUsername: username,
-                workspaceId: workspaceId,
-                invitedBy: params.invitedBy ?? '',
-              );
-        await _remoteDatabaseService.addTeamMemberDocument(
-          workspaceId: workspaceId,
-          teamId: teamId,
-          member: teamMember.copyWith(role: roleLabel),
         );
       }
 
@@ -378,17 +366,6 @@ class MembershipRepositoryImpl implements MembershipRepository {
         role: role.label,
         isTeamLead: role.isTeamLead,
       );
-      final existing = await _remoteDatabaseService.findMemberByUsername(
-        workspaceId: workspaceId,
-        username: username,
-      );
-      if (existing != null) {
-        await _remoteDatabaseService.updateMemberRole(
-          workspaceId: workspaceId,
-          uid: existing.uid,
-          role: role.label,
-        );
-      }
       return right(null);
     } on Failure catch (failure) {
       return left(failure);
@@ -403,6 +380,7 @@ class MembershipRepositoryImpl implements MembershipRepository {
     required String teamId,
   }) async {
     try {
+      await _reconcileOnce(workspaceId);
       final stream = await _remoteDatabaseService.getTeamMembers(
         workspaceId: workspaceId,
         teamId: teamId,
@@ -426,15 +404,13 @@ class MembershipRepositoryImpl implements MembershipRepository {
     required bool isTeamLead,
   }) async {
     try {
-      final exists = await _remoteDatabaseService.teamMemberDocumentExists(
+      final onTeam = await _remoteDatabaseService.workspaceMemberOnTeam(
         workspaceId: workspaceId,
         teamId: teamId,
         memberUid: memberUid,
       );
-      if (!exists) {
-        await _remoteDatabaseService.addTeamMemberDocument(
-          workspaceId: workspaceId,
-          teamId: teamId,
+      if (!onTeam) {
+        await _remoteDatabaseService.upsertWorkspaceMember(
           member: MemberModel(
             uid: memberUid,
             memberName: displayName.isNotEmpty ? displayName : username,
@@ -445,7 +421,11 @@ class MembershipRepositoryImpl implements MembershipRepository {
             githubUsername: username,
             workspaceId: workspaceId,
             invitedBy: null,
+            teamIds: [teamId],
+            teamRoles: {teamId: role},
           ),
+          teamId: teamId,
+          teamRole: role,
         );
       }
       await _remoteDatabaseService.addMemberIdToTeam(
@@ -485,6 +465,7 @@ class MembershipRepositoryImpl implements MembershipRepository {
     String workspaceId,
   ) async {
     try {
+      await _reconcileOnce(workspaceId);
       final stream = await _remoteDatabaseService.getMembers(workspaceId);
       return right(stream);
     } catch (error) {

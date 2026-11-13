@@ -77,9 +77,8 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
       return;
     }
     final teamId = team.id.toString();
-    await _membershipFirestore.addTeamMemberDocument(
-      workspaceId: params.workspaceId!,
-      teamId: teamId,
+    final roleLabel = RepoRoles.teamLead.label;
+    await _membershipFirestore.upsertWorkspaceMember(
       member: MemberModel(
         uid: githubId,
         memberName: (params.creatorDisplayName?.isNotEmpty ?? false)
@@ -87,12 +86,16 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
             : username,
         memberEmail: params.creatorEmail ?? '',
         memberAvatarUrl: params.creatorAvatarUrl ?? '',
-        role: RepoRoles.teamLead.label,
+        role: roleLabel,
         joinedAt: DateTime.now(),
         githubUsername: username,
         workspaceId: params.workspaceId!,
         invitedBy: null,
+        teamIds: [teamId],
+        teamRoles: {teamId: roleLabel},
       ),
+      teamId: teamId,
+      teamRole: roleLabel,
     );
     await _membershipFirestore.addMemberIdToTeam(
       workspaceId: params.workspaceId!,
