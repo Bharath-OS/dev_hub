@@ -1,10 +1,13 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
+import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,14 +15,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class TeamCard extends StatelessWidget {
   final TeamEntity team;
   final int numberOfTeams;
+  final WorkspaceEntity? workspace;
   final VoidCallback? onTap;
 
   const TeamCard({
     super.key,
     required this.team,
     required this.numberOfTeams,
+    this.workspace,
     this.onTap,
   });
+
+  bool _canManage(BuildContext context) {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return false;
+    return AccessControl.canManageTeam(
+      workspace: workspace,
+      team: team,
+      githubId: '${auth.user.githubId}',
+      githubUsername: auth.user.githubUsername,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +43,7 @@ class TeamCard extends StatelessWidget {
     final teamColor = Color(
       (team.name.hashCode & 0x00FFFFFF) | 0xFF000000,
     ).withValues(alpha: 0.85);
+    final canManage = _canManage(context);
 
     final acronym = team.name.length >= 2
         ? team.name.substring(0, 2).toUpperCase()
@@ -52,7 +69,6 @@ class TeamCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Header: Acronym Avatar, Name, Member Count & Popup Menu
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -62,16 +78,24 @@ class TeamCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: teamColor,
                     borderRadius: AppRadius.smBorderRadius,
+                    image: team.avatarUrl.isNotEmpty
+                        ? DecorationImage(
+                            image: NetworkImage(team.avatarUrl),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    acronym,
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
+                  child: team.avatarUrl.isNotEmpty
+                      ? null
+                      : Text(
+                          acronym,
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -98,107 +122,107 @@ class TeamCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                PopupMenuButton<String>(
-                  icon: const Icon(
-                    Icons.more_vert,
-                    size: 16,
-                    color: AppColors.mutedTextColor,
-                  ),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  color: AppColors.white,
-                  elevation: 3,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: AppRadius.smBorderRadius,
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  onSelected: (option) async {
-                    if (option == 'edit') {
-                      await CustomBottomSheet.show(
-                        context: context,
-                        child: TeamManagementBottomSheet(
-                          title: 'Update Team',
-                          description: 'Edit the team details.',
-                          orgName: team.orgName,
-                          workspaceId: team.workspaceId,
-                          repoFullName: team.githubRepoFullName,
-                          isEditing: true,
-                          team: team,
-                          currentTeamCount: 0,
-                        ),
-                      );
-                    } else if (option == 'delete') {
-                      final shouldDelete = await showAlertDialog(
-                        context: context,
-                        title: 'Delete Team',
-                        description: 'Do you really want to delete the team?',
-                      );
-                      if (shouldDelete != null && shouldDelete) {
-                        if (context.mounted) {
-                          context.read<TeamsBloc>().add(
-                            DeleteTeamEvent(
-                              orgName: team.orgName,
-                              teamSlug: team.githubTeamSlug,
-                              workspaceId: team.workspaceId,
-                              teamId: team.id,
-                              currentTeamCount: numberOfTeams,
-                            ),
-                          );
+                if (canManage)
+                  PopupMenuButton<String>(
+                    icon: const Icon(
+                      Icons.more_vert,
+                      size: 16,
+                      color: AppColors.mutedTextColor,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    color: AppColors.white,
+                    elevation: 3,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.smBorderRadius,
+                      side: const BorderSide(color: AppColors.border),
+                    ),
+                    onSelected: (option) async {
+                      if (option == 'edit') {
+                        await CustomBottomSheet.show(
+                          context: context,
+                          child: TeamManagementBottomSheet(
+                            title: 'Update Team',
+                            description: 'Edit the team details.',
+                            orgName: team.orgName,
+                            workspaceId: team.workspaceId,
+                            repoFullName: team.githubRepoFullName,
+                            isEditing: true,
+                            team: team,
+                            currentTeamCount: numberOfTeams,
+                          ),
+                        );
+                      } else if (option == 'delete') {
+                        final shouldDelete = await showAlertDialog(
+                          context: context,
+                          title: 'Delete Team',
+                          description:
+                              'Do you really want to delete the team?',
+                        );
+                        if (shouldDelete != null && shouldDelete) {
+                          if (context.mounted) {
+                            context.read<TeamsBloc>().add(
+                              DeleteTeamEvent(
+                                orgName: team.orgName,
+                                teamSlug: team.githubTeamSlug,
+                                workspaceId: team.workspaceId,
+                                teamId: team.id,
+                                currentTeamCount: numberOfTeams,
+                              ),
+                            );
+                          }
                         }
                       }
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'edit',
-                      height: 36,
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.edit_outlined,
-                            size: 14,
-                            color: AppColors.headingTextColor,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Edit',
-                            style: AppTextStyles.caption.copyWith(
-                              fontSize: 12,
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'edit',
+                        height: 36,
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.edit_outlined,
+                              size: 14,
                               color: AppColors.headingTextColor,
-                              fontWeight: FontWeight.w500,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Text(
+                              'Edit',
+                              style: AppTextStyles.caption.copyWith(
+                                fontSize: 12,
+                                color: AppColors.headingTextColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: 'delete',
-                      height: 36,
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.delete_outline,
-                            size: 14,
-                            color: AppColors.error,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Delete',
-                            style: AppTextStyles.caption.copyWith(
-                              fontSize: 12,
+                      PopupMenuItem(
+                        value: 'delete',
+                        height: 36,
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.delete_outline,
+                              size: 14,
                               color: AppColors.error,
-                              fontWeight: FontWeight.w500,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Text(
+                              'Delete',
+                              style: AppTextStyles.caption.copyWith(
+                                fontSize: 12,
+                                color: AppColors.error,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
-
-            // Tasks Progress section
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
