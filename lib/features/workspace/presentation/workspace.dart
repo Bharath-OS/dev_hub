@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -23,6 +25,8 @@ class WorkspacePage extends StatefulWidget {
 class _WorkspacePageState extends State<WorkspacePage> {
   bool _deleteInProgress = false;
   UserEntity? user;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
@@ -30,11 +34,18 @@ class _WorkspacePageState extends State<WorkspacePage> {
     final authState = context.read<AuthBloc>().state;
     if (authState is AuthenticatedState) {
       user = authState.user;
-      debugPrint('Here is the user: ${user!.currentRole}');
     }
     if (user != null) {
-      context.read<WorkspaceBloc>().add(WatchWorkspacesEvent(user!.githubId.toString()));
+      context
+          .read<WorkspaceBloc>()
+          .add(WatchWorkspacesEvent(user!.githubId.toString()));
     }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _showCreateWorkspaceBottomSheet() {
@@ -49,10 +60,30 @@ class _WorkspacePageState extends State<WorkspacePage> {
     );
   }
 
+  bool get _canCreate => AccessControl.isOrgAdmin(user?.currentRole);
+  bool get _isOrgMember => AccessControl.isOrgMember(user?.currentRole);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.surfaceContainerLow,
+      floatingActionButton: _canCreate
+          ? FloatingActionButton.extended(
+              onPressed: _showCreateWorkspaceBottomSheet,
+              backgroundColor: AppColors.primaryContainer,
+              foregroundColor: AppColors.white,
+              elevation: 2,
+              icon: const Icon(Icons.add, size: 22),
+              label: Text(
+                'New workspace',
+                style: AppTextStyles.button.copyWith(
+                  color: AppColors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+            )
+          : null,
       body: SafeArea(
         child: BlocListener<WorkspaceActionBloc, WorkspaceActionState>(
           listener: (context, state) {
@@ -82,77 +113,152 @@ class _WorkspacePageState extends State<WorkspacePage> {
           },
           child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
             builder: (context, state) {
+              final workspaces = state is WorkspaceDisplayState
+                  ? state.workspaces
+                      .where(
+                        (w) =>
+                            _query.isEmpty ||
+                            w.name.toLowerCase().contains(_query) ||
+                            w.repositoryName.toLowerCase().contains(_query),
+                      )
+                      .toList()
+                  : const [];
+
               return CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 12.0,
+                  SliverToBoxAdapter(
+                    child: Container(
+                      width: double.infinity,
+                      color: AppColors.white,
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.sm,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          WorkspaceSearchBar(
+                            controller: _searchController,
+                            onChanged: (value) {
+                              setState(() {
+                                _query = value.trim().toLowerCase();
+                              });
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.sm + 4),
+                          WorkspaceFilterChips(
+                            showOwned: !_isOrgMember,
+                          ),
+                        ],
+                      ),
                     ),
-                    sliver: SliverList(
-                      delegate: SliverChildListDelegate([
-                        const WorkspaceSearchBar(),
-                        const SizedBox(height: 12),
-                        WorkspaceFilterChips(
-                          showOwned: !AccessControl.isOrgMember(user?.currentRole),
-                        ),
-                        const SizedBox(height: 16),
-                      ]),
-                    ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: AppSpacing.sm),
                   ),
                   if (state is WorkspaceLoadingState)
                     const SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Center(child: CircularProgressIndicator()),
+                      child: _WorkspaceLoadingState(),
                     )
                   else if (state is WorkspaceDisplayState)
-                    state.workspaces.isEmpty
+                    workspaces.isEmpty
                         ? SliverFillRemaining(
                             hasScrollBody: false,
-                            child: Center(
-                              child: Text(
-                                textAlign: TextAlign.center,
-                                AccessControl.isOrgMember(user!.currentRole)
-                                    ? 'No Workspaces found. Inform the team lead or the admin to invite you to any workspaces.'
-                                    : 'No workspaces found. Create one to start.',
-                              ),
+                            child: _WorkspaceEmptyState(
+                              isOrgMember: _isOrgMember,
+                              isFiltered: _query.isNotEmpty,
+                              canCreate: _canCreate,
+                              onCreate: _showCreateWorkspaceBottomSheet,
+                              onClearSearch: _query.isEmpty
+                                  ? null
+                                  : () {
+                                      _searchController.clear();
+                                      setState(() => _query = '');
+                                    },
                             ),
                           )
-                        : SliverList(
-                            delegate: SliverChildBuilderDelegate((
-                              context,
-                              index,
-                            ) {
-                              final workspace = state.workspaces[index];
-                              return Column(
-                                children: [
-                                  WorkspaceCard(
-                                    workspace: workspace,
-                                    userRole: user!.currentRole ?? 'member',
-                                    userId: user!.githubId.toString(),
-                                    gitHubUsername: user!.githubUsername,
-                                  ),
-                                  const Divider(
-                                    height: 1,
-                                    indent: 76,
-                                    color: AppColors.border,
-                                  ),
-                                ],
-                              );
-                            }, childCount: state.workspaces.length),
+                        : SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              0,
+                              AppSpacing.md,
+                              96,
+                            ),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final workspace = workspaces[index];
+                                  final isLast =
+                                      index == workspaces.length - 1;
+                                  return Container(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.white,
+                                      borderRadius: BorderRadius.vertical(
+                                        top: index == 0
+                                            ? const Radius.circular(
+                                                AppRadius.md,
+                                              )
+                                            : Radius.zero,
+                                        bottom: isLast
+                                            ? const Radius.circular(
+                                                AppRadius.md,
+                                              )
+                                            : Radius.zero,
+                                      ),
+                                      border: Border(
+                                        top: index == 0
+                                            ? const BorderSide(
+                                                color: AppColors.border,
+                                              )
+                                            : BorderSide.none,
+                                        left: const BorderSide(
+                                          color: AppColors.border,
+                                        ),
+                                        right: const BorderSide(
+                                          color: AppColors.border,
+                                        ),
+                                        bottom: BorderSide(
+                                          color: AppColors.border,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        WorkspaceCard(
+                                          key: ValueKey(workspace.id),
+                                          workspace: workspace,
+                                          userRole:
+                                              user!.currentRole ?? 'member',
+                                          userId: user!.githubId.toString(),
+                                          gitHubUsername: user!.githubUsername,
+                                        ),
+                                        if (!isLast)
+                                          const Divider(
+                                            height: 1,
+                                            indent: 76,
+                                            color: AppColors.border,
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                                childCount: workspaces.length,
+                              ),
+                            ),
                           )
                   else if (state is WorkspaceFailure)
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Center(child: Text('Error: ${state.error}')),
+                      child: _WorkspaceErrorState(message: state.error),
                     )
                   else
                     const SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Center(
-                        child: Text('Start watching workspaces...'),
-                      ),
+                      child: _WorkspaceLoadingState(),
                     ),
                 ],
               );
@@ -160,14 +266,183 @@ class _WorkspacePageState extends State<WorkspacePage> {
           ),
         ),
       ),
-      floatingActionButton: AccessControl.isOrgAdmin(user?.currentRole)
-          ? FloatingActionButton(
-              onPressed: _showCreateWorkspaceBottomSheet,
-              backgroundColor: AppColors.primaryContainer,
-              shape: const CircleBorder(),
-              child: const Icon(Icons.add, color: AppColors.white, size: 28),
+    );
+  }
+}
+
+class _WorkspaceLoadingState extends StatelessWidget {
+  const _WorkspaceLoadingState();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(color: AppColors.primary),
+          SizedBox(height: AppSpacing.md),
+          Text(
+            'Loading workspaces…',
+            style: TextStyle(
+              color: AppColors.mutedTextColor,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WorkspaceErrorState extends StatelessWidget {
+  final String message;
+
+  const _WorkspaceErrorState({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppColors.errorContainer,
+              borderRadius: AppRadius.mdBorderRadius,
+            ),
+            child: const Icon(
+              Icons.error_outline,
+              color: AppColors.error,
+              size: 32,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Couldn’t load workspaces',
+            style: AppTextStyles.title.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.headingTextColor,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            message,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedTextColor,
+              height: 1.4,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WorkspaceEmptyState extends StatelessWidget {
+  final bool isOrgMember;
+  final bool isFiltered;
+  final bool canCreate;
+  final VoidCallback onCreate;
+  final VoidCallback? onClearSearch;
+
+  const _WorkspaceEmptyState({
+    required this.isOrgMember,
+    required this.isFiltered,
+    required this.canCreate,
+    required this.onCreate,
+    this.onClearSearch,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final title = isFiltered
+        ? 'No matching workspaces'
+        : (isOrgMember ? 'No workspaces yet' : 'Create your first workspace');
+    final body = isFiltered
+        ? 'Try a different name or clear the search to see all workspaces.'
+        : (isOrgMember
+            ? 'Ask a workspace admin or team lead to invite you to a project hub.'
+            : 'Connect a GitHub repository and start organizing teams and milestones.');
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.xxl,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: AppColors.primaryFixed,
+              borderRadius: AppRadius.lgBorderRadius,
+            ),
+            child: Icon(
+              isFiltered ? Icons.search_off_rounded : Icons.workspaces_outline,
+              color: AppColors.primaryContainer,
+              size: 34,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            title,
+            style: AppTextStyles.title.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.headingTextColor,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            body,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedTextColor,
+              height: 1.45,
+              fontSize: 14,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (isFiltered && onClearSearch != null)
+            OutlinedButton(
+              onPressed: onClearSearch,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryContainer,
+                side: const BorderSide(color: AppColors.border),
+                minimumSize: const Size(160, 44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadius.mdBorderRadius,
+                ),
+              ),
+              child: const Text('Clear search'),
             )
-          : null,
+          else if (canCreate)
+            FilledButton.icon(
+              onPressed: onCreate,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primaryContainer,
+                foregroundColor: AppColors.white,
+                minimumSize: const Size(200, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadius.mdBorderRadius,
+                ),
+              ),
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text('Create workspace'),
+            ),
+        ],
+      ),
     );
   }
 }

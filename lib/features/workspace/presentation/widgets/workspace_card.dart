@@ -10,7 +10,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import '../workspace_detail_screen.dart';
 
-/// WhatsApp-style workspace row for the main Workspaces list.
+/// Workspace row for the main Workspaces list.
 class WorkspaceCard extends StatelessWidget {
   final WorkspaceEntity workspace;
   final bool isActive;
@@ -47,92 +47,118 @@ class WorkspaceCard extends StatelessWidget {
     // Use denormalized count only. Live stats (teams + members + all issues
     // per team) caused massive Firestore read spikes on the workspaces list.
     final teamCount = workspace.numberOfTeams;
-
+    final memberCount = workspace.memberUids.length;
     final hasAvatar =
         workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty;
+    final subtitle = workspace.repositoryName.isNotEmpty
+        ? workspace.repositoryName
+        : (workspace.description.trim().isNotEmpty
+            ? workspace.description.trim()
+            : 'No repository linked');
 
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => WorkspaceDetailScreen(
-              workspaceId: workspace.id,
-              userId: userId,
-              gitHubUsername: gitHubUsername,
-            ),
-          ),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: 10,
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: AppColors.primaryContainer,
-              backgroundImage: hasAvatar
-                  ? NetworkImage(workspace.avatarUrl!)
-                  : null,
-              child: hasAvatar
-                  ? null
-                  : Text(
-                      _initials(workspace.name),
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    workspace.name,
-                    style: AppTextStyles.title.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.headingTextColor,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'No messages yet',
-                    style: AppTextStyles.caption.copyWith(
-                      fontSize: 13,
-                      color: AppColors.mutedTextColor,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => WorkspaceDetailScreen(
+                workspaceId: workspace.id,
+                userId: userId,
+                gitHubUsername: gitHubUsername,
               ),
             ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '$teamCount ${teamCount == 1 ? 'team' : 'teams'}',
-                  style: AppTextStyles.caption.copyWith(
-                    fontSize: 12,
-                    color: AppColors.mutedTextColor,
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: 12,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.primaryFixed,
+                    width: 2,
                   ),
                 ),
-                PopupMenuButton<String>(
+                child: CircleAvatar(
+                  radius: 26,
+                  backgroundColor: AppColors.primaryContainer,
+                  backgroundImage:
+                      hasAvatar ? NetworkImage(workspace.avatarUrl!) : null,
+                  child: hasAvatar
+                      ? null
+                      : Text(
+                          _initials(workspace.name),
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      workspace.name,
+                      style: AppTextStyles.title.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.headingTextColor,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 13,
+                        color: AppColors.mutedTextColor,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _MetaChip(
+                          icon: Icons.groups_outlined,
+                          label:
+                              '$teamCount ${teamCount == 1 ? 'team' : 'teams'}',
+                        ),
+                        const SizedBox(width: 8),
+                        _MetaChip(
+                          icon: Icons.person_outline,
+                          label:
+                              '$memberCount ${memberCount == 1 ? 'member' : 'members'}',
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: PopupMenuButton<String>(
                   padding: EdgeInsets.zero,
-                  iconSize: 18,
+                  iconSize: 20,
                   icon: const Icon(
                     Icons.more_vert,
-                    size: 18,
+                    size: 20,
                     color: AppColors.mutedTextColor,
                   ),
                   onSelected: (option) async {
@@ -182,7 +208,7 @@ class WorkspaceCard extends StatelessWidget {
                     if (userRole == 'member' || userRole == 'teamLead') ...[
                       const PopupMenuItem(
                         value: 'leave_team',
-                        child: Text('leave team'),
+                        child: Text('Leave workspace'),
                       ),
                     ] else ...[
                       const PopupMenuItem(value: 'edit', child: Text('Edit')),
@@ -196,10 +222,44 @@ class WorkspaceCard extends StatelessWidget {
                     ],
                   ],
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _MetaChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: AppRadius.fullBorderRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: AppColors.surfaceTint),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColors.surfaceTint,
+            ),
+          ),
+        ],
       ),
     );
   }
