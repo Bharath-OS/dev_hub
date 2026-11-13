@@ -30,6 +30,10 @@ lib/features/profile/profile_tasks_todo.md
 # is commented out by default.
 #.vscode/
 
+# Node scripts (local firebase-admin installs)
+/scripts/node_modules/
+/scripts/package-lock.json
+
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id
