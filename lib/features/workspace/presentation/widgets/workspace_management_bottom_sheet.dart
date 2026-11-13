@@ -1,12 +1,8 @@
-import 'dart:io';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
-import 'package:dev_hub/shared/presentation/widgets/image_preview_sheet.dart';
-import 'package:dev_hub/shared/presentation/widgets/image_source_sheet.dart';
+import 'package:dev_hub/shared/presentation/widgets/entity_avatar_upload_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -72,16 +68,6 @@ class _WorkspaceManagementBottomSheetBodyState
   late final TextEditingController _repoDisplayController;
   GitHubRepositoryEntity? _selectedRepo;
   String? _orgName;
-  bool _previewShown = false;
-
-  Future<void> _onUploadTapped() async {
-    final source = await showImageSourceSheet(
-      context: context,
-      title: 'Change workspace icon',
-    );
-    if (!mounted || source == null) return;
-    context.read<ImagePickerBloc>().add(PickImageEvent(imageSource: source));
-  }
 
   @override
   void initState() {
@@ -134,66 +120,6 @@ class _WorkspaceManagementBottomSheetBodyState
     super.dispose();
   }
 
-  Widget _buildAvatarPreview(ImagePickerState state) {
-    final hasPickedImage = state is ImagePickedState;
-    final existingAvatarUrl = widget.workspace?.avatarUrl;
-    final hasExistingAvatar =
-        existingAvatarUrl != null && existingAvatarUrl.isNotEmpty;
-
-    DecorationImage? decorationImage;
-    if (hasPickedImage) {
-      decorationImage = DecorationImage(
-        image: FileImage(File(state.pickedImage.path)),
-        fit: BoxFit.cover,
-      );
-    } else if (hasExistingAvatar) {
-      decorationImage = DecorationImage(
-        image: CachedNetworkImageProvider(existingAvatarUrl),
-        fit: BoxFit.cover,
-      );
-    }
-
-    final showInitial =
-        !hasPickedImage &&
-        !hasExistingAvatar &&
-        (state is ImagePickerInitial ||
-            state is ImagePickingFailure ||
-            state is ImageNotPickedState);
-
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        image: decorationImage,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.primaryContainer,
-          width: 2,
-        ),
-      ),
-      padding: const EdgeInsets.all(2),
-      child: showInitial
-          ? Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                _nameController.text.isEmpty
-                    ? 'D'
-                    : _nameController.text[0].toUpperCase(),
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20,
-                ),
-              ),
-            )
-          : null,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -235,76 +161,11 @@ class _WorkspaceManagementBottomSheetBodyState
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        Text(
-          'Workspace Icon',
-          style: AppTextStyles.bodyMedium.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-
-        BlocConsumer<ImagePickerBloc, ImagePickerState>(
-          listener: (context, state) {
-            if (state is ImagePickingFailure) {
-              showAppSnackBar(message: state.message, context: context);
-            } else if (state is ImagePickerInitial) {
-              _previewShown = false;
-            } else if (state is ImagePickedState && !_previewShown) {
-              _previewShown = true;
-              final pickerBloc = context.read<ImagePickerBloc>();
-              ImagePreviewSheet.show(context, state.pickedImage).then((
-                confirmed,
-              ) {
-                if (confirmed != true && mounted) {
-                  pickerBloc.add(ResetImagePickerEvent());
-                }
-              });
-            }
-          },
-          builder: (context, state) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildAvatarPreview(state),
-                const SizedBox(width: AppSpacing.md),
-                Column(
-                  children: [
-                    GestureDetector(
-                      onTap: _onUploadTapped,
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLow,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.outlineVariant,
-                            style: BorderStyle.solid,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.upload,
-                          color: AppColors.onSurfaceVariant,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Upload',
-                      style: AppTextStyles.caption.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.mutedTextColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            );
-          },
+        EntityAvatarUploadField(
+          label: 'Workspace Icon',
+          sourceSheetTitle: 'Change workspace icon',
+          existingAvatarUrl: widget.workspace?.avatarUrl,
+          initialsBuilder: () => _nameController.text.trim(),
         ),
         const SizedBox(height: AppSpacing.lg),
 
