@@ -12,18 +12,16 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
   Future<void> create(FirestoreParams params) async {
     try {
       if (params.id == null) {
-        await _firestore
-            .collection(params.collectionPath)
-            .add(params.data!)
-            .onError((e, _) => throw Exception(e.toString()));
+        await _firestore.collection(params.collectionPath).add(params.data!);
         return;
       }
       await _firestore
           .collection(params.collectionPath)
           .doc(params.id)
-          .set(params.data!)
-          .onError((error, _) => Failure(error.toString()));
+          .set(params.data!);
     } catch (error) {
+      // Must rethrow — a swallowed permission/path error looks like success
+      // to callers (e.g. GitHub issue created but Firestore never written).
       throw Failure(error.toString());
     }
   }
@@ -48,22 +46,26 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
 
   @override
   Stream<QuerySnapshot<Map<String, dynamic>>> readAll(FirestoreParams params) {
-    CollectionReference<Map<String, dynamic>> collection =
-        _firestore.collection(params.collectionPath);
+    Query<Map<String, dynamic>> query = _firestore.collection(
+      params.collectionPath,
+    );
 
-    if (params.arrayContainsField != null && params.arrayContainsValue != null) {
-      return collection
-          .where(params.arrayContainsField!, arrayContains: params.arrayContainsValue)
-          .snapshots();
+    if (params.arrayContainsField != null &&
+        params.arrayContainsValue != null) {
+      query = query.where(
+        params.arrayContainsField!,
+        arrayContains: params.arrayContainsValue,
+      );
+    } else if (params.queryField != null && params.queryValue != null) {
+      query = query.where(params.queryField!, isEqualTo: params.queryValue);
     }
 
-    if (params.queryField != null && params.queryValue != null) {
-      return collection
-          .where(params.queryField!, isEqualTo: params.queryValue)
-          .snapshots();
+    final orderByField = params.orderByField;
+    if (orderByField != null && orderByField.isNotEmpty) {
+      query = query.orderBy(orderByField, descending: true);
     }
 
-    return collection.snapshots();
+    return query.snapshots();
   }
 
   /// Atomically adds [value] to an array field on a document using
@@ -76,7 +78,24 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
     await _firestore
         .collection(params.collectionPath)
         .doc(params.id)
-        .set({array: FieldValue.arrayUnion([value])}, SetOptions(merge: true))
+        .set({
+          array: FieldValue.arrayUnion([value]),
+        }, SetOptions(merge: true))
+        .onError((error, _) => throw Exception(error.toString()));
+  }
+
+  /// Atomically removes [value] from an array field using `arrayRemove`.
+  Future<void> removeFromArray(
+    FirestoreParams params, {
+    required String array,
+    required dynamic value,
+  }) async {
+    await _firestore
+        .collection(params.collectionPath)
+        .doc(params.id)
+        .set({
+          array: FieldValue.arrayRemove([value]),
+        }, SetOptions(merge: true))
         .onError((error, _) => throw Exception(error.toString()));
   }
 
@@ -84,5 +103,40 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
   Future<void> delete(FirestoreParams params) async {
     await _firestore.collection(params.collectionPath).doc(params.id).delete();
   }
-}
 
+  /// Deletes every document in the collection group named [collection] whose
+  /// [field] equals [value], across all parent documents.
+  ///
+  /// When the document's parent lives in [parentCollection] (e.g. the
+  /// `Members` sub-collection of `Workspaces`), the deleted document's id is
+  /// also removed from that parent's [parentArrayField] array to keep the
+  /// workspace index in sync. Returns the number of documents deleted.
+  Future<int> deleteWhereInCollectionGroup({
+    required String collection,
+    required String field,
+    required dynamic value,
+    String parentCollection = 'Workspaces',
+    String parentArrayField = 'memberUids',
+  }) async {
+    final snapshot = await _firestore
+        .collectionGroup(collection)
+        .where(field, isEqualTo: value)
+        .get();
+
+    if (snapshot.docs.isEmpty) return 0;
+
+    final batch = _firestore.batch();
+    for (final doc in snapshot.docs) {
+      batch.delete(doc.reference);
+
+      final parent = doc.reference.parent.parent;
+      if (parent != null && parent.parent.id == parentCollection) {
+        batch.set(parent, {
+          parentArrayField: FieldValue.arrayRemove([doc.id]),
+        }, SetOptions(merge: true));
+      }
+    }
+    await batch.commit();
+    return snapshot.docs.length;
+  }
+}

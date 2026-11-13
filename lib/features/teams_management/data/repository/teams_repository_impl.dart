@@ -1,5 +1,8 @@
+import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/api_response_validator.dart';
+import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
+import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_remote_data_source_impl.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
@@ -7,18 +10,19 @@ import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart
 import 'package:dev_hub/features/teams_management/domain/repository/teams_repository_interface.dart';
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:dev_hub/features/workspace/data/Datasource/workspace_datasource.dart';
-import 'package:flutter/material.dart';
 import 'package:fpdart/fpdart.dart';
 
 class TeamsRepositoryImpl implements TeamsRepositoryInterface {
   final TeamsGitHubDataSource _gitHubDataSource;
   final TeamsRemoteDataSource _remoteDataSource;
   final WorkspaceDataSource _workspaceDataSource;
+  final MembershipFirestoreDatasource _membershipFirestore;
 
   TeamsRepositoryImpl({
     required this._gitHubDataSource,
     required this._remoteDataSource,
     required this._workspaceDataSource,
+    required this._membershipFirestore,
   });
 
   @override
@@ -33,21 +37,86 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
         apiResponse,
       ) async {
         final teamModel = TeamModel.fromMap(apiResponse.data);
-        // Inject workspaceId and use GitHub ID as document ID
+        // Start with empty membership; seed creator below so count stays accurate.
         final teamWithWorkspace = teamModel.copyWith(
           workspaceId: teamParams.workspaceId,
           githubRepoFullName: teamParams.githubRepoFullName,
           githubRepoName: teamParams.githubRepoFullName!.split('/').last,
+          memberCount: 0,
+          membersIds: const [],
+          teamLeadIds: const [],
         );
         final savedTeam = await _remoteDataSource.createTeam(teamWithWorkspace);
         await _workspaceDataSource.updateTeamCount(
           workspaceId: teamParams.workspaceId!,
           increment: 1,
         );
-        return right(savedTeam);
+        await _seedCreatorAsTeamMember(savedTeam, teamParams);
+        final creatorId = teamParams.creatorGithubId?.trim() ?? '';
+        final seeded = creatorId.isNotEmpty;
+        return right(
+          savedTeam.copyWith(
+            memberCount: seeded ? 1 : 0,
+            membersIds: seeded ? [creatorId] : const [],
+            teamLeadIds: seeded ? [creatorId] : const [],
+          ),
+        );
       });
     } catch (e) {
       return left(Failure(e.toString()));
+    }
+  }
+
+  Future<void> _seedCreatorAsTeamMember(
+    TeamEntity team,
+    TeamParams params,
+  ) async {
+    final username = params.creatorUsername?.trim() ?? '';
+    final githubId = params.creatorGithubId?.trim() ?? '';
+    if (username.isEmpty || githubId.isEmpty || params.workspaceId == null) {
+      return;
+    }
+    final teamId = team.id.toString();
+    await _membershipFirestore.addTeamMemberDocument(
+      workspaceId: params.workspaceId!,
+      teamId: teamId,
+      member: MemberModel(
+        uid: githubId,
+        memberName: (params.creatorDisplayName?.isNotEmpty ?? false)
+            ? params.creatorDisplayName!
+            : username,
+        memberEmail: params.creatorEmail ?? '',
+        memberAvatarUrl: params.creatorAvatarUrl ?? '',
+        role: RepoRoles.teamLead.label,
+        joinedAt: DateTime.now(),
+        githubUsername: username,
+        workspaceId: params.workspaceId!,
+        invitedBy: null,
+      ),
+    );
+    await _membershipFirestore.addMemberIdToTeam(
+      workspaceId: params.workspaceId!,
+      teamId: teamId,
+      memberGithubId: githubId,
+      isTeamLead: true,
+    );
+  }
+
+  @override
+  Future<Either<Failure, Stream<List<TeamEntity>>>> getTeams({
+    required String workspaceId,
+    required String memberGithubId,
+    String? memberUsername,
+  }) async {
+    try {
+      final result = await _remoteDataSource.getTeams(
+        workspaceId,
+        memberGithubId: memberGithubId,
+        memberUsername: memberUsername,
+      );
+      return right(result);
+    } catch (error) {
+      return left(Failure(error.toString()));
     }
   }
 
@@ -64,23 +133,11 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
       );
       await _workspaceDataSource.updateTeamCount(
         workspaceId: teamParams.workspaceId!,
-        increment:  -1,
+        increment: -1,
       );
       return right("Team deleted successfully");
     } catch (e) {
       return left(Failure(e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, Stream<List<TeamEntity>>>> getTeams(
-    String workspaceId,
-  ) async {
-    try {
-      final result = await _remoteDataSource.getTeams(workspaceId);
-      return right(result);
-    } catch (error) {
-      return left(Failure(error.toString()));
     }
   }
 
@@ -97,7 +154,9 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
         data: dataMap,
       );
       final response = ApiResponseValidator.validate(result);
-      return response.fold((failure) => left(failure), (gitHubResponse) async {
+      return await response.fold((failure) => left(failure), (
+        gitHubResponse,
+      ) async {
         if (gitHubResponse.data['slug'] != null) {
           dataMap['team slug'] = gitHubResponse.data['slug'];
         }

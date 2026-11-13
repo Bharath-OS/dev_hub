@@ -35,4 +35,22 @@ abstract class TeamEntity {
     required this.memberCount,
     required this.repoCount,
   });
+
+  /// Owner login for GitHub repo APIs. Prefers [orgName], else parses
+  /// [githubRepoFullName] (`owner/repo`) so older team docs still work.
+  String get resolvedOwner {
+    if (orgName.isNotEmpty) return orgName;
+    final parts = githubRepoFullName.split('/');
+    if (parts.length >= 2 && parts.first.isNotEmpty) return parts.first;
+    return '';
+  }
+
+  /// Repo name for GitHub APIs. Prefers [githubRepoName], else parses
+  /// [githubRepoFullName].
+  String get resolvedRepo {
+    if (githubRepoName.isNotEmpty) return githubRepoName;
+    final parts = githubRepoFullName.split('/');
+    if (parts.length >= 2) return parts.sublist(1).join('/');
+    return githubRepoFullName;
+  }
 }

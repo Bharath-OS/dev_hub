@@ -33,7 +33,7 @@ class AdminSection extends StatelessWidget {
                 subtitle: 'View and manage all your organizations',
                 onTap: () {
                   // TODO: Add backend logic to manage organizations list
-                  print('Clicked: Manage Organizations');
+                  debugPrint('Clicked: Manage Organizations');
                 },
               ),
               const Divider(height: 1, color: AppColors.border),
@@ -43,7 +43,7 @@ class AdminSection extends StatelessWidget {
                 subtitle: 'Manage workspace defaults and permissions',
                 onTap: () {
                   // TODO: Add backend logic for Workspace Settings
-                  print('Clicked: Workspace Settings');
+                  debugPrint('Clicked: Workspace Settings');
                 },
               ),
             ],

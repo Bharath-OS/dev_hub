@@ -1,0 +1,43 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:flutter/material.dart';
+
+class MediaSenderAvatar extends StatelessWidget {
+  final String name;
+  final String? avatarUrl;
+
+  const MediaSenderAvatar({super.key, required this.name, this.avatarUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final fallback = Center(
+      child: Text(
+        initial,
+        style: AppTextStyles.bodyMedium.copyWith(
+          color: AppColors.onPrimaryFixedVariant,
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
+        ),
+      ),
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        width: 36,
+        height: 36,
+        color: AppColors.primaryFixed,
+        child: avatarUrl != null && avatarUrl!.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: avatarUrl!,
+                fit: BoxFit.cover,
+                errorWidget: (_, _, _) => fallback,
+                placeholder: (_, _) => fallback,
+              )
+            : fallback,
+      ),
+    );
+  }
+}

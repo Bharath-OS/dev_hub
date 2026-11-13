@@ -55,9 +55,15 @@ final class WorkspaceEditingState extends WorkspaceActionState{
 }
 
 final class WorkspaceEditedState extends WorkspaceActionState{
-  final WorkspaceEntity workspace;
-  const WorkspaceEditedState(this.workspace);
+  const WorkspaceEditedState();
 
   @override
-  List<Object?> get props => [workspace];
+  List<Object?> get props => [];
+}
+
+final class LeftFromTheWorkspaceState extends WorkspaceActionState{
+  const LeftFromTheWorkspaceState();
+
+  @override
+  List<Object?> get props => [];
 }

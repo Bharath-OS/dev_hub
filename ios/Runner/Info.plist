@@ -26,6 +26,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Dev Hub uses the camera to take photos to share in team chat.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dev Hub uses the microphone to record voice messages for team chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Dev Hub accesses your photo library to share photos in team chat.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

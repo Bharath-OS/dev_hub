@@ -1,5 +1,3 @@
-import 'package:dev_hub/core/errors/failures.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecases/usecase.dart';
@@ -41,18 +39,36 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthOrgVerification>((event, emit) async {
       emit(AuthOrgVerifying(event.user));
       final result = await _fetchUserOrgsUseCase.call(event.user);
-      result.fold(
-        (failure) => emit(AuthOrgError(failure.message, event.user)),
-        (user) {
+      await result.fold(
+        (failure) async=> emit(AuthOrgError(failure.message, event.user)),
+        (user) async {
           final allOrgs = user.allOrganizations;
-          final ownOrgs = user.ownOrganizations;
-
           if (allOrgs == null || allOrgs.isEmpty) {
             emit(AuthNoOrganization(user));
-          } else if (ownOrgs != null && ownOrgs.isNotEmpty) {
-            emit(AuthOrgAdminSuccess(user));
+          } else if (allOrgs.length == 1) {
+            final result = await _updateOrganizationUseCase.call(
+              UpdateOrgParams(
+                user: user,
+                selectedOrg: user.allOrganizations!.first,
+              ),
+            );
+            await result.fold(
+              (failure) async => emit(
+                AuthOrgError('Failed to select an Organization', user),
+              ),
+              (currentUser) async {
+                final role =
+                    currentUser.currentRole?.toLowerCase() ??
+                    currentUser.allOrganizations!.first.role?.toLowerCase();
+                if (role == 'member') {
+                  emit(AuthOrgMember(currentUser));
+                } else {
+                  emit(AuthOrgAdminSuccess(currentUser));
+                }
+              },
+            );
           } else {
-            emit(AuthMemberOnly(user));
+            emit(AuthOrgSuccess(user));
           }
         },
       );
@@ -83,7 +99,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         UpdateOrgParams(user: event.user, selectedOrg: event.selectedOrg),
       );
       result.fold(
-        (failure) => emit(AuthOrgUpdateFailure(failure.message)),
+        (failure) => emit(AuthOrgUpdateFailure(failure.message, event.user)),
         (updatedUser) => emit(AuthOrgUpdateSuccess(updatedUser)),
       );
     });

@@ -18,3 +18,10 @@ class LogFailure extends Failure{
 class ProfileFailure extends Failure{
   ProfileFailure(super.message);
 }
+
+/// Raised when the GitHub collaborators endpoint reports that no change was
+/// made because the user already has at least the requested permission level
+/// (HTTP 204). Treated as a benign outcome rather than a hard failure.
+class AlreadyHasAccessFailure extends Failure {
+  AlreadyHasAccessFailure(super.message);
+}

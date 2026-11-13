@@ -27,6 +27,10 @@ class MemberModel extends MemberEntity {
     };
   }
 
+  /// Parses either a flat GitHub user map (e.g. search results) or the nested
+  /// "Add a collaborator" invitation response. The invitation response nests
+  /// the target user under `invitee` and the granting admin under `inviter`,
+  /// with the granted permission under `permissions`.
   factory MemberModel.fromMap({
     required Map<String, dynamic> map,
     String workspaceId = '',
@@ -34,16 +38,53 @@ class MemberModel extends MemberEntity {
     String invitedBy = '',
     DateTime? joinedAt,
   }) {
+    final invitee = map['invitee'];
+    final inviter = map['inviter'];
+    final inviteeMap = (invitee is Map<String, dynamic>) ? invitee : map;
+    final inviterMap = (inviter is Map<String, dynamic>) ? inviter : const <String, dynamic>{};
+
+    final login = (inviteeMap['login'] ?? map['login'] ?? '') as String;
+    final grantedRole = role.isNotEmpty
+        ? role
+        : ((map['permissions'] ?? map['role'] ?? '') as String);
+    final memberUid = (inviteeMap['id'] ?? map['id'] ?? map['login'] ?? '').toString();
+
     return MemberModel(
-      uid: map['id']?.toString() ?? map['inviter']['id'],
-      memberName: (map['name'] ?? map['login'] ?? '') as String,
-      memberEmail: (map['email'] ?? '') as String,
-      memberAvatarUrl: (map['avatar_url'] ?? map['inviter']['avatar_url']) as String,
-      role: role.isNotEmpty ? role : ((map['role'] ?? '') as String),
+      uid: memberUid,
+      memberName: (inviteeMap['name'] ?? inviteeMap['login'] ?? map['name'] ?? login) as String,
+      memberEmail: (inviteeMap['email'] ?? map['email'] ?? '') as String,
+      memberAvatarUrl: (inviteeMap['avatar_url'] ?? map['avatar_url'] ?? inviterMap['avatar_url'] ?? '') as String,
+      role: grantedRole,
       joinedAt: joinedAt ?? DateTime.now(),
-      githubUsername: (map['login'] ?? '') as String,
+      githubUsername: login,
       workspaceId: (map['workspace_id'] ?? workspaceId) as String,
-      invitedBy: (map['invited_by'] ?? map['invitee']['login'] ?? invitedBy) as String,
+      invitedBy: invitedBy.isNotEmpty
+          ? invitedBy
+          : ((map['invited_by'] ?? inviterMap['login'] ?? '') as String),
+    );
+  }
+
+  /// Parses a member document from the `Workspaces/{workspaceId}/Members`
+  /// Firestore sub-collection. [uid] is the document id (the GitHub numeric
+  /// user id) and [workspaceId] the owning workspace.
+  factory MemberModel.fromFirestore({
+    required Map<String, dynamic> data,
+    required String uid,
+    required String workspaceId,
+  }) {
+    final joinedAtRaw = data['joined_at'] as String?;
+    return MemberModel(
+      uid: uid,
+      workspaceId: (data['workspace_id'] ?? workspaceId) as String,
+      memberName: (data['member_name'] ?? data['login'] ?? '') as String,
+      githubUsername: (data['login'] ?? '') as String,
+      memberEmail: (data['email'] ?? '') as String,
+      memberAvatarUrl: (data['avatar_url'] ?? '') as String,
+      role: (data['role'] ?? '') as String,
+      invitedBy: data['invited_by'] as String?,
+      joinedAt: joinedAtRaw != null
+          ? DateTime.tryParse(joinedAtRaw) ?? DateTime.now()
+          : DateTime.now(),
     );
   }
 

@@ -4,9 +4,11 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
 
 abstract interface class TeamsRepositoryInterface {
-  Future<Either<Failure, Stream<List<TeamEntity>>>> getTeams(
-    String workspaceId,
-  );
+  Future<Either<Failure, Stream<List<TeamEntity>>>> getTeams({
+    required String workspaceId,
+    required String memberGithubId,
+    String? memberUsername,
+  });
 
   Future<Either<Failure, TeamEntity>> createTeam(TeamParams teamParams);
 

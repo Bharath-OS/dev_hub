@@ -5,9 +5,9 @@ sealed class WorkspaceEvent extends Equatable {
 }
 
 class WatchWorkspacesEvent extends WorkspaceEvent {
-  final String userId;
-  const WatchWorkspacesEvent(this.userId);
+  final String userGithubId;
+  const WatchWorkspacesEvent(this.userGithubId);
 
   @override
-  List<Object?> get props => [userId];
+  List<Object?> get props => [userGithubId];
 }

@@ -9,35 +9,6 @@ final class MembershipInitial extends MembershipState {
   List<Object> get props => [];
 }
 
-final class SearchFailureState extends MembershipState {
-  final String error;
-  const SearchFailureState(this.error);
-
-  @override
-  List<Object?> get props => [error];
-}
-
-final class SearchingUsersState extends MembershipState {
-  const SearchingUsersState();
-
-  @override
-  List<Object?> get props => [];
-}
-
-final class NoUsersFoundState extends MembershipState {
-  @override
-  List<Object?> get props => [];
-}
-
-final class UsersFoundState extends MembershipState {
-  final List<InvitedUserEntity> users;
-
-  const UsersFoundState(this.users);
-
-  @override
-  List<Object?> get props => [users];
-}
-
 abstract class InvitationStates extends MembershipState {}
 
 class InvitingMembersState extends InvitationStates {
@@ -65,4 +36,27 @@ class InviteMemberSuccess extends MembershipState {
   });
   @override
   List<Object?> get props => [results, successCount, failureCount];
+}
+
+class TeamMemberActionInProgress extends MembershipState {
+  @override
+  List<Object?> get props => [];
+}
+
+class TeamMemberActionSuccess extends MembershipState {
+  final String message;
+
+  const TeamMemberActionSuccess(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
+
+class TeamMemberActionFailure extends MembershipState {
+  final String message;
+
+  const TeamMemberActionFailure(this.message);
+
+  @override
+  List<Object?> get props => [message];
 }

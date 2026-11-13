@@ -11,6 +11,9 @@ class UserEntity {
   final List<GitHubOrgInfo>? ownOrganizations;
   final String? currentOrganizationId; // selected org ID
   final String? currentOrganizationLogin; // selected org login
+  /// Role in the currently selected GitHub organization
+  /// (`admin` / `owner` / `member`). Not a repository or team role.
+  final String? currentRole;
   final List<String> workspaces; // ids of workspaces the user can access
   final SubscriptionInfo? subscription; // subscription state
   final String? fcmToken; // device push token
@@ -27,10 +30,10 @@ class UserEntity {
     this.ownOrganizations,
     this.currentOrganizationId,
     this.currentOrganizationLogin,
+    this.currentRole,
     this.workspaces = const [],
     required this.subscription,
     this.fcmToken,
-    // this.githubAccessToken,
     required this.createdAt,
     required this.lastSeen,
   });
@@ -47,6 +50,7 @@ class UserEntity {
     List<GitHubOrgInfo>? ownOrganizations,
     String? currentOrganizationId,
     String? currentOrganizationLogin,
+    String? currentRole,
     List<String>? workspaces,
     SubscriptionInfo? subscription,
     String? fcmToken,
@@ -59,15 +63,18 @@ class UserEntity {
       displayName: displayName ?? this.displayName,
       email: email ?? this.email,
       lastSeen: lastSeen ?? this.lastSeen,
-      createdAt: this.createdAt,
+      createdAt: createdAt,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       allOrganizations: allOrganizations ?? this.allOrganizations,
       ownOrganizations: ownOrganizations ?? this.ownOrganizations,
-      currentOrganizationId: currentOrganizationId ?? this.currentOrganizationId,
-      currentOrganizationLogin: currentOrganizationLogin ?? this.currentOrganizationLogin,
+      currentOrganizationId:
+          currentOrganizationId ?? this.currentOrganizationId,
+      currentOrganizationLogin:
+          currentOrganizationLogin ?? this.currentOrganizationLogin,
       workspaces: workspaces ?? this.workspaces,
       subscription: subscription ?? this.subscription,
       fcmToken: fcmToken ?? this.fcmToken,
+      currentRole: currentRole ?? this.currentRole,
       // githubAccessToken: githubAccessToken ?? this.githubAccessToken,
     );
   }
@@ -102,7 +109,8 @@ class GitHubOrgInfo {
     return GitHubOrgInfo(
       id: map['id']?.toString() ?? '',
       login: map['login'] as String,
-      avatarUrl: map['avatarUrl'] as String? ?? map['avatar_url'] as String? ?? '',
+      avatarUrl:
+          map['avatarUrl'] as String? ?? map['avatar_url'] as String? ?? '',
       role: map['role'] as String?,
       state: map['state'] as String?,
     );

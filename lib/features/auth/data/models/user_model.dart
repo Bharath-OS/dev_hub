@@ -18,23 +18,60 @@ class UserModel extends UserEntity {
     super.workspaces,
     super.subscription,
     super.fcmToken,
+    super.currentRole,
     // super.githubAccessToken,
   });
 
-  factory UserModel.fromRemoteSource(
-      {required UserCredential credential}) {
+  factory UserModel.fromRemoteSource({
+    required UserCredential credential,
+    String? existingDisplayName,
+  }) {
+    final firebaseUser = credential.user!;
+    final firebaseDisplayName = firebaseUser.displayName;
+    final githubUsername = credential.additionalUserInfo?.username;
+    final githubProfile = credential.additionalUserInfo?.profile;
+
+    String displayName;
+    if (existingDisplayName != null && existingDisplayName.trim().isNotEmpty) {
+      displayName = existingDisplayName;
+    } else if (firebaseDisplayName != null &&
+        firebaseDisplayName.trim().isNotEmpty) {
+      displayName = firebaseDisplayName;
+    } else {
+      displayName = githubUsername ?? '';
+    }
+
+    // A GitHub account may have no avatar at all, so photoURL is null in that
+    // case. Fall back to the avatar GitHub reports, and finally to an empty
+    // string, since the model stores a non-nullable url.
+    final avatarUrl = _firstNonEmpty([
+      firebaseUser.photoURL,
+      githubProfile?['avatar_url'] as String?,
+    ]);
+
     return UserModel(
-      id: credential.user!.uid,
+      id: firebaseUser.uid,
       githubId: credential.additionalUserInfo!.profile!['id'],
-      githubUsername: credential.additionalUserInfo!.username!,
-      displayName: credential.additionalUserInfo!.username!,
-      avatarUrl: credential.user!.photoURL!,
-      email: credential.user!.email!,
+      githubUsername: githubUsername ?? '',
+      displayName: displayName,
+      avatarUrl: avatarUrl,
+      email: firebaseUser.email!,
       // githubAccessToken: credential.credential?.accessToken,
       createdAt: DateTime.now(),
       lastSeen: DateTime.now(),
     );
   }
+
+  /// Returns the first value that is neither null nor blank.
+  static String _firstNonEmpty(List<String?> candidates) {
+    for (final candidate in candidates) {
+      if (candidate != null && candidate.trim().isNotEmpty) {
+        return candidate;
+      }
+    }
+    return '';
+  }
+
   @override
   UserModel copyWith({
     String? id,
@@ -50,6 +87,7 @@ class UserModel extends UserEntity {
     String? currentOrganizationLogin,
     List<String>? workspaces,
     SubscriptionInfo? subscription,
+    String? currentRole,
     String? fcmToken,
     // String? githubAccessToken,
   }) {
@@ -64,10 +102,13 @@ class UserModel extends UserEntity {
       avatarUrl: avatarUrl ?? super.avatarUrl,
       allOrganizations: allOrganizations ?? super.allOrganizations,
       ownOrganizations: ownOrganizations ?? super.ownOrganizations,
-      currentOrganizationId: currentOrganizationId ?? super.currentOrganizationId,
-      currentOrganizationLogin: currentOrganizationLogin ?? super.currentOrganizationLogin,
+      currentOrganizationId:
+          currentOrganizationId ?? super.currentOrganizationId,
+      currentOrganizationLogin:
+          currentOrganizationLogin ?? super.currentOrganizationLogin,
       workspaces: workspaces ?? super.workspaces,
       subscription: subscription ?? super.subscription,
+      currentRole: currentRole ?? super.currentRole,
       fcmToken: fcmToken ?? super.fcmToken,
       // githubAccessToken: githubAccessToken ?? super.githubAccessToken,
     );
@@ -87,6 +128,7 @@ class UserModel extends UserEntity {
       'ownOrganizations': ownOrganizations?.map((org) => org.toMap()).toList(),
       'currentOrganizationId': currentOrganizationId,
       'currentOrganizationLogin': currentOrganizationLogin,
+      'current_role':currentRole,
       'workspaces': workspaces,
       'subscription': subscription?.toMap(),
       'fcmToken': fcmToken,
@@ -97,12 +139,18 @@ class UserModel extends UserEntity {
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
       id: map['id']?.toString() ?? '',
-      githubId: map['githubId'] is int ? map['githubId'] : (int.tryParse(map['githubId']?.toString() ?? '0') ?? 0),
+      githubId: map['githubId'] is int
+          ? map['githubId']
+          : (int.tryParse(map['githubId']?.toString() ?? '0') ?? 0),
       githubUsername: map['githubUsername'] ?? map['login'] ?? '',
       displayName: map['displayName'] ?? map['login'] ?? '',
       email: map['email'] ?? '',
-      createdAt: map['createdAt'] != null ? DateTime.parse(map['createdAt'] as String) : DateTime.now(),
-      lastSeen: map['lastSeen'] != null ? DateTime.parse(map['lastSeen'] as String) : DateTime.now(),
+      createdAt: map['createdAt'] != null
+          ? DateTime.parse(map['createdAt'] as String)
+          : DateTime.now(),
+      lastSeen: map['lastSeen'] != null
+          ? DateTime.parse(map['lastSeen'] as String)
+          : DateTime.now(),
       avatarUrl: map['avatarUrl'] ?? map['avatar_url'],
       allOrganizations: (map['allOrganizations'] as List<dynamic>?)
           ?.map((org) => GitHubOrgInfo.fromMap(org as Map<String, dynamic>))
@@ -112,13 +160,17 @@ class UserModel extends UserEntity {
           .toList(),
       currentOrganizationId: map['currentOrganizationId']?.toString(),
       currentOrganizationLogin: map['currentOrganizationLogin']?.toString(),
-      workspaces: (map['workspaces'] as List<dynamic>?)
-          ?.map((e) => e.toString())
-          .toList() ??
+      workspaces:
+          (map['workspaces'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
           const [],
       subscription: map['subscription'] != null
-          ? SubscriptionInfo.fromMap(map['subscription'] as Map<String, dynamic>)
+          ? SubscriptionInfo.fromMap(
+              map['subscription'] as Map<String, dynamic>,
+            )
           : null,
+      currentRole: map['current_role'],
       fcmToken: map['fcmToken'] as String?,
     );
   }

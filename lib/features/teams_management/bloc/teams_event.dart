@@ -13,6 +13,12 @@ final class CreateTeamEvent extends TeamsEvent {
   final Privacy? privacy;
   final Permission? permission;
   final int currentTeamCount;
+  final String? creatorGithubId;
+  final String? creatorUsername;
+  final String? creatorDisplayName;
+  final String? creatorAvatarUrl;
+  final String? creatorEmail;
+
   const CreateTeamEvent({
     required this.orgName,
     required this.teamName,
@@ -22,6 +28,11 @@ final class CreateTeamEvent extends TeamsEvent {
     this.permission,
     required this.workspaceId,
     this.currentTeamCount = 0,
+    this.creatorGithubId,
+    this.creatorUsername,
+    this.creatorDisplayName,
+    this.creatorAvatarUrl,
+    this.creatorEmail,
   });
 
   @override
@@ -34,6 +45,11 @@ final class CreateTeamEvent extends TeamsEvent {
     description,
     workspaceId,
     currentTeamCount,
+    creatorGithubId,
+    creatorUsername,
+    creatorDisplayName,
+    creatorAvatarUrl,
+    creatorEmail,
   ];
 }
 

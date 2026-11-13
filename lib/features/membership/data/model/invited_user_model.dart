@@ -8,15 +8,17 @@ class InvitedUserModel extends InvitedUserEntity {
     required super.fullName,
     required super.avatarUrl,
     super.role,
+    super.email,
   });
 
-  /// Factory constructor to parse GitHub Search API response or standard map
+  /// Factory constructor to parse GitHub Search API / user profile responses
   factory InvitedUserModel.fromMap(Map<String, dynamic> map) {
     return InvitedUserModel(
-      inviteeId: map['id'] ?? '',
+      inviteeId: (map['id'] as num?)?.toInt() ?? 0,
       username: map['login'] ?? map['username'] ?? '',
       fullName: map['name'] ?? map['fullName'] ?? map['login'] ?? '',
       avatarUrl: map['avatar_url'] ?? map['avatarUrl'] ?? '',
+      email: map['email'] ?? '',
     );
   }
 
@@ -27,6 +29,7 @@ class InvitedUserModel extends InvitedUserEntity {
       'username': username,
       'fullName': fullName,
       'avatar_url': avatarUrl,
+      'email': email,
       'role': role,
     };
   }

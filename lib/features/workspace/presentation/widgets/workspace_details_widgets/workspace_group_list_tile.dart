@@ -1,0 +1,108 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:flutter/material.dart';
+
+/// Workspace hub row for announcements and teams.
+class WorkspaceGroupListTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String? timeLabel;
+  final Widget leading;
+  final VoidCallback? onTap;
+  final bool showPin;
+  final bool showDivider;
+
+  const WorkspaceGroupListTile({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.leading,
+    this.timeLabel,
+    this.onTap,
+    this.showPin = false,
+    this.showDivider = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: AppColors.white,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  leading,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTextStyles.title.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.headingTextColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: AppTextStyles.caption.copyWith(
+                            fontSize: 13,
+                            color: AppColors.mutedTextColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (showPin || timeLabel != null) ...[
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (timeLabel != null)
+                          Text(
+                            timeLabel!,
+                            style: AppTextStyles.caption.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.mutedTextColor,
+                            ),
+                          ),
+                        if (showPin) ...[
+                          const SizedBox(height: 4),
+                          const Icon(
+                            Icons.push_pin_outlined,
+                            size: 14,
+                            color: AppColors.mutedTextColor,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ] else
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.outline,
+                      size: 22,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (showDivider)
+          const Divider(height: 1, indent: 74, endIndent: 14),
+      ],
+    );
+  }
+}

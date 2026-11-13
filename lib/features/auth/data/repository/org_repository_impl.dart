@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/errors/failures.dart';
+import 'package:flutter/foundation.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../../../shared/data/datasources/remote/github_api_data_source.dart';
@@ -51,7 +52,7 @@ class OrgRepositoryImpl implements OrgRepository {
         );
       } catch (e) {
         // We log the error but still return the updated user object as we have the data in memory
-        print("[OrgRepository] Failed to persist orgs: $e");
+        debugPrint("[OrgRepository] Failed to persist orgs: $e");
       }
 
       //checks if the user is member, completes the authentication by setting the login flag to true.
@@ -75,13 +76,17 @@ class OrgRepositoryImpl implements OrgRepository {
         fields: {
           'currentOrganizationId': selectedOrg.id,
           'currentOrganizationLogin': selectedOrg.login,
+          'current_role': selectedOrg.role,
           'lastSeen': now.toIso8601String(),
         },
       );
 
+      // currentRole is the GitHub *organization* membership role
+      // (admin / owner / member), not a repository or team role.
       final updatedUser = user.copyWith(
         currentOrganizationId: selectedOrg.id,
         currentOrganizationLogin: selectedOrg.login,
+        currentRole: selectedOrg.role,
         lastSeen: now,
       );
 

@@ -1,0 +1,37 @@
+class MessageEntity {
+  final String id;
+  final String workspaceId;
+  final String teamId;
+  final String senderId;
+  final String senderName;
+  final String? senderAvatarUrl;
+  final String type;
+  final String text;
+  final DateTime createdAt;
+  final String status;
+  final String? mediaUrl;
+  final String? fileName;
+  final int? fileSizeBytes;
+  final String? mimeType;
+  final int? durationMs;
+
+  const MessageEntity({
+    required this.id,
+    required this.workspaceId,
+    required this.teamId,
+    required this.senderId,
+    required this.senderName,
+    required this.type,
+    required this.text,
+    required this.createdAt,
+    required this.status,
+    this.senderAvatarUrl,
+    this.mediaUrl,
+    this.fileName,
+    this.fileSizeBytes,
+    this.mimeType,
+    this.durationMs,
+  });
+
+  bool get isText => type == 'text';
+}

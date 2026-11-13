@@ -1,3 +1,4 @@
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -262,6 +263,10 @@ class _TeamsManagementBottomSheetState
                                 ),
                               );
                             } else {
+                              final authState = context.read<AuthBloc>().state;
+                              final user = authState is AuthenticatedState
+                                  ? authState.user
+                                  : null;
                               context.read<TeamsBloc>().add(
                                 CreateTeamEvent(
                                   orgName: widget.orgName,
@@ -275,6 +280,13 @@ class _TeamsManagementBottomSheetState
                                           .isEmpty
                                       ? null
                                       : _teamDescriptionController.text.trim(),
+                                  creatorGithubId: user != null
+                                      ? '${user.githubId}'
+                                      : null,
+                                  creatorUsername: user?.githubUsername,
+                                  creatorDisplayName: user?.displayName,
+                                  creatorAvatarUrl: user?.avatarUrl,
+                                  creatorEmail: user?.email,
                                 ),
                               );
                             }

@@ -35,7 +35,9 @@ class SelectedUserTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundImage: NetworkImage(user.avatarUrl),
+            backgroundImage: user.avatarUrl.isEmpty
+                ? null
+                : NetworkImage(user.avatarUrl),
             backgroundColor: AppColors.surfaceContainerLow,
           ),
           const SizedBox(width: AppSpacing.md),
@@ -92,7 +94,7 @@ class SelectedUserTile extends StatelessWidget {
                       return DropdownMenuItem<RepoRoles>(
                         value: role,
                         child: Text(
-                          role.name,
+                          role.label,
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600,

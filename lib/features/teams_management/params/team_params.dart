@@ -18,7 +18,19 @@ class TeamParams {
   final Privacy? privacy;
   final Permission? permission;
   final TeamEntity? originalTeamEntity;
+  /// GitHub numeric id (string) — used to filter teams via `member ids`.
+  final String? memberId;
+  /// Optional GitHub login for legacy team docs that stored usernames.
+  final String? memberUsername;
   int currentTeamCount;
+
+  /// Creator profile used to seed team Members + count on create.
+  final String? creatorGithubId;
+  final String? creatorUsername;
+  final String? creatorDisplayName;
+  final String? creatorAvatarUrl;
+  final String? creatorEmail;
+
   TeamParams({
     this.id,
     this.workspaceId,
@@ -36,7 +48,15 @@ class TeamParams {
     this.maintainers = const <String>[],
     this.orgName,
     this.permission = Permission.push,
-    this.originalTeamEntity, this.currentTeamCount = 0,
+    this.originalTeamEntity,
+    this.currentTeamCount = 0,
+    this.creatorGithubId,
+    this.creatorUsername,
+    this.creatorDisplayName,
+    this.creatorAvatarUrl,
+    this.creatorEmail,
+    this.memberId,
+    this.memberUsername,
   });
 }
 

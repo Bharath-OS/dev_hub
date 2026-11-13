@@ -6,31 +6,20 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/usecases/usecase.dart';
 
 class InviteMemberToWorkspaceUseCase
-    implements UseCase<InviteMemberResult, InvitationParams> {
+    implements UseCase<MemberAddedSuccess, InvitationParams> {
   final MembershipRepository _repository;
   InviteMemberToWorkspaceUseCase(this._repository);
 
   @override
-  Future<Either<Failure, InviteMemberResult>> call(
+  Future<Either<Failure, MemberAddedSuccess>> call(
     InvitationParams params,
-  ) async {
-    final checkMemberResult = await _repository.checkMembership(
-      orgName: params.orgName!,
-      userName: params.userName!,
-    );
-    return checkMemberResult.fold((failure) => left(failure), (isMember) async {
-      if (!isMember) {
-        //here have to add the user id or user email.
-        final invitationResult = await _repository.sendOrgInvitation(params);
-        return invitationResult.fold(
-          (failure) => left(failure),
-          (invitation) => right(InvitationSentSuccess(invitation)),
-        );
-      }
-      final accessResult = await _repository.addRepositoryCollaborator(params);
-      return accessResult.fold((failure) => left(failure), (member) {
-        return right(MemberAddedSuccess(member));
-      });
-    });
+  ) {
+    // Team-scoped invites (Team Info → Add) join the GitHub team so members
+    // inherit the team's base repo permission. Workspace-scoped invites still
+    // grant direct repository collaborator access.
+    if (params.isTeamInvite) {
+      return _repository.addTeamMember(params);
+    }
+    return _repository.addRepositoryCollaborator(params);
   }
 }

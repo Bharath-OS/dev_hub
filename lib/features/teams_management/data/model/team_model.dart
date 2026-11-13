@@ -38,8 +38,24 @@ class TeamModel extends TeamEntity {
         githubRepoFullName: map['linked repo full name'] ?? '',
         createdAt: DateTime.parse(map['created_at'] ?? map['created at'] ?? DateTime.now().toIso8601String()),
         updatedAt: DateTime.parse(map['updated_at'] ?? map['updated at'] ?? DateTime.now().toIso8601String()),
-    membersIds: (map['members'] as List<dynamic>?)?.cast<String>() ?? [],
-    teamLeadIds: (map['team leads'] as List<dynamic>?)?.cast<String>() ?? [],
+        // Canonical: `member ids` / `team lead ids` (GitHub ids as strings).
+        // Legacy fallback: `members` / `team leads` (old username values).
+        membersIds:
+            (map['member ids'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            (map['members'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [],
+        teamLeadIds:
+            (map['team lead ids'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            (map['team leads'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const [],
       );
 
   Map<String, dynamic> toMap() {

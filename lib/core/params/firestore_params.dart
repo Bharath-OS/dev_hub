@@ -6,6 +6,9 @@ class FirestoreParams {
   final dynamic queryValue;
   final String? arrayContainsField;
   final dynamic arrayContainsValue;
+  /// When null, [FirestoreService.readAll] skips orderBy (avoids composite
+  /// indexes for simple array-contains queries). Defaults to workspace field.
+  final String? orderByField;
 
   FirestoreParams({
     required this.collectionPath,
@@ -15,5 +18,6 @@ class FirestoreParams {
     this.queryValue,
     this.arrayContainsField,
     this.arrayContainsValue,
+    this.orderByField = 'Created At',
   });
 }

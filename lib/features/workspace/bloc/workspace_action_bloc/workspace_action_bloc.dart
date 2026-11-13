@@ -12,12 +12,14 @@ class WorkspaceActionBloc
   final CreateWorkspaceUsecase _createWorkspaceUseCase;
   final DeleteWorkspaceUseCase _deleteWorkspaceUseCase;
   final UpdateWorkspaceUseCase _editWorkspaceUseCase;
-  List<WorkspaceEntity> _currentWorkspaces = [];
+  final LeaveWorkspaceUseCase _leaveWorkspaceUseCase;
+  final List<WorkspaceEntity> _currentWorkspaces = [];
 
   WorkspaceActionBloc({
     required this._createWorkspaceUseCase,
     required this._deleteWorkspaceUseCase,
     required this._editWorkspaceUseCase,
+    required this._leaveWorkspaceUseCase,
   }) : super(WorkspaceActionInitial()) {
     on<CreateWorkspaceEvent>((event, emit) async {
       try {
@@ -54,11 +56,25 @@ class WorkspaceActionBloc
         final response = await _editWorkspaceUseCase.call(event.params);
         response.fold(
           (failure) => emit(WorkspaceActionFailure(failure.message)),
-          (modifiedWorkspace) => emit(WorkspaceEditedState(modifiedWorkspace)),
+          (modifiedWorkspace) => emit(WorkspaceEditedState()),
         );
       } catch (e) {
         emit(WorkspaceActionFailure(e.toString()));
       }
+    });
+    on<LeaveFromTheWorkspaceEvent>((event, emit) async {
+      emit(WorkspaceActionLoading());
+      final params = WorkspaceParams(
+        id: event.workspaceId,
+        adminId: event.userId,
+        repositoryName: event.repoName,
+        githubOrgLogin: event.gitHubUsername,
+      );
+      final result = await _leaveWorkspaceUseCase.call(params);
+      result.fold(
+        (failure) => emit(WorkspaceActionFailure(failure.message)),
+        (_) => emit(LeftFromTheWorkspaceState()),
+      );
     });
   }
 }

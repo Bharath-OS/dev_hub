@@ -1,8 +1,10 @@
+import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
-import 'package:dev_hub/features/workspace/presentation/widgets/create_workspace_bottom_sheet.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_filter_chips.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_search_bar.dart';
@@ -20,24 +22,30 @@ class WorkspacePage extends StatefulWidget {
 
 class _WorkspacePageState extends State<WorkspacePage> {
   bool _deleteInProgress = false;
+  UserEntity? user;
 
   @override
   void initState() {
     super.initState();
     final authState = context.read<AuthBloc>().state;
-    String? userId;
     if (authState is AuthenticatedState) {
-      userId = authState.user.id;
+      user = authState.user;
+      debugPrint('Here is the user: ${user!.currentRole}');
     }
-    if (userId != null) {
-      context.read<WorkspaceBloc>().add(WatchWorkspacesEvent(userId));
+    if (user != null) {
+      context.read<WorkspaceBloc>().add(WatchWorkspacesEvent(user!.githubId.toString()));
     }
   }
 
   void _showCreateWorkspaceBottomSheet() {
     CustomBottomSheet.show(
       context: context,
-      child: const CreateWorkspaceBottomSheet(),
+      child: const WorkspaceManagementBottomSheet(
+        title: 'Create Workspace',
+        description:
+            'Set up your workspace and connect it with a project repository.',
+        isEditing: false,
+      ),
     );
   }
 
@@ -86,7 +94,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
                       delegate: SliverChildListDelegate([
                         const WorkspaceSearchBar(),
                         const SizedBox(height: 12),
-                        const WorkspaceFilterChips(),
+                        WorkspaceFilterChips(
+                          showOwned: !AccessControl.isOrgMember(user?.currentRole),
+                        ),
                         const SizedBox(height: 16),
                       ]),
                     ),
@@ -98,30 +108,39 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     )
                   else if (state is WorkspaceDisplayState)
                     state.workspaces.isEmpty
-                        ? const SliverFillRemaining(
+                        ? SliverFillRemaining(
                             hasScrollBody: false,
-                            child: Center(child: Text('No Workspace detected')),
+                            child: Center(
+                              child: Text(
+                                textAlign: TextAlign.center,
+                                AccessControl.isOrgMember(user!.currentRole)
+                                    ? 'No Workspaces found. Inform the team lead or the admin to invite you to any workspaces.'
+                                    : 'No workspaces found. Create one to start.',
+                              ),
+                            ),
                           )
-                        : SliverPadding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                            ),
-                            sliver: SliverList(
-                              delegate: SliverChildBuilderDelegate((
-                                context,
-                                index,
-                              ) {
-                                final workspace = state.workspaces[index];
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12.0),
-                                  child: WorkspaceCard(
+                        : SliverList(
+                            delegate: SliverChildBuilderDelegate((
+                              context,
+                              index,
+                            ) {
+                              final workspace = state.workspaces[index];
+                              return Column(
+                                children: [
+                                  WorkspaceCard(
                                     workspace: workspace,
-                                    memberCount: workspace.members.length,
-                                    teamCount: workspace.numberOfTeams,
+                                    userRole: user!.currentRole ?? 'member',
+                                    userId: user!.githubId.toString(),
+                                    gitHubUsername: user!.githubUsername,
                                   ),
-                                );
-                              }, childCount: state.workspaces.length),
-                            ),
+                                  const Divider(
+                                    height: 1,
+                                    indent: 76,
+                                    color: AppColors.border,
+                                  ),
+                                ],
+                              );
+                            }, childCount: state.workspaces.length),
                           )
                   else if (state is WorkspaceFailure)
                     SliverFillRemaining(
@@ -141,12 +160,14 @@ class _WorkspacePageState extends State<WorkspacePage> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _showCreateWorkspaceBottomSheet,
-        backgroundColor: AppColors.primaryContainer,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: AppColors.white, size: 28),
-      ),
+      floatingActionButton: AccessControl.isOrgAdmin(user?.currentRole)
+          ? FloatingActionButton(
+              onPressed: _showCreateWorkspaceBottomSheet,
+              backgroundColor: AppColors.primaryContainer,
+              shape: const CircleBorder(),
+              child: const Icon(Icons.add, color: AppColors.white, size: 28),
+            )
+          : null,
     );
   }
 }
