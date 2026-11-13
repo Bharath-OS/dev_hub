@@ -65,19 +65,27 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
             Container(
               width: 38,
               height: 38,
-              decoration: const BoxDecoration(
-                color: Color(0xFFDCE2F8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCE2F8),
                 shape: BoxShape.circle,
+                image: team != null && team!.avatarUrl.isNotEmpty
+                    ? DecorationImage(
+                        image: NetworkImage(team!.avatarUrl),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
               ),
               alignment: Alignment.center,
-              child: Text(
-                acronym,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: const Color(0xFF3323CC),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
+              child: team != null && team!.avatarUrl.isNotEmpty
+                  ? null
+                  : Text(
+                      acronym,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: const Color(0xFF3323CC),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
             ),
             const SizedBox(width: 10),
             Expanded(

@@ -18,6 +18,7 @@ final class CreateTeamEvent extends TeamsEvent {
   final String? creatorDisplayName;
   final String? creatorAvatarUrl;
   final String? creatorEmail;
+  final XFile? avatarFile;
 
   const CreateTeamEvent({
     required this.orgName,
@@ -33,6 +34,7 @@ final class CreateTeamEvent extends TeamsEvent {
     this.creatorDisplayName,
     this.creatorAvatarUrl,
     this.creatorEmail,
+    this.avatarFile,
   });
 
   @override
@@ -50,6 +52,7 @@ final class CreateTeamEvent extends TeamsEvent {
     creatorDisplayName,
     creatorAvatarUrl,
     creatorEmail,
+    avatarFile,
   ];
 }
 
@@ -79,6 +82,7 @@ final class UpdateTeamEvent extends TeamsEvent {
   final Privacy? privacy;
   final Permission? permission;
   final TeamEntity originalTeamEntity;
+  final XFile? avatarFile;
 
   const UpdateTeamEvent({
     this.orgName,
@@ -88,6 +92,7 @@ final class UpdateTeamEvent extends TeamsEvent {
     this.privacy,
     this.permission,
     required this.originalTeamEntity,
+    this.avatarFile,
   });
 
   @override
@@ -98,6 +103,7 @@ final class UpdateTeamEvent extends TeamsEvent {
     teamDescription,
     privacy,
     permission,
+    avatarFile,
   ];
 }
 

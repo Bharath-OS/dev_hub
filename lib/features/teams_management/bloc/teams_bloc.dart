@@ -3,6 +3,7 @@ import 'package:dev_hub/features/teams_management/domain/usecases/delete_team_us
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:equatable/equatable.dart';
+import 'package:image_picker/image_picker.dart';
 import '../domain/usecases/update_team_use_case.dart';
 import '../params/team_params.dart';
 
@@ -34,6 +35,7 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
             creatorDisplayName: event.creatorDisplayName,
             creatorAvatarUrl: event.creatorAvatarUrl,
             creatorEmail: event.creatorEmail,
+            avatarFile: event.avatarFile,
           ),
         );
         result.fold(
@@ -79,7 +81,7 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
         // if (teamParams.originalTeamEntity!.permission != teamParams.permission!.name)
         //   "permission": teamParams.permission!.name,
       };
-      return map.isNotEmpty;
+      return map.isNotEmpty || teamParams.avatarFile != null;
     }
 
     //updating team event
@@ -94,6 +96,7 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
         originalTeamEntity: event.originalTeamEntity,
         privacy: event.privacy,
         permission: event.permission,
+        avatarFile: event.avatarFile,
       );
       final didTeamDataChanged = checkForUpdates(
         teamParams,

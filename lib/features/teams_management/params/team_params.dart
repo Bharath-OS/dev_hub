@@ -1,4 +1,5 @@
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:image_picker/image_picker.dart';
 
 class TeamParams {
   final int? id;
@@ -7,6 +8,7 @@ class TeamParams {
   final String? name;
   final String? description;
   final String? avatarUrl;
+  final XFile? avatarFile;
   final int? githubTeamId;
   final String? githubTeamSlug;
   final String? githubRepoName;
@@ -37,6 +39,7 @@ class TeamParams {
     this.name,
     this.description,
     this.avatarUrl,
+    this.avatarFile,
     this.githubTeamId,
     this.githubTeamSlug,
     this.githubRepoName,
