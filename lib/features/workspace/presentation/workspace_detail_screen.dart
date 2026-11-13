@@ -22,10 +22,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Workspace hub: slim progress + Announcements stub + teams list (WhatsApp Community).
+/// Workspace hub: active milestone, announcements, and teams.
 class WorkspaceDetailScreen extends ConsumerStatefulWidget {
   final String workspaceId;
   final String userId;
+
   /// GitHub login — legacy fallback for older team `member ids` values.
   final String gitHubUsername;
 
@@ -49,12 +50,12 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
   void initState() {
     super.initState();
     context.read<WatchTeamBloc>().add(
-      WatchAllTeamsEvent(
-        workspaceId: widget.workspaceId,
-        memberId: widget.userId,
-        memberUsername: widget.gitHubUsername,
-      ),
-    );
+          WatchAllTeamsEvent(
+            workspaceId: widget.workspaceId,
+            memberId: widget.userId,
+            memberUsername: widget.gitHubUsername,
+          ),
+        );
     context.read<WatchMilestonesBloc>().add(
           WatchAllMilestonesEvent(widget.workspaceId),
         );
@@ -75,7 +76,6 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
     if (_loadedTasksForTeamsSignature == signature) return;
     _loadedTasksForTeamsSignature = signature;
 
-    // loadTasks updates Riverpod state — must not run during build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       for (final team in teams) {
@@ -205,22 +205,27 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
         builder: (context, state) {
           if (state is WorkspaceLoadingState) {
             return const Scaffold(
-              backgroundColor: AppColors.background,
+              backgroundColor: AppColors.surfaceContainerLow,
               body: Center(child: CircularProgressIndicator()),
             );
           }
 
           if (state is WorkspaceFailure) {
             return Scaffold(
-              backgroundColor: AppColors.background,
+              backgroundColor: AppColors.surfaceContainerLow,
               appBar: AppBar(
                 leading: IconButton(
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const Icon(Icons.arrow_back_rounded),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
+                title: const Text('Workspace'),
               ),
-              body: Center(
-                child: Text('Error loading workspace: ${state.error}'),
+              body: _MessageState(
+                icon: Icons.error_outline_rounded,
+                iconColor: AppColors.error,
+                iconBg: AppColors.errorContainer,
+                title: 'Couldn’t load workspace',
+                message: state.error,
               ),
             );
           }
@@ -232,14 +237,21 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
 
             if (workspaceIndex == -1) {
               return Scaffold(
-                backgroundColor: AppColors.background,
+                backgroundColor: AppColors.surfaceContainerLow,
                 appBar: AppBar(
                   leading: IconButton(
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back_rounded),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
+                  title: const Text('Workspace'),
                 ),
-                body: const Center(child: Text('Workspace not found')),
+                body: const _MessageState(
+                  icon: Icons.search_off_rounded,
+                  iconColor: AppColors.primaryContainer,
+                  iconBg: AppColors.pillBackground,
+                  title: 'Workspace not found',
+                  message: 'It may have been deleted or you no longer have access.',
+                ),
               );
             }
 
@@ -250,20 +262,16 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
             );
 
             return Scaffold(
-              backgroundColor: AppColors.background,
+              backgroundColor: AppColors.surfaceContainerLow,
               appBar: WorkspaceDetailAppBar(
                 workspace: workspace,
                 canManageWorkspace: canCreateTeam,
               ),
               floatingActionButton: canCreateTeam
-                  ? FloatingActionButton(
+                  ? FloatingActionButton.extended(
                       onPressed: () => _showCreateTeamSheet(workspace),
-                      backgroundColor: AppColors.primaryContainer,
-                      shape: const CircleBorder(),
-                      child: const Icon(
-                        Icons.group_add,
-                        color: AppColors.white,
-                      ),
+                      icon: const Icon(Icons.group_add_rounded),
+                      label: const Text('Create team'),
                     )
                   : null,
               body: BlocBuilder<WatchMilestonesBloc, WatchMilestonesState>(
@@ -284,143 +292,131 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                       }
 
                       return CustomScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: WorkspaceProgressHeader(
-                          progress: activeMilestone?.progress ?? 0,
-                          milestoneName:
-                              activeMilestone?.title ?? 'No active milestone',
-                          remainingTasks: remainingOpen,
-                          hasMilestone: activeMilestone != null,
-                          isOverdue: activeMilestone?.isOverdue ?? false,
-                          onViewAll: () => _openMilestones(workspace),
-                        ),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-                          child: Text(
-                            'Groups',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.mutedTextColor,
+                        physics: const BouncingScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: WorkspaceProgressHeader(
+                              progress: activeMilestone?.progress ?? 0,
+                              milestoneName: activeMilestone?.title ??
+                                  'No active milestone',
+                              remainingTasks: remainingOpen,
+                              hasMilestone: activeMilestone != null,
+                              isOverdue: activeMilestone?.isOverdue ?? false,
+                              onViewAll: () => _openMilestones(workspace),
                             ),
                           ),
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: WorkspaceGroupListTile(
-                          title: 'Announcements',
-                          subtitle: 'Workspace-wide updates · coming soon',
-                          showPin: true,
-                          leading: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFE4EC),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(
-                              Icons.campaign_rounded,
-                              color: Color(0xFFE91E63),
+                          const SliverToBoxAdapter(
+                            child: _SectionLabel(
+                              title: 'Workspace',
+                              subtitle: 'Pinned channels and updates',
                             ),
                           ),
-                          onTap: _onAnnouncementsTap,
-                        ),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Text(
-                            'Groups you\'re in',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.mutedTextColor,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (watchTeamState is TeamsLoadingState)
-                        const SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Center(child: CircularProgressIndicator()),
-                        )
-                      else if (teams.isEmpty)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.xl),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.groups_outlined,
-                                  size: 48,
-                                  color: AppColors.secondary.withValues(
-                                    alpha: 0.5,
+                          SliverToBoxAdapter(
+                            child: _ListPanel(
+                              child: WorkspaceGroupListTile(
+                                title: 'Announcements',
+                                subtitle:
+                                    'Workspace-wide updates · coming soon',
+                                showPin: true,
+                                leading: Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.quickActionOrange,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.campaign_rounded,
+                                    color: AppColors.tertiaryContainer,
                                   ),
                                 ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'No teams yet',
-                                  style: AppTextStyles.title.copyWith(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Tap + to create a team and start chatting',
-                                  style: AppTextStyles.caption.copyWith(
-                                    color: AppColors.mutedTextColor,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
+                                onTap: _onAnnouncementsTap,
+                              ),
                             ),
                           ),
-                        )
-                      else
-                        SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final team = teams[index];
-                              final color = Color(
-                                (team.name.hashCode & 0x00FFFFFF) | 0xFF000000,
-                              ).withValues(alpha: 0.85);
-                              return WorkspaceGroupListTile(
-                                title: team.name,
-                                subtitle: 'No messages yet',
-                                timeLabel:
-                                    '${team.memberCount} ${team.memberCount == 1 ? 'member' : 'members'}',
-                                leading: CircleAvatar(
-                                  radius: 24,
-                                  backgroundColor: color,
-                                  backgroundImage: team.avatarUrl.isNotEmpty
-                                      ? NetworkImage(team.avatarUrl)
-                                      : null,
-                                  child: team.avatarUrl.isEmpty
-                                      ? Text(
-                                          _teamAcronym(team.name),
-                                          style: AppTextStyles.caption.copyWith(
-                                            color: AppColors.white,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                onTap: () => _openTeamChat(team, workspace),
-                              );
-                            },
-                            childCount: teams.length,
+                          SliverToBoxAdapter(
+                            child: _SectionLabel(
+                              title: 'Teams',
+                              subtitle: teams.isEmpty
+                                  ? 'Groups you collaborate in'
+                                  : '${teams.length} ${teams.length == 1 ? 'team' : 'teams'}',
+                            ),
                           ),
-                        ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: 88),
-                      ),
-                    ],
-                  );
+                          if (watchTeamState is TeamsLoadingState)
+                            const SliverToBoxAdapter(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(vertical: 48),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              ),
+                            )
+                          else if (teams.isEmpty)
+                            SliverToBoxAdapter(
+                              child: _ListPanel(
+                                child: _TeamsEmptyState(
+                                  canCreate: canCreateTeam,
+                                  onCreate: () =>
+                                      _showCreateTeamSheet(workspace),
+                                ),
+                              ),
+                            )
+                          else
+                            SliverToBoxAdapter(
+                              child: _ListPanel(
+                                child: Column(
+                                  children: [
+                                    for (var i = 0; i < teams.length; i++) ...[
+                                      Builder(
+                                        builder: (context) {
+                                          final team = teams[i];
+                                          final color = Color(
+                                            (team.name.hashCode & 0x00FFFFFF) |
+                                                0xFF000000,
+                                          ).withValues(alpha: 0.85);
+                                          return WorkspaceGroupListTile(
+                                            title: team.name,
+                                            subtitle: 'Open chat',
+                                            timeLabel:
+                                                '${team.memberCount} ${team.memberCount == 1 ? 'member' : 'members'}',
+                                            showDivider: i < teams.length - 1,
+                                            leading: CircleAvatar(
+                                              radius: 24,
+                                              backgroundColor: color,
+                                              backgroundImage:
+                                                  team.avatarUrl.isNotEmpty
+                                                      ? NetworkImage(
+                                                          team.avatarUrl,
+                                                        )
+                                                      : null,
+                                              child: team.avatarUrl.isEmpty
+                                                  ? Text(
+                                                      _teamAcronym(team.name),
+                                                      style: AppTextStyles
+                                                          .caption
+                                                          .copyWith(
+                                                        color: AppColors.white,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    )
+                                                  : null,
+                                            ),
+                                            onTap: () =>
+                                                _openTeamChat(team, workspace),
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          SliverToBoxAdapter(
+                            child: SizedBox(height: canCreateTeam ? 100 : 32),
+                          ),
+                        ],
+                      );
                     },
                   );
                 },
@@ -429,10 +425,209 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
           }
 
           return const Scaffold(
-            backgroundColor: AppColors.background,
+            backgroundColor: AppColors.surfaceContainerLow,
             body: Center(child: CircularProgressIndicator()),
           );
         },
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String title;
+  final String subtitle;
+
+  const _SectionLabel({required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppTextStyles.title.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColors.headingTextColor,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 12,
+              color: AppColors.mutedTextColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ListPanel extends StatelessWidget {
+  final Widget child;
+
+  const _ListPanel({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: AppRadius.lgBorderRadius,
+          border: Border.all(color: AppColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: AppRadius.lgBorderRadius,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _TeamsEmptyState extends StatelessWidget {
+  final bool canCreate;
+  final VoidCallback onCreate;
+
+  const _TeamsEmptyState({
+    required this.canCreate,
+    required this.onCreate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xl,
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppColors.pillBackground,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.groups_rounded,
+              size: 30,
+              color: AppColors.primaryContainer,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'No teams yet',
+            style: AppTextStyles.title.copyWith(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.headingTextColor,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            canCreate
+                ? 'Create a team to start chatting and assigning work.'
+                : 'Teams will appear here once a workspace admin creates them.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 13,
+              height: 1.4,
+              color: AppColors.mutedTextColor,
+            ),
+          ),
+          if (canCreate) ...[
+            const SizedBox(height: 16),
+            TextButton.icon(
+              onPressed: onCreate,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Create team'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primaryContainer,
+                textStyle: AppTextStyles.button.copyWith(fontSize: 14),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MessageState extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
+  final String title;
+  final String message;
+
+  const _MessageState({
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
+    required this.title,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: iconColor, size: 30),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: AppTextStyles.title.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppColors.headingTextColor,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: AppTextStyles.body.copyWith(
+                fontSize: 13,
+                color: AppColors.mutedTextColor,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

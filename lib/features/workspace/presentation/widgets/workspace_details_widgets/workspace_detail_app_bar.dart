@@ -11,7 +11,8 @@ import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
+class WorkspaceDetailAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
   final WorkspaceEntity workspace;
 
   /// Workspace admins only: shows Edit / Delete. Everyone sees Details.
@@ -28,28 +29,29 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.length >= 2) {
       return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    } else if (name.length >= 2) {
-      return name.substring(0, 2).toUpperCase();
-    } else {
-      return name.toUpperCase();
     }
+    if (name.length >= 2) return name.substring(0, 2).toUpperCase();
+    return name.toUpperCase();
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasAvatar = workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty;
+    final hasAvatar =
+        workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty;
 
     return AppBar(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: AppColors.black),
+        icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => Navigator.of(context).pop(),
       ),
       actions: [
         PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert, color: AppColors.black),
+          tooltip: 'Workspace menu',
+          icon: const Icon(Icons.more_vert_rounded),
           onSelected: (option) async {
             if (option == 'details') {
               Navigator.of(context).push(
@@ -84,31 +86,67 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
           itemBuilder: (BuildContext context) => [
             const PopupMenuItem(
               value: 'details',
-              child: Text('Details'),
+              child: ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.info_outline_rounded, size: 22),
+                title: Text('Details'),
+              ),
             ),
             if (canManageWorkspace) ...[
-              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              const PopupMenuItem(
+                value: 'edit',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.edit_outlined, size: 22),
+                  title: Text('Edit'),
+                ),
+              ),
               const PopupMenuItem(
                 value: 'delete',
-                child: Text('Delete', style: TextStyle(color: AppColors.error)),
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 22,
+                    color: AppColors.error,
+                  ),
+                  title: Text(
+                    'Delete',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                ),
               ),
             ],
           ],
         ),
       ],
       bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(60),
+        preferredSize: const Size.fromHeight(72),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4.0),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            12,
+          ),
           child: Row(
             children: [
-              // Avatar box with cached image / fallback initials
               Container(
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
                   color: AppColors.primaryContainer,
                   borderRadius: AppRadius.mdBorderRadius,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryContainer.withValues(alpha: 0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 clipBehavior: Clip.antiAlias,
                 alignment: Alignment.center,
@@ -118,41 +156,12 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
                         fit: BoxFit.cover,
                         width: 52,
                         height: 52,
-                        placeholder: (context, url) => Container(
-                          color: AppColors.primaryContainer,
-                          child: Center(
-                            child: Text(
-                              _getInitials(workspace.name),
-                              style: AppTextStyles.title.copyWith(
-                                color: AppColors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
-                            ),
-                          ),
-                        ),
-                        errorWidget: (context, url, error) => Container(
-                          color: AppColors.primaryContainer,
-                          child: Center(
-                            child: Text(
-                              _getInitials(workspace.name),
-                              style: AppTextStyles.title.copyWith(
-                                color: AppColors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
-                            ),
-                          ),
-                        ),
+                        placeholder: (context, url) =>
+                            _Initials(text: _getInitials(workspace.name)),
+                        errorWidget: (context, url, error) =>
+                            _Initials(text: _getInitials(workspace.name)),
                       )
-                    : Text(
-                        _getInitials(workspace.name),
-                        style: AppTextStyles.title.copyWith(
-                          color: AppColors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
-                      ),
+                    : _Initials(text: _getInitials(workspace.name)),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -164,17 +173,17 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
                       workspace.name,
                       style: AppTextStyles.heading.copyWith(
                         fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.headingTextColor,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Row(
                       children: [
                         const Icon(
-                          Icons.insert_drive_file_outlined,
+                          Icons.code_rounded,
                           size: 14,
                           color: AppColors.mutedTextColor,
                         ),
@@ -185,7 +194,7 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
                                 ? workspace.repositoryName
                                 : 'github.com/${workspace.repositoryName}',
                             style: AppTextStyles.caption.copyWith(
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: FontWeight.w500,
                               color: AppColors.mutedTextColor,
                             ),
@@ -206,5 +215,28 @@ class WorkspaceDetailAppBar extends StatelessWidget implements PreferredSizeWidg
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 64);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 72);
+}
+
+class _Initials extends StatelessWidget {
+  final String text;
+
+  const _Initials({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: AppColors.primaryContainer,
+      child: Center(
+        child: Text(
+          text,
+          style: AppTextStyles.title.copyWith(
+            color: AppColors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
+        ),
+      ),
+    );
+  }
 }
