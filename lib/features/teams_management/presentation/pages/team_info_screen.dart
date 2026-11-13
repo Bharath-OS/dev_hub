@@ -275,25 +275,44 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                     Container(
                       width: double.infinity,
                       color: AppColors.white,
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
                       child: Column(
                         children: [
-                          CircleAvatar(
-                            radius: 56,
-                            backgroundColor: color,
-                            backgroundImage: widget.team.avatarUrl.isNotEmpty
-                                ? NetworkImage(widget.team.avatarUrl)
-                                : null,
-                            child: widget.team.avatarUrl.isEmpty
-                                ? Text(
-                                    _acronym(name),
-                                    style: AppTextStyles.heading.copyWith(
-                                      color: AppColors.white,
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  )
-                                : null,
+                          Container(
+                            width: 112,
+                            height: 112,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.primaryFixed,
+                                width: 3,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.12),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: CircleAvatar(
+                              radius: 56,
+                              backgroundColor: color,
+                              backgroundImage: widget.team.avatarUrl.isNotEmpty
+                                  ? NetworkImage(widget.team.avatarUrl)
+                                  : null,
+                              child: widget.team.avatarUrl.isEmpty
+                                  ? Text(
+                                      _acronym(name),
+                                      style: AppTextStyles.heading.copyWith(
+                                        color: AppColors.white,
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    )
+                                  : null,
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.md),
                           Text(
@@ -305,7 +324,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text(
                             'Team · $memberCount ${memberCount == 1 ? 'member' : 'members'}',
                             style: AppTextStyles.caption.copyWith(
@@ -345,6 +364,33 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
+                    if (widget.team.description.isNotEmpty) ...[
+                      _InfoCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Description',
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.mutedTextColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              widget.team.description,
+                              style: AppTextStyles.body.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
                     _InfoCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,41 +400,68 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                             style: AppTextStyles.caption.copyWith(
                               color: AppColors.mutedTextColor,
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            widget.team.githubRepoFullName.isNotEmpty
-                                ? widget.team.githubRepoFullName
-                                : widget.workspace.repositoryName,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.headingTextColor,
-                            ),
-                          ),
-                          if (widget.team.description.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              widget.team.description,
-                              style: AppTextStyles.caption.copyWith(
-                                color: AppColors.mutedTextColor,
+                          const SizedBox(height: 8),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceContainerLow,
+                                  borderRadius: AppRadius.smBorderRadius,
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: const Icon(
+                                  Icons.code,
+                                  size: 18,
+                                  color: AppColors.headingTextColor,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: AppSpacing.sm + 4),
+                              Expanded(
+                                child: Text(
+                                  widget.team.githubRepoFullName.isNotEmpty
+                                      ? widget.team.githubRepoFullName
+                                      : widget.workspace.repositoryName,
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.headingTextColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                      child: Text(
-                        'Members',
-                        style: AppTextStyles.caption.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.mutedTextColor,
-                          letterSpacing: 0.2,
-                        ),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Members',
+                            style: AppTextStyles.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.mutedTextColor,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (members.isNotEmpty)
+                            Text(
+                              '${members.length}',
+                              style: AppTextStyles.caption.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.surfaceTint,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     if (membersState is WatchTeamMembersLoading)
@@ -488,6 +561,7 @@ class _MemberTile extends StatelessWidget {
             : member.githubUsername);
 
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
         backgroundColor: AppColors.primaryFixed,
         backgroundImage: member.memberAvatarUrl.isNotEmpty
@@ -507,6 +581,7 @@ class _MemberTile extends StatelessWidget {
         displayName,
         style: AppTextStyles.bodyMedium.copyWith(
           fontWeight: FontWeight.w600,
+          color: AppColors.headingTextColor,
         ),
       ),
       subtitle: Text(
@@ -518,11 +593,19 @@ class _MemberTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            member.role,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.surfaceTint,
-              fontWeight: FontWeight.w500,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.primaryFixed.withValues(alpha: 0.55),
+              borderRadius: AppRadius.fullBorderRadius,
+            ),
+            child: Text(
+              member.role,
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.surfaceTint,
+                fontWeight: FontWeight.w600,
+                fontSize: 11,
+              ),
             ),
           ),
           if (canManage && !isCurrentUser)
