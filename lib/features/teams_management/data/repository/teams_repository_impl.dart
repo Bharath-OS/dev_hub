@@ -10,6 +10,7 @@ import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart
 import 'package:dev_hub/features/teams_management/domain/repository/teams_repository_interface.dart';
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:dev_hub/features/workspace/data/Datasource/workspace_datasource.dart';
+import 'package:dev_hub/shared/data/datasources/media_storage_data_source.dart';
 import 'package:fpdart/fpdart.dart';
 
 class TeamsRepositoryImpl implements TeamsRepositoryInterface {
@@ -17,17 +18,25 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
   final TeamsRemoteDataSource _remoteDataSource;
   final WorkspaceDataSource _workspaceDataSource;
   final MembershipFirestoreDatasource _membershipFirestore;
+  final MediaStorageDataSource _storageDataSource;
 
   TeamsRepositoryImpl({
     required this._gitHubDataSource,
     required this._remoteDataSource,
     required this._workspaceDataSource,
     required this._membershipFirestore,
+    required this._storageDataSource,
   });
 
   @override
   Future<Either<Failure, TeamEntity>> createTeam(TeamParams teamParams) async {
     try {
+      String? uploadedAvatarUrl;
+      final avatarFile = teamParams.avatarFile;
+      if (avatarFile != null) {
+        uploadedAvatarUrl = await _storageDataSource.saveImage(avatarFile);
+      }
+
       final result = await _gitHubDataSource.createGitHubTeam(
         orgName: teamParams.orgName!,
         teamParams: teamParams,
@@ -45,6 +54,7 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
           memberCount: 0,
           membersIds: const [],
           teamLeadIds: const [],
+          avatarUrl: uploadedAvatarUrl ?? teamModel.avatarUrl,
         );
         final savedTeam = await _remoteDataSource.createTeam(teamWithWorkspace);
         await _workspaceDataSource.updateTeamCount(
@@ -77,9 +87,8 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
       return;
     }
     final teamId = team.id.toString();
-    await _membershipFirestore.addTeamMemberDocument(
-      workspaceId: params.workspaceId!,
-      teamId: teamId,
+    final roleLabel = RepoRoles.teamLead.label;
+    await _membershipFirestore.upsertWorkspaceMember(
       member: MemberModel(
         uid: githubId,
         memberName: (params.creatorDisplayName?.isNotEmpty ?? false)
@@ -87,12 +96,16 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
             : username,
         memberEmail: params.creatorEmail ?? '',
         memberAvatarUrl: params.creatorAvatarUrl ?? '',
-        role: RepoRoles.teamLead.label,
+        role: roleLabel,
         joinedAt: DateTime.now(),
         githubUsername: username,
         workspaceId: params.workspaceId!,
         invitedBy: null,
+        teamIds: [teamId],
+        teamRoles: {teamId: roleLabel},
       ),
+      teamId: teamId,
+      teamRole: roleLabel,
     );
     await _membershipFirestore.addMemberIdToTeam(
       workspaceId: params.workspaceId!,
@@ -144,40 +157,60 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
   @override
   Future<Either<Failure, void>> updateTeam({required TeamParams params}) async {
     try {
-      final dataMap = getUpdatedDataMap(params.originalTeamEntity!, params);
-      if (dataMap.isEmpty) {
+      final gitHubDataMap = getGitHubUpdatedDataMap(
+        params.originalTeamEntity!,
+        params,
+      );
+      final firestoreDataMap = Map<String, dynamic>.from(gitHubDataMap);
+
+      final avatarFile = params.avatarFile;
+      if (avatarFile != null) {
+        final avatarUrl = await _storageDataSource.saveImage(avatarFile);
+        firestoreDataMap['avatar url'] = avatarUrl;
+      }
+
+      if (firestoreDataMap.isEmpty) {
         return left(Failure("No changes detected."));
       }
-      final result = await _gitHubDataSource.modifyTeamDetails(
-        orgName: params.orgName!,
-        teamSlug: params.githubTeamSlug!,
-        data: dataMap,
-      );
-      final response = ApiResponseValidator.validate(result);
-      return await response.fold((failure) => left(failure), (
-        gitHubResponse,
-      ) async {
-        if (gitHubResponse.data['slug'] != null) {
-          dataMap['team slug'] = gitHubResponse.data['slug'];
-        }
-        await _remoteDataSource.updateTeam(
-          workspaceId: params.originalTeamEntity!.workspaceId,
-          teamId: params.originalTeamEntity!.id,
-          data: dataMap,
+
+      if (gitHubDataMap.isNotEmpty) {
+        final result = await _gitHubDataSource.modifyTeamDetails(
+          orgName: params.orgName!,
+          teamSlug: params.githubTeamSlug!,
+          data: gitHubDataMap,
         );
-        return right(null);
-      });
+        final response = ApiResponseValidator.validate(result);
+        final foldResult = await response.fold(
+          (failure) async => left<Failure, void>(failure),
+          (gitHubResponse) async {
+            if (gitHubResponse.data['slug'] != null) {
+              firestoreDataMap['team slug'] = gitHubResponse.data['slug'];
+            }
+            return right<Failure, void>(null);
+          },
+        );
+        if (foldResult.isLeft()) {
+          return foldResult;
+        }
+      }
+
+      await _remoteDataSource.updateTeam(
+        workspaceId: params.originalTeamEntity!.workspaceId,
+        teamId: params.originalTeamEntity!.id,
+        data: firestoreDataMap,
+      );
+      return right(null);
     } catch (e) {
       return left(Failure(e.toString()));
     }
   }
 
-  Map<String, dynamic> getUpdatedDataMap(
+  /// Fields safe to send to GitHub's team PATCH API.
+  Map<String, dynamic> getGitHubUpdatedDataMap(
     TeamEntity originalTeamEntity,
     TeamParams teamUpdates,
   ) {
-    //In future, decided to add more fields for editing.
-    Map<String, dynamic> map = {
+    return {
       if (teamUpdates.name != null &&
           originalTeamEntity.name != teamUpdates.name)
         "name": teamUpdates.name,
@@ -191,6 +224,5 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
           originalTeamEntity.permission != teamUpdates.permission!.name)
         "permission": teamUpdates.permission!.name,
     };
-    return map;
   }
 }

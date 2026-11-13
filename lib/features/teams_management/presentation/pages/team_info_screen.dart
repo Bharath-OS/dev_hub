@@ -9,7 +9,10 @@ import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/invite_member_sheet.dart';
+import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
+import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
@@ -33,14 +36,68 @@ class TeamInfoScreen extends StatefulWidget {
 
 class _TeamInfoScreenState extends State<TeamInfoScreen> {
   bool _ensureSelfRequested = false;
+  late TeamEntity _team;
 
   @override
   void initState() {
     super.initState();
+    _team = widget.team;
     context.read<WatchTeamMembersBloc>().add(
           WatchTeamMembersStarted(
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
+            workspaceId: _team.workspaceId,
+            teamId: _team.id.toString(),
+          ),
+        );
+  }
+
+  void _syncTeamFromWatch(WatchTeamState state) {
+    if (state is! TeamLoaded) return;
+    for (final team in state.teams) {
+      if (team.id == _team.id) {
+        if (team != _team) {
+          setState(() => _team = team);
+        }
+        return;
+      }
+    }
+  }
+
+  Future<void> _openEditTeam() async {
+    await CustomBottomSheet.show(
+      context: context,
+      child: TeamManagementBottomSheet(
+        title: 'Update Team',
+        description: 'Edit the team details.',
+        orgName: _team.orgName.isNotEmpty
+            ? _team.orgName
+            : widget.workspace.githubOrgLogin,
+        workspaceId: _team.workspaceId,
+        repoFullName: _team.githubRepoFullName.isNotEmpty
+            ? _team.githubRepoFullName
+            : widget.workspace.repositoryName,
+        isEditing: true,
+        team: _team,
+        currentTeamCount: 0,
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteTeam() async {
+    final shouldDelete = await showAlertDialog(
+      context: context,
+      title: 'Delete Team',
+      description: 'Do you really want to delete ${_team.name}?',
+    );
+    if (shouldDelete != true || !mounted) return;
+    context.read<TeamsBloc>().add(
+          DeleteTeamEvent(
+            orgName: _team.orgName.isNotEmpty
+                ? _team.orgName
+                : widget.workspace.githubOrgLogin,
+            teamSlug: _team.githubTeamSlug,
+            workspaceId: _team.workspaceId,
+            teamId: _team.id,
+            currentTeamCount: 0,
           ),
         );
   }
@@ -69,7 +126,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
   bool _canManageTeam(List<MemberEntity> members) {
     return AccessControl.canManageTeam(
       workspace: widget.workspace,
-      team: widget.team,
+      team: _team,
       githubId: _myGithubId,
       githubUsername: _myUsername,
       members: members,
@@ -90,8 +147,8 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     _ensureSelfRequested = true;
     context.read<MembershipBloc>().add(
           EnsureSelfOnTeamEvent(
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
+            workspaceId: _team.workspaceId,
+            teamId: _team.id.toString(),
             memberUid: '${user.githubId}',
             username: user.githubUsername,
             displayName: user.displayName,
@@ -136,7 +193,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
       context: context,
       child: InviteMemberSheet(
         workspace: widget.workspace,
-        team: widget.team,
+        team: _team,
       ),
     );
   }
@@ -146,19 +203,19 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
       context: context,
       title: 'Remove member',
       description:
-          'Remove @${member.githubUsername} from ${widget.team.name}? '
+          'Remove @${member.githubUsername} from ${_team.name}? '
           'They will lose this GitHub team membership.',
     );
     if (confirmed != true || !mounted) return;
 
     context.read<MembershipBloc>().add(
           RemoveTeamMemberEvent(
-            orgName: widget.team.orgName.isNotEmpty
-                ? widget.team.orgName
+            orgName: _team.orgName.isNotEmpty
+                ? _team.orgName
                 : widget.workspace.githubOrgLogin,
-            teamSlug: widget.team.githubTeamSlug,
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
+            teamSlug: _team.githubTeamSlug,
+            workspaceId: _team.workspaceId,
+            teamId: _team.id.toString(),
             memberUid: member.uid,
             username: member.githubUsername,
           ),
@@ -166,10 +223,10 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
   }
 
   void _changeRole(MemberEntity member, RepoRoles role) {
-    final orgName = widget.team.resolvedOwner.isNotEmpty
-        ? widget.team.resolvedOwner
+    final orgName = _team.resolvedOwner.isNotEmpty
+        ? _team.resolvedOwner
         : widget.workspace.githubOrgLogin;
-    final teamSlug = widget.team.githubTeamSlug.trim();
+    final teamSlug = _team.githubTeamSlug.trim();
     if (orgName.isEmpty || teamSlug.isEmpty) {
       CustomSnackBar.show(
         context: context,
@@ -184,14 +241,14 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
           UpdateTeamMemberRoleEvent(
             orgName: orgName,
             teamSlug: teamSlug,
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
+            workspaceId: _team.workspaceId,
+            teamId: _team.id.toString(),
             memberUid: member.uid,
             username: member.githubUsername,
             role: role,
             owner: orgName,
-            repo: widget.team.resolvedRepo.isNotEmpty
-                ? widget.team.resolvedRepo
+            repo: _team.resolvedRepo.isNotEmpty
+                ? _team.resolvedRepo
                 : widget.workspace.repositoryName.split('/').last,
           ),
         );
@@ -199,7 +256,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final name = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
+    final name = _team.name.isNotEmpty ? _team.name : 'Team';
     final color = Color(
       (name.hashCode & 0x00FFFFFF) | 0xFF000000,
     ).withValues(alpha: 0.85);
@@ -232,6 +289,24 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
             }
           },
         ),
+        BlocListener<WatchTeamBloc, WatchTeamState>(
+          listener: (context, state) => _syncTeamFromWatch(state),
+        ),
+        BlocListener<TeamsBloc, TeamsState>(
+          listener: (context, state) {
+            if (state is TeamDeletedState) {
+              // Leave team info, then chat, back to workspace hub.
+              Navigator.of(context).pop();
+              if (context.mounted) Navigator.of(context).pop();
+            } else if (state is TeamFailure) {
+              CustomSnackBar.show(
+                context: context,
+                message: state.message,
+                color: AppColors.error,
+              );
+            }
+          },
+        ),
       ],
       child: BlocBuilder<WatchTeamMembersBloc, WatchTeamMembersState>(
         builder: (context, membersState) {
@@ -243,7 +318,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
           // Prefer live list; fall back to denormalized team.memberCount.
           final memberCount = members.isNotEmpty
               ? members.length
-              : widget.team.memberCount;
+              : _team.memberCount;
           final canManageTeam = _canManageTeam(rawMembers);
           final isBusy = context.watch<MembershipBloc>().state
               is TeamMemberActionInProgress;
@@ -267,6 +342,67 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                 ),
               ),
               centerTitle: true,
+              actions: [
+                if (canManageTeam)
+                  PopupMenuButton<String>(
+                    icon: const Icon(
+                      Icons.more_vert,
+                      color: AppColors.headingTextColor,
+                    ),
+                    color: AppColors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.smBorderRadius,
+                      side: const BorderSide(color: AppColors.border),
+                    ),
+                    onSelected: (option) {
+                      if (option == 'edit') {
+                        _openEditTeam();
+                      } else if (option == 'delete') {
+                        _confirmDeleteTeam();
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.edit_outlined,
+                              size: 18,
+                              color: AppColors.headingTextColor,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Edit team',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.headingTextColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.delete_outline,
+                              size: 18,
+                              color: AppColors.error,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Delete team',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.error,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
             ),
             body: Stack(
               children: [
@@ -275,25 +411,44 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                     Container(
                       width: double.infinity,
                       color: AppColors.white,
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
                       child: Column(
                         children: [
-                          CircleAvatar(
-                            radius: 56,
-                            backgroundColor: color,
-                            backgroundImage: widget.team.avatarUrl.isNotEmpty
-                                ? NetworkImage(widget.team.avatarUrl)
-                                : null,
-                            child: widget.team.avatarUrl.isEmpty
-                                ? Text(
-                                    _acronym(name),
-                                    style: AppTextStyles.heading.copyWith(
-                                      color: AppColors.white,
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  )
-                                : null,
+                          Container(
+                            width: 112,
+                            height: 112,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.primaryFixed,
+                                width: 3,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.12),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: CircleAvatar(
+                              radius: 56,
+                              backgroundColor: color,
+                              backgroundImage: _team.avatarUrl.isNotEmpty
+                                  ? NetworkImage(_team.avatarUrl)
+                                  : null,
+                              child: _team.avatarUrl.isEmpty
+                                  ? Text(
+                                      _acronym(name),
+                                      style: AppTextStyles.heading.copyWith(
+                                        color: AppColors.white,
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    )
+                                  : null,
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.md),
                           Text(
@@ -305,7 +460,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text(
                             'Team · $memberCount ${memberCount == 1 ? 'member' : 'members'}',
                             style: AppTextStyles.caption.copyWith(
@@ -345,6 +500,33 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
+                    if (_team.description.isNotEmpty) ...[
+                      _InfoCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Description',
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.mutedTextColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _team.description,
+                              style: AppTextStyles.body.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
                     _InfoCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,41 +536,68 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                             style: AppTextStyles.caption.copyWith(
                               color: AppColors.mutedTextColor,
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            widget.team.githubRepoFullName.isNotEmpty
-                                ? widget.team.githubRepoFullName
-                                : widget.workspace.repositoryName,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.headingTextColor,
-                            ),
-                          ),
-                          if (widget.team.description.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              widget.team.description,
-                              style: AppTextStyles.caption.copyWith(
-                                color: AppColors.mutedTextColor,
+                          const SizedBox(height: 8),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceContainerLow,
+                                  borderRadius: AppRadius.smBorderRadius,
+                                  border: Border.all(color: AppColors.border),
+                                ),
+                                child: const Icon(
+                                  Icons.code,
+                                  size: 18,
+                                  color: AppColors.headingTextColor,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: AppSpacing.sm + 4),
+                              Expanded(
+                                child: Text(
+                                  _team.githubRepoFullName.isNotEmpty
+                                      ? _team.githubRepoFullName
+                                      : widget.workspace.repositoryName,
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.headingTextColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                      child: Text(
-                        'Members',
-                        style: AppTextStyles.caption.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.mutedTextColor,
-                          letterSpacing: 0.2,
-                        ),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Members',
+                            style: AppTextStyles.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.mutedTextColor,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (members.isNotEmpty)
+                            Text(
+                              '${members.length}',
+                              style: AppTextStyles.caption.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.surfaceTint,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     if (membersState is WatchTeamMembersLoading)
@@ -425,6 +634,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                                 ),
                               _MemberTile(
                                 member: members[i],
+                                teamId: _team.id.toString(),
                                 isCurrentUser: _isMe(members[i], myUsername),
                                 canManage: canManageTeam,
                                 onMakeDeveloper: () => _changeRole(
@@ -464,6 +674,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
 
 class _MemberTile extends StatelessWidget {
   final MemberEntity member;
+  final String teamId;
   final bool isCurrentUser;
   final bool canManage;
   final VoidCallback onMakeDeveloper;
@@ -472,6 +683,7 @@ class _MemberTile extends StatelessWidget {
 
   const _MemberTile({
     required this.member,
+    required this.teamId,
     required this.isCurrentUser,
     required this.canManage,
     required this.onMakeDeveloper,
@@ -486,8 +698,10 @@ class _MemberTile extends StatelessWidget {
         : (member.memberName.isNotEmpty
             ? member.memberName
             : member.githubUsername);
+    final roleLabel = member.roleForTeam(teamId);
 
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
         backgroundColor: AppColors.primaryFixed,
         backgroundImage: member.memberAvatarUrl.isNotEmpty
@@ -507,6 +721,7 @@ class _MemberTile extends StatelessWidget {
         displayName,
         style: AppTextStyles.bodyMedium.copyWith(
           fontWeight: FontWeight.w600,
+          color: AppColors.headingTextColor,
         ),
       ),
       subtitle: Text(
@@ -518,11 +733,19 @@ class _MemberTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            member.role,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.surfaceTint,
-              fontWeight: FontWeight.w500,
+          if(roleLabel != 'Developer') Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.primaryFixed.withValues(alpha: 0.55),
+              borderRadius: AppRadius.fullBorderRadius,
+            ),
+            child: Text(
+              roleLabel,
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.surfaceTint,
+                fontWeight: FontWeight.w600,
+                fontSize: 11,
+              ),
             ),
           ),
           if (canManage && !isCurrentUser)

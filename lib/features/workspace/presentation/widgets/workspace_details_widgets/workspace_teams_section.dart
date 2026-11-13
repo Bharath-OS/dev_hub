@@ -75,6 +75,7 @@ class WorkspaceTeamsSection extends StatelessWidget {
               return TeamCard(
                 team: team,
                 numberOfTeams: teams.length,
+                workspace: workspace,
                 onTap: () {
                   Navigator.push(
                     context,

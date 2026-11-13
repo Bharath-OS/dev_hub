@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
@@ -104,6 +105,54 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
         currentTeamCount: workspace.numberOfTeams,
       ),
     );
+  }
+
+  Future<void> _showEditTeamSheet(
+    TeamEntity team,
+    WorkspaceEntity workspace,
+    int teamCount,
+  ) {
+    return CustomBottomSheet.show(
+      context: context,
+      child: TeamManagementBottomSheet(
+        title: 'Update Team',
+        description: 'Edit the team details.',
+        orgName: team.orgName.isNotEmpty
+            ? team.orgName
+            : workspace.githubOrgLogin,
+        workspaceId: team.workspaceId,
+        repoFullName: team.githubRepoFullName.isNotEmpty
+            ? team.githubRepoFullName
+            : workspace.repositoryName,
+        isEditing: true,
+        team: team,
+        currentTeamCount: teamCount,
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteTeam(
+    TeamEntity team,
+    WorkspaceEntity workspace,
+    int teamCount,
+  ) async {
+    final shouldDelete = await showAlertDialog(
+      context: context,
+      title: 'Delete Team',
+      description: 'Do you really want to delete ${team.name}?',
+    );
+    if (shouldDelete != true || !mounted) return;
+    context.read<TeamsBloc>().add(
+          DeleteTeamEvent(
+            orgName: team.orgName.isNotEmpty
+                ? team.orgName
+                : workspace.githubOrgLogin,
+            teamSlug: team.githubTeamSlug,
+            workspaceId: team.workspaceId,
+            teamId: team.id,
+            currentTeamCount: teamCount,
+          ),
+        );
   }
 
   void _openTeamChat(TeamEntity team, WorkspaceEntity workspace) {
@@ -374,6 +423,14 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                                             (team.name.hashCode & 0x00FFFFFF) |
                                                 0xFF000000,
                                           ).withValues(alpha: 0.85);
+                                          final canManageTeam =
+                                              AccessControl.canManageTeam(
+                                            workspace: workspace,
+                                            team: team,
+                                            githubId: widget.userId,
+                                            githubUsername:
+                                                widget.gitHubUsername,
+                                          );
                                           return WorkspaceGroupListTile(
                                             title: team.name,
                                             subtitle: 'Open chat',
@@ -402,6 +459,72 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                                                     )
                                                   : null,
                                             ),
+                                            trailing: canManageTeam
+                                                ? PopupMenuButton<String>(
+                                                    icon: const Icon(
+                                                      Icons.more_vert,
+                                                      size: 20,
+                                                      color: AppColors
+                                                          .mutedTextColor,
+                                                    ),
+                                                    padding: EdgeInsets.zero,
+                                                    color: AppColors.white,
+                                                    shape:
+                                                        RoundedRectangleBorder(
+                                                      borderRadius: AppRadius
+                                                          .smBorderRadius,
+                                                      side: const BorderSide(
+                                                        color: AppColors.border,
+                                                      ),
+                                                    ),
+                                                    onSelected: (option) {
+                                                      if (option == 'edit') {
+                                                        _showEditTeamSheet(
+                                                          team,
+                                                          workspace,
+                                                          teams.length,
+                                                        );
+                                                      } else if (option ==
+                                                          'delete') {
+                                                        _confirmDeleteTeam(
+                                                          team,
+                                                          workspace,
+                                                          teams.length,
+                                                        );
+                                                      }
+                                                    },
+                                                    itemBuilder: (_) => [
+                                                      PopupMenuItem(
+                                                        value: 'edit',
+                                                        child: Text(
+                                                          'Edit',
+                                                          style: AppTextStyles
+                                                              .caption
+                                                              .copyWith(
+                                                            color: AppColors
+                                                                .headingTextColor,
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      PopupMenuItem(
+                                                        value: 'delete',
+                                                        child: Text(
+                                                          'Delete',
+                                                          style: AppTextStyles
+                                                              .caption
+                                                              .copyWith(
+                                                            color: AppColors
+                                                                .error,
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  )
+                                                : null,
                                             onTap: () =>
                                                 _openTeamChat(team, workspace),
                                           );

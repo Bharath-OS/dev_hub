@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -12,23 +13,100 @@ class MembershipFirestoreDatasourceImpl
 
   MembershipFirestoreDatasourceImpl({required this._firestoreService});
 
+  String _membersPath(String workspaceId) => 'Workspaces/$workspaceId/Members';
+
+  String _teamsPath(String workspaceId) => 'Workspaces/$workspaceId/Teams';
+
   @override
-  Future<MemberModel> addMember(MemberModel member) async {
+  Future<MemberModel> upsertWorkspaceMember({
+    required MemberModel member,
+    String? teamId,
+    String? teamRole,
+  }) async {
     try {
-      final params = FirestoreParams(
-        collectionPath: "Workspaces/${member.workspaceId}/Members",
-        id: member.uid,
-        data: member.toMap(),
+      final existing = await findMemberByUid(
+        workspaceId: member.workspaceId,
+        uid: member.uid,
       );
-      await _firestoreService.create(params);
-      // Keep the workspace's memberUids index in sync so the new member can
-      // list the workspace via the memberUids array-contains query.
+
+      final mergedTeamIds = <String>{
+        ...?existing?.teamIds,
+        ...member.teamIds,
+        if (teamId != null && teamId.isNotEmpty) teamId,
+      }.toList();
+
+      final mergedRoles = <String, String>{
+        ...?existing?.teamRoles,
+        ...member.teamRoles,
+      };
+      if (teamId != null && teamId.isNotEmpty) {
+        final roleLabel =
+            (teamRole != null && teamRole.isNotEmpty) ? teamRole : member.role;
+        if (roleLabel.isNotEmpty) {
+          mergedRoles[teamId] = roleLabel;
+        }
+      }
+
+      final legacyRole = teamId != null &&
+              teamId.isNotEmpty &&
+              mergedRoles[teamId] != null
+          ? mergedRoles[teamId]!
+          : (member.role.isNotEmpty
+                ? member.role
+                : (existing?.role ?? ''));
+
+      final upserted = MemberModel(
+        uid: member.uid,
+        workspaceId: member.workspaceId,
+        memberName: member.memberName.isNotEmpty
+            ? member.memberName
+            : (existing?.memberName ?? ''),
+        memberEmail: member.memberEmail.isNotEmpty
+            ? member.memberEmail
+            : (existing?.memberEmail ?? ''),
+        memberAvatarUrl: member.memberAvatarUrl.isNotEmpty
+            ? member.memberAvatarUrl
+            : (existing?.memberAvatarUrl ?? ''),
+        role: legacyRole,
+        joinedAt: existing?.joinedAt ?? member.joinedAt,
+        githubUsername: member.githubUsername.isNotEmpty
+            ? member.githubUsername
+            : (existing?.githubUsername ?? ''),
+        invitedBy: member.invitedBy ?? existing?.invitedBy,
+        teamIds: mergedTeamIds,
+        teamRoles: mergedRoles,
+      );
+
+      await _firestoreService.create(
+        FirestoreParams(
+          collectionPath: _membersPath(member.workspaceId),
+          id: member.uid,
+          data: upserted.toMap(),
+        ),
+      );
+
+      // Merge create above overwrites; use set-merge via addToArray for uid index.
       await _firestoreService.addToArray(
-        FirestoreParams(collectionPath: "Workspaces", id: member.workspaceId),
+        FirestoreParams(
+          collectionPath: 'Workspaces',
+          id: member.workspaceId,
+        ),
         array: 'memberUids',
         value: member.uid,
       );
-      return member.copyWith(joinedAt: DateTime.now());
+
+      if (teamId != null && teamId.isNotEmpty) {
+        await _firestoreService.addToArray(
+          FirestoreParams(
+            collectionPath: _membersPath(member.workspaceId),
+            id: member.uid,
+          ),
+          array: 'team_ids',
+          value: teamId,
+        );
+      }
+
+      return upserted;
     } catch (error) {
       throw Exception(error.toString());
     }
@@ -39,7 +117,7 @@ class MembershipFirestoreDatasourceImpl
     // Members docs use `joined_at`, not workspace `Created At`.
     final stream = _firestoreService.readAll(
       FirestoreParams(
-        collectionPath: "Workspaces/$workspaceId/Members",
+        collectionPath: _membersPath(workspaceId),
         orderByField: null,
       ),
     );
@@ -63,7 +141,7 @@ class MembershipFirestoreDatasourceImpl
       final snapshot = await _firestoreService
           .readAll(
             FirestoreParams(
-              collectionPath: "Workspaces/$workspaceId/Members",
+              collectionPath: _membersPath(workspaceId),
               queryField: 'login',
               queryValue: username,
               orderByField: null,
@@ -72,23 +150,35 @@ class MembershipFirestoreDatasourceImpl
           .first;
       final doc = snapshot.docs.isEmpty ? null : snapshot.docs.first;
       if (doc == null) return null;
-      final data = doc.data();
-      final storedWorkspaceId = (data['workspace_id'] ?? workspaceId) as String;
-      final joinedAtRaw = data['joined_at'] as String?;
-      return MemberModel(
+      return MemberModel.fromFirestore(
+        data: doc.data(),
         uid: doc.id,
-        memberName: (data['member_name'] ?? data['login'] ?? '') as String,
-        memberEmail: (data['email'] ?? '') as String,
-        memberAvatarUrl: (data['avatar_url'] ?? '') as String,
-        role: (data['role'] ?? '') as String,
-        joinedAt: joinedAtRaw != null
-            ? DateTime.tryParse(joinedAtRaw) ?? DateTime.now()
-            : DateTime.now(),
-        githubUsername: (data['login'] ?? '') as String,
-        workspaceId: storedWorkspaceId,
-        invitedBy: (data['invited_by'] as String?),
+        workspaceId: workspaceId,
       );
     } catch (error) {
+      return null;
+    }
+  }
+
+  @override
+  Future<MemberModel?> findMemberByUid({
+    required String workspaceId,
+    required String uid,
+  }) async {
+    try {
+      final snap = await _firestoreService.read(
+        FirestoreParams(
+          collectionPath: _membersPath(workspaceId),
+          id: uid,
+        ),
+      );
+      if (!snap.exists || snap.data() == null) return null;
+      return MemberModel.fromFirestore(
+        data: snap.data()!,
+        uid: uid,
+        workspaceId: workspaceId,
+      );
+    } catch (_) {
       return null;
     }
   }
@@ -101,7 +191,7 @@ class MembershipFirestoreDatasourceImpl
   }) async {
     await _firestoreService.update(
       FirestoreParams(
-        collectionPath: "Workspaces/$workspaceId/Members",
+        collectionPath: _membersPath(workspaceId),
         id: uid,
         data: {'role': role},
       ),
@@ -124,7 +214,7 @@ class MembershipFirestoreDatasourceImpl
     required String memberGithubId,
     required bool isTeamLead,
   }) async {
-    final teamPath = 'Workspaces/$workspaceId/Teams';
+    final teamPath = _teamsPath(workspaceId);
     final snap = await _firestoreService.read(
       FirestoreParams(collectionPath: teamPath, id: teamId),
     );
@@ -133,9 +223,8 @@ class MembershipFirestoreDatasourceImpl
     final memberList = (data['member ids'] as List?) ??
         (data['members'] as List?) ??
         const [];
-    final alreadyOnTeam = memberList
-        .map((e) => e.toString())
-        .contains(memberGithubId);
+    final alreadyOnTeam =
+        memberList.map((e) => e.toString()).contains(memberGithubId);
     final current = (data['members count'] as num?)?.toInt() ??
         (data['members_count'] as num?)?.toInt() ??
         memberList.length;
@@ -166,41 +255,17 @@ class MembershipFirestoreDatasourceImpl
     }
   }
 
-  String _teamMembersPath(String workspaceId, String teamId) =>
-      'Workspaces/$workspaceId/Teams/$teamId/Members';
-
   @override
-  Future<MemberModel> addTeamMemberDocument({
-    required String workspaceId,
-    required String teamId,
-    required MemberModel member,
-  }) async {
-    await _firestoreService.create(
-      FirestoreParams(
-        collectionPath: _teamMembersPath(workspaceId, teamId),
-        id: member.uid,
-        data: {
-          ...member.toMap(),
-          'team_id': teamId,
-        },
-      ),
-    );
-    return member;
-  }
-
-  @override
-  Future<bool> teamMemberDocumentExists({
+  Future<bool> workspaceMemberOnTeam({
     required String workspaceId,
     required String teamId,
     required String memberUid,
   }) async {
-    final snap = await _firestoreService.read(
-      FirestoreParams(
-        collectionPath: _teamMembersPath(workspaceId, teamId),
-        id: memberUid,
-      ),
+    final member = await findMemberByUid(
+      workspaceId: workspaceId,
+      uid: memberUid,
     );
-    return snap.exists;
+    return member?.teamIds.contains(teamId) ?? false;
   }
 
   @override
@@ -208,11 +273,11 @@ class MembershipFirestoreDatasourceImpl
     required String workspaceId,
     required String teamId,
   }) async {
-    // Team Members docs use `joined_at`, not workspace `Created At`.
-    // Default orderBy would drop every doc that lacks that field.
     final stream = _firestoreService.readAll(
       FirestoreParams(
-        collectionPath: _teamMembersPath(workspaceId, teamId),
+        collectionPath: _membersPath(workspaceId),
+        arrayContainsField: 'team_ids',
+        arrayContainsValue: teamId,
         orderByField: null,
       ),
     );
@@ -238,13 +303,45 @@ class MembershipFirestoreDatasourceImpl
     required String memberUid,
     required String username,
   }) async {
-    final teamPath = 'Workspaces/$workspaceId/Teams';
-    await _firestoreService.delete(
-      FirestoreParams(
-        collectionPath: _teamMembersPath(workspaceId, teamId),
-        id: memberUid,
-      ),
+    final teamPath = _teamsPath(workspaceId);
+    final existing = await findMemberByUid(
+      workspaceId: workspaceId,
+      uid: memberUid,
     );
+
+    if (existing != null) {
+      final remainingTeamIds =
+          existing.teamIds.where((id) => id != teamId).toList();
+      final remainingRoles = Map<String, String>.from(existing.teamRoles)
+        ..remove(teamId);
+
+      if (remainingTeamIds.isEmpty) {
+        await _firestoreService.delete(
+          FirestoreParams(
+            collectionPath: _membersPath(workspaceId),
+            id: memberUid,
+          ),
+        );
+        await _firestoreService.removeFromArray(
+          FirestoreParams(collectionPath: 'Workspaces', id: workspaceId),
+          array: 'memberUids',
+          value: memberUid,
+        );
+      } else {
+        await _firestoreService.update(
+          FirestoreParams(
+            collectionPath: _membersPath(workspaceId),
+            id: memberUid,
+            data: {
+              'team_ids': remainingTeamIds,
+              'team_roles': remainingRoles,
+              'role': remainingRoles[remainingTeamIds.first] ?? existing.role,
+            },
+          ),
+        );
+      }
+    }
+
     // Canonical index: GitHub id. Also strip legacy username entries.
     for (final value in {memberUid, username}) {
       if (value.isEmpty) continue;
@@ -297,14 +394,27 @@ class MembershipFirestoreDatasourceImpl
     required String role,
     required bool isTeamLead,
   }) async {
-    final teamPath = 'Workspaces/$workspaceId/Teams';
+    final teamPath = _teamsPath(workspaceId);
+    final existing = await findMemberByUid(
+      workspaceId: workspaceId,
+      uid: memberUid,
+    );
+    final roles = Map<String, String>.from(existing?.teamRoles ?? const {})
+      ..[teamId] = role;
+
     await _firestoreService.update(
       FirestoreParams(
-        collectionPath: _teamMembersPath(workspaceId, teamId),
+        collectionPath: _membersPath(workspaceId),
         id: memberUid,
-        data: {'role': role},
+        data: {
+          'role': role,
+          'team_roles': roles,
+          if (existing != null && !existing.teamIds.contains(teamId))
+            'team_ids': FieldValue.arrayUnion([teamId]),
+        },
       ),
     );
+
     if (isTeamLead) {
       await _firestoreService.addToArray(
         FirestoreParams(collectionPath: teamPath, id: teamId),
@@ -317,12 +427,97 @@ class MembershipFirestoreDatasourceImpl
         array: 'team lead ids',
         value: memberUid,
       );
-      // Clean legacy username-based lead entries if any remain under old key.
       await _firestoreService.removeFromArray(
         FirestoreParams(collectionPath: teamPath, id: teamId),
         array: 'team leads',
         value: memberUid,
       );
     }
+  }
+
+  @override
+  Future<int> reconcileWorkspaceMembersFromTeams({
+    required String workspaceId,
+  }) async {
+    final teamsSnap = await _firestoreService
+        .readAll(
+          FirestoreParams(
+            collectionPath: _teamsPath(workspaceId),
+            orderByField: null,
+          ),
+        )
+        .first;
+
+    var upserted = 0;
+    for (final teamDoc in teamsSnap.docs) {
+      final teamId = teamDoc.id;
+      final legacyMembers = await _firestoreService
+          .readAll(
+            FirestoreParams(
+              collectionPath: '${_teamsPath(workspaceId)}/$teamId/Members',
+              orderByField: null,
+            ),
+          )
+          .first;
+
+      for (final memberDoc in legacyMembers.docs) {
+        final legacy = MemberModel.fromFirestore(
+          data: memberDoc.data(),
+          uid: memberDoc.id,
+          workspaceId: workspaceId,
+        );
+        await upsertWorkspaceMember(
+          member: legacy,
+          teamId: teamId,
+          teamRole: legacy.role,
+        );
+        await addMemberIdToTeam(
+          workspaceId: workspaceId,
+          teamId: teamId,
+          memberGithubId: legacy.uid,
+          isTeamLead: legacy.role.toLowerCase().contains('lead'),
+        );
+        upserted++;
+      }
+
+      // Also index any ids present on the team doc without a legacy Members doc.
+      final data = teamDoc.data();
+      final ids = (data['member ids'] as List?) ?? const [];
+      for (final raw in ids) {
+        final id = raw.toString();
+        if (id.isEmpty) continue;
+        final existing = await findMemberByUid(
+          workspaceId: workspaceId,
+          uid: id,
+        );
+        if (existing != null) {
+          if (!existing.teamIds.contains(teamId)) {
+            await upsertWorkspaceMember(
+              member: existing,
+              teamId: teamId,
+              teamRole: existing.roleForTeam(teamId),
+            );
+            upserted++;
+          }
+          continue;
+        }
+        await upsertWorkspaceMember(
+          member: MemberModel(
+            uid: id,
+            memberName: id,
+            memberEmail: '',
+            memberAvatarUrl: '',
+            role: '',
+            joinedAt: DateTime.now(),
+            githubUsername: id,
+            workspaceId: workspaceId,
+            invitedBy: null,
+          ),
+          teamId: teamId,
+        );
+        upserted++;
+      }
+    }
+    return upserted;
   }
 }

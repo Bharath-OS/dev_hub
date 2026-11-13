@@ -29,14 +29,16 @@ abstract interface class MembershipRepository {
 
   /// Adds [params.userName] to the GitHub team in [params.teamSlug] using the
   /// team membership role derived from [params.repoRole] (`member` /
-  /// `maintainer`). Also mirrors the member into Firestore workspace + team
-  /// docs. Repo access is inherited from the team's base permission.
+  /// `maintainer`). Mirrors the member into `Workspaces/{id}/Members` with
+  /// `team_ids` / `team_roles` (and team index arrays). Repo access is
+  /// inherited from the team's base permission.
   Future<Either<Failure, MemberAddedSuccess>> addTeamMember(
     InvitationParams params,
   );
 
-  /// Removes [username] from the GitHub team and from
-  /// `Workspaces/{workspaceId}/Teams/{teamId}/Members`.
+  /// Removes [username] from the GitHub team and drops [teamId] from their
+  /// workspace Member doc (`team_ids` / `team_roles`). Deletes the workspace
+  /// Member + `memberUids` entry when they have no remaining teams.
   Future<Either<Failure, void>> removeTeamMember({
     required String orgName,
     required String teamSlug,
@@ -47,7 +49,7 @@ abstract interface class MembershipRepository {
   });
 
   /// Updates GitHub team membership role (and linked-repo collaborator
-  /// permission when [owner]/[repo] are set), then Firestore team/workspace roles.
+  /// permission when [owner]/[repo] are set), then Firestore `team_roles`.
   Future<Either<Failure, void>> updateTeamMemberRole({
     required String orgName,
     required String teamSlug,
@@ -65,14 +67,14 @@ abstract interface class MembershipRepository {
     String workspaceId,
   );
 
-  /// Streams team-scoped members for [teamId].
+  /// Streams workspace Members whose `team_ids` contains [teamId].
   Future<Either<Failure, Stream<List<MemberEntity>>>> getTeamMembers({
     required String workspaceId,
     required String teamId,
   });
 
-  /// Ensures the current user has a Firestore team Members doc + team arrays
-  /// entry (no GitHub call). Used when the creator was missing from the list.
+  /// Ensures the current user is on the workspace Members doc with [teamId]
+  /// in `team_ids` plus team index arrays (no GitHub call).
   Future<Either<Failure, void>> ensureLocalTeamMember({
     required String workspaceId,
     required String teamId,

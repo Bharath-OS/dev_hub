@@ -230,6 +230,9 @@ void main() async {
     ),
     workspaceDataSource: workspaceRemoteDatabase,
     membershipFirestore: membershipRemoteDatabase,
+    storageDataSource: SupabaseStorageDataSourceImpl(
+      Supabase.instance.client.storage,
+    ),
   );
 
   final milestoneFirestoreDatasource = MilestoneFirestoreDatasourceImpl(

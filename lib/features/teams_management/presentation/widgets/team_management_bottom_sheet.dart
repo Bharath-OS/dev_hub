@@ -1,13 +1,17 @@
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
+import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
+import 'package:dev_hub/shared/presentation/widgets/entity_avatar_upload_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../bloc/teams_bloc.dart';
 
-class TeamManagementBottomSheet extends StatefulWidget {
+class TeamManagementBottomSheet extends StatelessWidget {
   final String orgName;
   final String workspaceId;
   final String title;
@@ -16,6 +20,7 @@ class TeamManagementBottomSheet extends StatefulWidget {
   final bool isEditing;
   final TeamEntity? team;
   final int currentTeamCount;
+
   const TeamManagementBottomSheet({
     super.key,
     required this.title,
@@ -24,16 +29,72 @@ class TeamManagementBottomSheet extends StatefulWidget {
     required this.workspaceId,
     required this.repoFullName,
     required this.isEditing,
-    this.team, required this.currentTeamCount,
+    this.team,
+    required this.currentTeamCount,
   });
 
   @override
-  State<TeamManagementBottomSheet> createState() =>
-      _TeamsManagementBottomSheetState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ImagePickerBloc(
+        selectPictureUseCase: context.read<SelectProfilePictureUseCase>(),
+      ),
+      child: _TeamManagementBottomSheetBody(
+        title: title,
+        description: description,
+        orgName: orgName,
+        workspaceId: workspaceId,
+        repoFullName: repoFullName,
+        isEditing: isEditing,
+        team: team,
+        currentTeamCount: currentTeamCount,
+      ),
+    );
+  }
 }
 
-class _TeamsManagementBottomSheetState
-    extends State<TeamManagementBottomSheet> {
+class _TeamManagementBottomSheetBody extends StatefulWidget {
+  final String orgName;
+  final String workspaceId;
+  final String title;
+  final String description;
+  final String repoFullName;
+  final bool isEditing;
+  final TeamEntity? team;
+  final int currentTeamCount;
+
+  const _TeamManagementBottomSheetBody({
+    required this.title,
+    required this.description,
+    required this.orgName,
+    required this.workspaceId,
+    required this.repoFullName,
+    required this.isEditing,
+    this.team,
+    required this.currentTeamCount,
+  });
+
+  @override
+  State<_TeamManagementBottomSheetBody> createState() =>
+      _TeamManagementBottomSheetBodyState();
+}
+
+class _TeamManagementBottomSheetBodyState
+    extends State<_TeamManagementBottomSheetBody> {
+  final _teamNameController = TextEditingController();
+  final _teamDescriptionController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.team != null) {
+      _teamNameController.text = widget.team!.name;
+      if (widget.team!.description.isNotEmpty) {
+        _teamDescriptionController.text = widget.team!.description;
+      }
+    }
+  }
+
   @override
   void dispose() {
     _teamNameController.dispose();
@@ -45,30 +106,21 @@ class _TeamsManagementBottomSheetState
     final name = _teamNameController.text.trim();
     final description = _teamDescriptionController.text.trim();
 
-    // Rule 1: Name is always required
     if (name.isEmpty) return false;
 
-    // Rule 2: If editing, at least one field must be different from the original
     if (widget.isEditing && widget.team != null) {
+      final imagePickerState = context.read<ImagePickerBloc>().state;
+      final hasNewImage = imagePickerState is ImagePickedState;
       final hasNameChanged = name != widget.team!.name;
       final hasDescriptionChanged = description != widget.team!.description;
-      return hasNameChanged || hasDescriptionChanged;
+      return hasNameChanged || hasDescriptionChanged || hasNewImage;
     }
 
-    // Rule 3: If creating, name being non-empty is enough
     return true;
   }
 
-  final _teamNameController = TextEditingController();
-  final _teamDescriptionController = TextEditingController();
   @override
   Widget build(BuildContext context) {
-    if (widget.team != null) {
-      _teamNameController.text = widget.team!.name;
-      if (widget.team!.description.isNotEmpty) {
-        _teamDescriptionController.text = widget.team!.description;
-      }
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -107,7 +159,14 @@ class _TeamsManagementBottomSheetState
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        // Team Name Label and TextField.
+        EntityAvatarUploadField(
+          label: 'Team Icon',
+          sourceSheetTitle: 'Change team icon',
+          existingAvatarUrl: widget.team?.avatarUrl,
+          initialsBuilder: () => _teamNameController.text.trim(),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+
         Text(
           'Team Name',
           style: AppTextStyles.bodyMedium.copyWith(
@@ -119,6 +178,7 @@ class _TeamsManagementBottomSheetState
         const SizedBox(height: AppSpacing.sm),
         TextField(
           controller: _teamNameController,
+          onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'e.g. Frontend Team',
             hintStyle: AppTextStyles.body.copyWith(
@@ -145,7 +205,6 @@ class _TeamsManagementBottomSheetState
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        //Teams description
         Text(
           'Team Description (optional)',
           style: AppTextStyles.bodyMedium.copyWith(
@@ -158,6 +217,7 @@ class _TeamsManagementBottomSheetState
         TextField(
           maxLines: 3,
           controller: _teamDescriptionController,
+          onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'What will this team work on?',
             hintStyle: AppTextStyles.body.copyWith(
@@ -184,7 +244,6 @@ class _TeamsManagementBottomSheetState
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        // Create Workspace Button
         SizedBox(
           width: double.infinity,
           height: AppHeights.buttonHeight,
@@ -215,21 +274,20 @@ class _TeamsManagementBottomSheetState
             builder: (context, state) {
               final isLoading = state is LoadingState;
 
-              return ListenableBuilder(
-                listenable: Listenable.merge([
-                  _teamNameController,
-                  _teamDescriptionController,
-                ]),
-                builder: (context, child) {
+              return BlocBuilder<ImagePickerBloc, ImagePickerState>(
+                builder: (context, imagePickerState) {
                   final isEnabled = _canSubmit();
+                  final XFile? avatarFile = imagePickerState is ImagePickedState
+                      ? imagePickerState.pickedImage
+                      : null;
 
                   return ElevatedButton(
                     onPressed: (isLoading || !isEnabled)
                         ? null
                         : () {
                             final name = _teamNameController.text.trim();
-                            final description = _teamDescriptionController.text
-                                .trim();
+                            final description =
+                                _teamDescriptionController.text.trim();
                             if (name.isEmpty) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
@@ -239,11 +297,15 @@ class _TeamsManagementBottomSheetState
                               return;
                             }
                             if (widget.isEditing) {
-                              final hasNameChanged = name != widget.team!.name;
+                              final hasNameChanged =
+                                  name != widget.team!.name;
                               final hasDescriptionChanged =
                                   description != widget.team!.description;
+                              final hasNewImage = avatarFile != null;
 
-                              if (!hasNameChanged && !hasDescriptionChanged) {
+                              if (!hasNameChanged &&
+                                  !hasDescriptionChanged &&
+                                  !hasNewImage) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text('No changes detected'),
@@ -260,26 +322,25 @@ class _TeamsManagementBottomSheetState
                                       : description,
                                   orgName: widget.orgName,
                                   teamSlug: widget.team!.githubTeamSlug,
+                                  avatarFile: avatarFile,
                                 ),
                               );
                             } else {
-                              final authState = context.read<AuthBloc>().state;
+                              final authState =
+                                  context.read<AuthBloc>().state;
                               final user = authState is AuthenticatedState
                                   ? authState.user
                                   : null;
                               context.read<TeamsBloc>().add(
                                 CreateTeamEvent(
                                   orgName: widget.orgName,
-                                  teamName: _teamNameController.text.trim(),
+                                  teamName: name,
                                   repoFullName: widget.repoFullName,
                                   workspaceId: widget.workspaceId,
                                   currentTeamCount: widget.currentTeamCount,
-                                  description:
-                                      _teamDescriptionController.text
-                                          .trim()
-                                          .isEmpty
+                                  description: description.isEmpty
                                       ? null
-                                      : _teamDescriptionController.text.trim(),
+                                      : description,
                                   creatorGithubId: user != null
                                       ? '${user.githubId}'
                                       : null,
@@ -287,6 +348,7 @@ class _TeamsManagementBottomSheetState
                                   creatorDisplayName: user?.displayName,
                                   creatorAvatarUrl: user?.avatarUrl,
                                   creatorEmail: user?.email,
+                                  avatarFile: avatarFile,
                                 ),
                               );
                             }

@@ -8,6 +8,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
   final String subtitle;
   final String? timeLabel;
   final Widget leading;
+  final Widget? trailing;
   final VoidCallback? onTap;
   final bool showPin;
   final bool showDivider;
@@ -17,6 +18,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.leading,
+    this.trailing,
     this.timeLabel,
     this.onTap,
     this.showPin = false,
@@ -65,7 +67,10 @@ class WorkspaceGroupListTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (showPin || timeLabel != null) ...[
+                  if (trailing != null) ...[
+                    const SizedBox(width: 4),
+                    trailing!,
+                  ] else if (showPin || timeLabel != null) ...[
                     const SizedBox(width: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
