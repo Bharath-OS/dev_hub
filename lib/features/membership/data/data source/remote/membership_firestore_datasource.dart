@@ -2,7 +2,16 @@ import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 
 abstract interface class MembershipFirestoreDatasource {
-  Future<MemberModel> addMember(MemberModel member);
+  /// Upserts `Workspaces/{workspaceId}/Members/{uid}` identity fields and
+  /// always `arrayUnion`s the uid into workspace `memberUids`.
+  ///
+  /// When [teamId] is set, also `arrayUnion`s it into `team_ids` and sets
+  /// `team_roles[teamId]` to [teamRole] (or [member.role]).
+  Future<MemberModel> upsertWorkspaceMember({
+    required MemberModel member,
+    String? teamId,
+    String? teamRole,
+  });
 
   /// Looks up an already-granted member of [workspaceId] by GitHub [username].
   /// Returns null when the member has no document yet.
@@ -11,7 +20,13 @@ abstract interface class MembershipFirestoreDatasource {
     required String username,
   });
 
-  /// Updates only the `role` field of an existing member document.
+  /// Reads a workspace member doc by GitHub uid. Null if missing.
+  Future<MemberModel?> findMemberByUid({
+    required String workspaceId,
+    required String uid,
+  });
+
+  /// Updates only the legacy `role` field of an existing member document.
   Future<void> updateMemberRole({
     required String workspaceId,
     required String uid,
@@ -36,30 +51,22 @@ abstract interface class MembershipFirestoreDatasource {
     required bool isTeamLead,
   });
 
-  /// Writes a member doc under
-  /// `Workspaces/{workspaceId}/Teams/{teamId}/Members/{uid}`.
-  Future<MemberModel> addTeamMemberDocument({
-    required String workspaceId,
-    required String teamId,
-    required MemberModel member,
-  });
-
-  /// True when `Teams/{teamId}/Members/{memberUid}` already exists.
-  Future<bool> teamMemberDocumentExists({
+  /// True when the workspace Member doc lists [teamId] in `team_ids`.
+  Future<bool> workspaceMemberOnTeam({
     required String workspaceId,
     required String teamId,
     required String memberUid,
   });
 
-  /// Streams team-scoped members from
-  /// `Workspaces/{workspaceId}/Teams/{teamId}/Members`.
+  /// Streams workspace Members whose `team_ids` array-contains [teamId].
   Future<Stream<List<MemberEntity>>> getTeamMembers({
     required String workspaceId,
     required String teamId,
   });
 
-  /// Deletes the team Members doc and strips [memberUid] from team arrays.
-  /// [username] is only used to clean legacy username entries in those arrays.
+  /// Removes [teamId] from the member's `team_ids` / `team_roles`, strips team
+  /// index arrays, and deletes the workspace Member + `memberUids` entry when
+  /// the member has no remaining teams.
   Future<void> removeMemberFromTeam({
     required String workspaceId,
     required String teamId,
@@ -67,12 +74,18 @@ abstract interface class MembershipFirestoreDatasource {
     required String username,
   });
 
-  /// Updates the role field on the team Members document and lead index arrays.
+  /// Updates `team_roles[teamId]` (and legacy `role`) plus lead index arrays.
   Future<void> updateTeamMemberRole({
     required String workspaceId,
     required String teamId,
     required String memberUid,
     required String role,
     required bool isTeamLead,
+  });
+
+  /// Merges legacy `Teams/*/Members` docs into workspace Members + team_ids.
+  /// Returns how many member docs were upserted/updated.
+  Future<int> reconcileWorkspaceMembersFromTeams({
+    required String workspaceId,
   });
 }
