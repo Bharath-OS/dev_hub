@@ -1,14 +1,44 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
+import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
+import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
-/// Simple workspace profile / details screen (unstyled placeholder for now).
-class WorkspaceInfoScreen extends StatelessWidget {
+/// Workspace profile / details: identity, repo, milestones, and members.
+class WorkspaceInfoScreen extends StatefulWidget {
   final WorkspaceEntity workspace;
 
   const WorkspaceInfoScreen({super.key, required this.workspace});
+
+  @override
+  State<WorkspaceInfoScreen> createState() => _WorkspaceInfoScreenState();
+}
+
+class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final workspaceId = widget.workspace.id;
+    context.read<WatchMembersBloc>().add(WatchAllMembersEvent(workspaceId));
+
+    final milestonesState = context.read<WatchMilestonesBloc>().state;
+    final sameWorkspace = milestonesState is WatchMilestonesLoaded &&
+        milestonesState.workspaceId == workspaceId;
+    if (!sameWorkspace) {
+      context
+          .read<WatchMilestonesBloc>()
+          .add(WatchAllMilestonesEvent(workspaceId));
+    }
+  }
 
   String _initials(String name) {
     if (name.trim().isEmpty) return 'WS';
@@ -20,98 +50,587 @@ class WorkspaceInfoScreen extends StatelessWidget {
     return name.toUpperCase();
   }
 
+  String get _repoLabel {
+    final repo = widget.workspace.repositoryName;
+    if (repo.isEmpty) return 'No repository linked';
+    if (repo.startsWith('http')) return repo;
+    return repo;
+  }
+
+  String? get _myGithubId {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) return '${auth.user.githubId}';
+    return null;
+  }
+
+  String? get _myUsername {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) return auth.user.githubUsername;
+    return null;
+  }
+
+  bool _isMe(MemberEntity member) {
+    final id = _myGithubId;
+    final username = _myUsername;
+    if (id != null && member.uid == id) return true;
+    if (username != null &&
+        member.githubUsername.toLowerCase() == username.toLowerCase()) {
+      return true;
+    }
+    return false;
+  }
+
+  List<MemberEntity> _sortedMembers(List<MemberEntity> members) {
+    final copy = [...members];
+    copy.sort((a, b) {
+      final aMe = _isMe(a);
+      final bMe = _isMe(b);
+      if (aMe == bMe) {
+        return a.memberName.toLowerCase().compareTo(b.memberName.toLowerCase());
+      }
+      return aMe ? -1 : 1;
+    });
+    return copy;
+  }
+
+  void _openMilestones() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MilestoneListScreen(workspace: widget.workspace),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final workspace = widget.workspace;
     final hasAvatar =
         workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty;
-    final repoLabel = workspace.repositoryName.startsWith('http')
-        ? workspace.repositoryName
-        : 'github.com/${workspace.repositoryName}';
+    final description = workspace.description.trim();
 
     return Scaffold(
+      backgroundColor: AppColors.surfaceContainerLow,
       appBar: AppBar(
-        title: const Text('Workspace details'),
+        backgroundColor: AppColors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColors.headingTextColor),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          'Workspace info',
+          style: AppTextStyles.title.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.headingTextColor,
+          ),
+        ),
+        centerTitle: true,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Center(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 80,
-                height: 80,
-                child: hasAvatar
-                    ? CachedNetworkImage(
-                        imageUrl: workspace.avatarUrl!,
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) => _InitialsBox(
-                          initials: _initials(workspace.name),
+      body: BlocBuilder<WatchMembersBloc, WatchMembersState>(
+        builder: (context, membersState) {
+          final rawMembers = membersState is MembersLoaded
+              ? membersState.members
+              : <MemberEntity>[];
+          final members = _sortedMembers(rawMembers);
+          final memberCount = members.isNotEmpty
+              ? members.length
+              : workspace.memberUids.length;
+
+          return ListView(
+            children: [
+              // Identity header
+              Container(
+                width: double.infinity,
+                color: AppColors.white,
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.primaryFixed,
+                          width: 3,
                         ),
-                        errorWidget: (context, url, error) => _InitialsBox(
-                          initials: _initials(workspace.name),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: hasAvatar
+                          ? CachedNetworkImage(
+                              imageUrl: workspace.avatarUrl!,
+                              fit: BoxFit.cover,
+                              placeholder: (context, url) => _InitialsAvatar(
+                                initials: _initials(workspace.name),
+                              ),
+                              errorWidget: (context, url, error) =>
+                                  _InitialsAvatar(
+                                initials: _initials(workspace.name),
+                              ),
+                            )
+                          : _InitialsAvatar(
+                              initials: _initials(workspace.name),
+                            ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      workspace.name,
+                      style: AppTextStyles.heading.copyWith(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.headingTextColor,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Workspace · $memberCount '
+                      '${memberCount == 1 ? 'member' : 'members'}'
+                      '${workspace.numberOfTeams > 0 ? ' · ${workspace.numberOfTeams} '
+                          '${workspace.numberOfTeams == 1 ? 'team' : 'teams'}' : ''}',
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 14,
+                        color: AppColors.surfaceTint,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (workspace.githubOrgLogin.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        '@${workspace.githubOrgLogin}',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.mutedTextColor,
                         ),
-                      )
-                    : _InitialsBox(initials: _initials(workspace.name)),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Name',
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedTextColor,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            workspace.name,
-            style: AppTextStyles.title.copyWith(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.headingTextColor,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Description',
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedTextColor,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            workspace.description.trim().isEmpty
-                ? 'No description'
-                : workspace.description,
-            style: AppTextStyles.body.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Repository',
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedTextColor,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            repoLabel,
-            style: AppTextStyles.body.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-        ],
+              const SizedBox(height: AppSpacing.sm),
+
+              // Description
+              _InfoCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Description',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.mutedTextColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      description.isEmpty
+                          ? 'No description added for this workspace.'
+                          : description,
+                      style: AppTextStyles.body.copyWith(
+                        color: description.isEmpty
+                            ? AppColors.mutedTextColor
+                            : AppColors.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+
+              // Repository
+              _InfoCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Linked repository',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.mutedTextColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceContainerLow,
+                            borderRadius: AppRadius.smBorderRadius,
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: const Icon(
+                            Icons.code,
+                            size: 18,
+                            color: AppColors.headingTextColor,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm + 4),
+                        Expanded(
+                          child: Text(
+                            _repoLabel,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.headingTextColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+
+              // Milestones
+              BlocBuilder<WatchMilestonesBloc, WatchMilestonesState>(
+                builder: (context, milestonesState) {
+                  final active = milestonesState is WatchMilestonesLoaded
+                      ? milestonesState.activeMilestone
+                      : null;
+                  final openCount = milestonesState is WatchMilestonesLoaded
+                      ? milestonesState.openMilestones.length
+                      : 0;
+
+                  return _InfoCard(
+                    child: _MilestoneSummary(
+                      active: active,
+                      openCount: openCount,
+                      isLoading: milestonesState is WatchMilestonesLoading ||
+                          milestonesState is WatchMilestonesInitial,
+                      onViewAll: _openMilestones,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+
+              // Members
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                child: Row(
+                  children: [
+                    Text(
+                      'Members',
+                      style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.mutedTextColor,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (members.isNotEmpty)
+                      Text(
+                        '${members.length}',
+                        style: AppTextStyles.caption.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.surfaceTint,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (membersState is MembersLoadingState)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                )
+              else if (membersState is WatchMembersFailure)
+                _InfoCard(
+                  child: Text(
+                    membersState.message,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.error,
+                    ),
+                  ),
+                )
+              else if (members.isEmpty)
+                _InfoCard(
+                  child: Text(
+                    'No members yet.',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.mutedTextColor,
+                    ),
+                  ),
+                )
+              else
+                _InfoCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < members.length; i++) ...[
+                        if (i > 0)
+                          const Divider(
+                            height: 1,
+                            indent: 72,
+                            endIndent: 16,
+                          ),
+                        _WorkspaceMemberTile(
+                          member: members[i],
+                          isCurrentUser: _isMe(members[i]),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 40),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-class _InitialsBox extends StatelessWidget {
+class _MilestoneSummary extends StatelessWidget {
+  final MilestoneEntity? active;
+  final int openCount;
+  final bool isLoading;
+  final VoidCallback onViewAll;
+
+  const _MilestoneSummary({
+    required this.active,
+    required this.openCount,
+    required this.isLoading,
+    required this.onViewAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasActive = active != null;
+    final isOverdue = active?.isOverdue ?? false;
+    final progress = active?.progress ?? 0.0;
+    final percent = (progress * 100).clamp(0, 100).toInt();
+    final accent = isOverdue ? AppColors.warning : AppColors.primaryContainer;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                hasActive
+                    ? (isOverdue ? 'Overdue milestone' : 'Active milestone')
+                    : 'Milestones',
+                style: AppTextStyles.caption.copyWith(
+                  color: isOverdue
+                      ? AppColors.onWarningContainer
+                      : AppColors.mutedTextColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+            GestureDetector(
+              onTap: onViewAll,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Text(
+                  'View all',
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryContainer,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (isLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: LinearProgressIndicator(
+              color: AppColors.primary,
+              backgroundColor: AppColors.outlineVariant,
+            ),
+          )
+        else if (!hasActive)
+          Text(
+            openCount > 0
+                ? '$openCount open milestones · tap View all'
+                : 'No active milestone. Create one to track release progress.',
+            style: AppTextStyles.body.copyWith(
+              color: AppColors.mutedTextColor,
+              height: 1.35,
+            ),
+          )
+        else ...[
+          Text(
+            active!.title,
+            style: AppTextStyles.bodyMedium.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.headingTextColor,
+              fontSize: 15,
+            ),
+          ),
+          if (active!.dueDate != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              isOverdue
+                  ? 'Past due · ${DateFormat.yMMMd().format(active!.dueDate!)}'
+                  : 'Due · ${DateFormat.yMMMd().format(active!.dueDate!)}',
+              style: AppTextStyles.caption.copyWith(
+                color: isOverdue
+                    ? AppColors.onWarningContainer
+                    : AppColors.mutedTextColor,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: progress.clamp(0.0, 1.0),
+                    minHeight: 6,
+                    backgroundColor: AppColors.outlineVariant,
+                    valueColor: AlwaysStoppedAnimation<Color>(accent),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '$percent%',
+                style: AppTextStyles.caption.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            active!.openIssueCount > 0
+                ? '${active!.openIssueCount} open · ${active!.closedIssueCount} closed'
+                : '${active!.closedIssueCount} closed issues',
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedTextColor,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _WorkspaceMemberTile extends StatelessWidget {
+  final MemberEntity member;
+  final bool isCurrentUser;
+
+  const _WorkspaceMemberTile({
+    required this.member,
+    required this.isCurrentUser,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final displayName = isCurrentUser
+        ? 'You'
+        : (member.memberName.isNotEmpty
+            ? member.memberName
+            : member.githubUsername);
+    final avatarUrl = member.memberAvatarUrl;
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      leading: CircleAvatar(
+        backgroundColor: AppColors.primaryFixed,
+        backgroundImage:
+            avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+        child: avatarUrl.isEmpty
+            ? Text(
+                displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              )
+            : null,
+      ),
+      title: Text(
+        displayName,
+        style: AppTextStyles.bodyMedium.copyWith(
+          fontWeight: FontWeight.w600,
+          color: AppColors.headingTextColor,
+        ),
+      ),
+      subtitle: Text(
+        '@${member.githubUsername}',
+        style: AppTextStyles.caption.copyWith(
+          color: AppColors.mutedTextColor,
+        ),
+      ),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.primaryFixed.withValues(alpha: 0.55),
+          borderRadius: AppRadius.fullBorderRadius,
+        ),
+        child: Text(
+          member.role,
+          style: AppTextStyles.caption.copyWith(
+            color: AppColors.surfaceTint,
+            fontWeight: FontWeight.w600,
+            fontSize: 11,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  const _InfoCard({required this.child, this.padding});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      padding: padding ?? const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: AppRadius.mdBorderRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _InitialsAvatar extends StatelessWidget {
   final String initials;
 
-  const _InitialsBox({required this.initials});
+  const _InitialsAvatar({required this.initials});
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +642,7 @@ class _InitialsBox extends StatelessWidget {
           style: AppTextStyles.title.copyWith(
             color: AppColors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 22,
+            fontSize: 28,
           ),
         ),
       ),
