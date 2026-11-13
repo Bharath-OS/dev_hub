@@ -47,10 +47,13 @@ final class AccessControl {
   }
 
   /// True when [members] includes this user with Team Lead or Workspace Admin.
+  /// When [teamId] is set, uses [MemberEntity.roleForTeam] instead of legacy
+  /// [MemberEntity.role].
   static bool hasElevatedMemberRole({
     required List<MemberEntity> members,
     required String githubId,
     String? githubUsername,
+    String? teamId,
   }) {
     final me = _findSelf(
       members: members,
@@ -58,7 +61,11 @@ final class AccessControl {
       githubUsername: githubUsername,
     );
     if (me == null) return false;
-    final role = me.role.trim().toLowerCase();
+    final role = (teamId != null && teamId.isNotEmpty
+            ? me.roleForTeam(teamId)
+            : me.role)
+        .trim()
+        .toLowerCase();
     return role == RepoRoles.teamLead.label.toLowerCase() ||
         role == RepoRoles.workspaceAdmin.label.toLowerCase() ||
         role == 'admin' ||
@@ -105,6 +112,7 @@ final class AccessControl {
       members: members,
       githubId: githubId,
       githubUsername: githubUsername,
+      teamId: team.id.toString(),
     );
   }
 

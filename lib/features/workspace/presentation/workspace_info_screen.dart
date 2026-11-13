@@ -587,21 +587,6 @@ class _WorkspaceMemberTile extends StatelessWidget {
           color: AppColors.mutedTextColor,
         ),
       ),
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.primaryFixed.withValues(alpha: 0.55),
-          borderRadius: AppRadius.fullBorderRadius,
-        ),
-        child: Text(
-          member.role,
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.surfaceTint,
-            fontWeight: FontWeight.w600,
-            fontSize: 11,
-          ),
-        ),
-      ),
     );
   }
 }

@@ -498,6 +498,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                                 ),
                               _MemberTile(
                                 member: members[i],
+                                teamId: widget.team.id.toString(),
                                 isCurrentUser: _isMe(members[i], myUsername),
                                 canManage: canManageTeam,
                                 onMakeDeveloper: () => _changeRole(
@@ -537,6 +538,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
 
 class _MemberTile extends StatelessWidget {
   final MemberEntity member;
+  final String teamId;
   final bool isCurrentUser;
   final bool canManage;
   final VoidCallback onMakeDeveloper;
@@ -545,6 +547,7 @@ class _MemberTile extends StatelessWidget {
 
   const _MemberTile({
     required this.member,
+    required this.teamId,
     required this.isCurrentUser,
     required this.canManage,
     required this.onMakeDeveloper,
@@ -559,6 +562,7 @@ class _MemberTile extends StatelessWidget {
         : (member.memberName.isNotEmpty
             ? member.memberName
             : member.githubUsername);
+    final roleLabel = member.roleForTeam(teamId);
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -600,7 +604,7 @@ class _MemberTile extends StatelessWidget {
               borderRadius: AppRadius.fullBorderRadius,
             ),
             child: Text(
-              member.role,
+              roleLabel,
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.surfaceTint,
                 fontWeight: FontWeight.w600,
