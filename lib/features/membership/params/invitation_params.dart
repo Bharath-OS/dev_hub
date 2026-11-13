@@ -75,6 +75,8 @@ class InvitationParams {
       githubUsername: member.githubUsername,
       workspaceId: member.workspaceId,
       invitedBy: member.invitedBy,
+      teamIds: member.teamIds,
+      teamRoles: member.teamRoles,
     );
   }
 }

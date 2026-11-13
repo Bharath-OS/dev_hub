@@ -11,19 +11,23 @@ class MemberModel extends MemberEntity {
     required super.githubUsername,
     required super.workspaceId,
     required super.invitedBy,
+    super.teamIds,
+    super.teamRoles,
   });
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
-      'id': super.uid,
-      'workspace_id': super.workspaceId,
-      'member_name': super.memberName,
-      'login': super.githubUsername,
-      'email': super.memberEmail,
-      'avatar_url': super.memberAvatarUrl,
-      'role': super.role,
-      'joined_at': super.joinedAt.toIso8601String(),
-      'invited_by': super.invitedBy,
+      'id': uid,
+      'workspace_id': workspaceId,
+      'member_name': memberName,
+      'login': githubUsername,
+      'email': memberEmail,
+      'avatar_url': memberAvatarUrl,
+      'role': role,
+      'joined_at': joinedAt.toIso8601String(),
+      'invited_by': invitedBy,
+      'team_ids': teamIds,
+      'team_roles': teamRoles,
     };
   }
 
@@ -37,23 +41,37 @@ class MemberModel extends MemberEntity {
     String role = '',
     String invitedBy = '',
     DateTime? joinedAt,
+    List<String>? teamIds,
+    Map<String, String>? teamRoles,
   }) {
     final invitee = map['invitee'];
     final inviter = map['inviter'];
     final inviteeMap = (invitee is Map<String, dynamic>) ? invitee : map;
-    final inviterMap = (inviter is Map<String, dynamic>) ? inviter : const <String, dynamic>{};
+    final inviterMap =
+        (inviter is Map<String, dynamic>) ? inviter : const <String, dynamic>{};
 
     final login = (inviteeMap['login'] ?? map['login'] ?? '') as String;
     final grantedRole = role.isNotEmpty
         ? role
         : ((map['permissions'] ?? map['role'] ?? '') as String);
-    final memberUid = (inviteeMap['id'] ?? map['id'] ?? map['login'] ?? '').toString();
+    final memberUid =
+        (inviteeMap['id'] ?? map['id'] ?? map['login'] ?? '').toString();
 
     return MemberModel(
       uid: memberUid,
-      memberName: (inviteeMap['name'] ?? inviteeMap['login'] ?? map['name'] ?? login) as String,
+      memberName:
+          (inviteeMap['name'] ??
+                  inviteeMap['login'] ??
+                  map['name'] ??
+                  login)
+              as String,
       memberEmail: (inviteeMap['email'] ?? map['email'] ?? '') as String,
-      memberAvatarUrl: (inviteeMap['avatar_url'] ?? map['avatar_url'] ?? inviterMap['avatar_url'] ?? '') as String,
+      memberAvatarUrl:
+          (inviteeMap['avatar_url'] ??
+                  map['avatar_url'] ??
+                  inviterMap['avatar_url'] ??
+                  '')
+              as String,
       role: grantedRole,
       joinedAt: joinedAt ?? DateTime.now(),
       githubUsername: login,
@@ -61,6 +79,8 @@ class MemberModel extends MemberEntity {
       invitedBy: invitedBy.isNotEmpty
           ? invitedBy
           : ((map['invited_by'] ?? inviterMap['login'] ?? '') as String),
+      teamIds: teamIds ?? _readStringList(map['team_ids']),
+      teamRoles: teamRoles ?? _readStringMap(map['team_roles']),
     );
   }
 
@@ -85,6 +105,8 @@ class MemberModel extends MemberEntity {
       joinedAt: joinedAtRaw != null
           ? DateTime.tryParse(joinedAtRaw) ?? DateTime.now()
           : DateTime.now(),
+      teamIds: _readStringList(data['team_ids']),
+      teamRoles: _readStringMap(data['team_roles']),
     );
   }
 
@@ -98,17 +120,33 @@ class MemberModel extends MemberEntity {
     String? role,
     String? invitedBy,
     DateTime? joinedAt,
+    List<String>? teamIds,
+    Map<String, String>? teamRoles,
   }) {
     return MemberModel(
-      uid: uid ?? super.uid,
-      role: role ?? super.role,
-      invitedBy: invitedBy ?? super.invitedBy,
-      joinedAt: joinedAt ?? super.joinedAt,
-      workspaceId: workspaceId ?? super.workspaceId,
-      memberName: memberName ?? super.memberName,
-      memberEmail: memberEmail ?? super.memberEmail,
-      memberAvatarUrl: memberAvatarUrl ?? super.memberAvatarUrl,
-      githubUsername: githubUsername ?? super.githubUsername,
+      uid: uid ?? this.uid,
+      role: role ?? this.role,
+      invitedBy: invitedBy ?? this.invitedBy,
+      joinedAt: joinedAt ?? this.joinedAt,
+      workspaceId: workspaceId ?? this.workspaceId,
+      memberName: memberName ?? this.memberName,
+      memberEmail: memberEmail ?? this.memberEmail,
+      memberAvatarUrl: memberAvatarUrl ?? this.memberAvatarUrl,
+      githubUsername: githubUsername ?? this.githubUsername,
+      teamIds: teamIds ?? this.teamIds,
+      teamRoles: teamRoles ?? this.teamRoles,
+    );
+  }
+
+  static List<String> _readStringList(dynamic value) {
+    if (value is! List) return const [];
+    return value.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+  }
+
+  static Map<String, String> _readStringMap(dynamic value) {
+    if (value is! Map) return const {};
+    return value.map(
+      (key, val) => MapEntry(key.toString(), val?.toString() ?? ''),
     );
   }
 }
