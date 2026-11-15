@@ -34,7 +34,7 @@ class WorkspaceCardStats {
 
 /// Live team / member / task totals for a workspace card.
 ///
-/// Reads Teams + Members subcollections and sums Issues under each team so
+/// Reads Teams + Members subcollections and sums Tasks under each team so
 /// stale denormalized fields (e.g. `number of teams`) do not show 0.
 final workspaceCardStatsProvider =
     FutureProvider.autoDispose.family<WorkspaceCardStats, TeamParams>((

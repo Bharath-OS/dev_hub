@@ -17,4 +17,8 @@ abstract class IssueRepository {
   Future<Either<Failure, List<IssueModel>>> getAllIssues(
     GetAllIssuesParams params,
   );
+
+  Future<Either<Failure, List<IssueModel>>> getAssignedIssues(
+    GetAssignedIssuesParams params,
+  );
 }

@@ -1,9 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
 import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
 import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
 
-/// Firestore-backed issue persistence under
-/// `Workspaces/{workspaceId}/Teams/{teamId}/Issues`.
+/// Firestore-backed task persistence under
+/// `Workspaces/{workspaceId}/Teams/{teamId}/Tasks`.
 abstract interface class IssueRemoteDatasource {
   Future<IssueModel> createIssue({
     required String workspaceId,
@@ -34,15 +35,24 @@ abstract interface class IssueRemoteDatasource {
     required String workspaceId,
     required String teamId,
   });
+
+  /// Cross-workspace tasks where [githubUsername] is in `assignees`.
+  Future<List<IssueModel>> getAssignedIssues({
+    required String githubUsername,
+  });
 }
 
 class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
   final FirestoreService _databaseService;
+  final FirebaseFirestore _firestore;
 
-  IssueRemoteDatasourceImpl(this._databaseService);
+  IssueRemoteDatasourceImpl(
+    this._databaseService, {
+    FirebaseFirestore? firestore,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance;
 
   String _collectionPath(String workspaceId, String teamId) =>
-      'Workspaces/$workspaceId/Teams/$teamId/Issues';
+      'Workspaces/$workspaceId/Teams/$teamId/Tasks';
 
   @override
   Future<IssueModel> createIssue({
@@ -148,6 +158,27 @@ class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
         ),
       );
       final snapshot = await stream.first;
+
+      return snapshot.docs
+          .map((doc) => IssueModel.fromFirestore(doc.data()))
+          .toList();
+    } catch (error) {
+      throw Exception(error.toString());
+    }
+  }
+
+  @override
+  Future<List<IssueModel>> getAssignedIssues({
+    required String githubUsername,
+  }) async {
+    try {
+      final username = githubUsername.trim();
+      if (username.isEmpty) return const [];
+
+      final snapshot = await _firestore
+          .collectionGroup('Tasks')
+          .where('assignees', arrayContains: username)
+          .get();
 
       return snapshot.docs
           .map((doc) => IssueModel.fromFirestore(doc.data()))

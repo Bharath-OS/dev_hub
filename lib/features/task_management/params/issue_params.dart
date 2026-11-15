@@ -10,6 +10,9 @@ class CreateIssueParams {
   final String? milestone;
   final String? milestoneId;
   final String? priority;
+  final String? dueDate;
+  final String? actorLogin;
+  final String? actorUid;
 
   CreateIssueParams({
     required this.title,
@@ -23,6 +26,9 @@ class CreateIssueParams {
     this.milestone,
     this.milestoneId,
     this.priority,
+    this.dueDate,
+    this.actorLogin,
+    this.actorUid,
   });
 
   /// Body for `POST /repos/{owner}/{repo}/issues`.
@@ -52,6 +58,10 @@ class UpdateIssueParams {
   /// GitHub close reason: `completed`, `not_planned`, or `reopened`.
   final String? stateReason;
   final String? priority;
+  final String? dueDate;
+  final bool clearDueDate;
+  final String? actorLogin;
+  final String? actorUid;
 
   UpdateIssueParams({
     required this.issueId,
@@ -68,6 +78,10 @@ class UpdateIssueParams {
     this.state,
     this.stateReason,
     this.priority,
+    this.dueDate,
+    this.clearDueDate = false,
+    this.actorLogin,
+    this.actorUid,
   });
 
   /// Body for `PATCH /repos/{owner}/{repo}/issues/{issue_number}`.
@@ -88,6 +102,8 @@ class DeleteIssueParams {
   final String teamId;
   final String owner;
   final String repo;
+  final String? actorLogin;
+  final String? actorUid;
 
   DeleteIssueParams({
     required this.issueId,
@@ -95,7 +111,15 @@ class DeleteIssueParams {
     required this.teamId,
     required this.owner,
     required this.repo,
+    this.actorLogin,
+    this.actorUid,
   });
+}
+
+class GetAssignedIssuesParams {
+  final String githubUsername;
+
+  GetAssignedIssuesParams({required this.githubUsername});
 }
 
 class GetIssueParams {

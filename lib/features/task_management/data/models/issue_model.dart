@@ -17,6 +17,8 @@ class IssueModel {
   final String? htmlUrl;
   final String createdAt;
   final String updatedAt;
+  final String? dueDate;
+  final TaskLinkedPr? linkedPr;
 
   IssueModel({
     required this.issueId,
@@ -34,6 +36,8 @@ class IssueModel {
     this.milestoneId,
     this.priority,
     this.htmlUrl,
+    this.dueDate,
+    this.linkedPr,
   });
 
   static List<String> _parseAssignees(Map<String, dynamic> json) {
@@ -57,6 +61,29 @@ class IssueModel {
         .toList();
   }
 
+  static DateTime? _parseDate(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    return DateTime.tryParse(value.toString());
+  }
+
+  static TaskLinkedPr? _parseLinkedPr(dynamic raw) {
+    if (raw is! Map) return null;
+    final map = Map<String, dynamic>.from(raw);
+    final number = map['number'];
+    final htmlUrl = (map['html_url'] ?? map['htmlUrl'] ?? '').toString();
+    if (number == null || htmlUrl.isEmpty) return null;
+    return TaskLinkedPr(
+      number: number is int ? number : int.tryParse(number.toString()) ?? 0,
+      htmlUrl: htmlUrl,
+      title: (map['title'] ?? '').toString(),
+      state: (map['state'] ?? 'open').toString(),
+      merged: map['merged'] == true,
+      authorLogin: (map['author_login'] ?? map['authorLogin'] ?? '').toString(),
+      updatedAt: _parseDate(map['updated_at'] ?? map['updatedAt']),
+    );
+  }
+
   factory IssueModel.fromFirestore(Map<String, dynamic> json) {
     final parsed = _parseAssignees(json);
     return IssueModel(
@@ -68,7 +95,8 @@ class IssueModel {
           ? parsed.first
           : (json['assignee'] ?? '') as String,
       assignees: parsed,
-      workspaceId: (json['workspaceId'] ?? json['workspace_id'] ?? '') as String,
+      workspaceId:
+          (json['workspaceId'] ?? json['workspace_id'] ?? '') as String,
       teamId: (json['teamId'] ?? json['team_id'] ?? '').toString(),
       state: (json['state'] ?? 'open') as String,
       milestone: json['milestone'] as String?,
@@ -77,6 +105,8 @@ class IssueModel {
       htmlUrl: json['html_url'] as String?,
       createdAt: (json['createdAt'] ?? json['created_at'] ?? '').toString(),
       updatedAt: (json['updatedAt'] ?? json['updated_at'] ?? '').toString(),
+      dueDate: (json['dueDate'] ?? json['due_date'])?.toString(),
+      linkedPr: _parseLinkedPr(json['linked_pr'] ?? json['linkedPr']),
     );
   }
 
@@ -88,6 +118,8 @@ class IssueModel {
     String? milestone,
     String? milestoneId,
     String? priority,
+    String? dueDate,
+    TaskLinkedPr? linkedPr,
   }) {
     final number = json['number'] as int?;
     final rawAssignees = json['assignees'] as List<dynamic>?;
@@ -116,7 +148,23 @@ class IssueModel {
           .toString(),
       updatedAt: (json['updated_at'] ?? DateTime.now().toIso8601String())
           .toString(),
+      dueDate: dueDate,
+      linkedPr: linkedPr,
     );
+  }
+
+  Map<String, dynamic>? _linkedPrToFirestore() {
+    final pr = linkedPr;
+    if (pr == null) return null;
+    return {
+      'number': pr.number,
+      'html_url': pr.htmlUrl,
+      'title': pr.title,
+      'state': pr.state,
+      'merged': pr.merged,
+      'author_login': pr.authorLogin,
+      'updated_at': pr.updatedAt?.toIso8601String(),
+    };
   }
 
   Map<String, dynamic> toFirestore() {
@@ -138,6 +186,8 @@ class IssueModel {
       'html_url': htmlUrl,
       'created_at': createdAt,
       'updated_at': updatedAt,
+      'dueDate': dueDate,
+      'linked_pr': _linkedPrToFirestore(),
     };
   }
 
@@ -185,6 +235,9 @@ class IssueModel {
       teamId: int.tryParse(teamId) ?? 0,
       status: parsedStatus,
       createdAt: DateTime.tryParse(createdAt) ?? DateTime.now(),
+      dueDate: _parseDate(dueDate),
+      htmlUrl: htmlUrl,
+      linkedPr: linkedPr,
     );
   }
 }
