@@ -194,79 +194,52 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                       ),
               ),
               const SizedBox(height: 16),
-              // Badges Row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Badge 1: Workspace Admin
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryFixed,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.workspace_premium,
-                          size: 16,
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryFixed,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.workspace_premium,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        _roleBadgeLabel(state),
+                        style: AppTextStyles.caption.copyWith(
                           color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          state is AuthenticatedState
-                              ? (state.user.ownOrganizations?.isNotEmpty ??
-                                        false)
-                                    ? 'Workspace Admin'
-                                    : "Workspace Member"
-                              : "Guest",
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  // Badge 2: Premium Plan
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.successContainer,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.star,
-                          size: 16,
-                          color: AppColors.onSuccessContainer,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Premium Plan',
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.onSuccessContainer,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           );
         },
       ),
     );
+  }
+
+  String _roleBadgeLabel(AuthState state) {
+    if (state is! AuthenticatedState) return 'Guest';
+
+    final role = state.user.currentRole?.trim().toLowerCase();
+    if (role == 'admin' || role == 'owner') return 'Workspace Admin';
+    if (role == 'member') return 'Workspace Member';
+
+    final ownsOrg = state.user.ownOrganizations?.isNotEmpty ?? false;
+    return ownsOrg ? 'Workspace Admin' : 'Workspace Member';
   }
 
   /// Fallback letter shown while the user has no avatar url.

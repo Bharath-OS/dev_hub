@@ -111,5 +111,35 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         (_) => emit(AuthLogoutSuccess()),
       );
     });
+
+    on<AuthLocalProfilePatched>((event, emit) {
+      final current = state;
+      if (current is! AuthenticatedState) return;
+
+      final updatedUser = current.user.copyWith(
+        displayName: event.displayName ?? current.user.displayName,
+        avatarUrl: event.avatarUrl ?? current.user.avatarUrl,
+      );
+      emit(_authenticatedStateWithUser(current, updatedUser));
+    });
+  }
+
+  /// Re-emits the same authenticated subtype so route/role listeners stay stable.
+  AuthenticatedState _authenticatedStateWithUser(
+    AuthenticatedState current,
+    UserEntity user,
+  ) {
+    return switch (current) {
+      AuthSuccess() => AuthSuccess(user),
+      AuthOrgSuccess() => AuthOrgSuccess(user),
+      AuthOrgAdminSuccess() => AuthOrgAdminSuccess(user),
+      AuthOrgMember() => AuthOrgMember(user),
+      AuthSessionRestored() => AuthSessionRestored(user),
+      AuthOrgUpdateSuccess() => AuthOrgUpdateSuccess(user),
+      AuthOrgUpdateFailure(:final message) =>
+        AuthOrgUpdateFailure(message, user),
+      // AuthenticatedState is abstract (not sealed); keep a safe fallback.
+      AuthenticatedState() => AuthSessionRestored(user),
+    };
   }
 }

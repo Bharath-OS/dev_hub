@@ -1,7 +1,6 @@
 import 'package:dev_hub/features/auth/presentation/pages/auth_screen.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/account_section.dart';
-import 'package:dev_hub/features/profile/presentation/widgets/admin_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/current_organization_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/logout_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_footer_section.dart';
@@ -54,6 +53,11 @@ class ProfileScreen extends StatelessWidget {
           BlocListener<ProfileBloc, ProfileState>(
             listener: (context, state) {
               if (state is ProfilePictureUpdated) {
+                context.read<AuthBloc>().add(
+                  AuthLocalProfilePatched(
+                    avatarUrl: state.user.avatarUrl,
+                  ),
+                );
                 CustomSnackBar.show(
                   context: context,
                   message: 'Profile picture updated.',
@@ -64,6 +68,10 @@ class ProfileScreen extends StatelessWidget {
                   context: context,
                   message: state.error,
                   color: AppColors.error,
+                );
+              } else if (state is UsernameUpdated) {
+                context.read<AuthBloc>().add(
+                  AuthLocalProfilePatched(displayName: state.newUsername),
                 );
               }
             },
@@ -102,8 +110,6 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     const AccountSection(),
-                    const SizedBox(height: 24),
-                    const AdminSection(),
                     const SizedBox(height: 24),
                     const SubscriptionSection(),
                     const SizedBox(height: 24),
