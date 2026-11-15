@@ -33,8 +33,8 @@ class AccountSection extends StatelessWidget {
             children: [
               ProfileTileItem(
                 icon: Icons.person_outline,
-                title: 'Personal Information',
-                subtitle: 'View and edit your profile',
+                title: 'Display Name',
+                subtitle: 'Edit the name shown in DevHub',
                 onTap: () {
                   final authState = context.read<AuthBloc>().state;
                   final currentUsername = authState is AuthenticatedState
@@ -52,18 +52,15 @@ class AccountSection extends StatelessWidget {
               BlocSelector<AuthBloc, AuthState, String>(
                 selector: (state) {
                   return state is AuthenticatedState
-                      ? state.user.githubUsername
-                      : 'guest';
+                      ? '@${state.user.githubUsername}'
+                      : '@guest';
                 },
-                builder: (context, userGitHubUsername) {
+                builder: (context, githubHandle) {
                   return ProfileTileItem(
                     icon: Icons.code_rounded,
                     title: 'GitHub Account',
-                    subtitle: userGitHubUsername,
-                    onTap: () {
-                      // TODO: Add backend logic for GitHub account link/manage
-                      debugPrint('Clicked: GitHub Account');
-                    },
+                    subtitle: '$githubHandle · Managed by GitHub',
+                    showChevron: false,
                   );
                 },
               ),
@@ -71,41 +68,18 @@ class AccountSection extends StatelessWidget {
               BlocSelector<AuthBloc, AuthState, String>(
                 selector: (state) {
                   if (state is AuthenticatedState) {
-                    return state.user.email;
-                  } else {
-                    return "guest@gmail.com";
+                    final email = state.user.email.trim();
+                    return email.isEmpty ? 'No email from GitHub' : email;
                   }
+                  return 'guest@gmail.com';
                 },
                 builder: (context, email) {
                   return ProfileTileItem(
                     icon: Icons.mail_outline,
                     title: 'Email',
-                    subtitle: email,
-                    onTap: () {
-                      // TODO: Add backend logic to manage email address
-                      debugPrint('Clicked: Email');
-                    },
+                    subtitle: '$email · Linked via GitHub',
+                    showChevron: false,
                   );
-                },
-              ),
-              const Divider(height: 1, color: AppColors.border),
-              ProfileTileItem(
-                icon: Icons.shield_outlined,
-                title: 'Security',
-                subtitle: 'Change password, Manage sessions',
-                onTap: () {
-                  // TODO: Add backend logic for Security settings
-                  debugPrint('Clicked: Security');
-                },
-              ),
-              const Divider(height: 1, color: AppColors.border),
-              ProfileTileItem(
-                icon: Icons.smartphone_outlined,
-                title: 'Devices',
-                subtitle: '2 active sessions',
-                onTap: () {
-                  // TODO: Add backend logic for active devices session view
-                  debugPrint('Clicked: Devices');
                 },
               ),
             ],
