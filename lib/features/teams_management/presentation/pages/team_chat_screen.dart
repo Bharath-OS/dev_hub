@@ -287,7 +287,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
   void _openTasksScreen() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TeamTasksScreen(team: widget.team)),
+      MaterialPageRoute(builder: (_) => TeamTasksScreen(team: widget.team,githubUsername: _authUser()!.githubUsername,)),
     );
   }
 
