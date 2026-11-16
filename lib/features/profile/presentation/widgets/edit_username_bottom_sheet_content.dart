@@ -41,10 +41,10 @@ class _EditUsernameBottomSheetContentState
   String? _validate(String? value) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return 'Username cannot be empty';
+      return 'Display name cannot be empty';
     }
     if (trimmed == widget.currentUsername) {
-      return 'New username must be different from the current one';
+      return 'New display name must be different from the current one';
     }
     return null;
   }
@@ -78,14 +78,14 @@ class _EditUsernameBottomSheetContentState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Edit Username',
+              'Edit Display Name',
               style: AppTextStyles.title.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Update your display name',
+              'This name is shown in DevHub. It does not change your GitHub username.',
               style: AppTextStyles.caption,
             ),
             const SizedBox(height: AppSpacing.md),
@@ -95,7 +95,7 @@ class _EditUsernameBottomSheetContentState
                 color: AppColors.onSurface,
               ),
               decoration: InputDecoration(
-                hintText: 'Enter username',
+                hintText: 'Enter display name',
                 hintStyle: AppTextStyles.body.copyWith(
                   color: AppColors.outline,
                 ),
