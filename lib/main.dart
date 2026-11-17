@@ -85,6 +85,7 @@ import 'package:dev_hub/shared/data/datasources/remote/github_api_data_source.da
 import 'package:dev_hub/shared/data/datasources/remote/supabase_storage_data_source.dart';
 import 'package:dev_hub/shared/data/repository/shared_repository_impl.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
+import 'package:dev_hub/shared/services/fcm_token_service.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -175,6 +176,7 @@ void main() async {
     localDB: localDatabaseImpl,
     firebaseAuth: FirebaseAuth.instance,
     tokenManager: tokenManager,
+    fcmTokenService: FcmTokenService(),
   );
 
   final orgRepository = OrgRepositoryImpl(
