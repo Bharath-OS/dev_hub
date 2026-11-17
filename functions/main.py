@@ -26,6 +26,14 @@ from firebase_functions import https_fn, options
 
 initialize_app()
 
+# Register Firestore notification triggers (must import after initialize_app).
+from notifications import (  # noqa: E402,F401
+    on_member_team_added,
+    on_task_completed,
+    on_task_created,
+    on_workspace_invitation_created,
+)
+
 # Closing keywords from GitHub docs.
 _ISSUE_REF_RE = re.compile(
     r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b"

@@ -1,5 +1,33 @@
 # DevHub Cloud Functions
 
+## Push notifications (Firestore triggers)
+
+| Function | Trigger | Who gets notified |
+|----------|---------|-------------------|
+| `on_workspace_invitation_created` | `Workspaces/{ws}/Invitations/{id}` create | Invitee (`fcmToken` via GitHub login / id) |
+| `on_member_team_added` | `Workspaces/{ws}/Members/{id}` write | Member when a new `team_ids` entry is added |
+| `on_task_created` | `.../Tasks/{id}` create | Assignees (GitHub logins → `Users.githubUsername`) |
+| `on_task_completed` | `.../Tasks/{id}` update | Creator when `state` becomes `closed` |
+
+### Deploy notifications
+
+```bash
+firebase deploy --only functions:on_workspace_invitation_created,functions:on_member_team_added,functions:on_task_created,functions:on_task_completed
+```
+
+Or deploy all functions:
+
+```bash
+firebase deploy --only functions
+```
+
+### Client requirements
+
+1. Users must grant notification permission (requested on login / session restore).
+2. `Users/{uid}.fcmToken` must be set (written by the Flutter app on auth).
+3. Android 13+: `POST_NOTIFICATIONS` is declared in the app manifest.
+4. Assignees are GitHub logins — they only receive pushes if they have logged into DevHub at least once (so a `Users` doc with matching `githubUsername` + `fcmToken` exists).
+
 ## `github_webhook`
 
 HTTP function that syncs GitHub pull-request events into Firestore `Tasks`.
