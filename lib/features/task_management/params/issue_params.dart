@@ -13,6 +13,8 @@ class CreateIssueParams {
   final String? dueDate;
   final String? actorLogin;
   final String? actorUid;
+  final String? actorDisplayName;
+  final String? actorAvatarUrl;
 
   CreateIssueParams({
     required this.title,
@@ -29,6 +31,8 @@ class CreateIssueParams {
     this.dueDate,
     this.actorLogin,
     this.actorUid,
+    this.actorDisplayName,
+    this.actorAvatarUrl,
   });
 
   /// Body for `POST /repos/{owner}/{repo}/issues`.

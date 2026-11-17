@@ -159,10 +159,16 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     }
 
     final auth = context.read<AuthBloc>().state;
-    final actorLogin = auth is AuthenticatedState
-        ? auth.user.githubUsername
-        : null;
+    final actorLogin =
+        auth is AuthenticatedState ? auth.user.githubUsername : null;
     final actorUid = auth is AuthenticatedState ? auth.user.id : null;
+    final actorDisplayName = auth is AuthenticatedState
+        ? (auth.user.displayName.isNotEmpty
+            ? auth.user.displayName
+            : auth.user.githubUsername)
+        : null;
+    final actorAvatarUrl =
+        auth is AuthenticatedState ? auth.user.avatarUrl : null;
     final dueDateIso = _selectedDueDate?.toIso8601String();
 
     final bool success;
@@ -204,6 +210,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         dueDate: dueDateIso,
         actorLogin: actorLogin,
         actorUid: actorUid,
+        actorDisplayName: actorDisplayName,
+        actorAvatarUrl: actorAvatarUrl,
       );
       success =
           await ref.read(tasksProvider(key).notifier).createTask(params);
@@ -649,7 +657,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDueDate ?? now,
-      firstDate: DateTime(now.year - 1),
+      currentDate: now,
+      firstDate: now,
       lastDate: DateTime(now.year + 5),
     );
     if (picked == null) return;

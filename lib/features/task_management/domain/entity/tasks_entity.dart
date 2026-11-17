@@ -52,6 +52,11 @@ class TasksEntity {
   final DateTime? dueDate;
   final String? htmlUrl;
   final TaskLinkedPr? linkedPr;
+  final String? createdByLogin;
+  final String? createdByUid;
+  final String? createdByDisplayName;
+  final String? owner;
+  final String? repo;
 
   const TasksEntity({
     required this.id,
@@ -68,6 +73,11 @@ class TasksEntity {
     this.dueDate,
     this.htmlUrl,
     this.linkedPr,
+    this.createdByLogin,
+    this.createdByUid,
+    this.createdByDisplayName,
+    this.owner,
+    this.repo,
   });
 
   bool get hasPullRequest => linkedPr != null;
@@ -87,17 +97,11 @@ class TasksEntity {
     return 'TasksEntity('
         'id: $id, '
         'title: $title, '
-        'description: $description, '
         'assignees: [$assigneeNames], '
-        'priority: ${priority.name}, '
-        'milestone: $milestone, '
-        'milestoneId: $milestoneId, '
-        'workspaceId: $workspaceId, '
-        'teamId: $teamId, '
-        'status: ${status.name}, '
-        'createdAt: $createdAt, '
-        'dueDate: $dueDate, '
-        'linkedPr: $linkedPr'
+        'createdByLogin: $createdByLogin, '
+        'owner: $owner, '
+        'repo: $repo, '
+        'status: ${status.name}'
         ')';
   }
 }

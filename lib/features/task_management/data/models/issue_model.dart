@@ -6,7 +6,6 @@ class IssueModel {
   final int? githubIssueNumber;
   final String title;
   final String description;
-  final String assignee;
   final List<String> assignees;
   final String workspaceId;
   final String teamId;
@@ -19,6 +18,11 @@ class IssueModel {
   final String updatedAt;
   final String? dueDate;
   final TaskLinkedPr? linkedPr;
+  final String? createdByLogin;
+  final String? createdByUid;
+  final String? createdByDisplayName;
+  final String? owner;
+  final String? repo;
 
   IssueModel({
     required this.issueId,
@@ -28,7 +32,6 @@ class IssueModel {
     required this.teamId,
     required this.createdAt,
     required this.updatedAt,
-    this.assignee = '',
     this.assignees = const [],
     this.githubIssueNumber,
     this.state = 'open',
@@ -38,12 +41,18 @@ class IssueModel {
     this.htmlUrl,
     this.dueDate,
     this.linkedPr,
+    this.createdByLogin,
+    this.createdByUid,
+    this.createdByDisplayName,
+    this.owner,
+    this.repo,
   });
 
+  /// Prefer `assignees[]`; fall back to legacy singular `assignee`.
   static List<String> _parseAssignees(Map<String, dynamic> json) {
     final raw = json['assignees'];
     if (raw is List) {
-      return raw
+      final parsed = raw
           .map((e) {
             if (e is String) return e;
             if (e is Map) return (e['login'] ?? '').toString();
@@ -51,8 +60,9 @@ class IssueModel {
           })
           .where((e) => e.isNotEmpty)
           .toList();
+      if (parsed.isNotEmpty) return parsed;
     }
-    final single = (json['assignee'] ?? '').toString();
+    final single = (json['assignee'] ?? '').toString().trim();
     if (single.isEmpty) return const [];
     return single
         .split(',')
@@ -91,9 +101,6 @@ class IssueModel {
       githubIssueNumber: json['github_issue_number'] as int?,
       title: (json['title'] ?? '') as String,
       description: (json['description'] ?? json['body'] ?? '') as String,
-      assignee: parsed.isNotEmpty
-          ? parsed.first
-          : (json['assignee'] ?? '') as String,
       assignees: parsed,
       workspaceId:
           (json['workspaceId'] ?? json['workspace_id'] ?? '') as String,
@@ -107,6 +114,15 @@ class IssueModel {
       updatedAt: (json['updatedAt'] ?? json['updated_at'] ?? '').toString(),
       dueDate: (json['dueDate'] ?? json['due_date'])?.toString(),
       linkedPr: _parseLinkedPr(json['linked_pr'] ?? json['linkedPr']),
+      createdByLogin:
+          (json['createdByLogin'] ?? json['created_by_login'])?.toString(),
+      createdByUid:
+          (json['createdByUid'] ?? json['created_by_uid'])?.toString(),
+      createdByDisplayName: (json['createdByDisplayName'] ??
+              json['created_by_display_name'])
+          ?.toString(),
+      owner: (json['owner'] ?? json['repo_owner'])?.toString(),
+      repo: (json['repo'] ?? json['repo_name'])?.toString(),
     );
   }
 
@@ -120,6 +136,11 @@ class IssueModel {
     String? priority,
     String? dueDate,
     TaskLinkedPr? linkedPr,
+    String? createdByLogin,
+    String? createdByUid,
+    String? createdByDisplayName,
+    String? owner,
+    String? repo,
   }) {
     final number = json['number'] as int?;
     final rawAssignees = json['assignees'] as List<dynamic>?;
@@ -135,7 +156,6 @@ class IssueModel {
       githubIssueNumber: number,
       title: (json['title'] ?? '') as String,
       description: (json['body'] ?? '') as String,
-      assignee: parsed.isNotEmpty ? parsed.first : '',
       assignees: parsed,
       workspaceId: workspaceId,
       teamId: teamId,
@@ -150,6 +170,11 @@ class IssueModel {
           .toString(),
       dueDate: dueDate,
       linkedPr: linkedPr,
+      createdByLogin: createdByLogin,
+      createdByUid: createdByUid,
+      createdByDisplayName: createdByDisplayName,
+      owner: owner,
+      repo: repo,
     );
   }
 
@@ -173,10 +198,7 @@ class IssueModel {
       'github_issue_number': githubIssueNumber,
       'title': title,
       'description': description,
-      'assignee': assignees.isNotEmpty ? assignees.first : assignee,
-      'assignees': assignees.isNotEmpty
-          ? assignees
-          : (assignee.isEmpty ? <String>[] : [assignee]),
+      'assignees': assignees,
       'workspace_id': workspaceId,
       'team_id': teamId,
       'state': state,
@@ -188,6 +210,11 @@ class IssueModel {
       'updated_at': updatedAt,
       'dueDate': dueDate,
       'linked_pr': _linkedPrToFirestore(),
+      'createdByLogin': createdByLogin,
+      'createdByUid': createdByUid,
+      'createdByDisplayName': createdByDisplayName,
+      'owner': owner,
+      'repo': repo,
     };
   }
 
@@ -205,15 +232,11 @@ class IssueModel {
       _ => TaskStatus.todo,
     };
 
-    final names = assignees.isNotEmpty
-        ? assignees
-        : (assignee.isEmpty ? <String>[] : [assignee]);
-
     return TasksEntity(
       id: issueId,
       title: title,
       description: description,
-      assignees: names
+      assignees: assignees
           .map(
             (login) => MemberModel(
               uid: login,
@@ -238,6 +261,11 @@ class IssueModel {
       dueDate: _parseDate(dueDate),
       htmlUrl: htmlUrl,
       linkedPr: linkedPr,
+      createdByLogin: createdByLogin,
+      createdByUid: createdByUid,
+      createdByDisplayName: createdByDisplayName,
+      owner: owner,
+      repo: repo,
     );
   }
 }
