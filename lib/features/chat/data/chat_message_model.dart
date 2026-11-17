@@ -1,6 +1,7 @@
 enum ChatMessageType {
   text,
   pullRequest,
+  taskCreated,
   audio,
   image,
   file,
@@ -39,6 +40,11 @@ class ChatMessage {
   final String? mimeType;
   final int? durationMs;
 
+  // Task-created card details
+  final String? taskId;
+  final String? taskTitle;
+  final List<String> assigneeLogins;
+
   const ChatMessage({
     required this.id,
     required this.senderName,
@@ -58,6 +64,9 @@ class ChatMessage {
     this.fileSizeBytes,
     this.mimeType,
     this.durationMs,
+    this.taskId,
+    this.taskTitle,
+    this.assigneeLogins = const [],
   });
 
   ChatMessage copyWith({
@@ -79,6 +88,9 @@ class ChatMessage {
     int? fileSizeBytes,
     String? mimeType,
     int? durationMs,
+    String? taskId,
+    String? taskTitle,
+    List<String>? assigneeLogins,
   }) {
     return ChatMessage(
       id: id ?? this.id,
@@ -99,6 +111,9 @@ class ChatMessage {
       fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
       mimeType: mimeType ?? this.mimeType,
       durationMs: durationMs ?? this.durationMs,
+      taskId: taskId ?? this.taskId,
+      taskTitle: taskTitle ?? this.taskTitle,
+      assigneeLogins: assigneeLogins ?? this.assigneeLogins,
     );
   }
 

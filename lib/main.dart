@@ -267,11 +267,17 @@ void main() async {
   final taskActivityDatasource = TaskActivityDatasourceImpl(
     firestore: firestoreInstance,
   );
+  final chatRepository = ChatRepositoryImpl(
+    remoteDatasource: ChatFirestoreDatasourceImpl(
+      firestore: firestoreInstance,
+    ),
+  );
   final issueRepository = IssueRepositoryImpl(
     issueRemoteDatasource: issueRemoteDatasource,
     issueGithubDatasource: issueGithubDatasource,
     milestoneRepository: milestoneRepository,
     activityDatasource: taskActivityDatasource,
+    chatRepository: chatRepository,
   );
   final createIssueUseCase = CreateIssueUseCase(issueRepository);
   final updateIssueUseCase = UpdateIssueUseCase(issueRepository);
@@ -280,11 +286,6 @@ void main() async {
   final getAllIssuesUseCase = GetAllIssuesUseCase(issueRepository);
   final getAssignedIssuesUseCase = GetAssignedIssuesUseCase(issueRepository);
 
-  final chatRepository = ChatRepositoryImpl(
-    remoteDatasource: ChatFirestoreDatasourceImpl(
-      firestore: firestoreInstance,
-    ),
-  );
   final watchMessagesUseCase = WatchMessagesUseCase(chatRepository);
   final sendTextMessageUseCase = SendTextMessageUseCase(chatRepository);
   final sendMediaMessageUseCase = SendMediaMessageUseCase(chatRepository);

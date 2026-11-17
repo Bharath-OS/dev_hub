@@ -18,12 +18,20 @@ class MessageModel extends MessageEntity {
     super.fileSizeBytes,
     super.mimeType,
     super.durationMs,
+    super.taskId,
+    super.taskTitle,
+    super.assigneeLogins = const [],
   });
 
   factory MessageModel.fromFirestore({
     required String id,
     required Map<String, dynamic> data,
   }) {
+    final rawAssignees = data['assigneeLogins'];
+    final assignees = rawAssignees is List
+        ? rawAssignees.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+
     return MessageModel(
       id: id,
       workspaceId: (data['workspaceId'] ?? '').toString(),
@@ -40,6 +48,9 @@ class MessageModel extends MessageEntity {
       fileSizeBytes: (data['fileSizeBytes'] as num?)?.toInt(),
       mimeType: data['mimeType'] as String?,
       durationMs: (data['durationMs'] as num?)?.toInt(),
+      taskId: data['taskId']?.toString(),
+      taskTitle: data['taskTitle'] as String?,
+      assigneeLogins: assignees,
     );
   }
 
@@ -62,6 +73,9 @@ class MessageModel extends MessageEntity {
       if (fileSizeBytes != null) 'fileSizeBytes': fileSizeBytes,
       if (mimeType != null) 'mimeType': mimeType,
       if (durationMs != null) 'durationMs': durationMs,
+      if (taskId != null) 'taskId': taskId,
+      if (taskTitle != null) 'taskTitle': taskTitle,
+      if (assigneeLogins.isNotEmpty) 'assigneeLogins': assigneeLogins,
     };
   }
 

@@ -14,6 +14,9 @@ class MessageEntity {
   final int? fileSizeBytes;
   final String? mimeType;
   final int? durationMs;
+  final String? taskId;
+  final String? taskTitle;
+  final List<String> assigneeLogins;
 
   const MessageEntity({
     required this.id,
@@ -31,7 +34,11 @@ class MessageEntity {
     this.fileSizeBytes,
     this.mimeType,
     this.durationMs,
+    this.taskId,
+    this.taskTitle,
+    this.assigneeLogins = const [],
   });
 
   bool get isText => type == 'text';
+  bool get isTaskCreated => type == 'taskCreated';
 }

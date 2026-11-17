@@ -6,18 +6,25 @@ import 'package:intl/intl.dart';
 
 extension MessageEntityUiMapper on MessageEntity {
   ChatMessage toChatMessage({required String currentUserId}) {
+    final mediaKind = MediaKind.fromWireName(type);
+    final chatType = switch (type) {
+      'taskCreated' => ChatMessageType.taskCreated,
+      'pullRequest' => ChatMessageType.pullRequest,
+      _ => switch (mediaKind) {
+          MediaKind.image => ChatMessageType.image,
+          MediaKind.file => ChatMessageType.file,
+          MediaKind.audio => ChatMessageType.audio,
+          null => ChatMessageType.text,
+        },
+    };
+
     return ChatMessage(
       id: id,
       senderName: senderId == currentUserId ? 'You' : senderName,
       senderAvatarUrl: senderAvatarUrl,
       time: DateFormat('h:mm a').format(createdAt.toLocal()),
       isOutgoing: senderId == currentUserId,
-      type: switch (MediaKind.fromWireName(type)) {
-        MediaKind.image => ChatMessageType.image,
-        MediaKind.file => ChatMessageType.file,
-        MediaKind.audio => ChatMessageType.audio,
-        null => ChatMessageType.text,
-      },
+      type: chatType,
       text: text,
       mediaUrl: mediaUrl,
       fileName: fileName,
@@ -27,6 +34,9 @@ extension MessageEntityUiMapper on MessageEntity {
       audioDuration: durationMs == null
           ? null
           : formatDuration(Duration(milliseconds: durationMs!)),
+      taskId: taskId,
+      taskTitle: taskTitle,
+      assigneeLogins: assigneeLogins,
       status: switch (status) {
         'sending' => ChatMessageStatus.sending,
         'failed' => ChatMessageStatus.sent,
