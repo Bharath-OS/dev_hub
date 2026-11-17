@@ -36,6 +36,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   String? _workspaceFilterId;
   final Map<String, TeamEntity> _teamCache = {};
   bool _loadingTeams = false;
+  bool _teamCacheReady = false;
 
   String? get _githubUsername {
     final auth = context.read<AuthBloc>().state;
@@ -79,6 +80,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     if (githubId == null || githubId.isEmpty) return;
 
     setState(() => _loadingTeams = true);
+    final nextCache = <String, TeamEntity>{};
     final getTeams = ref.read(getTeamsUseCaseProvider);
     for (final ws in state.workspaces) {
       final result = await getTeams(
@@ -95,12 +97,33 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
             onTimeout: () => <TeamEntity>[],
           );
           for (final team in teams) {
-            _teamCache['${ws.id}|${team.id}'] = team;
+            nextCache['${ws.id}|${team.id}'] = team;
           }
         } catch (_) {}
       });
     }
-    if (mounted) setState(() => _loadingTeams = false);
+    if (!mounted) return;
+    setState(() {
+      _teamCache
+        ..clear()
+        ..addAll(nextCache);
+      _loadingTeams = false;
+      _teamCacheReady = true;
+    });
+  }
+
+  /// Hide tasks from deleted workspaces/teams (orphans after cascade gaps).
+  List<TasksEntity> _liveTasks(List<TasksEntity> tasks) {
+    final wsState = context.read<WorkspaceBloc>().state;
+    final liveWorkspaceIds = wsState is WorkspaceDisplayState
+        ? wsState.workspaces.map((w) => w.id).toSet()
+        : <String>{};
+
+    return tasks.where((task) {
+      if (!liveWorkspaceIds.contains(task.workspaceId)) return false;
+      if (!_teamCacheReady) return true;
+      return _teamCache.containsKey('${task.workspaceId}|${task.teamId}');
+    }).toList();
   }
 
   TeamEntity? _teamFor(TasksEntity task) {
@@ -121,21 +144,28 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   }
 
   Future<void> _openDetail(TasksEntity task) async {
-    final team = _teamFor(task);
     final username = _githubUsername;
-    if (team == null || username == null) {
+    if (username == null) return;
+
+    var team = _teamFor(task);
+    if (team == null) {
+      await _warmTeamCache();
+      if (!mounted) return;
+      team = _teamFor(task);
+    }
+    if (team == null) {
       CustomSnackBar.show(
         context: context,
-        message: 'Team context not loaded yet. Pull to refresh.',
+        message:
+            "This task's workspace or team was deleted and can no longer be opened.",
         color: AppColors.info,
       );
-      await _warmTeamCache();
       return;
     }
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => TaskDetailScreen(
-          team: team,
+          team: team!,
           task: task,
           githubUsername: username,
         ),
@@ -252,13 +282,25 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
             .workspaces
         : const <WorkspaceEntity>[];
 
+    final liveTasks = _liveTasks(state.tasks);
     final filtered = applyTaskFilters(
-      tasks: state.tasks,
+      tasks: liveTasks,
       statusFilter: _filter,
       workspaceId: _workspaceFilterId,
     );
 
-    return SafeArea(
+    return BlocListener<WorkspaceBloc, WorkspaceState>(
+      listenWhen: (prev, next) {
+        if (next is! WorkspaceDisplayState) return false;
+        if (prev is! WorkspaceDisplayState) return true;
+        final prevIds = prev.workspaces.map((w) => w.id).join(',');
+        final nextIds = next.workspaces.map((w) => w.id).join(',');
+        return prevIds != nextIds;
+      },
+      listener: (context, state) {
+        _warmTeamCache();
+      },
+      child: SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -291,8 +333,8 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                 TaskStatusFilterChips(
                   selected: _filter,
                   tasks: _workspaceFilterId == null
-                      ? state.tasks
-                      : state.tasks
+                      ? liveTasks
+                      : liveTasks
                           .where((t) => t.workspaceId == _workspaceFilterId)
                           .toList(),
                   onSelected: (f) => setState(() => _filter = f),
@@ -341,6 +383,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
