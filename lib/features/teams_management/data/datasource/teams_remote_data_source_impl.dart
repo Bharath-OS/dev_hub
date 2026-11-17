@@ -94,7 +94,18 @@ class TeamsRemoteDataSourceImpl implements TeamsRemoteDataSource {
     required String workspaceId,
     required int teamId,
   }) async {
-    return await _remoteDatabaseService.delete(
+    final teamPath =
+        'Workspaces/$workspaceId/$_teamCollectionName/${teamId.toString()}';
+
+    // Cascade nested data before removing the team document.
+    await _remoteDatabaseService.deleteCollectionDeep(
+      collectionPath: '$teamPath/Tasks',
+      nestedSubcollections: const ['Activities'],
+    );
+    await _remoteDatabaseService.deleteCollection('$teamPath/Messages');
+    await _remoteDatabaseService.deleteCollection('$teamPath/Members');
+
+    await _remoteDatabaseService.delete(
       FirestoreParams(
         collectionPath: 'Workspaces/$workspaceId/$_teamCollectionName',
         id: teamId.toString(),

@@ -106,6 +106,14 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
 
   @override
   Future<void> deleteWorkspace(String workspaceId) async {
+    final wsPath = '$collectionPath/$workspaceId';
+
+    // Team docs (and their Tasks/Messages) are deleted by the repository
+    // before this call. Clean remaining workspace-level subcollections.
+    await _firestoreService.deleteCollection('$wsPath/Members');
+    await _firestoreService.deleteCollection('$wsPath/Milestones');
+    await _firestoreService.deleteCollection('$wsPath/Invitations');
+
     await _firestoreService.delete(
       FirestoreParams(collectionPath: collectionPath, id: workspaceId),
     );

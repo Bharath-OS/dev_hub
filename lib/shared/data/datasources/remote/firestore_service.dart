@@ -104,6 +104,56 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
     await _firestore.collection(params.collectionPath).doc(params.id).delete();
   }
 
+  /// Deletes every document in [collectionPath] in batches of ≤500.
+  /// Does not recurse into subcollections.
+  Future<int> deleteCollection(String collectionPath) async {
+    const pageSize = 400;
+    var deleted = 0;
+    while (true) {
+      final snapshot = await _firestore
+          .collection(collectionPath)
+          .limit(pageSize)
+          .get();
+      if (snapshot.docs.isEmpty) break;
+
+      final batch = _firestore.batch();
+      for (final doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      deleted += snapshot.docs.length;
+      if (snapshot.docs.length < pageSize) break;
+    }
+    return deleted;
+  }
+
+  /// Deletes every document in [collectionPath], first deleting each listed
+  /// nested subcollection under every document (e.g. Tasks → Activities).
+  Future<int> deleteCollectionDeep({
+    required String collectionPath,
+    List<String> nestedSubcollections = const [],
+  }) async {
+    var deleted = 0;
+    const pageSize = 200;
+    while (true) {
+      final snapshot = await _firestore
+          .collection(collectionPath)
+          .limit(pageSize)
+          .get();
+      if (snapshot.docs.isEmpty) break;
+
+      for (final doc in snapshot.docs) {
+        for (final nested in nestedSubcollections) {
+          deleted += await deleteCollection('${doc.reference.path}/$nested');
+        }
+        await doc.reference.delete();
+        deleted += 1;
+      }
+      if (snapshot.docs.length < pageSize) break;
+    }
+    return deleted;
+  }
+
   /// Deletes every document in the collection group named [collection] whose
   /// [field] equals [value], across all parent documents.
   ///
