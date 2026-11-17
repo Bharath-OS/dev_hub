@@ -42,11 +42,6 @@ class CustomNavBar extends StatelessWidget {
             label: 'Workspaces',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.chat_bubble_outline),
-            activeIcon: Icon(Icons.chat_bubble),
-            label: 'DMs',
-          ),
-          BottomNavigationBarItem(
             icon: Icon(Icons.check_circle_outline),
             activeIcon: Icon(Icons.check_circle),
             label: 'Tasks',

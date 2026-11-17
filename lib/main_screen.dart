@@ -19,10 +19,6 @@ class _MainClassState extends State<MainClass> {
 
   static const List<Widget> _screens = [
     WorkspacePage(),
-    _PlaceholderTab(
-      icon: Icons.chat_bubble_outline,
-      title: 'DMs',
-    ),
     MyTasksScreen(),
     _PlaceholderTab(
       icon: Icons.call_outlined,
