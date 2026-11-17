@@ -124,17 +124,19 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
 
           // Navigate based on the selected organization's role
           if (_selectedOrg != null && _isAdmin(_selectedOrg!)) {
-            Navigator.of(context).pushReplacement(
+            Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (_) => const MainClass()),
+              (route) => false,
             );
           } else {
-            Navigator.of(context).pushReplacement(
+            Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(
                 builder: (_) => MemberOnlyScreen(
                   user: state.user,
                   selectedOrg: _selectedOrg,
                 ),
               ),
+              (route) => false,
             );
           }
         } else if (state is AuthOrgUpdateFailure) {
