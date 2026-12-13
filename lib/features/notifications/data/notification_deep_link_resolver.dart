@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
+import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
@@ -38,6 +40,23 @@ class NotificationDeepLinkResolver {
       data['id'] = teamId;
     }
     return TeamModel.fromMap(data);
+  }
+
+  Future<TeamCallEntity?> loadCall({
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+  }) async {
+    final snap = await _firestore
+        .collection('Workspaces')
+        .doc(workspaceId)
+        .collection('Teams')
+        .doc(teamId)
+        .collection('Calls')
+        .doc(callId)
+        .get();
+    if (!snap.exists || snap.data() == null) return null;
+    return TeamCallModel.fromFirestore(snap.id, snap.data()!).toEntity();
   }
 
   Future<TasksEntity?> loadTask({

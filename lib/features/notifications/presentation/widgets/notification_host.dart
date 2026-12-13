@@ -47,6 +47,7 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
       resolver: ref.read(notificationDeepLinkResolverProvider),
       githubUsername: user.githubUsername,
       githubId: user.githubId.toString(),
+      firebaseUid: user.id,
     );
     coordinator.bindDispatcher(dispatcher);
     coordinator.start();

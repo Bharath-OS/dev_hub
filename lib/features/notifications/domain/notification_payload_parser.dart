@@ -14,8 +14,18 @@ class NotificationPayloadParser {
         (data['teamId'] ?? data['team_id'] ?? '').toString().trim();
     final taskId =
         (data['taskId'] ?? data['task_id'] ?? '').toString().trim();
+    final callId =
+        (data['callId'] ?? data['call_id'] ?? '').toString().trim();
 
     return switch (type) {
+      'incoming_call' when workspaceId.isNotEmpty &&
+          teamId.isNotEmpty &&
+          callId.isNotEmpty =>
+        IncomingCallNotificationIntent(
+          workspaceId: workspaceId,
+          teamId: teamId,
+          callId: callId,
+        ),
       'chat_message' when workspaceId.isNotEmpty && teamId.isNotEmpty =>
         ChatNotificationIntent(
           workspaceId: workspaceId,

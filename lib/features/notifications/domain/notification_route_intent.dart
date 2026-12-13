@@ -64,6 +64,21 @@ class TeamInvitationNotificationIntent extends NotificationRouteIntent {
   String get analyticsType => 'team_invitation';
 }
 
+class IncomingCallNotificationIntent extends NotificationRouteIntent {
+  final String workspaceId;
+  final String teamId;
+  final String callId;
+
+  const IncomingCallNotificationIntent({
+    required this.workspaceId,
+    required this.teamId,
+    required this.callId,
+  });
+
+  @override
+  String get analyticsType => 'incoming_call';
+}
+
 class UnhandledNotificationIntent extends NotificationRouteIntent {
   final String rawType;
 

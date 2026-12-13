@@ -13,6 +13,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onTasksTap;
   final bool chatNotificationsMuted;
   final VoidCallback? onToggleChatMute;
+  final VoidCallback? onCallHistoryTap;
 
   const ChatAppBar({
     super.key,
@@ -25,6 +26,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onTasksTap,
     this.chatNotificationsMuted = false,
     this.onToggleChatMute,
+    this.onCallHistoryTap,
   });
 
   @override
@@ -180,6 +182,8 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               );
             } else if (value == 'mute') {
               onToggleChatMute?.call();
+            } else if (value == 'call_history') {
+              onCallHistoryTap?.call();
             }
           },
           itemBuilder: (context) => [
@@ -214,6 +218,17 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
+            if (onCallHistoryTap != null)
+              const PopupMenuItem(
+                value: 'call_history',
+                child: Row(
+                  children: [
+                    Icon(Icons.history, size: 18),
+                    SizedBox(width: 8),
+                    Text('Call history'),
+                  ],
+                ),
+              ),
             PopupMenuItem(
               value: 'mute',
               child: Row(
