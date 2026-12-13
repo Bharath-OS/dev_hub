@@ -74,6 +74,14 @@ abstract interface class MembershipFirestoreDatasource {
     required String username,
   });
 
+  /// Fully removes a member from [workspaceId]: strips every team index array,
+  /// deletes `Members/{uid}`, and removes the id from workspace `memberUids`.
+  Future<void> removeMemberFromWorkspace({
+    required String workspaceId,
+    required String memberUid,
+    required String username,
+  });
+
   /// Updates `team_roles[teamId]` (and legacy `role`) plus lead index arrays.
   Future<void> updateTeamMemberRole({
     required String workspaceId,

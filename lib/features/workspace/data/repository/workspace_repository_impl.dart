@@ -257,12 +257,31 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
   }
 
   @override
-  Future<Either<Failure, void>> leaveFromTheWorkspace({required String userId, required String workspaceId, required String repositoryName, required String githubUsername}) async {
-    try{
+  Future<Either<Failure, void>> leaveFromTheWorkspace({
+    required String userId,
+    required String workspaceId,
+    required String repositoryName,
+    required String githubUsername,
+  }) async {
+    try {
+      // 1) Remove from every team + Members collection + workspace memberUids.
+      await _membershipDatabaseService.removeMemberFromWorkspace(
+        workspaceId: workspaceId,
+        memberUid: userId,
+        username: githubUsername,
+      );
+
+      // 2) Keep workspace array in sync even if no Members doc existed.
+      await _dataSource.leaveFromWorkspace(
+        userId: userId,
+        workspaceId: workspaceId,
+      );
+
+      // 3) Revoke GitHub collaborator access on the linked repository.
       await _githubApiService.revokeRepoAccess(repositoryName, githubUsername);
-      await _dataSource.leaveFromWorkspace(userId: userId, workspaceId: workspaceId);
+
       return right(null);
-    }catch (error){
+    } catch (error) {
       return left(Failure(error.toString()));
     }
   }
