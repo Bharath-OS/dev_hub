@@ -86,6 +86,23 @@ class TaskListTile extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (canEditOrComplete &&
+                                task.status != TaskStatus.done &&
+                                onComplete != null)
+                              IconButton(
+                                tooltip: 'Mark as complete',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 36,
+                                  minHeight: 36,
+                                ),
+                                onPressed: onComplete,
+                                icon: const Icon(
+                                  Icons.check_circle_outline,
+                                  size: 22,
+                                  color: AppColors.success,
+                                ),
+                              ),
                             if (showMenu)
                               PopupMenuButton<String>(
                                 padding: EdgeInsets.zero,

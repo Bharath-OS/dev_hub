@@ -92,9 +92,12 @@ final class AccessControl {
   }) {
     final username = githubUsername.trim().toLowerCase();
     if (username.isEmpty) return false;
-    return task.assignees.any(
-      (member) => member.githubUsername.trim().toLowerCase() == username,
-    );
+    return task.assignees.any((member) {
+      final login = member.githubUsername.trim().toLowerCase();
+      final name = member.memberName.trim().toLowerCase();
+      final uid = member.uid.trim().toLowerCase();
+      return login == username || name == username || uid == username;
+    });
   }
 
   /// Assignee, team lead, or workspace admin may edit / mark complete.

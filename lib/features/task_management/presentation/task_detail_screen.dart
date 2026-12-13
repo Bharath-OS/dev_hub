@@ -227,6 +227,21 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           ),
         ),
         actions: [
+          if (_canEditOrComplete && _task.status != TaskStatus.done)
+            TextButton.icon(
+              onPressed: submitting ? null : _markComplete,
+              icon: const Icon(
+                Icons.check_circle_outline,
+                color: AppColors.success,
+              ),
+              label: Text(
+                'Complete',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.success,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           if (_canEditOrComplete || _canDelete)
             PopupMenuButton<String>(
               onSelected: (value) {
@@ -245,7 +260,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 if (_canDelete)
                   const PopupMenuItem(
                     value: 'delete',
-                    child: Text('Delete', style: TextStyle(color: AppColors.error)),
+                    child: Text(
+                      'Delete',
+                      style: TextStyle(color: AppColors.error),
+                    ),
                   ),
               ],
             ),
