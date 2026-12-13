@@ -210,6 +210,38 @@ service cloud.firestore {
               && request.resource.data.teamId == teamId;
           allow update, delete: if isWorkspaceAdmin(workspaceId);
         }
+
+        // 1:1 team voice/video calls (ringing → accepted / declined / missed / ended).
+        match /Calls/{callId} {
+          function isCallParticipant() {
+            return hasUserProfile()
+                && (
+                  request.auth.uid == resource.data.callerUid
+                  || request.auth.uid == resource.data.calleeUid
+                );
+          }
+
+          allow read: if isWorkspaceMember(workspaceId);
+
+          allow create: if isWorkspaceMember(workspaceId)
+              && request.resource.data.callerUid == request.auth.uid
+              && request.resource.data.workspaceId == workspaceId
+              && request.resource.data.teamId == teamId;
+
+          allow update: if isWorkspaceMember(workspaceId) && (
+            isCallParticipant()
+            || (
+              request.auth.uid == resource.data.calleeUid
+              && request.auth.uid == request.resource.data.calleeUid
+            )
+            || (
+              request.auth.uid == resource.data.callerUid
+              && request.auth.uid == request.resource.data.callerUid
+            )
+          );
+
+          allow delete: if isWorkspaceAdmin(workspaceId);
+        }
       }
     }
   }

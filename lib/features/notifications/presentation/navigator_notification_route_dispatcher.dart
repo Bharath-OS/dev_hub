@@ -1,6 +1,7 @@
 import 'package:dev_hub/features/notifications/data/notification_deep_link_resolver.dart';
 import 'package:dev_hub/features/notifications/domain/notification_route_dispatcher.dart';
 import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart';
+import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
 import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace_detail_screen.dart';
@@ -12,15 +13,18 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
     required NotificationDeepLinkResolver resolver,
     required String githubUsername,
     required String githubId,
+    required String firebaseUid,
   })  : _navigatorKey = navigatorKey,
         _resolver = resolver,
         _githubUsername = githubUsername,
-        _githubId = githubId;
+        _githubId = githubId,
+        _firebaseUid = firebaseUid;
 
   final GlobalKey<NavigatorState> _navigatorKey;
   final NotificationDeepLinkResolver _resolver;
   final String _githubUsername;
   final String _githubId;
+  final String _firebaseUid;
 
   NavigatorState? get _nav => _navigatorKey.currentState;
 
@@ -57,9 +61,39 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
           teamId: teamId,
           taskId: null,
         );
+      case IncomingCallNotificationIntent(
+          :final workspaceId,
+          :final teamId,
+          :final callId,
+        ):
+        await _openIncomingCall(
+          nav,
+          workspaceId: workspaceId,
+          teamId: teamId,
+          callId: callId,
+        );
       case UnhandledNotificationIntent():
         break;
     }
+  }
+
+  Future<void> _openIncomingCall(
+    NavigatorState nav, {
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+  }) async {
+    final call = await _resolver.loadCall(
+      workspaceId: workspaceId,
+      teamId: teamId,
+      callId: callId,
+    );
+    if (call == null || !nav.mounted) return;
+    await TeamCallStarter.openIncoming(
+      context: nav.context,
+      call: call,
+      localFirebaseUid: _firebaseUid,
+    );
   }
 
   Future<void> _openWorkspace(NavigatorState nav, String workspaceId) async {

@@ -22,6 +22,11 @@ import 'package:dev_hub/features/media/presentation/widgets/voice_recording_bar.
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/call_history_sheet.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/team_call_peer_picker_sheet.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
@@ -56,6 +61,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   bool _ensureSelfRequested = false;
   int _lastMessageCount = 0;
   bool _chatMuted = false;
+  String? _handledIncomingCallId;
   late final MediaBloc _mediaBloc;
 
   @override
@@ -404,6 +410,41 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     return null;
   }
 
+  Future<void> _startCall(CallMediaType mediaType, List<MemberEntity> members) async {
+    final user = _authUser();
+    if (user == null) return;
+    final peer = await TeamCallPeerPickerSheet.show(
+      context,
+      members: members,
+      currentGithubUsername: user.githubUsername,
+      title: mediaType == CallMediaType.video
+          ? 'Start video call with'
+          : 'Start voice call with',
+    );
+    if (peer == null || !mounted) return;
+    await TeamCallStarter.startOneToOne(
+      context: context,
+      ref: ref,
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+      callerFirebaseUid: user.id,
+      callerDisplayName:
+          user.displayName.isNotEmpty ? user.displayName : user.githubUsername,
+      callee: peer,
+      mediaType: mediaType,
+    );
+  }
+
+  void _openCallHistory(String? firebaseUid) {
+    if (firebaseUid == null || firebaseUid.isEmpty) return;
+    CallHistorySheet.show(
+      context,
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+      participantUid: firebaseUid,
+    );
+  }
+
   bool _canCreateTask({
     required WorkspaceEntity? workspace,
     required List<MemberEntity> members,
@@ -456,6 +497,30 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
               workspace: workspace,
               members: members,
             );
+            final user = _authUser();
+            if (user != null) {
+              ref.listen(
+                incomingTeamCallsProvider(
+                  IncomingCallKey(
+                    workspaceId: widget.team.workspaceId,
+                    teamId: widget.team.id.toString(),
+                    calleeUid: user.id,
+                  ),
+                ),
+                (prev, next) {
+                  final ringing = next.asData?.value ?? const [];
+                  if (ringing.isEmpty) return;
+                  final call = ringing.first;
+                  if (_handledIncomingCallId == call.id) return;
+                  _handledIncomingCallId = call.id;
+                  TeamCallStarter.openIncoming(
+                    context: context,
+                    call: call,
+                    localFirebaseUid: user.id,
+                  );
+                },
+              );
+            }
 
             return Scaffold(
               backgroundColor: AppColors.surfaceContainerLow,
@@ -467,8 +532,11 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                 onInfoTap: _openTeamInfo,
                 chatNotificationsMuted: _chatMuted,
                 onToggleChatMute: _toggleChatMute,
-                onCallTap: () => debugPrint('[TeamChat] start audio calling'),
-                onVideoTap: () => debugPrint('[TeamChat] start video calling'),
+                onCallTap: () => _startCall(CallMediaType.voice, members),
+                onVideoTap: () => _startCall(CallMediaType.video, members),
+                onCallHistoryTap: user == null
+                    ? null
+                    : () => _openCallHistory(user.id),
               ),
               body: Column(
                 children: [

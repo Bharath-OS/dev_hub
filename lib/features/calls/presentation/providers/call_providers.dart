@@ -1,0 +1,147 @@
+import 'package:dev_hub/core/config/agora_config.dart';
+import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
+import 'package:dev_hub/features/calls/data/datasource/agora_token_datasource.dart';
+import 'package:dev_hub/features/calls/data/datasource/team_call_firestore_datasource.dart';
+import 'package:dev_hub/features/calls/data/repository/team_call_repository_impl.dart';
+import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
+import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/calls/presentation/services/call_permissions_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final teamCallDatasourceProvider = Provider<TeamCallFirestoreDatasource>(
+  (ref) => TeamCallFirestoreDatasourceImpl(),
+);
+
+final teamCallRepositoryProvider = Provider<TeamCallRepository>(
+  (ref) => TeamCallRepository(ref.watch(teamCallDatasourceProvider)),
+);
+
+final agoraTokenDatasourceProvider = Provider<AgoraTokenDatasource>(
+  (ref) => AgoraTokenDatasourceImpl(),
+);
+
+final callPermissionsServiceProvider = Provider<CallPermissionsService>(
+  (ref) => CallPermissionsService(),
+);
+
+final callEngineFactoryProvider = Provider<CallEngine Function()>((ref) {
+  return () => AgoraCallEngineImpl();
+});
+
+class ActiveCallKey {
+  final String workspaceId;
+  final String teamId;
+  final String callId;
+
+  const ActiveCallKey({
+    required this.workspaceId,
+    required this.teamId,
+    required this.callId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ActiveCallKey &&
+          workspaceId == other.workspaceId &&
+          teamId == other.teamId &&
+          callId == other.callId;
+
+  @override
+  int get hashCode => Object.hash(workspaceId, teamId, callId);
+}
+
+final activeTeamCallProvider = StreamProvider.autoDispose
+    .family<TeamCallEntity?, ActiveCallKey>((ref, key) {
+  final repo = ref.watch(teamCallRepositoryProvider);
+  return repo.watchCall(
+    TeamCallEntity(
+      id: key.callId,
+      workspaceId: key.workspaceId,
+      teamId: key.teamId,
+      channelName: '',
+      callerUid: '',
+      callerName: '',
+      calleeUid: '',
+      calleeName: '',
+      mediaType: CallMediaType.voice,
+      status: TeamCallStatus.ringing,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+    ),
+  );
+});
+
+final callHistoryProvider = StreamProvider.autoDispose
+    .family<List<TeamCallEntity>, TeamCallHistoryKey>((ref, key) {
+  final repo = ref.watch(teamCallRepositoryProvider);
+  return repo.watchCallHistory(
+    workspaceId: key.workspaceId,
+    teamId: key.teamId,
+    participantUid: key.participantUid,
+  );
+});
+
+class TeamCallHistoryKey {
+  final String workspaceId;
+  final String teamId;
+  final String participantUid;
+
+  const TeamCallHistoryKey({
+    required this.workspaceId,
+    required this.teamId,
+    required this.participantUid,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TeamCallHistoryKey &&
+          workspaceId == other.workspaceId &&
+          teamId == other.teamId &&
+          participantUid == other.participantUid;
+
+  @override
+  int get hashCode => Object.hash(workspaceId, teamId, participantUid);
+}
+
+final callSessionControllerProvider =
+    Provider.autoDispose<CallSessionController>((ref) {
+  final engine = ref.watch(callEngineFactoryProvider)();
+  ref.onDispose(() => engine.dispose());
+  return CallSessionController(engine);
+});
+
+String get effectiveAgoraAppId => AgoraConfig.appId;
+
+class IncomingCallKey {
+  final String workspaceId;
+  final String teamId;
+  final String calleeUid;
+
+  const IncomingCallKey({
+    required this.workspaceId,
+    required this.teamId,
+    required this.calleeUid,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is IncomingCallKey &&
+          workspaceId == other.workspaceId &&
+          teamId == other.teamId &&
+          calleeUid == other.calleeUid;
+
+  @override
+  int get hashCode => Object.hash(workspaceId, teamId, calleeUid);
+}
+
+final incomingTeamCallsProvider = StreamProvider.autoDispose
+    .family<List<TeamCallEntity>, IncomingCallKey>((ref, key) {
+  return ref.watch(teamCallRepositoryProvider).watchIncomingRinging(
+        workspaceId: key.workspaceId,
+        teamId: key.teamId,
+        calleeUid: key.calleeUid,
+      );
+});

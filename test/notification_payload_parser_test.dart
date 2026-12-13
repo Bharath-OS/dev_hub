@@ -1,5 +1,6 @@
 import 'package:dev_hub/features/notifications/domain/notification_payload_parser.dart';
-import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart';
+import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart'
+    show ChatNotificationIntent, IncomingCallNotificationIntent, TaskNotificationIntent;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -33,5 +34,15 @@ void main() {
 
   test('returns null when type missing', () {
     expect(parser.parse({'workspaceId': 'ws1'}), isNull);
+  });
+
+  test('parses incoming_call', () {
+    final intent = parser.parse({
+      'type': 'incoming_call',
+      'workspaceId': 'ws1',
+      'teamId': '3',
+      'callId': 'call-9',
+    });
+    expect(intent, isA<IncomingCallNotificationIntent>());
   });
 }

@@ -6,6 +6,7 @@ Events:
   - Workspaces/{ws}/Teams/{team}/Tasks/{id} created → assignees
   - Workspaces/{ws}/Teams/{team}/Tasks/{id} updated → creator when state → closed
   - Workspaces/{ws}/Teams/{team}/Messages/{id} created → team members (not sender)
+  - Workspaces/{ws}/Teams/{team}/Calls/{id} created → callee (incoming call)
 """
 
 from __future__ import annotations
@@ -459,4 +460,47 @@ def on_team_chat_message_created(
         title=f"{sender_name} · {team_label}",
         body=body,
         data=payload,
+    )
+
+
+@firestore_fn.on_document_created(
+    document="Workspaces/{workspaceId}/Teams/{teamId}/Calls/{callId}",
+    memory=options.MemoryOption.MB_256,
+)
+def on_team_call_ringing(
+    event: firestore_fn.Event[firestore_fn.DocumentSnapshot | None],
+) -> None:
+    """Notify callee of an incoming 1:1 team call."""
+    if event.data is None:
+        return
+    data = event.data.to_dict() or {}
+    if (data.get("status") or "").strip() != "ringing":
+        return
+
+    workspace_id = event.params["workspaceId"]
+    team_id = event.params["teamId"]
+    call_id = event.params["callId"]
+    callee_uid = (data.get("calleeUid") or "").strip()
+    caller_name = (data.get("callerName") or "Someone").strip()
+    media = (data.get("mediaType") or "voice").strip()
+
+    db = _db()
+    tokens = _tokens_for_uid(db, callee_uid)
+    if not tokens:
+        return
+
+    team_label = _team_name(db, workspace_id, team_id)
+    title = f"Incoming {'video' if media == 'video' else 'voice'} call"
+    body = f"{caller_name} is calling you in {team_label}"
+
+    _send_push(
+        tokens=tokens,
+        title=title,
+        body=body,
+        data={
+            "type": "incoming_call",
+            "workspaceId": workspace_id,
+            "teamId": team_id,
+            "callId": call_id,
+        },
     )
