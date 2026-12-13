@@ -12,6 +12,7 @@ from notifications import (  # noqa: E402,F401
     on_member_team_added,
     on_task_completed,
     on_task_created,
+    on_team_chat_message_created,
     on_workspace_invitation_created,
 )
 

@@ -11,6 +11,8 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onVideoTap;
   final VoidCallback? onInfoTap;
   final VoidCallback? onTasksTap;
+  final bool chatNotificationsMuted;
+  final VoidCallback? onToggleChatMute;
 
   const ChatAppBar({
     super.key,
@@ -21,6 +23,8 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onVideoTap,
     this.onInfoTap,
     this.onTasksTap,
+    this.chatNotificationsMuted = false,
+    this.onToggleChatMute,
   });
 
   @override
@@ -175,9 +179,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                 const SnackBar(content: Text('Search in chat')),
               );
             } else if (value == 'mute') {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Team notifications muted')),
-              );
+              onToggleChatMute?.call();
             }
           },
           itemBuilder: (context) => [
@@ -212,13 +214,22 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'mute',
               child: Row(
                 children: [
-                  Icon(Icons.notifications_off_outlined, size: 18),
-                  SizedBox(width: 8),
-                  Text('Mute Notifications'),
+                  Icon(
+                    chatNotificationsMuted
+                        ? Icons.notifications_active_outlined
+                        : Icons.notifications_off_outlined,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    chatNotificationsMuted
+                        ? 'Unmute notifications'
+                        : 'Mute notifications',
+                  ),
                 ],
               ),
             ),

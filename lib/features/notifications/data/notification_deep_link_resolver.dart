@@ -1,0 +1,59 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
+import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:dev_hub/features/workspace/data/model/workspace_model.dart';
+import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
+
+/// Loads Firestore documents needed for notification deep links.
+class NotificationDeepLinkResolver {
+  final FirebaseFirestore _firestore;
+
+  NotificationDeepLinkResolver({FirebaseFirestore? firestore})
+      : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  Future<WorkspaceEntity?> loadWorkspace(String workspaceId) async {
+    final snap = await _firestore.collection('Workspaces').doc(workspaceId).get();
+    if (!snap.exists || snap.data() == null) return null;
+    return WorkspaceModel.fromFirestore(snap.data()!);
+  }
+
+  Future<TeamEntity?> loadTeam({
+    required String workspaceId,
+    required String teamId,
+  }) async {
+    final snap = await _firestore
+        .collection('Workspaces')
+        .doc(workspaceId)
+        .collection('Teams')
+        .doc(teamId)
+        .get();
+    if (!snap.exists || snap.data() == null) return null;
+    final data = Map<String, dynamic>.from(snap.data()!);
+    final parsedId = int.tryParse(teamId);
+    if (parsedId != null) {
+      data['id'] = parsedId;
+    } else if (data['id'] == null) {
+      data['id'] = teamId;
+    }
+    return TeamModel.fromMap(data);
+  }
+
+  Future<TasksEntity?> loadTask({
+    required String workspaceId,
+    required String teamId,
+    required String taskId,
+  }) async {
+    final snap = await _firestore
+        .collection('Workspaces')
+        .doc(workspaceId)
+        .collection('Teams')
+        .doc(teamId)
+        .collection('Tasks')
+        .doc(taskId)
+        .get();
+    if (!snap.exists || snap.data() == null) return null;
+    return IssueModel.fromFirestore(snap.data()!).toEntity();
+  }
+}
