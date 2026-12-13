@@ -65,7 +65,9 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
         onTap: onCreateTask ??
             () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Create Task feature coming soon!')),
+                const SnackBar(
+                  content: Text('Join or create a team to add tasks.'),
+                ),
               );
             },
       ),
@@ -74,12 +76,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
         iconColor: AppColors.secondary,
         bgColor: AppColors.quickActionGray,
         label: 'Workspace Settings',
-        onTap: onSettings ??
-            () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Workspace Settings coming soon!')),
-              );
-            },
+        onTap: onSettings ?? () {},
       ),
     ];
 
@@ -135,7 +132,10 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      label: item.label,
+      child: GestureDetector(
       onTap: item.onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
@@ -181,6 +181,7 @@ class _QuickActionTile extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

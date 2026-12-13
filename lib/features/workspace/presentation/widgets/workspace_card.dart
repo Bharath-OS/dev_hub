@@ -24,9 +24,9 @@ class WorkspaceCard extends StatelessWidget {
   const WorkspaceCard({
     super.key,
     this.isActive = true,
-    this.progress = 0.68,
-    this.dueDate = 'Aug 15, 2026',
-    this.badgeText = 'MVP Release',
+    this.progress = 0,
+    this.dueDate = '',
+    this.badgeText = '',
     required this.workspace,
     required this.userRole,
     required this.userId,

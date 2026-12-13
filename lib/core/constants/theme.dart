@@ -78,4 +78,35 @@ class AppTheme {
       ),
     ),
   );
+
+  static final darkTheme = ThemeData.dark().copyWith(
+    scaffoldBackgroundColor: const Color(0xFF121318),
+    colorScheme: const ColorScheme.dark(
+      primary: AppColors.primaryContainer,
+      onPrimary: AppColors.white,
+      secondary: AppColors.secondary,
+      onSecondary: AppColors.onSecondary,
+      surface: Color(0xFF1C1B22),
+      onSurface: Color(0xFFE6E1E8),
+      error: AppColors.error,
+      onError: AppColors.onError,
+      outline: Color(0xFF938F99),
+      surfaceContainerLow: Color(0xFF121318),
+      primaryContainer: Color(0xFF3B4CCA),
+      onPrimaryContainer: Color(0xFFDEE0FF),
+      secondaryContainer: Color(0xFF3F4943),
+      onSecondaryContainer: Color(0xFFDCE5DD),
+      outlineVariant: Color(0xFF49454F),
+    ),
+    appBarTheme: const AppBarTheme(
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.primaryContainer,
+      foregroundColor: AppColors.white,
+    ),
+    useMaterial3: true,
+  );
 }
