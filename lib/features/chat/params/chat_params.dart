@@ -32,7 +32,7 @@ class SendMediaMessageParams {
   final String senderId;
   final String senderName;
   final String? senderAvatarUrl;
-  /// One of image, ile or udio.
+  /// One of image, file or audio.
   final String type;
   final String mediaUrl;
   final String fileName;
@@ -52,5 +52,27 @@ class SendMediaMessageParams {
     required this.mimeType,
     this.senderAvatarUrl,
     this.durationMs,
+  });
+}
+
+class SendTaskCreatedMessageParams {
+  final String workspaceId;
+  final String teamId;
+  final String senderId;
+  final String senderName;
+  final String? senderAvatarUrl;
+  final String taskId;
+  final String taskTitle;
+  final List<String> assigneeLogins;
+
+  const SendTaskCreatedMessageParams({
+    required this.workspaceId,
+    required this.teamId,
+    required this.senderId,
+    required this.senderName,
+    required this.taskId,
+    required this.taskTitle,
+    this.senderAvatarUrl,
+    this.assigneeLogins = const [],
   });
 }

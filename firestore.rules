@@ -21,8 +21,17 @@ service cloud.firestore {
       return string(get(userDocPath()).data.githubId);
     }
 
+    function callerGithubUsername() {
+      return string(get(userDocPath()).data.get('githubUsername', ''));
+    }
+
     function workspaceData(workspaceId) {
       return get(/databases/$(database)/documents/Workspaces/$(workspaceId)).data;
+    }
+
+    function taskWorkspaceId() {
+      return string(resource.data.get('workspace_id',
+          resource.data.get('workspaceId', '')));
     }
 
     // Admin: githubId is in adminUids (or legacy "Admin Id").
@@ -50,6 +59,22 @@ service cloud.firestore {
     // Each user may only read/write their own doc.
     match /Users/{uid} {
       allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Collection-group reads for My Tasks.
+    // LIST must align with the client query:
+    //   collectionGroup('Tasks').where('assignees', arrayContains: <githubUsername>)
+    // Rules are not filters — requiring workspace membership here caused
+    // PERMISSION_DENIED because that constraint is not part of the query.
+    match /{path=**}/Tasks/{taskId} {
+      allow get: if hasUserProfile() && (
+        callerGithubUsername() in resource.data.get('assignees', [])
+        || (taskWorkspaceId() != '' && isWorkspaceMember(taskWorkspaceId()))
+      );
+
+      allow list: if hasUserProfile()
+          && callerGithubUsername() != ''
+          && callerGithubUsername() in resource.data.get('assignees', []);
     }
 
     // ----- Workspaces -----
@@ -143,10 +168,30 @@ service cloud.firestore {
               || isWorkspaceMember(workspaceId);
         }
 
+        // Team lead ids live on the team doc as strings (GitHub ids).
+        function isTeamLead() {
+          let team = get(/databases/$(database)/documents/Workspaces/$(workspaceId)/Teams/$(teamId)).data;
+          return hasUserProfile()
+              && callerGithubId() in team.get('team lead ids', []);
+        }
+
+        match /Tasks/{taskId} {
+          allow read: if isWorkspaceMember(workspaceId);
+          allow create, update: if isWorkspaceMember(workspaceId);
+          allow delete: if isWorkspaceAdmin(workspaceId) || isTeamLead();
+
+          match /Activities/{activityId} {
+            allow read: if isWorkspaceMember(workspaceId);
+            allow create: if isWorkspaceMember(workspaceId);
+            allow update, delete: if isWorkspaceAdmin(workspaceId);
+          }
+        }
+
+        // Legacy path while collections are renamed Issues → Tasks.
         match /Issues/{issueId} {
           allow read: if isWorkspaceMember(workspaceId);
           allow create, update: if isWorkspaceMember(workspaceId);
-          allow delete: if isWorkspaceAdmin(workspaceId);
+          allow delete: if isWorkspaceAdmin(workspaceId) || isTeamLead();
         }
 
         // senderId is the Firebase Auth UID (see team_chat_screen).

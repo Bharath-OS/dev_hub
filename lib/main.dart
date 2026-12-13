@@ -52,8 +52,11 @@ import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
 import 'package:dev_hub/features/milestone/providers/repo_permission_provider.dart';
 import 'package:dev_hub/features/task_management/data/datasource/issue_github_datasource.dart';
 import 'package:dev_hub/features/task_management/data/datasource/issue_remote_datasource.dart';
+import 'package:dev_hub/features/task_management/data/datasource/task_activity_datasource.dart';
 import 'package:dev_hub/features/task_management/data/repository/issue_repository_impl.dart';
 import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
+import 'package:dev_hub/features/task_management/providers/my_tasks_provider.dart';
+import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
@@ -82,6 +85,7 @@ import 'package:dev_hub/shared/data/datasources/remote/github_api_data_source.da
 import 'package:dev_hub/shared/data/datasources/remote/supabase_storage_data_source.dart';
 import 'package:dev_hub/shared/data/repository/shared_repository_impl.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
+import 'package:dev_hub/shared/services/fcm_token_service.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -172,6 +176,7 @@ void main() async {
     localDB: localDatabaseImpl,
     firebaseAuth: FirebaseAuth.instance,
     tokenManager: tokenManager,
+    fcmTokenService: FcmTokenService(),
   );
 
   final orgRepository = OrgRepositoryImpl(
@@ -259,23 +264,30 @@ void main() async {
   );
   final issueRemoteDatasource = IssueRemoteDatasourceImpl(
     FirestoreService(firestoreInstance),
+    firestore: firestoreInstance,
+  );
+  final taskActivityDatasource = TaskActivityDatasourceImpl(
+    firestore: firestoreInstance,
+  );
+  final chatRepository = ChatRepositoryImpl(
+    remoteDatasource: ChatFirestoreDatasourceImpl(
+      firestore: firestoreInstance,
+    ),
   );
   final issueRepository = IssueRepositoryImpl(
     issueRemoteDatasource: issueRemoteDatasource,
     issueGithubDatasource: issueGithubDatasource,
     milestoneRepository: milestoneRepository,
+    activityDatasource: taskActivityDatasource,
+    chatRepository: chatRepository,
   );
   final createIssueUseCase = CreateIssueUseCase(issueRepository);
   final updateIssueUseCase = UpdateIssueUseCase(issueRepository);
   final deleteIssueUseCase = DeleteIssueUseCase(issueRepository);
   final getIssueUseCase = GetIssueUseCase(issueRepository);
   final getAllIssuesUseCase = GetAllIssuesUseCase(issueRepository);
+  final getAssignedIssuesUseCase = GetAssignedIssuesUseCase(issueRepository);
 
-  final chatRepository = ChatRepositoryImpl(
-    remoteDatasource: ChatFirestoreDatasourceImpl(
-      firestore: firestoreInstance,
-    ),
-  );
   final watchMessagesUseCase = WatchMessagesUseCase(chatRepository);
   final sendTextMessageUseCase = SendTextMessageUseCase(chatRepository);
   final sendMediaMessageUseCase = SendMediaMessageUseCase(chatRepository);
@@ -345,6 +357,12 @@ void main() async {
         deleteIssueUseCaseProvider.overrideWithValue(deleteIssueUseCase),
         getIssueUseCaseProvider.overrideWithValue(getIssueUseCase),
         getAllIssuesUseCaseProvider.overrideWithValue(getAllIssuesUseCase),
+        getAssignedIssuesUseCaseProvider.overrideWithValue(
+          getAssignedIssuesUseCase,
+        ),
+        taskActivityDatasourceProvider.overrideWithValue(
+          taskActivityDatasource,
+        ),
         createMilestoneUseCaseProvider.overrideWithValue(
           createMilestoneUseCase,
         ),

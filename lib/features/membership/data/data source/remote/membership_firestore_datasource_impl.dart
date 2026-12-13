@@ -387,6 +387,105 @@ class MembershipFirestoreDatasourceImpl
   }
 
   @override
+  Future<void> removeMemberFromWorkspace({
+    required String workspaceId,
+    required String memberUid,
+    required String username,
+  }) async {
+    var member = await findMemberByUid(
+      workspaceId: workspaceId,
+      uid: memberUid,
+    );
+    member ??= await findMemberByUsername(
+      workspaceId: workspaceId,
+      username: username,
+    );
+
+    final resolvedUid = (member?.uid.isNotEmpty ?? false)
+        ? member!.uid
+        : memberUid;
+    final resolvedUsername = (member?.githubUsername.isNotEmpty ?? false)
+        ? member!.githubUsername
+        : username;
+    final teamIds = <String>{...?member?.teamIds};
+
+    // If team_ids is empty/stale, find teams that still list this member.
+    if (teamIds.isEmpty) {
+      try {
+        final teamsSnap = await _firestoreService
+            .readAll(
+              FirestoreParams(
+                collectionPath: _teamsPath(workspaceId),
+                orderByField: null,
+              ),
+            )
+            .first;
+        List<String> asStrings(dynamic value) {
+          if (value is! List) return const [];
+          return value
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+        }
+
+        for (final doc in teamsSnap.docs) {
+          final data = doc.data();
+          final ids = <String>{
+            ...asStrings(data['member ids']),
+            ...asStrings(data['members']),
+            ...asStrings(data['team lead ids']),
+            ...asStrings(data['team leads']),
+          };
+          final needles = {
+            resolvedUid,
+            memberUid,
+            resolvedUsername,
+            username,
+          }.where((e) => e.isNotEmpty).map((e) => e.toLowerCase()).toSet();
+          final hit = ids.any((id) => needles.contains(id.toLowerCase()));
+          if (hit) teamIds.add(doc.id);
+        }
+      } catch (_) {
+        // Keep empty — still delete Members doc + workspace index below.
+      }
+    }
+
+    for (final teamId in List<String>.from(teamIds)) {
+      await removeMemberFromTeam(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        memberUid: resolvedUid,
+        username: resolvedUsername,
+      );
+    }
+
+    // removeMemberFromTeam already deletes the Members doc when the last team
+    // is removed. Ensure cleanup if the member had no team_ids or the doc
+    // remains for any reason.
+    final stillThere = await findMemberByUid(
+      workspaceId: workspaceId,
+      uid: resolvedUid,
+    );
+    if (stillThere != null) {
+      await _firestoreService.delete(
+        FirestoreParams(
+          collectionPath: _membersPath(workspaceId),
+          id: resolvedUid,
+        ),
+      );
+    }
+
+    for (final value in {resolvedUid, memberUid, resolvedUsername, username}) {
+      if (value.isEmpty) continue;
+      await _firestoreService.removeFromArray(
+        FirestoreParams(collectionPath: 'Workspaces', id: workspaceId),
+        array: 'memberUids',
+        value: value,
+      );
+    }
+  }
+
+  @override
   Future<void> updateTeamMemberRole({
     required String workspaceId,
     required String teamId,

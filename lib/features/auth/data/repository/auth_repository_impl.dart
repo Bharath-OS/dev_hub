@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
+import 'package:dev_hub/shared/services/fcm_token_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../domain/entities/user_entity.dart';
@@ -15,6 +18,9 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDatabaseInterface _remoteDB;
   final FirebaseAuth _firebaseAuth;
   final TokenManager _tokenManager;
+  final FcmTokenService _fcmTokenService;
+
+  StreamSubscription<String>? _fcmRefreshSub;
 
   AuthRepositoryImpl({
     required this._remoteDB,
@@ -22,6 +28,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required this._localDB,
     required this._firebaseAuth,
     required this._tokenManager,
+    required this._fcmTokenService,
   });
 
   @override
@@ -69,7 +76,14 @@ class AuthRepositoryImpl implements AuthRepository {
       } else {
         userToSave = userModel;
       }
+
+      final fcmToken = await _fcmTokenService.requestPermissionAndGetToken();
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        userToSave = userToSave.copyWith(fcmToken: fcmToken);
+      }
+
       await _remoteDB.saveUser(user: userToSave);
+      _listenForTokenRefresh(userToSave.id);
 
       // Keep Firebase Auth displayName and photoURL in sync with Firestore
       final currentAuthUser = _firebaseAuth.currentUser;
@@ -114,11 +128,46 @@ class AuthRepositoryImpl implements AuthRepository {
         return left(AuthFailure("User data not found in database."));
       }
 
-      return right(userModel);
+      // Refresh FCM token on session restore so pushes stay deliverable.
+      await _persistLatestFcmToken(userModel.id);
+      _listenForTokenRefresh(userModel.id);
+
+      final refreshed = await _remoteDB.getUser(id: currentFirebaseUser.uid);
+      return right(refreshed ?? userModel);
     } catch (e) {
       if (e is Failure) return left(e);
       return left(Failure('Failed to restore session: ${e.toString()}'));
     }
+  }
+
+  Future<void> _persistLatestFcmToken(String userId) async {
+    if (userId.isEmpty) return;
+    try {
+      final token = await _fcmTokenService.requestPermissionAndGetToken();
+      if (token == null || token.isEmpty) return;
+      await _remoteDB.updateUser(
+        userId: userId,
+        fields: {'fcmToken': token},
+      );
+    } catch (_) {
+      // Non-fatal: auth should succeed even if push setup fails.
+    }
+  }
+
+  void _listenForTokenRefresh(String userId) {
+    if (userId.isEmpty) return;
+    _fcmRefreshSub?.cancel();
+    _fcmRefreshSub = _fcmTokenService.onTokenRefresh.listen((token) async {
+      if (token.isEmpty) return;
+      try {
+        await _remoteDB.updateUser(
+          userId: userId,
+          fields: {'fcmToken': token},
+        );
+      } catch (_) {
+        // Ignore refresh write failures; next login will retry.
+      }
+    });
   }
 
   @override
@@ -129,6 +178,9 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, void>> logOut() async {
     try {
+      await _fcmRefreshSub?.cancel();
+      _fcmRefreshSub = null;
+
       //Signs out the user from firebase auth
       await _authService.signOut();
 

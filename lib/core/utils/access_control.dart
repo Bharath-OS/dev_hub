@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 
@@ -61,11 +62,10 @@ final class AccessControl {
       githubUsername: githubUsername,
     );
     if (me == null) return false;
-    final role = (teamId != null && teamId.isNotEmpty
-            ? me.roleForTeam(teamId)
-            : me.role)
-        .trim()
-        .toLowerCase();
+    final role =
+        (teamId != null && teamId.isNotEmpty ? me.roleForTeam(teamId) : me.role)
+            .trim()
+            .toLowerCase();
     return role == RepoRoles.teamLead.label.toLowerCase() ||
         role == RepoRoles.workspaceAdmin.label.toLowerCase() ||
         role == 'admin' ||
@@ -83,6 +83,69 @@ final class AccessControl {
     List<MemberEntity> members = const [],
   }) {
     return isWorkspaceAdmin(workspace: workspace, githubId: githubId);
+  }
+
+  /// True when the user's GitHub username is on the task assignees list.
+  static bool canUpdateTask({
+    required TasksEntity task,
+    required String githubUsername,
+  }) {
+    final username = githubUsername.trim().toLowerCase();
+    if (username.isEmpty) return false;
+    return task.assignees.any((member) {
+      final login = member.githubUsername.trim().toLowerCase();
+      final name = member.memberName.trim().toLowerCase();
+      final uid = member.uid.trim().toLowerCase();
+      return login == username || name == username || uid == username;
+    });
+  }
+
+  /// Assignee, team lead, or workspace admin may edit / mark complete.
+  static bool canEditOrCompleteTask({
+    required TasksEntity task,
+    required TeamEntity team,
+    required String githubId,
+    required String githubUsername,
+    WorkspaceEntity? workspace,
+    List<MemberEntity> members = const [],
+  }) {
+    if (canUpdateTask(task: task, githubUsername: githubUsername)) {
+      return true;
+    }
+    return canDeleteTask(
+      team: team,
+      githubId: githubId,
+      githubUsername: githubUsername,
+      workspace: workspace,
+      members: members,
+    );
+  }
+
+  /// Team lead or workspace admin may delete a task.
+  static bool canDeleteTask({
+    required TeamEntity team,
+    required String githubId,
+    String? githubUsername,
+    WorkspaceEntity? workspace,
+    List<MemberEntity> members = const [],
+  }) {
+    if (workspace != null &&
+        isWorkspaceAdmin(workspace: workspace, githubId: githubId)) {
+      return true;
+    }
+    if (isTeamLead(
+      team: team,
+      githubId: githubId,
+      githubUsername: githubUsername,
+    )) {
+      return true;
+    }
+    return hasElevatedMemberRole(
+      members: members,
+      githubId: githubId,
+      githubUsername: githubUsername,
+      teamId: team.id.toString(),
+    );
   }
 
   /// Create tasks and invite / manage team members.

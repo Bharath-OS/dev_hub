@@ -53,34 +53,36 @@ class _AuthScreenState extends State<AuthScreen>
           Color color = AppColors.success;
           if (state is AuthSuccess) {
             context.read<AuthBloc>().add(AuthOrgVerification(state.user));
+            return;
           } else if (state is AuthOrgAdminSuccess) {
             message = 'Organization verified successfully!';
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (context) => MainClass()),
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (context) => const MainClass()),
+              (route) => false,
             );
           } else if (state is AuthOrgSuccess) {
             message = 'Successfully retrieved all the organizations.';
-            Navigator.pushAndRemoveUntil(
-              context,
+            Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(
                 builder: (context) => ChooseOrgScreen(user: state.user),
               ),
-              (s) => false,
+              (route) => false,
             );
           } else if (state is AuthNoOrganization) {
-            message = 'Sorry, we couldn\'t find any organization in your account.';
+            message =
+                'Sorry, we couldn\'t find any organization in your account.';
             color = AppColors.error;
-            Navigator.of(context).pushReplacement(
+            Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(
                 builder: (context) => NoOrganizationScreen(user: state.user),
               ),
+              (route) => false,
             );
           } else if (state is AuthOrgMember) {
             message = 'Organization verified successfully!';
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => MainClass(),
-              ),
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (context) => const MainClass()),
+              (route) => false,
             );
           } else if (state is AuthOrgError) {
             message = state.message;
@@ -89,6 +91,7 @@ class _AuthScreenState extends State<AuthScreen>
             message = state.message;
             color = AppColors.error;
           }
+          if (message.isEmpty) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(message),

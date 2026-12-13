@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
@@ -13,6 +14,7 @@ import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 /// Content for [CustomBottomSheet] — create or edit a GitHub-issue-backed task.
 class CreateTaskBottomSheet extends ConsumerStatefulWidget {
@@ -39,6 +41,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   final List<MemberEntity> _selectedAssignees = [];
   TaskPriority _selectedPriority = TaskPriority.high;
   String? _selectedMilestoneId;
+  DateTime? _selectedDueDate;
 
   @override
   void initState() {
@@ -49,6 +52,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       _descriptionController.text = existing.description;
       _selectedPriority = existing.priority;
       _selectedMilestoneId = existing.milestoneId;
+      _selectedDueDate = existing.dueDate;
       _selectedAssignees.addAll(existing.assignees);
     }
 
@@ -154,8 +158,22 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       selectedTitle ??= widget.task?.milestone;
     }
 
+    final auth = context.read<AuthBloc>().state;
+    final actorLogin =
+        auth is AuthenticatedState ? auth.user.githubUsername : null;
+    final actorUid = auth is AuthenticatedState ? auth.user.id : null;
+    final actorDisplayName = auth is AuthenticatedState
+        ? (auth.user.displayName.isNotEmpty
+            ? auth.user.displayName
+            : auth.user.githubUsername)
+        : null;
+    final actorAvatarUrl =
+        auth is AuthenticatedState ? auth.user.avatarUrl : null;
+    final dueDateIso = _selectedDueDate?.toIso8601String();
+
     final bool success;
     if (widget.isEditing) {
+      final hadDueDate = widget.task?.dueDate != null;
       final params = UpdateIssueParams(
         issueId: widget.task!.id,
         owner: owner,
@@ -170,6 +188,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         clearMilestone: _selectedMilestoneId == null &&
             (widget.task?.milestoneId?.isNotEmpty ?? false),
         priority: _selectedPriority.name,
+        dueDate: dueDateIso,
+        clearDueDate: _selectedDueDate == null && hadDueDate,
+        actorLogin: actorLogin,
+        actorUid: actorUid,
       );
       success =
           await ref.read(tasksProvider(key).notifier).updateTask(params);
@@ -185,6 +207,11 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         milestone: selectedTitle,
         milestoneId: _selectedMilestoneId,
         priority: _selectedPriority.name,
+        dueDate: dueDateIso,
+        actorLogin: actorLogin,
+        actorUid: actorUid,
+        actorDisplayName: actorDisplayName,
+        actorAvatarUrl: actorAvatarUrl,
       );
       success =
           await ref.read(tasksProvider(key).notifier).createTask(params);
@@ -237,6 +264,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           _buildPrioritySection(),
           const SizedBox(height: AppSpacing.md),
           _buildMilestoneField(),
+          const SizedBox(height: AppSpacing.md),
+          _buildDueDateField(),
           const SizedBox(height: AppSpacing.xl),
           _buildCreateButton(),
         ],
@@ -620,6 +649,66 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       ],
     );
       },
+    );
+  }
+
+  Future<void> _pickDueDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDueDate ?? now,
+      currentDate: now,
+      firstDate: now,
+      lastDate: DateTime(now.year + 5),
+    );
+    if (picked == null) return;
+    setState(() => _selectedDueDate = picked);
+  }
+
+  Widget _buildDueDateField() {
+    final label = _selectedDueDate == null
+        ? 'No due date'
+        : DateFormat.yMMMd().format(_selectedDueDate!);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Due Date (Optional)',
+          style: AppTextStyles.bodyMedium.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.onSurface,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _pickDueDate,
+                icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                label: Text(label),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.onSurface,
+                  side: const BorderSide(color: AppColors.border),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: 14,
+                  ),
+                  alignment: Alignment.centerLeft,
+                ),
+              ),
+            ),
+            if (_selectedDueDate != null) ...[
+              const SizedBox(width: 8),
+              IconButton(
+                onPressed: () => setState(() => _selectedDueDate = null),
+                icon: const Icon(Icons.clear, color: AppColors.mutedTextColor),
+                tooltip: 'Clear due date',
+              ),
+            ],
+          ],
+        ),
+      ],
     );
   }
 

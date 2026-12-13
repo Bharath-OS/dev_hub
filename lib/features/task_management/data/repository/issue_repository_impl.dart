@@ -1,10 +1,15 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/api_response_validator.dart';
+import 'package:dev_hub/features/chat/domain/repository/chat_repository.dart';
+import 'package:dev_hub/features/chat/params/chat_params.dart';
 import 'package:dev_hub/features/milestone/domain/repository/milestone_repository.dart';
 import 'package:dev_hub/features/milestone/params/milestone_params.dart';
 import 'package:dev_hub/features/task_management/data/datasource/issue_github_datasource.dart';
 import 'package:dev_hub/features/task_management/data/datasource/issue_remote_datasource.dart';
+import 'package:dev_hub/features/task_management/data/datasource/task_activity_datasource.dart';
 import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
+import 'package:dev_hub/features/task_management/data/models/task_activity_model.dart';
+import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
 import 'package:dev_hub/features/task_management/domain/repository/issue_repository.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:fpdart/fpdart.dart';
@@ -13,14 +18,82 @@ class IssueRepositoryImpl implements IssueRepository {
   final IssueRemoteDatasource issueRemoteDatasource;
   final IssueGithubDatasource issueGithubDatasource;
   final MilestoneRepository? milestoneRepository;
+  final TaskActivityDatasource? activityDatasource;
+  final ChatRepository? chatRepository;
 
   IssueRepositoryImpl({
     required this.issueRemoteDatasource,
     required this.issueGithubDatasource,
     this.milestoneRepository,
+    this.activityDatasource,
+    this.chatRepository,
   });
 
   bool _isClosed(String? state) => state == 'closed';
+
+  Future<void> _postTaskCreatedChatMessage({
+    required CreateIssueParams params,
+    required String issueId,
+    required String title,
+    required List<String> assignees,
+  }) async {
+    final chat = chatRepository;
+    if (chat == null) return;
+    final senderId = (params.actorUid ?? '').trim();
+    final senderName = (params.actorDisplayName?.trim().isNotEmpty ?? false)
+        ? params.actorDisplayName!.trim()
+        : (params.actorLogin ?? 'Someone');
+    if (senderId.isEmpty) return;
+    try {
+      await chat.sendTaskCreatedMessage(
+        SendTaskCreatedMessageParams(
+          workspaceId: params.workspaceId,
+          teamId: params.teamId,
+          senderId: senderId,
+          senderName: senderName,
+          senderAvatarUrl: params.actorAvatarUrl,
+          taskId: issueId,
+          taskTitle: title,
+          assigneeLogins: assignees,
+        ),
+      );
+    } catch (_) {
+      // Chat card is best-effort; never fail task create.
+    }
+  }
+
+  Future<void> _appendActivity({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+    required TaskActivityType type,
+    required String message,
+    String? actorLogin,
+    String? actorUid,
+    Map<String, dynamic> metadata = const {},
+  }) async {
+    final ds = activityDatasource;
+    if (ds == null) return;
+    final login = (actorLogin ?? '').trim();
+    try {
+      await ds.addActivity(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        issueId: issueId,
+        activity: TaskActivityModel(
+          id: '',
+          type: TaskActivityModel.typeName(type),
+          message: message,
+          actorLogin: login.isEmpty ? 'system' : login,
+          actorUid: actorUid,
+          metadata: metadata,
+          createdAt: DateTime.now().toIso8601String(),
+        ),
+      );
+    } catch (_) {
+      // Activity is best-effort; never fail the primary mutation.
+    }
+  }
 
   Future<void> _adjustMilestone({
     required String workspaceId,
@@ -114,6 +187,12 @@ class IssueRepositoryImpl implements IssueRepository {
             milestone: params.milestone,
             milestoneId: params.milestoneId,
             priority: params.priority,
+            dueDate: params.dueDate,
+            createdByLogin: params.actorLogin,
+            createdByUid: params.actorUid,
+            createdByDisplayName: params.actorDisplayName,
+            owner: params.owner,
+            repo: params.repo,
           );
           final saved = await issueRemoteDatasource.createIssue(
             workspaceId: params.workspaceId,
@@ -126,6 +205,21 @@ class IssueRepositoryImpl implements IssueRepository {
             oldClosed: false,
             newMilestoneId: params.milestoneId,
             newClosed: _isClosed(saved.state),
+          );
+          await _appendActivity(
+            workspaceId: params.workspaceId,
+            teamId: params.teamId,
+            issueId: saved.issueId,
+            type: TaskActivityType.created,
+            message: 'created this task',
+            actorLogin: params.actorLogin,
+            actorUid: params.actorUid,
+          );
+          await _postTaskCreatedChatMessage(
+            params: params,
+            issueId: saved.issueId,
+            title: saved.title,
+            assignees: saved.assignees,
           );
           return right(saved);
         },
@@ -160,11 +254,7 @@ class IssueRepositoryImpl implements IssueRepository {
           final firestoreData = <String, dynamic>{
             if (params.title != null) 'title': params.title,
             if (params.description != null) 'description': params.description,
-            if (params.assignees != null) ...{
-              'assignee':
-                  params.assignees!.isNotEmpty ? params.assignees!.first : '',
-              'assignees': params.assignees,
-            },
+            if (params.assignees != null) 'assignees': params.assignees,
             if (params.clearMilestone) ...{
               'milestone': null,
               'milestoneId': null,
@@ -172,6 +262,10 @@ class IssueRepositoryImpl implements IssueRepository {
               if (params.milestone != null) 'milestone': params.milestone,
               if (params.milestoneId != null) 'milestoneId': params.milestoneId,
             },
+            if (params.clearDueDate)
+              'dueDate': null
+            else if (params.dueDate != null)
+              'dueDate': params.dueDate,
             if (params.priority != null) 'priority': params.priority,
             if (params.state != null) 'state': params.state,
             'html_url': data['html_url'],
@@ -198,6 +292,28 @@ class IssueRepositoryImpl implements IssueRepository {
             oldClosed: oldClosed,
             newMilestoneId: newMilestoneId,
             newClosed: newClosed,
+          );
+
+          final completed =
+              params.state == 'closed' && params.stateReason == 'completed';
+          await _appendActivity(
+            workspaceId: params.workspaceId,
+            teamId: params.teamId,
+            issueId: params.issueId,
+            type: completed
+                ? TaskActivityType.completed
+                : (params.state != null && params.state != before?.state
+                    ? TaskActivityType.statusChanged
+                    : TaskActivityType.updated),
+            message: completed
+                ? 'marked this task as complete'
+                : 'updated this task',
+            actorLogin: params.actorLogin,
+            actorUid: params.actorUid,
+            metadata: {
+              if (params.state != null) 'state': params.state,
+              if (params.stateReason != null) 'stateReason': params.stateReason,
+            },
           );
 
           return right(updated);
@@ -238,6 +354,15 @@ class IssueRepositoryImpl implements IssueRepository {
       return await validated.fold(
         (failure) async => left(failure),
         (_) async {
+          await _appendActivity(
+            workspaceId: params.workspaceId,
+            teamId: params.teamId,
+            issueId: params.issueId,
+            type: TaskActivityType.deleted,
+            message: 'deleted this task',
+            actorLogin: params.actorLogin,
+            actorUid: params.actorUid,
+          );
           await issueRemoteDatasource.deleteIssue(
             workspaceId: params.workspaceId,
             teamId: params.teamId,
@@ -282,6 +407,20 @@ class IssueRepositoryImpl implements IssueRepository {
       final issues = await issueRemoteDatasource.getAllIssues(
         workspaceId: params.workspaceId,
         teamId: params.teamId,
+      );
+      return right(issues);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<IssueModel>>> getAssignedIssues(
+    GetAssignedIssuesParams params,
+  ) async {
+    try {
+      final issues = await issueRemoteDatasource.getAssignedIssues(
+        githubUsername: params.githubUsername,
       );
       return right(issues);
     } catch (error) {

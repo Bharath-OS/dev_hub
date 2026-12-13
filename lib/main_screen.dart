@@ -1,3 +1,4 @@
+import 'package:dev_hub/features/task_management/presentation/my_tasks_screen.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_app_bar.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
 import 'package:flutter/material.dart';
@@ -18,14 +19,7 @@ class _MainClassState extends State<MainClass> {
 
   static const List<Widget> _screens = [
     WorkspacePage(),
-    _PlaceholderTab(
-      icon: Icons.chat_bubble_outline,
-      title: 'DMs',
-    ),
-    _PlaceholderTab(
-      icon: Icons.check_circle_outline,
-      title: 'Tasks',
-    ),
+    MyTasksScreen(),
     _PlaceholderTab(
       icon: Icons.call_outlined,
       title: 'Calls',

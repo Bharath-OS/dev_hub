@@ -7,6 +7,7 @@ import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
+import 'package:dev_hub/features/chat/chat/chat_task_created_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
@@ -20,7 +21,9 @@ import 'package:dev_hub/features/media/presentation/widgets/voice_recording_bar.
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/task_management/presentation/team_tasks_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -287,7 +290,47 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
   void _openTasksScreen() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TeamTasksScreen(team: widget.team)),
+      MaterialPageRoute(
+        builder: (_) => TeamTasksScreen(
+          team: widget.team,
+          githubUsername: _authUser()!.githubUsername,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openTaskFromChat(ChatMessage message) async {
+    final taskId = message.taskId;
+    final user = _authUser();
+    if (taskId == null || taskId.isEmpty || user == null) return;
+
+    final key = teamTasksKey(
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+    );
+    final notifier = ref.read(tasksProvider(key).notifier);
+    var tasks = ref.read(tasksProvider(key)).tasks;
+    if (tasks.isEmpty) {
+      await notifier.loadTasks(owner: _owner, repo: _repo);
+      if (!mounted) return;
+      tasks = ref.read(tasksProvider(key)).tasks;
+    }
+    TasksEntity? match;
+    for (final t in tasks) {
+      if (t.id == taskId) {
+        match = t;
+        break;
+      }
+    }
+    if (match == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TaskDetailScreen(
+          team: widget.team,
+          task: match!,
+          githubUsername: user.githubUsername,
+        ),
+      ),
     );
   }
 
@@ -477,6 +520,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                   message.type == ChatMessageType.file ||
                                   message.type == ChatMessageType.audio) {
                                 return MediaMessageBubble(message: message);
+                              }
+                              if (message.type == ChatMessageType.taskCreated) {
+                                return ChatTaskCreatedCard(
+                                  message: message,
+                                  onTap: () => _openTaskFromChat(message),
+                                );
                               }
                               return ChatTextMessageBubble(message: message);
                             },

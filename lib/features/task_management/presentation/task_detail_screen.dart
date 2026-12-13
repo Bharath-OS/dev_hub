@@ -1,0 +1,631 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/params/issue_params.dart';
+import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
+import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
+import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
+import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class TaskDetailScreen extends ConsumerStatefulWidget {
+  final TeamEntity team;
+  final TasksEntity task;
+  final String githubUsername;
+
+  const TaskDetailScreen({
+    super.key,
+    required this.team,
+    required this.task,
+    required this.githubUsername,
+  });
+
+  @override
+  ConsumerState<TaskDetailScreen> createState() => _TaskDetailScreenState();
+}
+
+class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
+  late TasksEntity _task;
+
+  String get _tasksKey => teamTasksKey(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+      );
+
+  String get _owner => widget.team.resolvedOwner;
+  String get _repo => widget.team.resolvedRepo;
+
+  @override
+  void initState() {
+    super.initState();
+    _task = widget.task;
+  }
+
+  WorkspaceEntity? _workspace() {
+    final state = context.read<WorkspaceBloc>().state;
+    if (state is! WorkspaceDisplayState) return null;
+    for (final ws in state.workspaces) {
+      if (ws.id == widget.team.workspaceId) return ws;
+    }
+    return null;
+  }
+
+  List<MemberEntity> _members() {
+    final state = context.read<WatchMembersBloc>().state;
+    if (state is MembersLoaded) return state.members;
+    return const [];
+  }
+
+  ({String githubId, String? actorUid}) _actor() {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) {
+      return (githubId: '', actorUid: null);
+    }
+    return (
+      githubId: auth.user.githubId.toString(),
+      actorUid: auth.user.id,
+    );
+  }
+
+  bool get _canEditOrComplete {
+    final actor = _actor();
+    return AccessControl.canEditOrCompleteTask(
+      task: _task,
+      team: widget.team,
+      githubId: actor.githubId,
+      githubUsername: widget.githubUsername,
+      workspace: _workspace(),
+      members: _members(),
+    );
+  }
+
+  bool get _canDelete {
+    final actor = _actor();
+    return AccessControl.canDeleteTask(
+      team: widget.team,
+      githubId: actor.githubId,
+      githubUsername: widget.githubUsername,
+      workspace: _workspace(),
+      members: _members(),
+    );
+  }
+
+  void _syncTaskFromProvider() {
+    final tasks = ref.read(tasksProvider(_tasksKey)).tasks;
+    for (final t in tasks) {
+      if (t.id == _task.id) {
+        setState(() => _task = t);
+        return;
+      }
+    }
+  }
+
+  void _openEdit() {
+    CustomBottomSheet.show(
+      context: context,
+      child: CreateTaskBottomSheet(team: widget.team, task: _task),
+    ).then((_) {
+      if (mounted) _syncTaskFromProvider();
+    });
+  }
+
+  Future<void> _markComplete() async {
+    if (_task.status == TaskStatus.done) return;
+    final actor = _actor();
+    final success = await ref.read(tasksProvider(_tasksKey).notifier).updateTask(
+          UpdateIssueParams(
+            issueId: _task.id,
+            owner: _owner,
+            repo: _repo,
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            state: 'closed',
+            stateReason: 'completed',
+            actorLogin: widget.githubUsername,
+            actorUid: actor.actorUid,
+          ),
+        );
+    if (!mounted) return;
+    if (success) {
+      _syncTaskFromProvider();
+      CustomSnackBar.show(
+        context: context,
+        message: 'Task marked complete',
+        color: AppColors.success,
+      );
+    } else {
+      CustomSnackBar.show(
+        context: context,
+        message: ref.read(tasksProvider(_tasksKey)).error ?? 'Failed',
+        color: AppColors.error,
+      );
+    }
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await showAlertDialog(
+      context: context,
+      title: 'Delete Task',
+      description:
+          'This will close the GitHub issue as not planned and remove it from DevHub. Continue?',
+    );
+    if (confirmed != true || !mounted) return;
+    final actor = _actor();
+    final success = await ref.read(tasksProvider(_tasksKey).notifier).deleteTask(
+          DeleteIssueParams(
+            issueId: _task.id,
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            owner: _owner,
+            repo: _repo,
+            actorLogin: widget.githubUsername,
+            actorUid: actor.actorUid,
+          ),
+        );
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).pop(true);
+    } else {
+      CustomSnackBar.show(
+        context: context,
+        message: ref.read(tasksProvider(_tasksKey)).error ?? 'Failed to delete',
+        color: AppColors.error,
+      );
+    }
+  }
+
+  Future<void> _openUrl(String? url) async {
+    if (url == null || url.isEmpty) return;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activitiesAsync = ref.watch(
+      taskActivitiesProvider(
+        TaskActivityKey(
+          workspaceId: widget.team.workspaceId,
+          teamId: widget.team.id.toString(),
+          issueId: _task.id,
+        ),
+      ),
+    );
+    final submitting = ref.watch(tasksProvider(_tasksKey)).isSubmitting;
+
+    return Scaffold(
+      backgroundColor: AppColors.surfaceContainerLow,
+      appBar: AppBar(
+        backgroundColor: AppColors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          'Task Details',
+          style: AppTextStyles.title.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        actions: [
+          if (_canEditOrComplete && _task.status != TaskStatus.done)
+            TextButton.icon(
+              onPressed: submitting ? null : _markComplete,
+              icon: const Icon(
+                Icons.check_circle_outline,
+                color: AppColors.success,
+              ),
+              label: Text(
+                'Complete',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.success,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          if (_canEditOrComplete || _canDelete)
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                if (value == 'edit') _openEdit();
+                if (value == 'complete') _markComplete();
+                if (value == 'delete') _delete();
+              },
+              itemBuilder: (_) => [
+                if (_canEditOrComplete)
+                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                if (_canEditOrComplete && _task.status != TaskStatus.done)
+                  const PopupMenuItem(
+                    value: 'complete',
+                    child: Text('Mark as complete'),
+                  ),
+                if (_canDelete)
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Delete',
+                      style: TextStyle(color: AppColors.error),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: AppColors.border),
+        ),
+      ),
+      body: Stack(
+        children: [
+          ListView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            children: [
+              _HeaderCard(task: _task),
+              const SizedBox(height: AppSpacing.md),
+              _SectionCard(
+                title: 'Description',
+                child: Text(
+                  _task.description.isEmpty
+                      ? 'No description'
+                      : _task.description,
+                  style: AppTextStyles.body.copyWith(
+                    color: _task.description.isEmpty
+                        ? AppColors.mutedTextColor
+                        : AppColors.onSurface,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _PullRequestSection(
+                task: _task,
+                onOpenPr: () => _openUrl(_task.linkedPr?.htmlUrl),
+                onOpenIssue: () => _openUrl(_task.htmlUrl),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _SectionCard(
+                title: 'Activity',
+                child: activitiesAsync.when(
+                  data: (items) {
+                    if (items.isEmpty) {
+                      return Text(
+                        'No activity yet',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.mutedTextColor,
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (var i = 0; i < items.length; i++) ...[
+                          if (i > 0) const Divider(height: 20),
+                          _ActivityRow(activity: items[i]),
+                        ],
+                      ],
+                    );
+                  },
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Center(
+                      child: CircularProgressIndicator(color: AppColors.primary),
+                    ),
+                  ),
+                  error: (e, _) => Text(
+                    e.toString(),
+                    style: AppTextStyles.caption.copyWith(color: AppColors.error),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 40),
+            ],
+          ),
+          if (submitting)
+            const ColoredBox(
+              color: Color(0x33000000),
+              child: Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderCard extends StatelessWidget {
+  final TasksEntity task;
+
+  const _HeaderCard({required this.task});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: AppRadius.mdBorderRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            task.title,
+            style: AppTextStyles.title.copyWith(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _chip(task.priority.name.toUpperCase()),
+              _chip(_statusLabel(task.status)),
+              if (task.dueDate != null)
+                _chip(
+                  'Due ${DateFormat.yMMMd().format(task.dueDate!)}',
+                  color: task.isOverdue ? AppColors.error : null,
+                ),
+              if (task.milestone != null && task.milestone!.isNotEmpty)
+                _chip(task.milestone!),
+            ],
+          ),
+          if (task.assignees.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Assignees',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.mutedTextColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: task.assignees
+                  .map(
+                    (a) => Chip(
+                      label: Text('@${a.githubUsername}'),
+                      backgroundColor: AppColors.surfaceContainerLow,
+                      side: BorderSide.none,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, {Color? color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: (color ?? AppColors.primary).withValues(alpha: 0.12),
+        borderRadius: AppRadius.smBorderRadius,
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.caption.copyWith(
+          fontWeight: FontWeight.w700,
+          color: color ?? AppColors.primary,
+        ),
+      ),
+    );
+  }
+
+  String _statusLabel(TaskStatus status) => switch (status) {
+        TaskStatus.todo => 'To Do',
+        TaskStatus.inProgress => 'In Progress',
+        TaskStatus.inReview => 'In Review',
+        TaskStatus.done => 'Done',
+      };
+}
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final Widget child;
+
+  const _SectionCard({required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: AppRadius.mdBorderRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppTextStyles.bodyMedium.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _PullRequestSection extends StatelessWidget {
+  final TasksEntity task;
+  final VoidCallback onOpenPr;
+  final VoidCallback onOpenIssue;
+
+  const _PullRequestSection({
+    required this.task,
+    required this.onOpenPr,
+    required this.onOpenIssue,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pr = task.linkedPr;
+    return _SectionCard(
+      title: 'Pull Request',
+      child: pr == null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No pull request yet',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.mutedTextColor,
+                  ),
+                ),
+                if (task.htmlUrl != null && task.htmlUrl!.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: onOpenIssue,
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: const Text('Open issue on GitHub'),
+                  ),
+                ],
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      pr.merged
+                          ? Icons.merge_type_rounded
+                          : Icons.call_merge_rounded,
+                      color: pr.merged
+                          ? AppColors.primary
+                          : (pr.isOpen
+                              ? AppColors.success
+                              : AppColors.mutedTextColor),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        pr.title.isEmpty ? 'PR #${pr.number}' : pr.title,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  pr.merged
+                      ? 'Merged · #${pr.number}'
+                      : '${pr.state} · #${pr.number}',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.mutedTextColor,
+                  ),
+                ),
+                if (pr.authorLogin.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'by @${pr.authorLogin}',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.mutedTextColor,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  onPressed: onOpenPr,
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('View on GitHub'),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  final TaskActivityEntity activity;
+
+  const _ActivityRow({required this.activity});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 14,
+          backgroundColor: AppColors.primaryFixed,
+          child: Text(
+            activity.actorLogin.isNotEmpty
+                ? activity.actorLogin[0].toUpperCase()
+                : '?',
+            style: AppTextStyles.caption.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              RichText(
+                text: TextSpan(
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.onSurface,
+                    fontSize: 13,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: activity.actorLogin,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    TextSpan(text: ' ${activity.message}'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                DateFormat.yMMMd().add_jm().format(activity.createdAt),
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.mutedTextColor,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

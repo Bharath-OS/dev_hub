@@ -60,3 +60,17 @@ class GetAllIssuesUseCase
     return repository.getAllIssues(params);
   }
 }
+
+class GetAssignedIssuesUseCase
+    implements UseCase<List<IssueModel>, GetAssignedIssuesParams> {
+  final IssueRepository repository;
+
+  GetAssignedIssuesUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, List<IssueModel>>> call(
+    GetAssignedIssuesParams params,
+  ) {
+    return repository.getAssignedIssues(params);
+  }
+}
