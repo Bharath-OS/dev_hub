@@ -1,0 +1,76 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
+import 'package:flutter/material.dart';
+
+/// Workflow status buttons for task detail (presentation only; mutations via use case).
+class TaskStatusActions extends StatelessWidget {
+  final TaskStatus status;
+  final bool enabled;
+  final ValueChanged<TaskStatus> onTransition;
+
+  const TaskStatusActions({
+    super.key,
+    required this.status,
+    required this.enabled,
+    required this.onTransition,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final transitions = TaskStatusWorkflow.availableTransitions(status);
+    if (transitions.isEmpty) return const SizedBox.shrink();
+
+    final primary = TaskStatusWorkflow.primaryTransition(status);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (primary != null && transitions.contains(primary))
+          FilledButton.icon(
+            onPressed: enabled ? () => onTransition(primary) : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primaryContainer,
+              foregroundColor: AppColors.onPrimary,
+              padding: const EdgeInsets.symmetric(
+                vertical: AppSpacing.sm,
+              ),
+            ),
+            icon: Icon(_iconFor(primary)),
+            label: Text(
+              TaskStatusWorkflow.actionLabel(status, primary),
+              style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ...transitions.where((t) => t != primary).map((target) {
+          return Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: OutlinedButton.icon(
+              onPressed: enabled ? () => onTransition(target) : null,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.border),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              ),
+              icon: Icon(_iconFor(target), size: 18),
+              label: Text(TaskStatusWorkflow.actionLabel(status, target)),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  IconData _iconFor(TaskStatus target) {
+    return switch (target) {
+      TaskStatus.inProgress => Icons.play_arrow_rounded,
+      TaskStatus.inReview => Icons.rate_review_outlined,
+      TaskStatus.done => Icons.check_circle_outline,
+      TaskStatus.todo => Icons.inbox_outlined,
+    };
+  }
+}

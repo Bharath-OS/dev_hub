@@ -1,3 +1,5 @@
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+
 class CreateIssueParams {
   final String title;
   final String description;
@@ -154,4 +156,28 @@ class GetAllIssuesParams {
     required this.owner,
     required this.repo,
   });
+}
+
+class TransitionTaskStatusParams {
+  final TasksEntity task;
+  final TaskStatus currentStatus;
+  final TaskStatus targetStatus;
+  final String owner;
+  final String repo;
+  final String workspaceId;
+  final String teamId;
+  final String? actorLogin;
+  final String? actorUid;
+
+  TransitionTaskStatusParams({
+    required this.task,
+    required this.targetStatus,
+    required this.owner,
+    required this.repo,
+    required this.workspaceId,
+    required this.teamId,
+    this.actorLogin,
+    this.actorUid,
+    TaskStatus? currentStatus,
+  }) : currentStatus = currentStatus ?? task.status;
 }
