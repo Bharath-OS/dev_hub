@@ -37,3 +37,11 @@ class TaskStore(Protocol):
         activity: dict[str, Any],
     ) -> None:
         ...
+
+    def get_task_title(
+        self,
+        workspace_id: str,
+        team_id: str,
+        issue_number: str,
+    ) -> str | None:
+        ...

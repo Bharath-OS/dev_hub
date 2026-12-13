@@ -93,6 +93,8 @@ export GITHUB_WEBHOOK_SECRET=your-strong-secret
 
 Teams are resolved via collection-group query on `linked repo full name` (unchanged field name).
 
+**Team chat:** For `prOpened`, `prMerged`, `prClosed`, and `prApproved`, the processor also writes a `pullRequest` message to `Workspaces/{ws}/Teams/{team}/Messages` (fields: `prEvent`, `prTitle`, `prUrl`, `prNumber`, `taskId`, `taskTitle`) so the Flutter chat renders PR cards.
+
 ### Tests
 
 ```bash
