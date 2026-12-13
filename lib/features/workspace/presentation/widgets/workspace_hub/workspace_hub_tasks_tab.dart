@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
@@ -87,15 +88,10 @@ class WorkspaceHubTasksTab extends ConsumerWidget {
               onTap: () {
                 final team = teamById[sorted[i].teamId];
                 if (team == null) return;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => TaskDetailScreen(
-                      task: sorted[i],
-                      team: team,
-                      githubUsername: githubUsername,
-                    ),
-                  ),
+                context.openTaskDetail(
+                  task: sorted[i],
+                  team: team,
+                  githubUsername: githubUsername,
                 );
               },
             ),

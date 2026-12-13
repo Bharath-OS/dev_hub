@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
@@ -65,12 +66,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
   }
 
   void _openSettings(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => WorkspaceInfoScreen(workspace: workspace),
-      ),
-    );
+    context.openWorkspaceInfo(workspace);
   }
 
   @override

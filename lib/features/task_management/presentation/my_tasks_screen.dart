@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -163,14 +164,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       );
       return;
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TaskDetailScreen(
-          team: team!,
-          task: task,
-          githubUsername: username,
-        ),
-      ),
+    context.openTaskDetail(
+      team: team!,
+      task: task,
+      githubUsername: username,
     );
     await _reload();
   }

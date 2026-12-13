@@ -1,4 +1,4 @@
-import 'package:dev_hub/main_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -7,7 +7,6 @@ import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/presentation/widgets/primary_button.dart';
 import '../../domain/entities/user_entity.dart';
 import '../bloc/auth_bloc.dart';
-import 'choose_org_screen.dart';
 
 class NoOrganizationScreen extends StatelessWidget {
   final UserEntity user;
@@ -24,29 +23,18 @@ class NoOrganizationScreen extends StatelessWidget {
           if (state is AuthOrgSuccess) {
             message = 'Successfully found an organization.';
             color = AppColors.success;
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (_) => ChooseOrgScreen(user: state.user),
-              ),
-            );
+            context.goChooseOrg(state.user);
           } else if (state is AuthOrgAdminSuccess) {
             color = AppColors.success;
             message = 'Found an organization. Navigating to the main screen';
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => MainClass()),
-            );
+            context.goHome();
           } else if (state is AuthNoOrganization) {
             color = AppColors.error;
             message = 'Couldn\'t find any organizations. Try again later.';
           } else if (state is AuthOrgMember) {
             message = 'Found an organization. Navigating you to the home screen';
             color = AppColors.success;
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (_) => MainClass(),
-              ),
-            );
+            context.goHome();
           } else if (state is AuthOrgError) {
             message = state.message;
             color = AppColors.error;

@@ -2,9 +2,8 @@ import 'package:dev_hub/features/calls/data/datasource/call_user_lookup_datasour
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
-import 'package:dev_hub/features/calls/presentation/screens/incoming_call_screen.dart';
-import 'package:dev_hub/features/calls/presentation/screens/outgoing_call_screen.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -68,13 +67,9 @@ class TeamCallStarter {
     );
 
     if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => OutgoingCallScreen(
-          call: call,
-          localFirebaseUid: callerFirebaseUid,
-        ),
-      ),
+    await context.openOutgoingCall(
+      call: call,
+      localFirebaseUid: callerFirebaseUid,
     );
   }
 
@@ -83,14 +78,9 @@ class TeamCallStarter {
     required TeamCallEntity call,
     required String localFirebaseUid,
   }) {
-    return Navigator.of(context).push(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => IncomingCallScreen(
-          call: call,
-          localFirebaseUid: localFirebaseUid,
-        ),
-      ),
+    return context.openIncomingCall(
+      call: call,
+      localFirebaseUid: localFirebaseUid,
     );
   }
 }

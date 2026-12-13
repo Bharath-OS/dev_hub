@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -160,7 +161,7 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
             surfaceTintColor: Colors.transparent,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back, color: AppColors.black),
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => context.pop(),
             ),
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

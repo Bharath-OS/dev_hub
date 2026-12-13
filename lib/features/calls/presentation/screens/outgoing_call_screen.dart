@@ -3,8 +3,9 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
-import 'package:dev_hub/features/calls/presentation/screens/in_call_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Material 3 outgoing / ringing UI for the caller.
@@ -38,21 +39,17 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       final call = next.asData?.value;
       if (call == null) return;
       if (call.status == TeamCallStatus.accepted && mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => InCallScreen(
-              call: call,
-              localFirebaseUid: widget.localFirebaseUid,
-            ),
-          ),
+        context.openActiveCall(
+          call: call,
+          localFirebaseUid: widget.localFirebaseUid,
         );
       } else if (call.status == TeamCallStatus.declined && mounted) {
-        Navigator.of(context).pop();
+        context.pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Call declined')),
         );
       } else if (call.status == TeamCallStatus.missed && mounted) {
-        Navigator.of(context).pop();
+        context.pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('No answer')),
         );
@@ -124,6 +121,6 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       call: widget.call,
       terminalStatus: TeamCallStatus.ended,
     );
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) context.pop();
   }
 }

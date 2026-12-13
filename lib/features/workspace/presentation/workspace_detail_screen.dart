@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -78,12 +79,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
   }
 
   void _openMilestones(WorkspaceEntity workspace) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MilestoneListScreen(workspace: workspace),
-      ),
-    );
+    context.openWorkspaceMilestones(workspace);
   }
 
   void _ensureTeamTasksLoaded(List<TeamEntity> teams) {
@@ -171,12 +167,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
   }
 
   void _openTeamChat(TeamEntity team, WorkspaceEntity workspace) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => TeamChatScreen(team: team, workspace: workspace),
-      ),
-    );
+    context.openTeamChat(team: team, workspace: workspace);
   }
 
   String _teamAcronym(String name) {

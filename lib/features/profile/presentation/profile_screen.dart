@@ -1,4 +1,4 @@
-import 'package:dev_hub/features/auth/presentation/pages/auth_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/account_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/current_organization_section.dart';
@@ -42,11 +42,7 @@ class ProfileScreen extends StatelessWidget {
           BlocListener<AuthBloc, AuthState>(
             listener: (context, state) {
               if (state is AuthLogoutSuccess) {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (context) => AuthScreen()),
-                  (route) => false,
-                );
+                context.goAuth();
               }
             },
           ),

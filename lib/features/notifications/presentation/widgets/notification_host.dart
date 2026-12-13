@@ -1,5 +1,6 @@
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:dev_hub/features/notifications/presentation/navigator_notification_route_dispatcher.dart';
+import 'package:dev_hub/core/routing/router_scope.dart';
+import 'package:dev_hub/features/notifications/presentation/go_router_notification_route_dispatcher.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,7 +26,13 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
   }
 
   void _maybeBindDispatcher() {
-    final authState = context.read<AuthBloc>().state;
+    AuthBloc authBloc;
+    try {
+      authBloc = context.read<AuthBloc>();
+    } catch (_) {
+      return;
+    }
+    final authState = authBloc.state;
     final user = switch (authState) {
       AuthSessionRestored(:final user) => user,
       AuthSuccess(:final user) => user,
@@ -42,11 +49,9 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
     _boundUserId = userId;
 
     final coordinator = ref.read(pushNotificationCoordinatorProvider);
-    final dispatcher = NavigatorNotificationRouteDispatcher(
-      navigatorKey: ref.read(rootNavigatorKeyProvider),
+    final dispatcher = GoRouterNotificationRouteDispatcher(
+      router: RouterScope.of(context),
       resolver: ref.read(notificationDeepLinkResolverProvider),
-      githubUsername: user.githubUsername,
-      githubId: user.githubId.toString(),
       firebaseUid: user.id,
     );
     coordinator.bindDispatcher(dispatcher);

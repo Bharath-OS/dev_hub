@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
@@ -8,7 +9,6 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../bloc/workspace_action_bloc/workspace_action_bloc.dart';
-import '../workspace_detail_screen.dart';
 
 /// Workspace row for the main Workspaces list.
 class WorkspaceCard extends StatelessWidget {
@@ -60,16 +60,7 @@ class WorkspaceCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => WorkspaceDetailScreen(
-                workspaceId: workspace.id,
-                userId: userId,
-                gitHubUsername: gitHubUsername,
-              ),
-            ),
-          );
+          context.openWorkspace(workspace.id);
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(

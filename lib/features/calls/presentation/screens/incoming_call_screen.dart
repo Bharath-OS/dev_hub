@@ -3,8 +3,9 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
-import 'package:dev_hub/features/calls/presentation/screens/in_call_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class IncomingCallScreen extends ConsumerWidget {
@@ -84,7 +85,7 @@ class IncomingCallScreen extends ConsumerWidget {
           call: call,
           response: status,
         );
-    if (context.mounted) Navigator.of(context).pop();
+    if (context.mounted) context.pop();
   }
 
   Future<void> _accept(BuildContext context, WidgetRef ref) async {
@@ -93,13 +94,9 @@ class IncomingCallScreen extends ConsumerWidget {
           response: TeamCallStatus.accepted,
         );
     if (!context.mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => InCallScreen(
-          call: call.copyWith(status: TeamCallStatus.accepted),
-          localFirebaseUid: localFirebaseUid,
-        ),
-      ),
+    context.openActiveCall(
+      call: call.copyWith(status: TeamCallStatus.accepted),
+      localFirebaseUid: localFirebaseUid,
     );
   }
 }

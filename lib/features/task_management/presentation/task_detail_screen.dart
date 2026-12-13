@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -194,7 +195,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         );
     if (!mounted) return;
     if (success) {
-      Navigator.of(context).pop(true);
+      context.pop(true);
     } else {
       CustomSnackBar.show(
         context: context,
@@ -232,7 +233,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => context.pop(),
         ),
         title: Text(
           'Task Details',

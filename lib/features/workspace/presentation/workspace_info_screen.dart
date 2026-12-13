@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -10,6 +11,7 @@ import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
@@ -94,11 +96,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
   }
 
   void _openMilestones() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => MilestoneListScreen(workspace: widget.workspace),
-      ),
-    );
+    context.openWorkspaceMilestones(widget.workspace);
   }
 
   @override
@@ -116,7 +114,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.headingTextColor),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => context.pop(),
         ),
         title: Text(
           'Workspace info',

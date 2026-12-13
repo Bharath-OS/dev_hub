@@ -116,7 +116,7 @@ import 'features/auth/domain/usecases/auth_usecases/get_current_user_usecase.dar
 import 'features/auth/domain/usecases/org_usecases/fetch_user_orgs_usecase.dart';
 import 'features/auth/domain/usecases/org_usecases/update_organization_usecase.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
-import 'features/auth/presentation/pages/splash_screen.dart';
+import 'package:dev_hub/core/routing/app_router_host.dart';
 import 'features/teams_management/domain/usecases/create_team_usecase.dart';
 import 'features/teams_management/domain/usecases/update_team_use_case.dart';
 
@@ -502,28 +502,10 @@ void main() async {
               ),
             ),
           ],
-          child: MyApp(rootNavigatorKey: rootNavigatorKey),
+          child: const AppRouterHost(),
         ),
       ),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
-  final GlobalKey<NavigatorState> rootNavigatorKey;
-
-  const MyApp({super.key, required this.rootNavigatorKey});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Flutter Demo',
-      navigatorKey: rootNavigatorKey,
-      theme: AppTheme.appTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      home: const SplashScreen(),
-    );
-  }
-}

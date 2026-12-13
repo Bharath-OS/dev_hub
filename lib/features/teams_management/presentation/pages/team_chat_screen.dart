@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -320,14 +321,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       );
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TeamInfoScreen(
-          team: widget.team,
-          workspace: workspace,
-        ),
-      ),
-    );
+    context.openTeamInfo(team: widget.team, workspace: workspace);
   }
 
   void _openCreateTaskSheet() {
@@ -338,13 +332,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   }
 
   void _openTasksScreen() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TeamTasksScreen(
-          team: widget.team,
-          githubUsername: _authUser()!.githubUsername,
-        ),
-      ),
+    final user = _authUser();
+    if (user == null) return;
+    context.openTeamTasks(
+      team: widget.team,
+      workspace: _resolveWorkspace(),
+      githubUsername: user.githubUsername,
     );
   }
 
@@ -372,14 +365,10 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       }
     }
     if (match == null || !mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TaskDetailScreen(
-          team: widget.team,
-          task: match!,
-          githubUsername: user.githubUsername,
-        ),
-      ),
+    context.openTaskDetail(
+      team: widget.team,
+      task: match!,
+      githubUsername: user.githubUsername,
     );
   }
 

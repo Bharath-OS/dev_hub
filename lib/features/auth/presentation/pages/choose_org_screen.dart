@@ -4,12 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
-import '../../../../../main_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import '../../../../shared/presentation/widgets/primary_button.dart';
 import '../../domain/entities/user_entity.dart';
 import '../bloc/auth_bloc.dart';
-import 'auth_screen.dart';
-import 'member_only_screen.dart';
 
 enum OrgFilter { all, admin, member }
 
@@ -124,19 +122,11 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
 
           // Navigate based on the selected organization's role
           if (_selectedOrg != null && _isAdmin(_selectedOrg!)) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MainClass()),
-              (route) => false,
-            );
+            context.goHome();
           } else {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (_) => MemberOnlyScreen(
-                  user: state.user,
-                  selectedOrg: _selectedOrg,
-                ),
-              ),
-              (route) => false,
+            context.goMemberOnly(
+              user: state.user,
+              selectedOrg: _selectedOrg,
             );
           }
         } else if (state is AuthOrgUpdateFailure) {
@@ -148,10 +138,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
             ),
           );
         } else if (state is AuthLogoutSuccess) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const AuthScreen()),
-            (route) => false,
-          );
+          context.goAuth();
         }
       },
       child: Scaffold(

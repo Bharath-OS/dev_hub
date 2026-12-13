@@ -1,8 +1,8 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/team_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/teams_empty_state.dart';
@@ -77,15 +77,7 @@ class WorkspaceTeamsSection extends StatelessWidget {
                 numberOfTeams: teams.length,
                 workspace: workspace,
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => TeamChatScreen(
-                        team: team,
-                        workspace: workspace,
-                      ),
-                    ),
-                  );
+                  context.openTeamChat(team: team, workspace: workspace);
                 },
               );
             },

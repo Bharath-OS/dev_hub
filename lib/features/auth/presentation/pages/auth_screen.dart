@@ -1,4 +1,4 @@
-import 'package:dev_hub/main_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -9,8 +9,6 @@ import '../widgets/register_screen_widgets/app_logo.dart';
 import '../widgets/register_screen_widgets/authentication_button.dart';
 import '../widgets/register_screen_widgets/background_decoration.dart';
 import '../widgets/register_screen_widgets/register_screen_texts.dart';
-import 'choose_org_screen.dart';
-import 'no_organization_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -56,34 +54,18 @@ class _AuthScreenState extends State<AuthScreen>
             return;
           } else if (state is AuthOrgAdminSuccess) {
             message = 'Organization verified successfully!';
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => const MainClass()),
-              (route) => false,
-            );
+            context.goHome();
           } else if (state is AuthOrgSuccess) {
             message = 'Successfully retrieved all the organizations.';
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (context) => ChooseOrgScreen(user: state.user),
-              ),
-              (route) => false,
-            );
+            context.goChooseOrg(state.user);
           } else if (state is AuthNoOrganization) {
             message =
                 'Sorry, we couldn\'t find any organization in your account.';
             color = AppColors.error;
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (context) => NoOrganizationScreen(user: state.user),
-              ),
-              (route) => false,
-            );
+            context.goNoOrganization(state.user);
           } else if (state is AuthOrgMember) {
             message = 'Organization verified successfully!';
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => const MainClass()),
-              (route) => false,
-            );
+            context.goHome();
           } else if (state is AuthOrgError) {
             message = state.message;
             color = AppColors.error;

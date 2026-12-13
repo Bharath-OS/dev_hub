@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final TeamEntity? team;
@@ -59,7 +60,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
           color: Color(0xFF1B1B24),
           size: 24,
         ),
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () => context.pop(),
       ),
       leadingWidth: 44,
       titleSpacing: 0,

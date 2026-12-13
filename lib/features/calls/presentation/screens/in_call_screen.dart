@@ -13,6 +13,7 @@ import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class InCallScreen extends ConsumerStatefulWidget {
@@ -203,7 +204,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
           durationSeconds: duration > 0 ? duration : null,
         );
     await controller.dispose();
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) context.pop();
   }
 }
 
