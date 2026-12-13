@@ -8,6 +8,7 @@ from typing import Any
 from firebase_admin import firestore
 
 from github_webhook.application.webhook_processor import GitHubWebhookProcessor
+from github_webhook.data.firestore_chat_store import FirestoreChatStore
 from github_webhook.data.firestore_task_store import FirestoreTaskStore
 
 try:
@@ -18,7 +19,10 @@ except ImportError:  # pragma: no cover - tests import processor directly
 
 def build_processor(db: Any | None = None) -> GitHubWebhookProcessor:
     client = db or firestore.client()
-    return GitHubWebhookProcessor(store=FirestoreTaskStore(client))
+    return GitHubWebhookProcessor(
+        store=FirestoreTaskStore(client),
+        chat_store=FirestoreChatStore(client),
+    )
 
 
 def handle_github_webhook_request(req: Any) -> Any:

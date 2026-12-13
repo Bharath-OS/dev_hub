@@ -7,6 +7,7 @@ import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
+import 'package:dev_hub/features/chat/chat/chat_pull_request_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_task_created_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
@@ -32,6 +33,7 @@ import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -334,6 +336,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     );
   }
 
+  Future<void> _openExternalUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   /// Prefer live Members stream; fall back to denormalized [TeamEntity.memberCount].
   int _displayMemberCount(WatchTeamMembersState membersState) {
     if (membersState is WatchTeamMembersLoaded &&
@@ -525,6 +533,17 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                 return ChatTaskCreatedCard(
                                   message: message,
                                   onTap: () => _openTaskFromChat(message),
+                                );
+                              }
+                              if (message.type == ChatMessageType.pullRequest) {
+                                return ChatPullRequestCard(
+                                  message: message,
+                                  onOpenTask: message.taskId != null
+                                      ? () => _openTaskFromChat(message)
+                                      : null,
+                                  onViewGitHub: message.prUrl != null
+                                      ? () => _openExternalUrl(message.prUrl!)
+                                      : null,
                                 );
                               }
                               return ChatTextMessageBubble(message: message);

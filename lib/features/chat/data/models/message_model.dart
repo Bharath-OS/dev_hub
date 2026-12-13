@@ -21,6 +21,10 @@ class MessageModel extends MessageEntity {
     super.taskId,
     super.taskTitle,
     super.assigneeLogins = const [],
+    super.prEvent,
+    super.prNumber,
+    super.prTitle,
+    super.prUrl,
   });
 
   factory MessageModel.fromFirestore({
@@ -51,6 +55,10 @@ class MessageModel extends MessageEntity {
       taskId: data['taskId']?.toString(),
       taskTitle: data['taskTitle'] as String?,
       assigneeLogins: assignees,
+      prEvent: data['prEvent']?.toString(),
+      prNumber: (data['prNumber'] as num?)?.toInt(),
+      prTitle: data['prTitle'] as String?,
+      prUrl: data['prUrl'] as String?,
     );
   }
 
@@ -76,6 +84,10 @@ class MessageModel extends MessageEntity {
       if (taskId != null) 'taskId': taskId,
       if (taskTitle != null) 'taskTitle': taskTitle,
       if (assigneeLogins.isNotEmpty) 'assigneeLogins': assigneeLogins,
+      if (prEvent != null) 'prEvent': prEvent,
+      if (prNumber != null) 'prNumber': prNumber,
+      if (prTitle != null) 'prTitle': prTitle,
+      if (prUrl != null) 'prUrl': prUrl,
     };
   }
 

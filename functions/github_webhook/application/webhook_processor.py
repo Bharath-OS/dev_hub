@@ -5,7 +5,12 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from github_webhook.data.chat_store import ChatStore
 from github_webhook.data.task_store import TaskStore
+from github_webhook.domain.pr_chat_message import (
+    build_pull_request_chat_message,
+    should_post_pr_chat,
+)
 from github_webhook.domain.issue_sync import (
     build_issue_task_patch,
     issue_number_from_payload,
@@ -22,9 +27,11 @@ class GitHubWebhookProcessor:
         self,
         *,
         store: TaskStore,
+        chat_store: ChatStore | None = None,
         webhook_secret: str | None = None,
     ) -> None:
         self._store = store
+        self._chat_store = chat_store
         self._secret = (webhook_secret or os.environ.get("GITHUB_WEBHOOK_SECRET", "")).strip()
 
     def handle_delivery(
@@ -107,6 +114,13 @@ class GitHubWebhookProcessor:
                     issue_id,
                     activity,
                 )
+                self._post_pr_chat_if_needed(
+                    workspace_id=workspace_id,
+                    team_id=team_id,
+                    issue_number=number,
+                    activity_type=activity["type"],
+                    pr=pr,
+                )
                 updated += 1
         return updated
 
@@ -167,8 +181,43 @@ class GitHubWebhookProcessor:
                     issue_id,
                     activity,
                 )
+                self._post_pr_chat_if_needed(
+                    workspace_id=workspace_id,
+                    team_id=team_id,
+                    issue_number=number,
+                    activity_type="prApproved",
+                    pr=pr,
+                )
                 updated += 1
         return updated
+
+    def _post_pr_chat_if_needed(
+        self,
+        *,
+        workspace_id: str,
+        team_id: str,
+        issue_number: int,
+        activity_type: str,
+        pr: dict[str, Any],
+    ) -> None:
+        chat = self._chat_store
+        if chat is None or not should_post_pr_chat(activity_type):
+            return
+        issue_id = str(issue_number)
+        title = self._store.get_task_title(workspace_id, team_id, issue_id)
+        message = build_pull_request_chat_message(
+            workspace_id=workspace_id,
+            team_id=team_id,
+            activity_type=activity_type,
+            pr=pr,
+            issue_number=issue_number,
+            task_title=title,
+        )
+        chat.post_pull_request_message(
+            workspace_id=workspace_id,
+            team_id=team_id,
+            message=message,
+        )
 
     def _apply_issue(
         self,

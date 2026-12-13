@@ -17,6 +17,10 @@ class MessageEntity {
   final String? taskId;
   final String? taskTitle;
   final List<String> assigneeLogins;
+  final String? prEvent;
+  final int? prNumber;
+  final String? prTitle;
+  final String? prUrl;
 
   const MessageEntity({
     required this.id,
@@ -37,8 +41,13 @@ class MessageEntity {
     this.taskId,
     this.taskTitle,
     this.assigneeLogins = const [],
+    this.prEvent,
+    this.prNumber,
+    this.prTitle,
+    this.prUrl,
   });
 
   bool get isText => type == 'text';
   bool get isTaskCreated => type == 'taskCreated';
+  bool get isPullRequest => type == 'pullRequest';
 }

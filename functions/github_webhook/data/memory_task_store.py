@@ -81,3 +81,16 @@ class InMemoryTaskStore:
     ) -> None:
         key = self._key(workspace_id, team_id, issue_number)
         self._activities.setdefault(key, []).append(activity)
+
+    def get_task_title(
+        self,
+        workspace_id: str,
+        team_id: str,
+        issue_number: str,
+    ) -> str | None:
+        key = self._key(workspace_id, team_id, issue_number)
+        task = self.tasks.get(key)
+        if not task:
+            return None
+        title = str(task.get("title") or "").strip()
+        return title or None
