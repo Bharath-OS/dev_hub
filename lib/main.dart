@@ -55,6 +55,7 @@ import 'package:dev_hub/features/task_management/data/datasource/issue_remote_da
 import 'package:dev_hub/features/task_management/data/datasource/task_activity_datasource.dart';
 import 'package:dev_hub/features/task_management/data/repository/issue_repository_impl.dart';
 import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
+import 'package:dev_hub/features/task_management/domain/usecases/transition_task_status_usecase.dart';
 import 'package:dev_hub/features/task_management/providers/my_tasks_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
@@ -283,6 +284,8 @@ void main() async {
   );
   final createIssueUseCase = CreateIssueUseCase(issueRepository);
   final updateIssueUseCase = UpdateIssueUseCase(issueRepository);
+  final transitionTaskStatusUseCase =
+      TransitionTaskStatusUseCase(issueRepository);
   final deleteIssueUseCase = DeleteIssueUseCase(issueRepository);
   final getIssueUseCase = GetIssueUseCase(issueRepository);
   final getAllIssuesUseCase = GetAllIssuesUseCase(issueRepository);
@@ -354,6 +357,9 @@ void main() async {
       overrides: [
         createIssueUseCaseProvider.overrideWithValue(createIssueUseCase),
         updateIssueUseCaseProvider.overrideWithValue(updateIssueUseCase),
+        transitionTaskStatusUseCaseProvider.overrideWithValue(
+          transitionTaskStatusUseCase,
+        ),
         deleteIssueUseCaseProvider.overrideWithValue(deleteIssueUseCase),
         getIssueUseCaseProvider.overrideWithValue(getIssueUseCase),
         getAllIssuesUseCaseProvider.overrideWithValue(getAllIssuesUseCase),

@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -9,7 +10,7 @@ class TaskListTile extends StatelessWidget {
   final TasksEntity task;
   final VoidCallback onTap;
   final VoidCallback? onEdit;
-  final VoidCallback? onComplete;
+  final ValueChanged<TaskStatus>? onTransition;
   final VoidCallback? onDelete;
   final bool canEditOrComplete;
   final bool canDelete;
@@ -21,7 +22,7 @@ class TaskListTile extends StatelessWidget {
     required this.task,
     required this.onTap,
     this.onEdit,
-    this.onComplete,
+    this.onTransition,
     this.onDelete,
     this.canEditOrComplete = false,
     this.canDelete = false,
@@ -43,6 +44,11 @@ class TaskListTile extends StatelessWidget {
             : '${task.assignees.first.memberName} +${task.assignees.length - 1}';
 
     final showMenu = canEditOrComplete || canDelete;
+    final primaryTarget =
+        TaskStatusWorkflow.primaryTransition(task.status);
+    final transitionTargets = canEditOrComplete
+        ? TaskStatusWorkflow.availableTransitions(task.status)
+        : const <TaskStatus>[];
 
     return Material(
       color: AppColors.white,
@@ -87,20 +93,25 @@ class TaskListTile extends StatelessWidget {
                               ),
                             ),
                             if (canEditOrComplete &&
-                                task.status != TaskStatus.done &&
-                                onComplete != null)
+                                primaryTarget != null &&
+                                onTransition != null)
                               IconButton(
-                                tooltip: 'Mark as complete',
+                                tooltip: TaskStatusWorkflow.actionLabel(
+                                  task.status,
+                                  primaryTarget,
+                                ),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(
                                   minWidth: 36,
                                   minHeight: 36,
                                 ),
-                                onPressed: onComplete,
-                                icon: const Icon(
-                                  Icons.check_circle_outline,
+                                onPressed: () => onTransition!(primaryTarget),
+                                icon: Icon(
+                                  _transitionIcon(primaryTarget),
                                   size: 22,
-                                  color: AppColors.success,
+                                  color: primaryTarget == TaskStatus.done
+                                      ? AppColors.success
+                                      : AppColors.primary,
                                 ),
                               ),
                             if (showMenu)
@@ -114,8 +125,12 @@ class TaskListTile extends StatelessWidget {
                                 onSelected: (value) {
                                   if (value == 'edit') {
                                     onEdit?.call();
-                                  } else if (value == 'complete') {
-                                    onComplete?.call();
+                                  } else if (value.startsWith('status:')) {
+                                    final name = value.substring('status:'.length);
+                                    final target = TaskStatus.values.firstWhere(
+                                      (s) => s.name == name,
+                                    );
+                                    onTransition?.call(target);
                                   } else if (value == 'delete') {
                                     onDelete?.call();
                                   }
@@ -142,29 +157,35 @@ class TaskListTile extends StatelessWidget {
                                         ],
                                       ),
                                     ),
-                                  if (canEditOrComplete &&
-                                      task.status != TaskStatus.done)
-                                    PopupMenuItem(
-                                      value: 'complete',
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.check_circle_outline,
-                                            size: 18,
-                                            color: AppColors.success,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'Mark as complete',
-                                            style: AppTextStyles.caption
-                                                .copyWith(
-                                              color: AppColors.headingTextColor,
-                                              fontWeight: FontWeight.w500,
+                                  for (final target in transitionTargets)
+                                    if (target != primaryTarget)
+                                      PopupMenuItem(
+                                        value: 'status:${target.name}',
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              _transitionIcon(target),
+                                              size: 18,
+                                              color: target == TaskStatus.done
+                                                  ? AppColors.success
+                                                  : AppColors.primary,
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              TaskStatusWorkflow.actionLabel(
+                                                task.status,
+                                                target,
+                                              ),
+                                              style: AppTextStyles.caption
+                                                  .copyWith(
+                                                color:
+                                                    AppColors.headingTextColor,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
                                   if (canDelete)
                                     PopupMenuItem(
                                       value: 'delete',
@@ -266,6 +287,15 @@ class TaskListTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  IconData _transitionIcon(TaskStatus target) {
+    return switch (target) {
+      TaskStatus.inProgress => Icons.play_arrow_rounded,
+      TaskStatus.inReview => Icons.rate_review_outlined,
+      TaskStatus.done => Icons.check_circle_outline,
+      TaskStatus.todo => Icons.inbox_outlined,
+    };
   }
 
   String _statusLabel(TaskStatus status) {

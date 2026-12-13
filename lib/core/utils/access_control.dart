@@ -100,6 +100,25 @@ final class AccessControl {
     });
   }
 
+  /// Assignee, team lead, or workspace admin may change workflow status.
+  static bool canTransitionTaskStatus({
+    required TasksEntity task,
+    required TeamEntity team,
+    required String githubId,
+    required String githubUsername,
+    WorkspaceEntity? workspace,
+    List<MemberEntity> members = const [],
+  }) {
+    return canEditOrCompleteTask(
+      task: task,
+      team: team,
+      githubId: githubId,
+      githubUsername: githubUsername,
+      workspace: workspace,
+      members: members,
+    );
+  }
+
   /// Assignee, team lead, or workspace admin may edit / mark complete.
   static bool canEditOrCompleteTask({
     required TasksEntity task,
