@@ -30,36 +30,73 @@ firebase deploy --only functions
 
 ## `github_webhook`
 
-HTTP function that syncs GitHub pull-request events into Firestore `Tasks`.
+HTTP function that syncs GitHub **pull request**, **pull request review**, and **issue** events into Firestore `Tasks`.
 
-### Deploy
+### Layout (clean architecture)
+
+| Layer | Path | Role |
+|-------|------|------|
+| HTTP | `github_webhook/http/handler.py` | Firebase `Request` / `Response` adapter |
+| Application | `github_webhook/application/webhook_processor.py` | Verify signature, dispatch events |
+| Domain | `github_webhook/domain/*` | Pure rules (PR/issue → `state`, activities) |
+| Data | `github_webhook/data/*` | `TaskStore` port + Firestore implementation |
+
+Only **`github_webhook`** is deployed as the HTTP entry point (`functions/main.py`). Implementations live in `handle_github_webhook_request`; do not add a second deployed function name.
+
+### Deploy (owner)
 
 ```bash
-# Set the webhook secret (Firebase Functions config / Secret Manager)
+# From repo root — project: devhub-d1367
+firebase use devhub-d1367
+
+# Secret (choose one approach your team uses)
 firebase functions:secrets:set GITHUB_WEBHOOK_SECRET
+# Functions runtime must expose it as env GITHUB_WEBHOOK_SECRET (see Firebase param wiring for Python)
 
 firebase deploy --only functions:github_webhook
 ```
 
-If you prefer env vars locally:
+Local / emulator:
 
 ```bash
 export GITHUB_WEBHOOK_SECRET=your-strong-secret
 ```
 
-### GitHub repo settings
+### GitHub repo settings (owner)
 
-1. Repo → Settings → Webhooks → Add webhook  
-2. **Payload URL:** `https://<region>-<project-id>.cloudfunctions.net/github_webhook`  
+1. Repo → **Settings** → **Webhooks** → **Add webhook**  
+2. **Payload URL:** `https://<region>-devhub-d1367.cloudfunctions.net/github_webhook`  
 3. **Content type:** `application/json`  
-4. **Secret:** same as `GITHUB_WEBHOOK_SECRET`  
-5. Events: **Pull requests**, **Pull request reviews**
+4. **Secret:** same value as `GITHUB_WEBHOOK_SECRET`  
+5. **Events:** Pull requests, Pull request reviews, **Issues**  
+6. After save, use **Recent deliveries** to confirm `200` and signature passes.
 
 ### Behavior
 
-- Parses `Fixes #N` / `Closes #N` / `Resolves #N` from PR title/body  
-- Finds teams by `linked repo full name`  
-- Updates `Workspaces/{ws}/Teams/{team}/Tasks/{N}` with `linked_pr` + `state`  
-- Appends `Activities` under that task  
+**Pull requests** (PR title/body must include `Fixes #N` / `Closes #N` / `Resolves #N`):
 
-Developers should mention the issue number in the PR body (e.g. `Fixes #42`) so DevHub can link it.
+| GitHub action | Firestore `state` | Activity `type` |
+|---------------|-------------------|-----------------|
+| opened / reopened | `in_review` | `prOpened` |
+| closed + merged | `closed` | `prMerged` |
+| closed, not merged | `in_progress` | `prClosed` |
+| synchronize / edited | (linked_pr only) | `updated` |
+
+**Pull request reviews:** `approved` → refreshes `linked_pr`, activity `prApproved`.
+
+**Issues** (task doc id = issue number):
+
+| Action | `state` | Activity |
+|--------|---------|----------|
+| closed | `closed` | `statusChanged` |
+| reopened / opened | `open` | `statusChanged` |
+
+Teams are resolved via collection-group query on `linked repo full name` (unchanged field name).
+
+### Tests
+
+```bash
+cd functions
+pip install -r requirements-dev.txt
+PYTHONPATH=. pytest tests -q
+```
