@@ -156,6 +156,13 @@ service cloud.firestore {
         allow create, update, delete: if isWorkspaceAdmin(workspaceId);
       }
 
+      // ----- Announcements (nested) -----
+      // Workspace-wide posts: members read; admins write.
+      match /Announcements/{announcementId} {
+        allow read: if isWorkspaceMember(workspaceId);
+        allow create, update, delete: if isWorkspaceAdmin(workspaceId);
+      }
+
       // ----- Teams (nested) -----
       // Members can collaborate inside teams; workspace admins retain full control.
       match /Teams/{teamId} {
