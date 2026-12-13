@@ -22,6 +22,7 @@ import 'package:dev_hub/features/media/presentation/widgets/voice_recording_bar.
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
@@ -54,6 +55,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _ensureSelfRequested = false;
   int _lastMessageCount = 0;
+  bool _chatMuted = false;
   late final MediaBloc _mediaBloc;
 
   @override
@@ -74,7 +76,46 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadTeamTasks();
+      _loadChatMutePreference();
     });
+  }
+
+  Future<void> _loadChatMutePreference() async {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+  final repo = ref.read(notificationPreferencesRepositoryProvider);
+    final prefs = await repo.load(auth.user.id);
+    if (!mounted) return;
+    setState(() {
+      _chatMuted = prefs.isTeamChatMuted(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+      );
+    });
+  }
+
+  Future<void> _toggleChatMute() async {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+    final nextMuted = !_chatMuted;
+    final repo = ref.read(notificationPreferencesRepositoryProvider);
+    await repo.setTeamChatMuted(
+      userId: auth.user.id,
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+      muted: nextMuted,
+    );
+    if (!mounted) return;
+    setState(() => _chatMuted = nextMuted);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          nextMuted
+              ? 'Chat notifications muted for this team'
+              : 'Chat notifications unmuted for this team',
+        ),
+      ),
+    );
   }
 
   void _ensureSelfInTeam(List<MemberEntity> members) {
@@ -424,6 +465,8 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                 memberCount: memberCount,
                 onTasksTap: _openTasksScreen,
                 onInfoTap: _openTeamInfo,
+                chatNotificationsMuted: _chatMuted,
+                onToggleChatMute: _toggleChatMute,
                 onCallTap: () => debugPrint('[TeamChat] start audio calling'),
                 onVideoTap: () => debugPrint('[TeamChat] start video calling'),
               ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
 import 'package:dev_hub/shared/services/fcm_token_service.dart';
@@ -180,6 +181,19 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _fcmRefreshSub?.cancel();
       _fcmRefreshSub = null;
+
+      final uid = _firebaseAuth.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        try {
+          await _remoteDB.updateUser(
+            userId: uid,
+            fields: {'fcmToken': FieldValue.delete()},
+          );
+        } catch (_) {
+          // Best-effort token cleanup on logout.
+        }
+      }
+      await _fcmTokenService.deleteToken();
 
       //Signs out the user from firebase auth
       await _authService.signOut();

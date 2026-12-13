@@ -90,7 +90,10 @@ import 'package:dev_hub/shared/data/datasources/remote/github_api_data_source.da
 import 'package:dev_hub/shared/data/datasources/remote/supabase_storage_data_source.dart';
 import 'package:dev_hub/shared/data/repository/shared_repository_impl.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
+import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:dev_hub/features/notifications/push_background_handler.dart';
 import 'package:dev_hub/shared/services/fcm_token_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -129,6 +132,8 @@ void main() async {
   );
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final dio = Dio();
   final firestoreInstance = FirebaseFirestore.instance;
@@ -370,6 +375,7 @@ void main() async {
   runApp(
     ProviderScope(
       overrides: [
+        rootNavigatorKeyProvider.overrideWithValue(rootNavigatorKey),
         createIssueUseCaseProvider.overrideWithValue(createIssueUseCase),
         updateIssueUseCaseProvider.overrideWithValue(updateIssueUseCase),
         transitionTaskStatusUseCaseProvider.overrideWithValue(
@@ -496,7 +502,7 @@ void main() async {
               ),
             ),
           ],
-          child: MyApp(),
+          child: MyApp(rootNavigatorKey: rootNavigatorKey),
         ),
       ),
     ),
@@ -504,13 +510,16 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final GlobalKey<NavigatorState> rootNavigatorKey;
+
+  const MyApp({super.key, required this.rootNavigatorKey});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Flutter Demo',
+      navigatorKey: rootNavigatorKey,
       theme: AppTheme.appTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
