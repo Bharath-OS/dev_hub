@@ -13,7 +13,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
     super.key,
     this.milestoneName = 'MVP Release',
     this.dueDate = 'Aug 15, 2026',
-    this.progress = 0.68,
+    this.progress = 0,
     this.onViewDetails,
   });
 

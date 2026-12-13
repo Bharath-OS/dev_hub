@@ -58,7 +58,11 @@ import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.
 import 'package:dev_hub/features/task_management/domain/usecases/transition_task_status_usecase.dart';
 import 'package:dev_hub/features/task_management/providers/my_tasks_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
+import 'package:dev_hub/features/workspace/data/datasource/workspace_announcement_datasource.dart';
+import 'package:dev_hub/features/workspace/data/repository/workspace_announcement_repository_impl.dart';
+import 'package:dev_hub/features/workspace/domain/usecases/workspace_announcement_usecases.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
+import 'package:dev_hub/features/workspace/presentation/providers/workspace_hub_providers.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
@@ -352,6 +356,17 @@ void main() async {
   );
   final selectPictureUseCase = SelectProfilePictureUseCase(sharedRepository);
 
+  final announcementDatasource = WorkspaceAnnouncementDatasourceImpl(
+    firestore: firestoreInstance,
+  );
+  final announcementRepository = WorkspaceAnnouncementRepositoryImpl(
+    announcementDatasource,
+  );
+  final watchWorkspaceAnnouncementsUseCase =
+      WatchWorkspaceAnnouncementsUseCase(announcementRepository);
+  final createWorkspaceAnnouncementUseCase =
+      CreateWorkspaceAnnouncementUseCase(announcementRepository);
+
   runApp(
     ProviderScope(
       overrides: [
@@ -388,6 +403,12 @@ void main() async {
         getTeamsUseCaseProvider.overrideWithValue(getTeamsUseCase),
         getWorkspaceMembersUseCaseProvider.overrideWithValue(
           getWorkspaceMembersUseCase,
+        ),
+        watchWorkspaceAnnouncementsUseCaseProvider.overrideWithValue(
+          watchWorkspaceAnnouncementsUseCase,
+        ),
+        createWorkspaceAnnouncementUseCaseProvider.overrideWithValue(
+          createWorkspaceAnnouncementUseCase,
         ),
       ],
       child: RepositoryProvider.value(
@@ -491,6 +512,8 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Flutter Demo',
       theme: AppTheme.appTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.system,
       home: const SplashScreen(),
     );
   }

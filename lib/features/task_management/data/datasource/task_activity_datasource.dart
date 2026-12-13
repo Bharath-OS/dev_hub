@@ -14,6 +14,13 @@ abstract interface class TaskActivityDatasource {
     required String teamId,
     required String issueId,
   });
+
+  Future<List<TaskActivityModel>> fetchRecentActivities({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+    int limit,
+  });
 }
 
 class TaskActivityDatasourceImpl implements TaskActivityDatasource {
@@ -68,5 +75,23 @@ class TaskActivityDatasourceImpl implements TaskActivityDatasource {
               .map((d) => TaskActivityModel.fromFirestore(d.id, d.data()))
               .toList(),
         );
+  }
+
+  @override
+  Future<List<TaskActivityModel>> fetchRecentActivities({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+    int limit = 5,
+  }) async {
+    final snap = await _col(
+      workspaceId: workspaceId,
+      teamId: teamId,
+      issueId: issueId,
+    ).orderBy('createdAt', descending: true).limit(limit).get();
+
+    return snap.docs
+        .map((d) => TaskActivityModel.fromFirestore(d.id, d.data()))
+        .toList();
   }
 }
