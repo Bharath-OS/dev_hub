@@ -1,0 +1,1 @@
+"""GitHub webhook sync package (domain / data / application layers)."""
