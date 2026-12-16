@@ -6,10 +6,9 @@ import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
-import 'package:dev_hub/features/workspace/presentation/workspace_info_screen.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

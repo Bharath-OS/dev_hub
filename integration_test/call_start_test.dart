@@ -1,0 +1,138 @@
+import 'package:dev_hub/core/routing/app_route_extras.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:dev_hub/features/calls/presentation/screens/outgoing_call_screen.dart';
+import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
+import 'package:dev_hub/features/membership/data/model/member_model.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../test/mock_call_engine.dart';
+import 'helpers/fake_call_stack.dart';
+import 'helpers/test_fixtures.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('successful 1:1 start opens outgoing call UI', (tester) async {
+    final repo = buildFakeTeamCallRepository();
+    final rootKey = GlobalKey<NavigatorState>();
+    final router = GoRouter(
+      navigatorKey: rootKey,
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => ProviderScope(
+            overrides: [
+              teamCallRepositoryProvider.overrideWithValue(repo),
+              callPermissionsServiceProvider.overrideWithValue(
+                FakeCallPermissionsService(),
+              ),
+              callEngineFactoryProvider.overrideWithValue(() => MockCallEngine()),
+            ],
+            child: const _StartCallHarness(calleeGithubId: 'callee-1'),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutePaths.callOutgoing,
+          builder: (context, state) {
+            final extra = state.extra! as CallRouteExtra;
+            return OutgoingCallScreen(
+              call: extra.call,
+              localFirebaseUid: extra.localFirebaseUid,
+            );
+          },
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('start-call-btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OutgoingCallScreen), findsOneWidget);
+    expect(find.textContaining('Ringing'), findsOneWidget);
+  });
+
+  testWidgets('callee_not_on_app shows friendly SnackBar without crashing', (
+    tester,
+  ) async {
+    final repo = buildFakeTeamCallRepository(calleeGithubIdNotOnApp: '0');
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => ProviderScope(
+            overrides: [
+              teamCallRepositoryProvider.overrideWithValue(repo),
+              callPermissionsServiceProvider.overrideWithValue(
+                FakeCallPermissionsService(),
+              ),
+            ],
+            child: const _StartCallHarness(calleeGithubId: '0'),
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('start-call-btn')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Alex hasn\'t joined dev_hub yet, so you can\'t call them',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(OutgoingCallScreen), findsNothing);
+  });
+}
+
+class _StartCallHarness extends ConsumerWidget {
+  const _StartCallHarness({required this.calleeGithubId});
+
+  final String calleeGithubId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      body: Center(
+        child: FilledButton(
+          key: const Key('start-call-btn'),
+          onPressed: () => TeamCallStarter.startOneToOne(
+            context: context,
+            ref: ref,
+            workspaceId: IntegrationFixtures.workspaceId,
+            teamId: IntegrationFixtures.teamId.toString(),
+            callerFirebaseUid: 'caller-firebase',
+            callerDisplayName: 'Caller',
+            callee: MemberModel(
+              uid: calleeGithubId,
+              workspaceId: IntegrationFixtures.workspaceId,
+              memberName: 'Alex',
+              githubUsername: 'alex',
+              memberEmail: 'alex@example.com',
+              memberAvatarUrl: '',
+              role: 'member',
+              joinedAt: DateTime.utc(2026),
+              invitedBy: 'admin-1',
+            ),
+            mediaType: CallMediaType.voice,
+          ),
+          child: const Text('Start call'),
+        ),
+      ),
+    );
+  }
+}

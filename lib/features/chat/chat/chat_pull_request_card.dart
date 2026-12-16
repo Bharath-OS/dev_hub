@@ -5,7 +5,7 @@ import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
 import 'package:dev_hub/features/chat/domain/entity/pull_request_chat_event.dart';
 import 'package:dev_hub/features/chat/domain/mappers/pull_request_chat_card_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ChatPullRequestCard extends StatelessWidget {
   final ChatMessage message;

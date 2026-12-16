@@ -2,7 +2,7 @@ import 'package:dev_hub/features/task_management/presentation/my_tasks_screen.da
 import 'package:dev_hub/shared/presentation/widgets/custom_app_bar.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_host.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_text_styles.dart';
 import 'features/profile/presentation/profile_screen.dart';

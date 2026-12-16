@@ -1,7 +1,7 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Picks a team when a workspace-level action needs team context.
 class TeamPickerSheet extends StatelessWidget {

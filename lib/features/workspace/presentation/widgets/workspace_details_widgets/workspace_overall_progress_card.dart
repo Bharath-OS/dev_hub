@@ -2,7 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/workspace/domain/workspace_task_progress.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WorkspaceOverallProgressCard extends StatelessWidget {
   final WorkspaceTaskProgress progress;

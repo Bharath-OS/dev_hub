@@ -5,7 +5,7 @@ import 'package:dev_hub/features/media/presentation/widgets/audio_message_conten
 import 'package:dev_hub/features/media/presentation/widgets/file_message_content.dart';
 import 'package:dev_hub/features/media/presentation/widgets/image_message_content.dart';
 import 'package:dev_hub/features/media/presentation/widgets/media_bubble_frame.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Chat bubble for image, document and voice messages.
 ///

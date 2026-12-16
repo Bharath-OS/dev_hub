@@ -4,7 +4,7 @@ import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -90,7 +90,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
                   data: (c) =>
                       c?.status == TeamCallStatus.ringing ? 'Ringing…' : 'Calling…',
                   loading: () => 'Ringing…',
-                  error: (_, __) => 'Ringing…',
+                  error: (_, _) => 'Ringing…',
                 ),
                 style: AppTextStyles.body.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,

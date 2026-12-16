@@ -3,7 +3,7 @@ import 'package:dev_hub/features/workspace/domain/entity/github_repository_entit
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dev_hub/shared/presentation/widgets/entity_avatar_upload_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';

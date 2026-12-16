@@ -108,7 +108,7 @@ abstract final class AppRoutePaths {
           :final teamId,
           :final callId,
         ):
-        return teamChat(workspaceId: workspaceId, teamId: teamId) +
+        return '${teamChat(workspaceId: workspaceId, teamId: teamId)}'
             '?incomingCallId=$callId';
       case UnhandledNotificationIntent():
         return null;

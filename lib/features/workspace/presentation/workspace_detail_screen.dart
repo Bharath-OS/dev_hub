@@ -5,12 +5,10 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
-import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
 import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
@@ -23,7 +21,7 @@ import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/wo
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/workspace_hub_overview_tab.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/workspace_hub_tasks_tab.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

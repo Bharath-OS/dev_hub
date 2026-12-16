@@ -5,7 +5,7 @@ import 'package:dev_hub/features/notifications/data/user_notification_preference
 import 'package:dev_hub/features/notifications/domain/notification_payload_parser.dart';
 import 'package:dev_hub/features/notifications/domain/push_messaging_gateway.dart';
 import 'package:dev_hub/features/notifications/presentation/push_notification_coordinator.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final rootNavigatorKeyProvider = Provider<GlobalKey<NavigatorState>>(

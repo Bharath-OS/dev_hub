@@ -1,10 +1,9 @@
 import 'package:dev_hub/core/routing/app_route_extras.dart';
-import 'package:dev_hub/features/notifications/data/notification_deep_link_resolver.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

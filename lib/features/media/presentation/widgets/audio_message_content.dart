@@ -4,7 +4,7 @@ import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/media/presentation/bloc/audio_playback_cubit.dart';
 import 'package:dev_hub/features/media/presentation/utils/media_formatters.dart';
 import 'package:dev_hub/features/media/presentation/widgets/voice_waveform.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AudioMessageContent extends StatelessWidget {

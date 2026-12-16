@@ -2,7 +2,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/edit_username_bottom_sheet_content.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';

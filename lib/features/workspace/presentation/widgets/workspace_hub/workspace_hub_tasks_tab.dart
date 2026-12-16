@@ -2,14 +2,13 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
-import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/domain/workspace_task_progress.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_hub_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class WorkspaceHubTasksTab extends ConsumerWidget {

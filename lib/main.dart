@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/constants/api_endpoints.dart';
 import 'package:dev_hub/core/constants/local_storage_keys.dart';
-import 'package:dev_hub/core/constants/theme.dart';
 import 'package:dev_hub/features/auth/domain/usecases/auth_usecases/auth_logout_usecase.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource_impl.dart';
@@ -96,7 +95,7 @@ import 'package:dev_hub/shared/services/fcm_token_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

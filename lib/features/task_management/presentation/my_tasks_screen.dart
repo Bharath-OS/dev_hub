@@ -9,7 +9,6 @@ import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
-import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter_chips.dart';
@@ -22,7 +21,7 @@ import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -165,7 +164,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       return;
     }
     context.openTaskDetail(
-      team: team!,
+      team: team,
       task: task,
       githubUsername: username,
     );

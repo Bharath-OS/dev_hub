@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/media/presentation/utils/media_formatters.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shown in place of the chat input row while a voice message is recorded.
 class VoiceRecordingBar extends StatefulWidget {

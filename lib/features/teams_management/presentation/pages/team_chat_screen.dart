@@ -31,15 +31,12 @@ import 'package:dev_hub/features/calls/presentation/widgets/team_call_peer_picke
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
-import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
-import 'package:dev_hub/features/task_management/presentation/team_tasks_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/features/teams_management/presentation/pages/team_info_screen.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -367,7 +364,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     if (match == null || !mounted) return;
     context.openTaskDetail(
       team: widget.team,
-      task: match!,
+      task: match,
       githubUsername: user.githubUsername,
     );
   }

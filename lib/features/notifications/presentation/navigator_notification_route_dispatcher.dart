@@ -5,28 +5,24 @@ import 'package:dev_hub/features/calls/presentation/services/team_call_starter.d
 import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace_detail_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatcher {
   NavigatorNotificationRouteDispatcher({
-    required GlobalKey<NavigatorState> navigatorKey,
-    required NotificationDeepLinkResolver resolver,
-    required String githubUsername,
-    required String githubId,
-    required String firebaseUid,
-  })  : _navigatorKey = navigatorKey,
-        _resolver = resolver,
-        _githubUsername = githubUsername,
-        _githubId = githubId,
-        _firebaseUid = firebaseUid;
+    required this.navigatorKey,
+    required this.resolver,
+    required this.githubUsername,
+    required this.githubId,
+    required this.firebaseUid,
+  });
 
-  final GlobalKey<NavigatorState> _navigatorKey;
-  final NotificationDeepLinkResolver _resolver;
-  final String _githubUsername;
-  final String _githubId;
-  final String _firebaseUid;
+  final GlobalKey<NavigatorState> navigatorKey;
+  final NotificationDeepLinkResolver resolver;
+  final String githubUsername;
+  final String githubId;
+  final String firebaseUid;
 
-  NavigatorState? get _nav => _navigatorKey.currentState;
+  NavigatorState? get _nav => navigatorKey.currentState;
 
   @override
   Future<void> dispatch(NotificationRouteIntent intent) async {
@@ -83,7 +79,7 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
     required String teamId,
     required String callId,
   }) async {
-    final call = await _resolver.loadCall(
+    final call = await resolver.loadCall(
       workspaceId: workspaceId,
       teamId: teamId,
       callId: callId,
@@ -92,19 +88,19 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
     await TeamCallStarter.openIncoming(
       context: nav.context,
       call: call,
-      localFirebaseUid: _firebaseUid,
+      localFirebaseUid: firebaseUid,
     );
   }
 
   Future<void> _openWorkspace(NavigatorState nav, String workspaceId) async {
-    final workspace = await _resolver.loadWorkspace(workspaceId);
+    final workspace = await resolver.loadWorkspace(workspaceId);
     if (workspace == null) return;
     nav.push(
       MaterialPageRoute(
         builder: (_) => WorkspaceDetailScreen(
           workspaceId: workspace.id,
-          userId: _githubId,
-          gitHubUsername: _githubUsername,
+          userId: githubId,
+          gitHubUsername: githubUsername,
         ),
       ),
     );
@@ -116,8 +112,8 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
     required String teamId,
     String? taskId,
   }) async {
-    final workspace = await _resolver.loadWorkspace(workspaceId);
-    final team = await _resolver.loadTeam(
+    final workspace = await resolver.loadWorkspace(workspaceId);
+    final team = await resolver.loadTeam(
       workspaceId: workspaceId,
       teamId: teamId,
     );
@@ -130,7 +126,7 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
     );
 
     if (taskId == null || taskId.isEmpty) return;
-    final task = await _resolver.loadTask(
+    final task = await resolver.loadTask(
       workspaceId: workspaceId,
       teamId: teamId,
       taskId: taskId,
@@ -141,7 +137,7 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
         builder: (_) => TaskDetailScreen(
           team: team,
           task: task,
-          githubUsername: _githubUsername,
+          githubUsername: githubUsername,
         ),
       ),
     );

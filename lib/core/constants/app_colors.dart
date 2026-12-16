@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Clean and organized color palette for DevHub, strictly following design.md specs.
 class AppColors {

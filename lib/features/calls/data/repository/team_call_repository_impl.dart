@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/features/calls/data/datasource/start_team_call_datasource.dart';
 import 'package:dev_hub/features/calls/data/datasource/team_call_firestore_datasource.dart';
-import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/domain/failures/start_team_call_failure.dart';
@@ -64,7 +63,7 @@ class TeamCallRepository {
       fields: {
         'status': terminalStatus.firestoreValue,
         'endedAt': Timestamp.fromDate(now),
-        if (durationSeconds != null) 'durationSeconds': durationSeconds,
+        'durationSeconds': ?durationSeconds,
       },
     );
   }

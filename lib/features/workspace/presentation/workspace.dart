@@ -10,7 +10,7 @@ import 'package:dev_hub/features/workspace/presentation/widgets/workspace_manage
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_filter_chips.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_search_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../shared/presentation/widgets/custom_bottom_sheet.dart';

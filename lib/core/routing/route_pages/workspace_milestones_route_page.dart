@@ -1,6 +1,6 @@
 import 'package:dev_hub/core/routing/app_route_extras.dart';
 import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 class WorkspaceMilestonesRoutePage extends StatelessWidget {

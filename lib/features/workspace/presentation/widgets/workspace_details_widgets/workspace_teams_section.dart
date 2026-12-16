@@ -6,7 +6,7 @@ import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/team_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/teams_empty_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WorkspaceTeamsSection extends StatelessWidget {
   final List<TeamEntity> teams;

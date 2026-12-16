@@ -7,12 +7,11 @@ import 'package:flutter/foundation.dart';
 
 class PushNotificationCoordinator {
   PushNotificationCoordinator({
-    required PushMessagingGateway gateway,
+    required this.gateway,
     NotificationPayloadParser? parser,
-  })  : _gateway = gateway,
-        _parser = parser ?? const NotificationPayloadParser();
+  }) : _parser = parser ?? const NotificationPayloadParser();
 
-  final PushMessagingGateway _gateway;
+  final PushMessagingGateway gateway;
   final NotificationPayloadParser _parser;
 
   NotificationRouteDispatcher? _dispatcher;
@@ -34,13 +33,13 @@ class PushNotificationCoordinator {
     if (_started) return;
     _started = true;
 
-    final initial = await _gateway.getInitialMessage();
+    final initial = await gateway.getInitialMessage();
     if (initial != null) {
       _handleOpenedMessage(initial);
     }
 
-    _gateway.onMessageOpenedApp.listen(_handleOpenedMessage);
-    _gateway.onForegroundMessage.listen((message) {
+    gateway.onMessageOpenedApp.listen(_handleOpenedMessage);
+    gateway.onForegroundMessage.listen((message) {
       debugPrint(
         'FCM foreground message: ${message.notification?.title ?? message.data['type']}',
       );

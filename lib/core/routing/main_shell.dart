@@ -5,7 +5,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/profile/presentation/profile_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 class MainShell extends StatelessWidget {

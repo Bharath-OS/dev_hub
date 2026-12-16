@@ -1,6 +1,6 @@
 import 'package:dev_hub/core/routing/app_route_extras.dart';
 import 'package:dev_hub/features/teams_management/presentation/pages/team_info_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 class TeamInfoRoutePage extends StatelessWidget {

@@ -2,7 +2,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/core/routing/router_scope.dart';
 import 'package:dev_hub/features/notifications/presentation/go_router_notification_route_dispatcher.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

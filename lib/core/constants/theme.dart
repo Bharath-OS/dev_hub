@@ -1,9 +1,9 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
-  static final appTheme = ThemeData.light().copyWith(
+  static final appTheme = ThemeData.light(useMaterial3: true).copyWith(
     scaffoldBackgroundColor: AppColors.surfaceContainerLow,
     colorScheme: ColorScheme.light(
       primary: AppColors.primaryContainer,
@@ -79,7 +79,7 @@ class AppTheme {
     ),
   );
 
-  static final darkTheme = ThemeData.dark().copyWith(
+  static final darkTheme = ThemeData.dark(useMaterial3: true).copyWith(
     scaffoldBackgroundColor: const Color(0xFF121318),
     colorScheme: const ColorScheme.dark(
       primary: AppColors.primaryContainer,
@@ -107,6 +107,5 @@ class AppTheme {
       backgroundColor: AppColors.primaryContainer,
       foregroundColor: AppColors.white,
     ),
-    useMaterial3: true,
   );
 }

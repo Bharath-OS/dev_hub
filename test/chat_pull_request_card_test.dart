@@ -1,6 +1,6 @@
 import 'package:dev_hub/features/chat/chat/chat_pull_request_card.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
