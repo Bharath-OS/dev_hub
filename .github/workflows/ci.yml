@@ -65,7 +65,19 @@ jobs:
           org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC
           kotlin.daemon.jvmargs=-Xmx1536m
           org.gradle.daemon=false
-          org.gradle.workers.max=2
+          org.gradle.workers.max=1
+          org.gradle.parallel=false
+          android.lint.checkReleaseBuilds=false
+          EOF
+          # Ephemeral overrides on the runner (repo android/gradle.properties unchanged in git).
+          cat >> android/gradle.properties <<'EOF'
+
+          # CI hosted-runner overrides
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC
+          kotlin.daemon.jvmargs=-Xmx1536m
+          org.gradle.daemon=false
+          org.gradle.workers.max=1
+          org.gradle.parallel=false
           android.lint.checkReleaseBuilds=false
           EOF
 
