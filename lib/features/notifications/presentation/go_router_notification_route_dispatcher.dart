@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dev_hub/core/routing/app_route_extras.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/notifications/domain/notification_deep_link_resolver.dart';
@@ -21,30 +23,30 @@ class GoRouterNotificationRouteDispatcher
   Future<void> dispatch(NotificationRouteIntent intent) async {
     switch (intent) {
       case IncomingCallNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-          :final callId,
-        ):
+        :final workspaceId,
+        :final teamId,
+        :final callId,
+      ):
         await _openIncomingCall(
           workspaceId: workspaceId,
           teamId: teamId,
           callId: callId,
         );
       case ChatNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-          :final taskId,
-        ):
+        :final workspaceId,
+        :final teamId,
+        :final taskId,
+      ):
         await _openChat(
           workspaceId: workspaceId,
           teamId: teamId,
           taskId: taskId,
         );
       case TaskNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-          :final taskId,
-        ):
+        :final workspaceId,
+        :final teamId,
+        :final taskId,
+      ):
         await _openChat(
           workspaceId: workspaceId,
           teamId: teamId,
@@ -52,10 +54,7 @@ class GoRouterNotificationRouteDispatcher
         );
       case WorkspaceInvitationNotificationIntent(:final workspaceId):
         router.push(AppRoutePaths.workspace(workspaceId));
-      case TeamInvitationNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-        ):
+      case TeamInvitationNotificationIntent(:final workspaceId, :final teamId):
         router.push(
           AppRoutePaths.teamChat(workspaceId: workspaceId, teamId: teamId),
         );
@@ -75,9 +74,11 @@ class GoRouterNotificationRouteDispatcher
       callId: callId,
     );
     if (call == null) return;
-    await router.push(
-      AppRoutePaths.callIncoming,
-      extra: CallRouteExtra(call: call, localFirebaseUid: firebaseUid),
+    unawaited(
+      router.push(
+        AppRoutePaths.callIncoming,
+        extra: CallRouteExtra(call: call, localFirebaseUid: firebaseUid),
+      ),
     );
   }
 
@@ -86,8 +87,10 @@ class GoRouterNotificationRouteDispatcher
     required String teamId,
     String? taskId,
   }) async {
-    await router.push(
-      AppRoutePaths.teamChat(workspaceId: workspaceId, teamId: teamId),
+    unawaited(
+      router.push(
+        AppRoutePaths.teamChat(workspaceId: workspaceId, teamId: teamId),
+      ),
     );
     if (taskId == null || taskId.isEmpty) return;
     final task = await resolver.loadTask(
@@ -101,11 +104,13 @@ class GoRouterNotificationRouteDispatcher
       teamId: teamId,
     );
     if (team == null) return;
-    await router.push(
-      AppRoutePaths.teamTaskDetail(
-        workspaceId: workspaceId,
-        teamId: teamId,
-        taskId: taskId,
+    unawaited(
+      router.push(
+        AppRoutePaths.teamTaskDetail(
+          workspaceId: workspaceId,
+          teamId: teamId,
+          taskId: taskId,
+        ),
       ),
     );
   }
