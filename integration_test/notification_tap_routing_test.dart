@@ -12,7 +12,6 @@ import 'helpers/test_fixtures.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  ensureFirebaseCoreMocks();
 
   testWidgets('chat notification payload routes to team chat via go_router', (
     tester,

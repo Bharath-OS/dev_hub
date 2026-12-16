@@ -1,5 +1,6 @@
 import 'package:dev_hub/features/notifications/data/firebase_push_messaging_gateway.dart';
 import 'package:dev_hub/features/notifications/data/notification_deep_link_resolver.dart';
+import 'package:dev_hub/features/notifications/domain/notification_deep_link_resolver.dart';
 import 'package:dev_hub/features/notifications/data/notification_preferences_repository.dart';
 import 'package:dev_hub/features/notifications/data/user_notification_preferences_datasource.dart';
 import 'package:dev_hub/features/notifications/domain/notification_payload_parser.dart';
@@ -32,8 +33,9 @@ final notificationPreferencesRepositoryProvider =
   ),
 );
 
-final notificationDeepLinkResolverProvider = Provider<NotificationDeepLinkResolver>(
-  (ref) => NotificationDeepLinkResolver(),
+final notificationDeepLinkResolverProvider =
+    Provider<NotificationDeepLinkResolver>(
+  (ref) => FirestoreNotificationDeepLinkResolver(),
 );
 
 final pushNotificationCoordinatorProvider = Provider<PushNotificationCoordinator>(

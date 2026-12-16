@@ -1,4 +1,4 @@
-import 'package:dev_hub/features/notifications/data/notification_deep_link_resolver.dart';
+import 'package:dev_hub/features/notifications/domain/notification_deep_link_resolver.dart';
 import 'package:dev_hub/features/notifications/domain/notification_route_dispatcher.dart';
 import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart';
 import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';

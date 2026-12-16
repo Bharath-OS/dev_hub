@@ -122,7 +122,9 @@ void main() {
       expect(state.error, contains('Cannot move'));
     });
 
-    testWidgets('TaskStatusActions hides impossible transitions', (tester) async {
+    testWidgets('TaskStatusActions offers reopen for done tasks only', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -134,10 +136,15 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(find.text('Reopen'), findsOneWidget);
       expect(
         TaskStatusWorkflow.canTransition(TaskStatus.todo, TaskStatus.done),
         isFalse,
+      );
+      expect(
+        TaskStatusWorkflow.canTransition(TaskStatus.done, TaskStatus.inProgress),
+        isTrue,
       );
     });
   });

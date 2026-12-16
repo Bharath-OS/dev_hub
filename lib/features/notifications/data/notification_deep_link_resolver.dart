@@ -1,26 +1,31 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
-import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/notifications/domain/notification_deep_link_resolver.dart';
 import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/data/model/workspace_model.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 
-/// Loads Firestore documents needed for notification deep links.
-class NotificationDeepLinkResolver {
+/// Firestore-backed [NotificationDeepLinkResolver] for production.
+class FirestoreNotificationDeepLinkResolver
+    implements NotificationDeepLinkResolver {
   final FirebaseFirestore _firestore;
 
-  NotificationDeepLinkResolver({FirebaseFirestore? firestore})
+  FirestoreNotificationDeepLinkResolver({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;
 
+  @override
   Future<WorkspaceEntity?> loadWorkspace(String workspaceId) async {
-    final snap = await _firestore.collection('Workspaces').doc(workspaceId).get();
+    final snap =
+        await _firestore.collection('Workspaces').doc(workspaceId).get();
     if (!snap.exists || snap.data() == null) return null;
     return WorkspaceModel.fromFirestore(snap.data()!);
   }
 
+  @override
   Future<TeamEntity?> loadTeam({
     required String workspaceId,
     required String teamId,
@@ -42,6 +47,7 @@ class NotificationDeepLinkResolver {
     return TeamModel.fromMap(data);
   }
 
+  @override
   Future<TeamCallEntity?> loadCall({
     required String workspaceId,
     required String teamId,
@@ -59,6 +65,7 @@ class NotificationDeepLinkResolver {
     return TeamCallModel.fromFirestore(snap.id, snap.data()!).toEntity();
   }
 
+  @override
   Future<TasksEntity?> loadTask({
     required String workspaceId,
     required String teamId,

@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_route_extras.dart';
+import 'package:dev_hub/features/calls/data/repository/team_call_repository_impl.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
@@ -20,6 +21,7 @@ void main() {
 
   testWidgets('successful 1:1 start opens outgoing call UI', (tester) async {
     final repo = buildFakeTeamCallRepository();
+    final overrides = _callOverrides(repo, includeMockEngine: true);
     final rootKey = GlobalKey<NavigatorState>();
     final router = GoRouter(
       navigatorKey: rootKey,
@@ -27,15 +29,8 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (context, _) => ProviderScope(
-            overrides: [
-              teamCallRepositoryProvider.overrideWithValue(repo),
-              callPermissionsServiceProvider.overrideWithValue(
-                FakeCallPermissionsService(),
-              ),
-              callEngineFactoryProvider.overrideWithValue(() => MockCallEngine()),
-            ],
-            child: const _StartCallHarness(calleeGithubId: 'callee-1'),
+          builder: (context, _) => const _StartCallHarness(
+            calleeGithubId: 'callee-1',
           ),
         ),
         GoRoute(
@@ -51,7 +46,12 @@ void main() {
       ],
     );
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [...overrides],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('start-call-btn')));
@@ -70,20 +70,17 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (context, _) => ProviderScope(
-            overrides: [
-              teamCallRepositoryProvider.overrideWithValue(repo),
-              callPermissionsServiceProvider.overrideWithValue(
-                FakeCallPermissionsService(),
-              ),
-            ],
-            child: const _StartCallHarness(calleeGithubId: '0'),
-          ),
+          builder: (context, _) => const _StartCallHarness(calleeGithubId: '0'),
         ),
       ],
     );
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [..._callOverrides(repo)],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('start-call-btn')));
@@ -97,6 +94,19 @@ void main() {
     );
     expect(find.byType(OutgoingCallScreen), findsNothing);
   });
+}
+
+Iterable _callOverrides(
+  TeamCallRepository repo, {
+  bool includeMockEngine = false,
+}) sync* {
+  yield teamCallRepositoryProvider.overrideWithValue(repo);
+  yield callPermissionsServiceProvider.overrideWithValue(
+    FakeCallPermissionsService(),
+  );
+  if (includeMockEngine) {
+    yield callEngineFactoryProvider.overrideWithValue(() => MockCallEngine());
+  }
 }
 
 class _StartCallHarness extends ConsumerWidget {
