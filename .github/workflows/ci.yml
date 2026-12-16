@@ -26,6 +26,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -88,8 +99,8 @@ jobs:
           else
             sudo swapoff /swapfile 2>/dev/null || true
             sudo rm -f /swapfile
-            if ! sudo fallocate -l 6G /swapfile 2>/dev/null; then
-              sudo dd if=/dev/zero of=/swapfile bs=1M count=6144 status=none
+            if ! sudo fallocate -l 4G /swapfile 2>/dev/null; then
+              sudo dd if=/dev/zero of=/swapfile bs=1M count=4096 status=none
             fi
             sudo chmod 600 /swapfile
             sudo mkswap /swapfile
