@@ -223,10 +223,8 @@ service cloud.firestore {
 
           allow read: if isWorkspaceMember(workspaceId);
 
-          allow create: if isWorkspaceMember(workspaceId)
-              && request.resource.data.callerUid == request.auth.uid
-              && request.resource.data.workspaceId == workspaceId
-              && request.resource.data.teamId == teamId;
+          // Created only by the start_team_call Cloud Function (Admin SDK).
+          allow create: if false;
 
           allow update: if isWorkspaceMember(workspaceId) && (
             isCallParticipant()

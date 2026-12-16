@@ -18,12 +18,14 @@ from notifications import (  # noqa: E402,F401
 )
 
 from agora_rtc_token import agora_rtc_token  # noqa: E402,F401
+from start_team_call import start_team_call  # noqa: E402,F401
 from github_webhook.http.handler import handle_github_webhook_request  # noqa: E402
 
 
 @https_fn.on_request(
     cors=options.CorsOptions(cors_origins="*", cors_methods=["post", "get"]),
     memory=options.MemoryOption.MB_256,
+    secrets=["GITHUB_WEBHOOK_SECRET"],
 )
 def github_webhook(req: https_fn.Request) -> https_fn.Response:
     """Canonical exported HTTP function for GitHub repo webhooks.

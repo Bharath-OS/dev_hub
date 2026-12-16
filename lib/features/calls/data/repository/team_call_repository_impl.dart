@@ -1,40 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/features/calls/data/datasource/start_team_call_datasource.dart';
 import 'package:dev_hub/features/calls/data/datasource/team_call_firestore_datasource.dart';
 import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/calls/domain/failures/start_team_call_failure.dart';
+import 'package:fpdart/fpdart.dart';
 
 class TeamCallRepository {
   final TeamCallFirestoreDatasource _datasource;
+  final StartTeamCallDatasource _startCallDatasource;
 
-  TeamCallRepository(this._datasource);
+  TeamCallRepository(this._datasource, this._startCallDatasource);
 
-  Future<TeamCallEntity> startOutgoingCall({
+  Future<Either<StartTeamCallFailure, TeamCallEntity>> startOutgoingCall({
     required String workspaceId,
     required String teamId,
-    required String callerUid,
-    required String callerName,
-    required String calleeUid,
-    required String calleeName,
+    required String calleeGithubId,
+    required String calleeDisplayName,
     required CallMediaType mediaType,
-  }) async {
-    final channelName =
-        'team_${teamId}_${DateTime.now().millisecondsSinceEpoch}';
-    final model = TeamCallModel(
-      id: '',
+  }) {
+    return _startCallDatasource.startOneToOne(
       workspaceId: workspaceId,
       teamId: teamId,
-      channelName: channelName,
-      callerUid: callerUid,
-      callerName: callerName,
-      calleeUid: calleeUid,
-      calleeName: calleeName,
+      calleeGithubId: calleeGithubId,
+      calleeDisplayName: calleeDisplayName,
       mediaType: mediaType,
-      status: TeamCallStatus.ringing,
-      createdAt: DateTime.now(),
     );
-    final id = await _datasource.createCall(model);
-    return model.copyWith(id: id).toEntity();
   }
 
   Future<void> respondToCall({
