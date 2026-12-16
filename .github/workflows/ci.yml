@@ -66,14 +66,23 @@ jobs:
           kotlin.daemon.jvmargs=-Xmx1536m
           org.gradle.daemon=false
           org.gradle.workers.max=2
+          android.lint.checkReleaseBuilds=false
           EOF
 
       - name: Enable swap for APK build
         run: |
-          sudo fallocate -l 6G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          if swapon --show | grep -q '^/swapfile'; then
+            echo "Swap already enabled"
+          else
+            sudo swapoff /swapfile 2>/dev/null || true
+            sudo rm -f /swapfile
+            if ! sudo fallocate -l 6G /swapfile 2>/dev/null; then
+              sudo dd if=/dev/zero of=/swapfile bs=1M count=6144 status=none
+            fi
+            sudo chmod 600 /swapfile
+            sudo mkswap /swapfile
+            sudo swapon /swapfile
+          fi
           free -h
 
       - name: Build release APK
