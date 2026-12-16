@@ -100,7 +100,10 @@ jobs:
       - name: Build release APK
         env:
           AGORA_APP_ID: ${{ secrets.AGORA_APP_ID }}
+          GRADLE_OPTS: '-Dorg.gradle.daemon=false -Dorg.gradle.parallel=false'
         run: |
+          cd android && ./gradlew --stop 2>/dev/null || true
+          cd ..
           flutter build apk --release \
             --dart-define=AGORA_APP_ID="${AGORA_APP_ID:-}"
 
