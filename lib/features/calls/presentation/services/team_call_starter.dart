@@ -1,15 +1,11 @@
-import 'package:dev_hub/features/calls/data/datasource/call_user_lookup_datasource.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/calls/domain/failures/start_team_call_failure.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
-import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-final callUserLookupDatasourceProvider = Provider<CallUserLookupDatasource>(
-  (ref) => CallUserLookupDatasourceImpl(),
-);
 
 class TeamCallStarter {
   static Future<void> startOneToOne({
@@ -38,38 +34,33 @@ class TeamCallStarter {
       return;
     }
 
-    final lookup = ref.read(callUserLookupDatasourceProvider);
-    final calleeUid =
-        await lookup.firebaseUidForGithubUsername(callee.githubUsername);
-    if (!context.mounted) return;
-    if (calleeUid == null || calleeUid.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'This teammate has not opened DevHub with this account yet.',
-          ),
-        ),
-      );
-      return;
-    }
+    final calleeLabel = callee.memberName.isNotEmpty
+        ? callee.memberName
+        : callee.githubUsername;
 
     final repo = ref.read(teamCallRepositoryProvider);
-    final call = await repo.startOutgoingCall(
+    final startResult = await repo.startOutgoingCall(
       workspaceId: workspaceId,
       teamId: teamId,
-      callerUid: callerFirebaseUid,
-      callerName: callerDisplayName,
-      calleeUid: calleeUid,
-      calleeName: callee.memberName.isNotEmpty
-          ? callee.memberName
-          : callee.githubUsername,
+      calleeGithubId: callee.uid,
+      calleeDisplayName: calleeLabel,
       mediaType: mediaType,
     );
 
     if (!context.mounted) return;
-    await context.openOutgoingCall(
-      call: call,
-      localFirebaseUid: callerFirebaseUid,
+
+    await startResult.fold(
+      (failure) async {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(failure.message)),
+        );
+      },
+      (call) async {
+        await context.openOutgoingCall(
+          call: call,
+          localFirebaseUid: callerFirebaseUid,
+        );
+      },
     );
   }
 

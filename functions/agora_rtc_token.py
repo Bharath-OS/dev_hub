@@ -62,6 +62,6 @@ def issue_agora_rtc_token(req: https_fn.CallableRequest) -> dict:
     return {"token": token, "appId": app_id, "uid": uid}
 
 
-@https_fn.on_call()
+@https_fn.on_call(secrets=["AGORA_APP_CERTIFICATE"])
 def agora_rtc_token(req: https_fn.CallableRequest) -> dict:
     return issue_agora_rtc_token(req)
