@@ -2,7 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/media/presentation/widgets/media_sender_avatar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bubble chrome shared by image, document and voice messages. Mirrors the
 /// text bubble: outgoing on the right, incoming on the left with avatar and

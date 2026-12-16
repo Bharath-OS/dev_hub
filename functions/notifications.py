@@ -5,6 +5,8 @@ Events:
   - Workspaces/{ws}/Members/{id} written      → member when a new team_id is added
   - Workspaces/{ws}/Teams/{team}/Tasks/{id} created → assignees
   - Workspaces/{ws}/Teams/{team}/Tasks/{id} updated → creator when state → closed
+  - Workspaces/{ws}/Teams/{team}/Messages/{id} created → team members (not sender)
+  - Workspaces/{ws}/Teams/{team}/Calls/{id} created → callee (incoming call)
 """
 
 from __future__ import annotations
@@ -128,6 +130,79 @@ def _resolve_invitee_tokens(db: Any, data: dict[str, Any]) -> list[str]:
 
     github_id = data.get("id") or data.get("invitee_id") or data.get("inviteeId")
     tokens.extend(_tokens_for_github_id(db, github_id))
+
+    return list(dict.fromkeys(t for t in tokens if t))
+
+
+def _chat_notification_body(data: dict[str, Any]) -> str:
+    msg_type = (data.get("type") or "text").strip()
+    text = (data.get("text") or "").strip()
+    if msg_type == "pullRequest":
+        title = (data.get("prTitle") or "Pull request").strip()
+        return title[:120] if title else "New pull request activity"
+    if msg_type == "taskCreated":
+        title = (data.get("taskTitle") or "Task").strip()
+        return f"Task created: {title}"[:120]
+    if text:
+        return text[:120]
+    return "New team message"
+
+
+def _muted_team_chat_keys(data: dict[str, Any] | None) -> set[str]:
+    if not data:
+        return set()
+    raw = data.get("mutedTeamChatKeys") or []
+    if not isinstance(raw, list):
+        return set()
+    return {str(item).strip() for item in raw if str(item).strip()}
+
+
+def _push_enabled(data: dict[str, Any] | None) -> bool:
+    if not data:
+        return True
+    return data.get("pushNotificationsEnabled", True) is not False
+
+
+def _github_id_from_member_doc(member_id: str, data: dict[str, Any]) -> Any:
+    if (data.get("id") or data.get("uid")):
+        return data.get("id") or data.get("uid")
+    return member_id
+
+
+def _tokens_for_team_chat_recipients(
+    db: Any,
+    *,
+    workspace_id: str,
+    team_id: str,
+    sender_uid: str,
+) -> list[str]:
+    """FCM tokens for workspace members on this team, honouring user prefs."""
+    members = (
+        db.collection("Workspaces")
+        .document(workspace_id)
+        .collection("Members")
+        .where("team_ids", "array_contains", team_id)
+        .stream()
+    )
+
+    tokens: list[str] = []
+    mute_key = f"{workspace_id}|{team_id}"
+
+    for member_snap in members:
+        member_data = member_snap.to_dict() or {}
+        github_id = _github_id_from_member_doc(member_snap.id, member_data)
+        user_snaps = (
+            db.collection("Users").where("githubId", "==", int(github_id)).limit(3).stream()
+        )
+        for user_snap in user_snaps:
+            if user_snap.id == sender_uid:
+                continue
+            user_data = user_snap.to_dict() or {}
+            if not _push_enabled(user_data):
+                continue
+            if mute_key in _muted_team_chat_keys(user_data):
+                continue
+            tokens.extend(_tokens_from_user_doc(user_data))
 
     return list(dict.fromkeys(t for t in tokens if t))
 
@@ -338,5 +413,94 @@ def on_task_completed(
             "workspaceId": event.params["workspaceId"],
             "teamId": event.params["teamId"],
             "taskId": event.params["taskId"],
+        },
+    )
+
+
+@firestore_fn.on_document_created(
+    document="Workspaces/{workspaceId}/Teams/{teamId}/Messages/{messageId}",
+    memory=options.MemoryOption.MB_256,
+)
+def on_team_chat_message_created(
+    event: firestore_fn.Event[firestore_fn.DocumentSnapshot | None],
+) -> None:
+    """Notify team members when a new chat message is created (skip sender)."""
+    if event.data is None:
+        return
+
+    data = event.data.to_dict() or {}
+    workspace_id = event.params["workspaceId"]
+    team_id = event.params["teamId"]
+    sender_uid = (data.get("senderId") or "").strip()
+    sender_name = (data.get("senderName") or "Someone").strip() or "Someone"
+
+    db = _db()
+    tokens = _tokens_for_team_chat_recipients(
+        db,
+        workspace_id=workspace_id,
+        team_id=team_id,
+        sender_uid=sender_uid,
+    )
+
+    team_label = _team_name(db, workspace_id, team_id)
+    body = _chat_notification_body(data)
+    task_id = (data.get("taskId") or "").strip()
+
+    payload = {
+        "type": "chat_message",
+        "workspaceId": workspace_id,
+        "teamId": team_id,
+        "messageId": event.params["messageId"],
+    }
+    if task_id:
+        payload["taskId"] = task_id
+
+    _send_push(
+        tokens=tokens,
+        title=f"{sender_name} · {team_label}",
+        body=body,
+        data=payload,
+    )
+
+
+@firestore_fn.on_document_created(
+    document="Workspaces/{workspaceId}/Teams/{teamId}/Calls/{callId}",
+    memory=options.MemoryOption.MB_256,
+)
+def on_team_call_ringing(
+    event: firestore_fn.Event[firestore_fn.DocumentSnapshot | None],
+) -> None:
+    """Notify callee of an incoming 1:1 team call."""
+    if event.data is None:
+        return
+    data = event.data.to_dict() or {}
+    if (data.get("status") or "").strip() != "ringing":
+        return
+
+    workspace_id = event.params["workspaceId"]
+    team_id = event.params["teamId"]
+    call_id = event.params["callId"]
+    callee_uid = (data.get("calleeUid") or "").strip()
+    caller_name = (data.get("callerName") or "Someone").strip()
+    media = (data.get("mediaType") or "voice").strip()
+
+    db = _db()
+    tokens = _tokens_for_uid(db, callee_uid)
+    if not tokens:
+        return
+
+    team_label = _team_name(db, workspace_id, team_id)
+    title = f"Incoming {'video' if media == 'video' else 'voice'} call"
+    body = f"{caller_name} is calling you in {team_label}"
+
+    _send_push(
+        tokens=tokens,
+        title=title,
+        body=body,
+        data={
+            "type": "incoming_call",
+            "workspaceId": workspace_id,
+            "teamId": team_id,
+            "callId": call_id,
         },
     )

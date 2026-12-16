@@ -1,3 +1,4 @@
 firebase-functions>=0.5.0
 firebase-admin>=6.5.0
 flask>=3.0.0
+agora-token-builder>=1.0.0

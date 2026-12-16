@@ -4,7 +4,7 @@ import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/media/presentation/bloc/media_bloc.dart';
 import 'package:dev_hub/features/media/presentation/utils/media_file_icon.dart';
 import 'package:dev_hub/features/media/presentation/utils/media_formatters.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// A document (PDF, Office file, archive, ...). Tapping downloads it and opens

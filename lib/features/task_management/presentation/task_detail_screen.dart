@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -9,7 +10,9 @@ import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
+import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_status_actions.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -17,7 +20,7 @@ import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -82,6 +85,18 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
   }
 
+  bool get _canTransitionStatus {
+    final actor = _actor();
+    return AccessControl.canTransitionTaskStatus(
+      task: _task,
+      team: widget.team,
+      githubId: actor.githubId,
+      githubUsername: widget.githubUsername,
+      workspace: _workspace(),
+      members: _members(),
+    );
+  }
+
   bool get _canEditOrComplete {
     final actor = _actor();
     return AccessControl.canEditOrCompleteTask(
@@ -124,18 +139,19 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     });
   }
 
-  Future<void> _markComplete() async {
-    if (_task.status == TaskStatus.done) return;
+  Future<void> _transitionStatus(TaskStatus target) async {
     final actor = _actor();
-    final success = await ref.read(tasksProvider(_tasksKey).notifier).updateTask(
-          UpdateIssueParams(
-            issueId: _task.id,
+    final label = TaskStatusWorkflow.actionLabel(_task.status, target);
+    final success = await ref
+        .read(tasksProvider(_tasksKey).notifier)
+        .transitionTaskStatus(
+          TransitionTaskStatusParams(
+            task: _task,
+            targetStatus: target,
             owner: _owner,
             repo: _repo,
             workspaceId: widget.team.workspaceId,
             teamId: widget.team.id.toString(),
-            state: 'closed',
-            stateReason: 'completed',
             actorLogin: widget.githubUsername,
             actorUid: actor.actorUid,
           ),
@@ -145,7 +161,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       _syncTaskFromProvider();
       CustomSnackBar.show(
         context: context,
-        message: 'Task marked complete',
+        message: label,
         color: AppColors.success,
       );
     } else {
@@ -179,7 +195,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         );
     if (!mounted) return;
     if (success) {
-      Navigator.of(context).pop(true);
+      context.pop(true);
     } else {
       CustomSnackBar.show(
         context: context,
@@ -217,7 +233,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => context.pop(),
         ),
         title: Text(
           'Task Details',
@@ -227,36 +243,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           ),
         ),
         actions: [
-          if (_canEditOrComplete && _task.status != TaskStatus.done)
-            TextButton.icon(
-              onPressed: submitting ? null : _markComplete,
-              icon: const Icon(
-                Icons.check_circle_outline,
-                color: AppColors.success,
-              ),
-              label: Text(
-                'Complete',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.success,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
           if (_canEditOrComplete || _canDelete)
             PopupMenuButton<String>(
               onSelected: (value) {
                 if (value == 'edit') _openEdit();
-                if (value == 'complete') _markComplete();
                 if (value == 'delete') _delete();
               },
               itemBuilder: (_) => [
                 if (_canEditOrComplete)
                   const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                if (_canEditOrComplete && _task.status != TaskStatus.done)
-                  const PopupMenuItem(
-                    value: 'complete',
-                    child: Text('Mark as complete'),
-                  ),
                 if (_canDelete)
                   const PopupMenuItem(
                     value: 'delete',
@@ -280,6 +275,21 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             children: [
               _HeaderCard(task: _task),
               const SizedBox(height: AppSpacing.md),
+              if (_canTransitionStatus &&
+                  TaskStatusWorkflow.availableTransitions(_task.status)
+                      .isNotEmpty)
+                _SectionCard(
+                  title: 'Status',
+                  child: TaskStatusActions(
+                    status: _task.status,
+                    enabled: !submitting,
+                    onTransition: _transitionStatus,
+                  ),
+                ),
+              if (_canTransitionStatus &&
+                  TaskStatusWorkflow.availableTransitions(_task.status)
+                      .isNotEmpty)
+                const SizedBox(height: AppSpacing.md),
               _SectionCard(
                 title: 'Description',
                 child: Text(

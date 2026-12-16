@@ -16,7 +16,8 @@ import 'package:dev_hub/features/teams_management/presentation/widgets/team_mana
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// WhatsApp-style group info with live team members + role/remove actions.
@@ -296,8 +297,8 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
           listener: (context, state) {
             if (state is TeamDeletedState) {
               // Leave team info, then chat, back to workspace hub.
-              Navigator.of(context).pop();
-              if (context.mounted) Navigator.of(context).pop();
+              context.pop();
+              if (context.mounted) context.pop();
             } else if (state is TeamFailure) {
               CustomSnackBar.show(
                 context: context,
@@ -331,7 +332,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
               scrolledUnderElevation: 0,
               leading: IconButton(
                 icon: const Icon(Icons.close, color: AppColors.headingTextColor),
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => context.pop(),
               ),
               title: Text(
                 'Team info',

@@ -156,6 +156,13 @@ service cloud.firestore {
         allow create, update, delete: if isWorkspaceAdmin(workspaceId);
       }
 
+      // ----- Announcements (nested) -----
+      // Workspace-wide posts: members read; admins write.
+      match /Announcements/{announcementId} {
+        allow read: if isWorkspaceMember(workspaceId);
+        allow create, update, delete: if isWorkspaceAdmin(workspaceId);
+      }
+
       // ----- Teams (nested) -----
       // Members can collaborate inside teams; workspace admins retain full control.
       match /Teams/{teamId} {
@@ -202,6 +209,36 @@ service cloud.firestore {
               && request.resource.data.workspaceId == workspaceId
               && request.resource.data.teamId == teamId;
           allow update, delete: if isWorkspaceAdmin(workspaceId);
+        }
+
+        // 1:1 team voice/video calls (ringing → accepted / declined / missed / ended).
+        match /Calls/{callId} {
+          function isCallParticipant() {
+            return hasUserProfile()
+                && (
+                  request.auth.uid == resource.data.callerUid
+                  || request.auth.uid == resource.data.calleeUid
+                );
+          }
+
+          allow read: if isWorkspaceMember(workspaceId);
+
+          // Created only by the start_team_call Cloud Function (Admin SDK).
+          allow create: if false;
+
+          allow update: if isWorkspaceMember(workspaceId) && (
+            isCallParticipant()
+            || (
+              request.auth.uid == resource.data.calleeUid
+              && request.auth.uid == request.resource.data.calleeUid
+            )
+            || (
+              request.auth.uid == resource.data.callerUid
+              && request.auth.uid == request.resource.data.callerUid
+            )
+          );
+
+          allow delete: if isWorkspaceAdmin(workspaceId);
         }
       }
     }

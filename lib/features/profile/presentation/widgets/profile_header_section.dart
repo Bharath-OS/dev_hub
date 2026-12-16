@@ -3,7 +3,7 @@ import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.da
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dev_hub/shared/presentation/widgets/image_preview_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/image_source_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_constants.dart';
@@ -6,9 +6,7 @@ import '../../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/presentation/widgets/primary_button.dart';
 import '../../domain/entities/user_entity.dart';
 import '../bloc/auth_bloc.dart';
-import 'auth_screen.dart';
-import 'choose_org_screen.dart';
-import 'no_organization_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 
 class MemberOnlyScreen extends StatelessWidget {
   final UserEntity user;
@@ -72,11 +70,7 @@ class MemberOnlyScreen extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
           tooltip: 'Back to Organizations',
-          onPressed: () {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => ChooseOrgScreen(user: user)),
-            );
-          },
+          onPressed: () => context.goChooseOrg(user),
         ),
         title: Text(
           'Member Portal',
@@ -96,17 +90,9 @@ class MemberOnlyScreen extends StatelessWidget {
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthOrgAdminSuccess) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (_) => ChooseOrgScreen(user: state.user),
-              ),
-            );
+            context.goChooseOrg(state.user);
           } else if (state is AuthNoOrganization) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (_) => NoOrganizationScreen(user: state.user),
-              ),
-            );
+            context.goNoOrganization(state.user);
           } else if (state is AuthOrgMember) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -124,10 +110,7 @@ class MemberOnlyScreen extends StatelessWidget {
               ),
             );
           } else if (state is AuthLogoutSuccess) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const AuthScreen()),
-              (route) => false,
-            );
+            context.goAuth();
           }
         },
         child: SafeArea(
@@ -238,13 +221,7 @@ class MemberOnlyScreen extends StatelessWidget {
                           borderRadius: AppRadius.mdBorderRadius,
                         ),
                       ),
-                      onPressed: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => ChooseOrgScreen(user: user),
-                          ),
-                        );
-                      },
+                      onPressed: () => context.goChooseOrg(user),
                       icon: const Icon(
                         Icons.swap_horiz_rounded,
                         color: AppColors.onSurface,

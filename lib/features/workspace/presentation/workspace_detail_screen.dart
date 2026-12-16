@@ -1,15 +1,14 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
-import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
 import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
@@ -17,9 +16,12 @@ import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_detail_app_bar.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_group_list_tile.dart';
-import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_progress_header.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_tabs.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/workspace_hub_activity_tab.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/workspace_hub_overview_tab.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/workspace_hub_tasks_tab.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,13 +45,19 @@ class WorkspaceDetailScreen extends ConsumerStatefulWidget {
       _WorkspaceDetailScreenState();
 }
 
-class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
+class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
+    with SingleTickerProviderStateMixin {
   bool _isDeleting = false;
   String? _loadedTasksForTeamsSignature;
+  late final TabController _tabController;
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: WorkspaceTabs.tabs.length, vsync: this)
+      ..addListener(() {
+        if (mounted) setState(() {});
+      });
     context.read<WatchTeamBloc>().add(
           WatchAllTeamsEvent(
             workspaceId: widget.workspaceId,
@@ -62,13 +70,14 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
         );
   }
 
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
   void _openMilestones(WorkspaceEntity workspace) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MilestoneListScreen(workspace: workspace),
-      ),
-    );
+    context.openWorkspaceMilestones(workspace);
   }
 
   void _ensureTeamTasksLoaded(List<TeamEntity> teams) {
@@ -156,21 +165,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
   }
 
   void _openTeamChat(TeamEntity team, WorkspaceEntity workspace) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => TeamChatScreen(team: team, workspace: workspace),
-      ),
-    );
-  }
-
-  void _onAnnouncementsTap() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Announcements coming soon'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    context.openTeamChat(team: team, workspace: workspace);
   }
 
   String _teamAcronym(String name) {
@@ -316,7 +311,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                 workspace: workspace,
                 canManageWorkspace: canCreateTeam,
               ),
-              floatingActionButton: canCreateTeam
+              floatingActionButton: canCreateTeam &&
+                      _tabController.index == 1
                   ? FloatingActionButton.extended(
                       onPressed: () => _showCreateTeamSheet(workspace),
                       icon: const Icon(Icons.group_add_rounded),
@@ -340,203 +336,59 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
                         _ensureTeamTasksLoaded(teams);
                       }
 
-                      return CustomScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: WorkspaceProgressHeader(
-                              progress: activeMilestone?.progress ?? 0,
-                              milestoneName: activeMilestone?.title ??
-                                  'No active milestone',
-                              remainingTasks: remainingOpen,
-                              hasMilestone: activeMilestone != null,
-                              isOverdue: activeMilestone?.isOverdue ?? false,
-                              onViewAll: () => _openMilestones(workspace),
-                            ),
-                          ),
-                          const SliverToBoxAdapter(
-                            child: _SectionLabel(
-                              title: 'Workspace',
-                              subtitle: 'Pinned channels and updates',
-                            ),
-                          ),
-                          SliverToBoxAdapter(
-                            child: _ListPanel(
-                              child: WorkspaceGroupListTile(
-                                title: 'Announcements',
-                                subtitle:
-                                    'Workspace-wide updates · coming soon',
-                                showPin: true,
-                                leading: Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.quickActionOrange,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: const Icon(
-                                    Icons.campaign_rounded,
-                                    color: AppColors.tertiaryContainer,
-                                  ),
-                                ),
-                                onTap: _onAnnouncementsTap,
-                              ),
-                            ),
-                          ),
-                          SliverToBoxAdapter(
-                            child: _SectionLabel(
-                              title: 'Teams',
-                              subtitle: teams.isEmpty
-                                  ? 'Groups you collaborate in'
-                                  : '${teams.length} ${teams.length == 1 ? 'team' : 'teams'}',
-                            ),
-                          ),
-                          if (watchTeamState is TeamsLoadingState)
-                            const SliverToBoxAdapter(
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(vertical: 48),
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              ),
-                            )
-                          else if (teams.isEmpty)
-                            SliverToBoxAdapter(
-                              child: _ListPanel(
-                                child: _TeamsEmptyState(
-                                  canCreate: canCreateTeam,
-                                  onCreate: () =>
+                      return Column(
+                        children: [
+                          WorkspaceTabs(controller: _tabController),
+                          Expanded(
+                            child: TabBarView(
+                              controller: _tabController,
+                              children: [
+                                WorkspaceHubOverviewTab(
+                                  workspace: workspace,
+                                  teams: teams,
+                                  userId: widget.userId,
+                                  githubUsername: widget.gitHubUsername,
+                                  activeMilestone: activeMilestone,
+                                  remainingOpen: remainingOpen,
+                                  onViewMilestones: () =>
+                                      _openMilestones(workspace),
+                                  onCreateTeam: () =>
                                       _showCreateTeamSheet(workspace),
                                 ),
-                              ),
-                            )
-                          else
-                            SliverToBoxAdapter(
-                              child: _ListPanel(
-                                child: Column(
-                                  children: [
-                                    for (var i = 0; i < teams.length; i++) ...[
-                                      Builder(
-                                        builder: (context) {
-                                          final team = teams[i];
-                                          final color = Color(
-                                            (team.name.hashCode & 0x00FFFFFF) |
-                                                0xFF000000,
-                                          ).withValues(alpha: 0.85);
-                                          final canManageTeam =
-                                              AccessControl.canManageTeam(
-                                            workspace: workspace,
-                                            team: team,
-                                            githubId: widget.userId,
-                                            githubUsername:
-                                                widget.gitHubUsername,
-                                          );
-                                          return WorkspaceGroupListTile(
-                                            title: team.name,
-                                            subtitle: 'Open chat',
-                                            timeLabel:
-                                                '${team.memberCount} ${team.memberCount == 1 ? 'member' : 'members'}',
-                                            showDivider: i < teams.length - 1,
-                                            leading: CircleAvatar(
-                                              radius: 24,
-                                              backgroundColor: color,
-                                              backgroundImage:
-                                                  team.avatarUrl.isNotEmpty
-                                                      ? NetworkImage(
-                                                          team.avatarUrl,
-                                                        )
-                                                      : null,
-                                              child: team.avatarUrl.isEmpty
-                                                  ? Text(
-                                                      _teamAcronym(team.name),
-                                                      style: AppTextStyles
-                                                          .caption
-                                                          .copyWith(
-                                                        color: AppColors.white,
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                      ),
-                                                    )
-                                                  : null,
-                                            ),
-                                            trailing: canManageTeam
-                                                ? PopupMenuButton<String>(
-                                                    icon: const Icon(
-                                                      Icons.more_vert,
-                                                      size: 20,
-                                                      color: AppColors
-                                                          .mutedTextColor,
-                                                    ),
-                                                    padding: EdgeInsets.zero,
-                                                    color: AppColors.white,
-                                                    shape:
-                                                        RoundedRectangleBorder(
-                                                      borderRadius: AppRadius
-                                                          .smBorderRadius,
-                                                      side: const BorderSide(
-                                                        color: AppColors.border,
-                                                      ),
-                                                    ),
-                                                    onSelected: (option) {
-                                                      if (option == 'edit') {
-                                                        _showEditTeamSheet(
-                                                          team,
-                                                          workspace,
-                                                          teams.length,
-                                                        );
-                                                      } else if (option ==
-                                                          'delete') {
-                                                        _confirmDeleteTeam(
-                                                          team,
-                                                          workspace,
-                                                          teams.length,
-                                                        );
-                                                      }
-                                                    },
-                                                    itemBuilder: (_) => [
-                                                      PopupMenuItem(
-                                                        value: 'edit',
-                                                        child: Text(
-                                                          'Edit',
-                                                          style: AppTextStyles
-                                                              .caption
-                                                              .copyWith(
-                                                            color: AppColors
-                                                                .headingTextColor,
-                                                            fontWeight:
-                                                                FontWeight.w500,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      PopupMenuItem(
-                                                        value: 'delete',
-                                                        child: Text(
-                                                          'Delete',
-                                                          style: AppTextStyles
-                                                              .caption
-                                                              .copyWith(
-                                                            color: AppColors
-                                                                .error,
-                                                            fontWeight:
-                                                                FontWeight.w500,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  )
-                                                : null,
-                                            onTap: () =>
-                                                _openTeamChat(team, workspace),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ],
+                                _WorkspaceTeamsTab(
+                                  teams: teams,
+                                  watchTeamState: watchTeamState,
+                                  workspace: workspace,
+                                  userId: widget.userId,
+                                  gitHubUsername: widget.gitHubUsername,
+                                  canCreateTeam: canCreateTeam,
+                                  teamAcronym: _teamAcronym,
+                                  onCreateTeam: () =>
+                                      _showCreateTeamSheet(workspace),
+                                  onEditTeam: (team) => _showEditTeamSheet(
+                                    team,
+                                    workspace,
+                                    teams.length,
+                                  ),
+                                  onDeleteTeam: (team) => _confirmDeleteTeam(
+                                    team,
+                                    workspace,
+                                    teams.length,
+                                  ),
+                                  onOpenChat: (team) =>
+                                      _openTeamChat(team, workspace),
                                 ),
-                              ),
+                                WorkspaceHubTasksTab(
+                                  workspace: workspace,
+                                  teams: teams,
+                                  githubUsername: widget.gitHubUsername,
+                                ),
+                                WorkspaceHubActivityTab(
+                                  workspaceId: workspace.id,
+                                  teams: teams,
+                                ),
+                              ],
                             ),
-                          SliverToBoxAdapter(
-                            child: SizedBox(height: canCreateTeam ? 100 : 32),
                           ),
                         ],
                       );
@@ -553,6 +405,164 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _WorkspaceTeamsTab extends StatelessWidget {
+  final List<TeamEntity> teams;
+  final WatchTeamState watchTeamState;
+  final WorkspaceEntity workspace;
+  final String userId;
+  final String gitHubUsername;
+  final bool canCreateTeam;
+  final String Function(String name) teamAcronym;
+  final VoidCallback onCreateTeam;
+  final void Function(TeamEntity team) onEditTeam;
+  final void Function(TeamEntity team) onDeleteTeam;
+  final void Function(TeamEntity team) onOpenChat;
+
+  const _WorkspaceTeamsTab({
+    required this.teams,
+    required this.watchTeamState,
+    required this.workspace,
+    required this.userId,
+    required this.gitHubUsername,
+    required this.canCreateTeam,
+    required this.teamAcronym,
+    required this.onCreateTeam,
+    required this.onEditTeam,
+    required this.onDeleteTeam,
+    required this.onOpenChat,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+  return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(
+          child: _SectionLabel(
+            title: 'Teams',
+            subtitle: teams.isEmpty
+                ? 'Groups you collaborate in'
+                : '${teams.length} ${teams.length == 1 ? 'team' : 'teams'}',
+          ),
+        ),
+        if (watchTeamState is TeamsLoadingState)
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (teams.isEmpty)
+          SliverToBoxAdapter(
+            child: _ListPanel(
+              child: _TeamsEmptyState(
+                canCreate: canCreateTeam,
+                onCreate: onCreateTeam,
+              ),
+            ),
+          )
+        else
+          SliverToBoxAdapter(
+            child: _ListPanel(
+              child: Column(
+                children: [
+                  for (var i = 0; i < teams.length; i++)
+                    Builder(
+                      builder: (context) {
+                        final team = teams[i];
+                        final color = Color(
+                          (team.name.hashCode & 0x00FFFFFF) | 0xFF000000,
+                        ).withValues(alpha: 0.85);
+                        final canManageTeam = AccessControl.canManageTeam(
+                          workspace: workspace,
+                          team: team,
+                          githubId: userId,
+                          githubUsername: gitHubUsername,
+                        );
+                        return WorkspaceGroupListTile(
+                          title: team.name,
+                          subtitle: 'Open chat',
+                          timeLabel:
+                              '${team.memberCount} ${team.memberCount == 1 ? 'member' : 'members'}',
+                          showDivider: i < teams.length - 1,
+                          leading: CircleAvatar(
+                            radius: 24,
+                            backgroundColor: color,
+                            backgroundImage: team.avatarUrl.isNotEmpty
+                                ? NetworkImage(team.avatarUrl)
+                                : null,
+                            child: team.avatarUrl.isEmpty
+                                ? Text(
+                                    teamAcronym(team.name),
+                                    style: AppTextStyles.caption.copyWith(
+                                      color: AppColors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          trailing: canManageTeam
+                              ? PopupMenuButton<String>(
+                                  icon: const Icon(
+                                    Icons.more_vert,
+                                    size: 20,
+                                    color: AppColors.mutedTextColor,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  color: Theme.of(context).colorScheme.surface,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: AppRadius.smBorderRadius,
+                                    side: BorderSide(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                    ),
+                                  ),
+                                  onSelected: (option) {
+                                    if (option == 'edit') {
+                                      onEditTeam(team);
+                                    } else if (option == 'delete') {
+                                      onDeleteTeam(team);
+                                    }
+                                  },
+                                  itemBuilder: (_) => [
+                                    PopupMenuItem(
+                                      value: 'edit',
+                                      child: Text(
+                                        'Edit',
+                                        style: AppTextStyles.caption.copyWith(
+                                          color: AppColors.headingTextColor,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text(
+                                        'Delete',
+                                        style: AppTextStyles.caption.copyWith(
+                                          color: AppColors.error,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : null,
+                          onTap: () => onOpenChat(team),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+        SliverToBoxAdapter(
+          child: SizedBox(height: canCreateTeam ? 88 : 32),
+        ),
+      ],
     );
   }
 }

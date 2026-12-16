@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dev_hub/core/utils/unique_image_path_generator.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../media_storage_data_source.dart';

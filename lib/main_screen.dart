@@ -1,7 +1,8 @@
 import 'package:dev_hub/features/task_management/presentation/my_tasks_screen.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_app_bar.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:dev_hub/features/notifications/presentation/widgets/notification_host.dart';
+import 'package:material_ui/material_ui.dart';
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_text_styles.dart';
 import 'features/profile/presentation/profile_screen.dart';
@@ -35,19 +36,21 @@ class _MainClassState extends State<MainClass> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: CustomAppBar(
-        onMenuPressed: () {},
-        onSearchPressed: () {},
-      ),
-      body: IndexedStack(
-        index: _currentNavIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: CustomNavBar(
-        currentIndex: _currentNavIndex,
-        onTap: _onNavTap,
+    return NotificationHost(
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: CustomAppBar(
+          onMenuPressed: () {},
+          onSearchPressed: () {},
+        ),
+        body: IndexedStack(
+          index: _currentNavIndex,
+          children: _screens,
+        ),
+        bottomNavigationBar: CustomNavBar(
+          currentIndex: _currentNavIndex,
+          onTap: _onNavTap,
+        ),
       ),
     );
   }

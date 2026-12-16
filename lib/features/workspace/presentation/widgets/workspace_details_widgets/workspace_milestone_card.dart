@@ -1,7 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WorkspaceMilestoneCard extends StatelessWidget {
   final String milestoneName;
@@ -13,7 +13,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
     super.key,
     this.milestoneName = 'MVP Release',
     this.dueDate = 'Aug 15, 2026',
-    this.progress = 0.68,
+    this.progress = 0,
     this.onViewDetails,
   });
 

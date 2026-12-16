@@ -5,11 +5,14 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   app_links
   audioplayers_windows
-  cloud_firestore
   file_selector_windows
-  firebase_auth
   firebase_core
+  cloud_firestore
+  firebase_auth
   flutter_secure_storage_windows
+  iris_method_channel
+  agora_rtc_engine
+  permission_handler_windows
   record_windows
   url_launcher_windows
 )

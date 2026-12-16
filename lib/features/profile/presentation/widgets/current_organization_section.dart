@@ -1,7 +1,7 @@
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:dev_hub/features/auth/presentation/pages/choose_org_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/search_user_tile.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
@@ -9,7 +9,7 @@ import 'package:dev_hub/features/profile/domain/entitiy/org_member_preview_entit
 import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_constants.dart';
@@ -51,11 +51,7 @@ class CurrentOrganizationSection extends StatelessWidget {
         const SizedBox(height: 12),
         InkWell(
           onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ChooseOrgScreen(user: user),
-              ),
-            );
+            context.goChooseOrg(user);
           },
           borderRadius: BorderRadius.circular(16),
           child: Container(

@@ -1,6 +1,7 @@
 import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
+import 'package:dev_hub/features/task_management/domain/usecases/transition_task_status_usecase.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +12,12 @@ final createIssueUseCaseProvider = Provider<CreateIssueUseCase>(
 
 final updateIssueUseCaseProvider = Provider<UpdateIssueUseCase>(
   (ref) => throw UnimplementedError('updateIssueUseCaseProvider not overridden'),
+);
+
+final transitionTaskStatusUseCaseProvider = Provider<TransitionTaskStatusUseCase>(
+  (ref) => throw UnimplementedError(
+    'transitionTaskStatusUseCaseProvider not overridden',
+  ),
 );
 
 final deleteIssueUseCaseProvider = Provider<DeleteIssueUseCase>(
@@ -173,6 +180,35 @@ class TasksNotifier extends Notifier<TasksState> {
         if (params.milestoneId != null && params.milestoneId!.isNotEmpty) {
           await _refreshMilestones(params.workspaceId);
         }
+        return true;
+      },
+    );
+  }
+
+  Future<bool> transitionTaskStatus(TransitionTaskStatusParams params) async {
+    state = state.copyWith(isSubmitting: true, clearError: true);
+    final result =
+        await ref.read(transitionTaskStatusUseCaseProvider).call(params);
+    return await result.fold(
+      (failure) async {
+        state = state.copyWith(
+          isSubmitting: false,
+          error: failure.message,
+        );
+        return false;
+      },
+      (issue) async {
+        final entity = issue.toEntity();
+        state = state.copyWith(
+          isSubmitting: false,
+          tasks: [
+            for (final task in state.tasks)
+              if (task.id == entity.id) entity else task,
+          ],
+          clearError: true,
+        );
+        _syncTeamCount();
+        await _refreshMilestones(params.workspaceId);
         return true;
       },
     );

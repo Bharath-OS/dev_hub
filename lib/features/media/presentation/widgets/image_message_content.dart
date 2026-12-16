@@ -1,8 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
-import 'package:dev_hub/features/media/screens/image_viewer_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ImageMessageContent extends StatelessWidget {
   static const double _size = 220;
@@ -21,15 +21,7 @@ class ImageMessageContent extends StatelessWidget {
     return GestureDetector(
       onTap: url == null
           ? null
-          : () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ImageViewerScreen(
-                    imageUrl: url,
-                    heroTag: message.id,
-                    title: message.fileName,
-                  ),
-                ),
-              ),
+          : () => context.openImageViewer(url),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(

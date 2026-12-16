@@ -56,6 +56,11 @@ app.*.map.json
 /android/app/release
 
 # Firebase Cloud Functions (Python)
-/functions/venv/
-/functions/__pycache__/
-/functions/**/__pycache__/
+functions/.env
+functions/.secret.local
+functions/venv/
+functions/__pycache__/
+functions/**/__pycache__/
+
+# Android Gradle output (was accidentally tracked)
+/android/build/

@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -5,9 +6,9 @@ import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
-import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter_chips.dart';
@@ -20,7 +21,7 @@ import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -162,14 +163,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       );
       return;
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TaskDetailScreen(
-          team: team!,
-          task: task,
-          githubUsername: username,
-        ),
-      ),
+    context.openTaskDetail(
+      team: team,
+      task: task,
+      githubUsername: username,
     );
     await _reload();
   }
@@ -183,7 +180,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     ).then((_) => _reload());
   }
 
-  Future<void> _markComplete(TasksEntity task) async {
+  Future<void> _transitionTask(TasksEntity task, TaskStatus target) async {
     final team = _teamFor(task);
     final username = _githubUsername;
     if (team == null || username == null) return;
@@ -191,20 +188,22 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       workspaceId: team.workspaceId,
       teamId: team.id.toString(),
     );
+    final label = TaskStatusWorkflow.actionLabel(task.status, target);
     // Ensure team provider has this task in state for mutations.
     await ref.read(tasksProvider(key).notifier).loadTasks(
           owner: team.resolvedOwner,
           repo: team.resolvedRepo,
         );
-    final success = await ref.read(tasksProvider(key).notifier).updateTask(
-          UpdateIssueParams(
-            issueId: task.id,
+    final success = await ref
+        .read(tasksProvider(key).notifier)
+        .transitionTaskStatus(
+          TransitionTaskStatusParams(
+            task: task,
+            targetStatus: target,
             owner: team.resolvedOwner,
             repo: team.resolvedRepo,
             workspaceId: team.workspaceId,
             teamId: team.id.toString(),
-            state: 'closed',
-            stateReason: 'completed',
             actorLogin: username,
             actorUid: _actorUid,
           ),
@@ -213,7 +212,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     if (success) {
       CustomSnackBar.show(
         context: context,
-        message: 'Task marked complete',
+        message: label,
         color: AppColors.success,
       );
       await _reload();
@@ -469,6 +468,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
               githubUsername: username,
               workspace: _workspaceFor(task.workspaceId),
             );
+        final canTransition = team != null &&
+            AccessControl.canTransitionTaskStatus(
+              task: task,
+              team: team,
+              githubId: githubId,
+              githubUsername: username,
+              workspace: _workspaceFor(task.workspaceId),
+            );
         final canDelete = team != null &&
             AccessControl.canDeleteTask(
               team: team,
@@ -484,7 +491,9 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
           canDelete: canDelete,
           onTap: () => _openDetail(task),
           onEdit: canEdit ? () => _openEdit(task) : null,
-          onComplete: canEdit ? () => _markComplete(task) : null,
+          onTransition: canTransition
+              ? (target) => _transitionTask(task, target)
+              : null,
           onDelete: canDelete ? () => _delete(task) : null,
         );
       },

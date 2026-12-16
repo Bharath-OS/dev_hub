@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../bloc/auth_bloc.dart';
-import 'auth_screen.dart';
-import 'no_organization_screen.dart';
-import '../../../../../main_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -33,44 +31,21 @@ class _SplashScreenState extends State<SplashScreen> {
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthSessionNotFound) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const AuthScreen()),
-              (route) => false,
-            );
+            context.goAuth();
           } else if (state is AuthSessionRestored) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MainClass()),
-              (route) => false,
-            );
+            context.goHome();
           } else if (state is AuthSuccess) {
             context.read<AuthBloc>().add(AuthOrgVerification(state.user));
           } else if (state is AuthOrgAdminSuccess) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MainClass()),
-              (route) => false,
-            );
+            context.goHome();
           } else if (state is AuthNoOrganization) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (_) => NoOrganizationScreen(user: state.user),
-              ),
-              (route) => false,
-            );
+            context.goNoOrganization(state.user);
           } else if (state is AuthOrgSuccess) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MainClass()),
-              (route) => false,
-            );
+            context.goHome();
           } else if (state is AuthOrgMember) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MainClass()),
-              (route) => false,
-            );
+            context.goHome();
           } else if (state is AuthFailure || state is AuthOrgError) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const AuthScreen()),
-              (route) => false,
-            );
+            context.goAuth();
           }
         },
         child: Center(

@@ -12,18 +12,16 @@ part 'chat_event.dart';
 part 'chat_state.dart';
 
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
-  final WatchMessagesUseCase _watchMessagesUseCase;
-  final SendTextMessageUseCase _sendTextMessageUseCase;
-  final SendMediaMessageUseCase _sendMediaMessageUseCase;
+  final WatchMessagesUseCase watchMessagesUseCase;
+  final SendTextMessageUseCase sendTextMessageUseCase;
+  final SendMediaMessageUseCase sendMediaMessageUseCase;
   StreamSubscription<List<MessageEntity>>? _messagesSub;
 
   ChatBloc({
-    required WatchMessagesUseCase watchMessagesUseCase,
-    required SendTextMessageUseCase sendTextMessageUseCase,
-    required this._sendMediaMessageUseCase,
-  })  : _watchMessagesUseCase = watchMessagesUseCase,
-        _sendTextMessageUseCase = sendTextMessageUseCase,
-        super(ChatInitial()) {
+    required this.watchMessagesUseCase,
+    required this.sendTextMessageUseCase,
+    required this.sendMediaMessageUseCase,
+  }) : super(ChatInitial()) {
     on<ChatWatchStarted>(_onWatchStarted);
     on<ChatSendTextRequested>(_onSendText);
     on<ChatSendMediaRequested>(_onSendMedia);
@@ -39,7 +37,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     _messagesSub = null;
     emit(ChatLoading());
 
-    final result = await _watchMessagesUseCase(
+    final result = await watchMessagesUseCase(
       WatchMessagesParams(
         workspaceId: event.workspaceId,
         teamId: event.teamId,
@@ -103,7 +101,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(current.copyWith(isSending: true, clearSendError: true));
     }
 
-    final result = await _sendTextMessageUseCase(
+    final result = await sendTextMessageUseCase(
       SendTextMessageParams(
         workspaceId: event.workspaceId,
         teamId: event.teamId,
@@ -139,7 +137,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(current.copyWith(isSending: true, clearSendError: true));
     }
 
-    final result = await _sendMediaMessageUseCase(
+    final result = await sendMediaMessageUseCase(
       SendMediaMessageParams(
         workspaceId: event.workspaceId,
         teamId: event.teamId,

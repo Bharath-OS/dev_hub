@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -7,6 +8,7 @@ import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
+import 'package:dev_hub/features/chat/chat/chat_pull_request_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_task_created_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
@@ -21,17 +23,21 @@ import 'package:dev_hub/features/media/presentation/widgets/voice_recording_bar.
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/call_history_sheet.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/team_call_peer_picker_sheet.dart';
+import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
-import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
-import 'package:dev_hub/features/task_management/presentation/team_tasks_screen.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/features/teams_management/presentation/pages/team_info_screen.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -52,6 +58,8 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _ensureSelfRequested = false;
   int _lastMessageCount = 0;
+  bool _chatMuted = false;
+  String? _handledIncomingCallId;
   late final MediaBloc _mediaBloc;
 
   @override
@@ -72,7 +80,46 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadTeamTasks();
+      _loadChatMutePreference();
     });
+  }
+
+  Future<void> _loadChatMutePreference() async {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+  final repo = ref.read(notificationPreferencesRepositoryProvider);
+    final prefs = await repo.load(auth.user.id);
+    if (!mounted) return;
+    setState(() {
+      _chatMuted = prefs.isTeamChatMuted(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+      );
+    });
+  }
+
+  Future<void> _toggleChatMute() async {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+    final nextMuted = !_chatMuted;
+    final repo = ref.read(notificationPreferencesRepositoryProvider);
+    await repo.setTeamChatMuted(
+      userId: auth.user.id,
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+      muted: nextMuted,
+    );
+    if (!mounted) return;
+    setState(() => _chatMuted = nextMuted);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          nextMuted
+              ? 'Chat notifications muted for this team'
+              : 'Chat notifications unmuted for this team',
+        ),
+      ),
+    );
   }
 
   void _ensureSelfInTeam(List<MemberEntity> members) {
@@ -271,14 +318,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       );
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TeamInfoScreen(
-          team: widget.team,
-          workspace: workspace,
-        ),
-      ),
-    );
+    context.openTeamInfo(team: widget.team, workspace: workspace);
   }
 
   void _openCreateTaskSheet() {
@@ -289,13 +329,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   }
 
   void _openTasksScreen() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TeamTasksScreen(
-          team: widget.team,
-          githubUsername: _authUser()!.githubUsername,
-        ),
-      ),
+    final user = _authUser();
+    if (user == null) return;
+    context.openTeamTasks(
+      team: widget.team,
+      workspace: _resolveWorkspace(),
+      githubUsername: user.githubUsername,
     );
   }
 
@@ -323,15 +362,17 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       }
     }
     if (match == null || !mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => TaskDetailScreen(
-          team: widget.team,
-          task: match!,
-          githubUsername: user.githubUsername,
-        ),
-      ),
+    context.openTaskDetail(
+      team: widget.team,
+      task: match,
+      githubUsername: user.githubUsername,
     );
+  }
+
+  Future<void> _openExternalUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   /// Prefer live Members stream; fall back to denormalized [TeamEntity.memberCount].
@@ -355,6 +396,41 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     return null;
   }
 
+  Future<void> _startCall(CallMediaType mediaType, List<MemberEntity> members) async {
+    final user = _authUser();
+    if (user == null) return;
+    final peer = await TeamCallPeerPickerSheet.show(
+      context,
+      members: members,
+      currentGithubUsername: user.githubUsername,
+      title: mediaType == CallMediaType.video
+          ? 'Start video call with'
+          : 'Start voice call with',
+    );
+    if (peer == null || !mounted) return;
+    await TeamCallStarter.startOneToOne(
+      context: context,
+      ref: ref,
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+      callerFirebaseUid: user.id,
+      callerDisplayName:
+          user.displayName.isNotEmpty ? user.displayName : user.githubUsername,
+      callee: peer,
+      mediaType: mediaType,
+    );
+  }
+
+  void _openCallHistory(String? firebaseUid) {
+    if (firebaseUid == null || firebaseUid.isEmpty) return;
+    CallHistorySheet.show(
+      context,
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+      participantUid: firebaseUid,
+    );
+  }
+
   bool _canCreateTask({
     required WorkspaceEntity? workspace,
     required List<MemberEntity> members,
@@ -374,6 +450,32 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   Widget build(BuildContext context) {
     final teamName =
         widget.team.name.isNotEmpty ? widget.team.name : 'Frontend Team';
+    final user = _authUser();
+
+    // Must run in ConsumerState.build — not inside nested BlocBuilder builders.
+    if (user != null) {
+      ref.listen(
+        incomingTeamCallsProvider(
+          IncomingCallKey(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            calleeUid: user.id,
+          ),
+        ),
+        (prev, next) {
+          final ringing = next.asData?.value ?? const [];
+          if (ringing.isEmpty) return;
+          final call = ringing.first;
+          if (_handledIncomingCallId == call.id) return;
+          _handledIncomingCallId = call.id;
+          TeamCallStarter.openIncoming(
+            context: context,
+            call: call,
+            localFirebaseUid: user.id,
+          );
+        },
+      );
+    }
 
     return BlocListener<WatchTeamMembersBloc, WatchTeamMembersState>(
       listener: (context, state) {
@@ -416,8 +518,13 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                 memberCount: memberCount,
                 onTasksTap: _openTasksScreen,
                 onInfoTap: _openTeamInfo,
-                onCallTap: () => debugPrint('[TeamChat] start audio calling'),
-                onVideoTap: () => debugPrint('[TeamChat] start video calling'),
+                chatNotificationsMuted: _chatMuted,
+                onToggleChatMute: _toggleChatMute,
+                onCallTap: () => _startCall(CallMediaType.voice, members),
+                onVideoTap: () => _startCall(CallMediaType.video, members),
+                onCallHistoryTap: user == null
+                    ? null
+                    : () => _openCallHistory(user.id),
               ),
               body: Column(
                 children: [
@@ -525,6 +632,17 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                 return ChatTaskCreatedCard(
                                   message: message,
                                   onTap: () => _openTaskFromChat(message),
+                                );
+                              }
+                              if (message.type == ChatMessageType.pullRequest) {
+                                return ChatPullRequestCard(
+                                  message: message,
+                                  onOpenTask: message.taskId != null
+                                      ? () => _openTaskFromChat(message)
+                                      : null,
+                                  onViewGitHub: message.prUrl != null
+                                      ? () => _openExternalUrl(message.prUrl!)
+                                      : null,
                                 );
                               }
                               return ChatTextMessageBubble(message: message);

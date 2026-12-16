@@ -37,6 +37,11 @@ extension MessageEntityUiMapper on MessageEntity {
       taskId: taskId,
       taskTitle: taskTitle,
       assigneeLogins: assigneeLogins,
+      prEvent: prEvent,
+      prNumber: prNumber,
+      prTitle: prTitle,
+      prUrl: prUrl,
+      prTask: _prTaskLabel(),
       status: switch (status) {
         'sending' => ChatMessageStatus.sending,
         'failed' => ChatMessageStatus.sent,
@@ -45,5 +50,15 @@ extension MessageEntityUiMapper on MessageEntity {
         _ => ChatMessageStatus.sent,
       },
     );
+  }
+
+  String? _prTaskLabel() {
+    if (type != 'pullRequest') return null;
+    final id = taskId ?? '';
+    final title = taskTitle?.trim() ?? '';
+    if (id.isEmpty && title.isEmpty) return null;
+    if (id.isEmpty) return title;
+    if (title.isEmpty) return 'Task #$id';
+    return 'Task #$id · $title';
   }
 }

@@ -25,6 +25,8 @@ class ChatMessage {
   final ChatMessageStatus status;
 
   // Pull Request details
+  final String? prEvent;
+  final int? prNumber;
   final String? prTitle;
   final String? prTask;
   final String? prUrl;
@@ -54,6 +56,8 @@ class ChatMessage {
     required this.type,
     this.text,
     this.status = ChatMessageStatus.read,
+    this.prEvent,
+    this.prNumber,
     this.prTitle,
     this.prTask,
     this.prUrl,
@@ -78,6 +82,8 @@ class ChatMessage {
     ChatMessageType? type,
     String? text,
     ChatMessageStatus? status,
+    String? prEvent,
+    int? prNumber,
     String? prTitle,
     String? prTask,
     String? prUrl,
@@ -101,6 +107,8 @@ class ChatMessage {
       type: type ?? this.type,
       text: text ?? this.text,
       status: status ?? this.status,
+      prEvent: prEvent ?? this.prEvent,
+      prNumber: prNumber ?? this.prNumber,
       prTitle: prTitle ?? this.prTitle,
       prTask: prTask ?? this.prTask,
       prUrl: prUrl ?? this.prUrl,

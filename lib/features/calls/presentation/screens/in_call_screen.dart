@@ -1,0 +1,351 @@
+import 'dart:async';
+
+import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:dev_hub/core/config/agora_config.dart';
+import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
+import 'package:dev_hub/features/calls/domain/agora_uid.dart';
+import 'package:dev_hub/features/calls/domain/call_engine.dart';
+import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
+import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class InCallScreen extends ConsumerStatefulWidget {
+  final TeamCallEntity call;
+  final String localFirebaseUid;
+
+  const InCallScreen({
+    super.key,
+    required this.call,
+    required this.localFirebaseUid,
+  });
+
+  @override
+  ConsumerState<InCallScreen> createState() => _InCallScreenState();
+}
+
+class _InCallScreenState extends ConsumerState<InCallScreen> {
+  Timer? _timer;
+  Duration _elapsed = Duration.zero;
+  String? _error;
+  bool _joining = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _joinRtc());
+  }
+
+  Future<void> _joinRtc() async {
+    if (!AgoraConfig.isConfigured) {
+      setState(() {
+        _error = 'Agora App ID is not configured for this build.';
+        _joining = false;
+      });
+      return;
+    }
+
+    final controller = ref.read(callSessionControllerProvider);
+    final rtcUid = agoraUidFromFirebaseAuth(widget.localFirebaseUid);
+
+    try {
+      final tokenResult = await ref.read(agoraTokenDatasourceProvider).fetchRtcToken(
+            channelName: widget.call.channelName,
+            uid: rtcUid,
+          );
+      await controller.join(
+        token: tokenResult.token,
+        channelId: widget.call.channelName,
+        uid: rtcUid,
+        mediaType: widget.call.mediaType,
+        appId: tokenResult.appId.isNotEmpty ? tokenResult.appId : AgoraConfig.appId,
+      );
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _elapsed += const Duration(seconds: 1));
+      });
+    } on FirebaseFunctionsException catch (e) {
+      setState(() => _error = e.message ?? 'Could not connect to call service.');
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _joining = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _formatElapsed(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '${d.inHours > 0 ? '${d.inHours}:' : ''}$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ref.watch(callSessionControllerProvider);
+    final remoteName = widget.localFirebaseUid == widget.call.callerUid
+        ? widget.call.calleeName
+        : widget.call.callerName;
+    final engine = ref.read(callEngineFactoryProvider)();
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            if (_error != null)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.wifi_off_rounded,
+                          size: 48, color: Colors.white54),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Connection problem',
+                        style: AppTextStyles.title.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.body.copyWith(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (_joining)
+              const Center(child: CircularProgressIndicator())
+            else
+              _RemoteVideoPane(call: widget.call),
+            if (widget.call.mediaType == CallMediaType.video &&
+                !_joining &&
+                _error == null &&
+                engine is AgoraCallEngineImpl &&
+                engine.rtcEngine != null)
+              Positioned(
+                right: 16,
+                top: 16,
+                width: 108,
+                height: 152,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: AgoraVideoView(
+                    controller: VideoViewController(
+                      rtcEngine: engine.rtcEngine!,
+                      canvas: const VideoCanvas(uid: 0),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 24,
+              child: Column(
+                children: [
+                  Text(
+                    remoteName,
+                    style: AppTextStyles.title.copyWith(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _formatElapsed(_elapsed),
+                    style: AppTextStyles.caption.copyWith(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 4),
+                  _QualityChip(quality: controller.quality),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 28,
+              child: _ControlsBar(
+                controller: controller,
+                mediaType: widget.call.mediaType,
+                onEnd: _endCall,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _endCall() async {
+    final controller = ref.read(callSessionControllerProvider);
+    await controller.end();
+    final duration = _elapsed.inSeconds;
+    await ref.read(teamCallRepositoryProvider).endCall(
+          call: widget.call,
+          terminalStatus: TeamCallStatus.ended,
+          durationSeconds: duration > 0 ? duration : null,
+        );
+    await controller.dispose();
+    if (mounted) context.pop();
+  }
+}
+
+class _RemoteVideoPane extends StatelessWidget {
+  final TeamCallEntity call;
+  const _RemoteVideoPane({required this.call});
+
+  @override
+  Widget build(BuildContext context) {
+    if (call.mediaType != CallMediaType.video) {
+      return const Center(
+        child: Icon(Icons.person_rounded, size: 120, color: Colors.white24),
+      );
+    }
+    return const ColoredBox(
+      color: Color(0xFF101010),
+      child: Center(
+        child: Icon(Icons.person_rounded, size: 120, color: Colors.white24),
+      ),
+    );
+  }
+}
+
+class _QualityChip extends StatelessWidget {
+  final CallConnectionQuality quality;
+  const _QualityChip({required this.quality});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (quality) {
+      CallConnectionQuality.excellent => 'Excellent connection',
+      CallConnectionQuality.good => 'Good connection',
+      CallConnectionQuality.poor => 'Weak connection',
+      CallConnectionQuality.disconnected => 'Disconnected',
+      _ => 'Connecting…',
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white12,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.caption.copyWith(color: Colors.white70),
+      ),
+    );
+  }
+}
+
+class _ControlsBar extends StatelessWidget {
+  final CallSessionController controller;
+  final CallMediaType mediaType;
+  final VoidCallback onEnd;
+
+  const _ControlsBar({
+    required this.controller,
+    required this.mediaType,
+    required this.onEnd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        _IconBtn(
+          icon: controller.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+          label: 'Mute',
+          onTap: controller.toggleMute,
+        ),
+        if (mediaType == CallMediaType.video)
+          _IconBtn(
+            icon: controller.videoEnabled
+                ? Icons.videocam_rounded
+                : Icons.videocam_off_rounded,
+            label: 'Camera',
+            onTap: controller.toggleVideo,
+          ),
+        if (mediaType == CallMediaType.video)
+          _IconBtn(
+            icon: Icons.cameraswitch_rounded,
+            label: 'Flip',
+            onTap: () => controller.engine.switchCamera(),
+          ),
+        _IconBtn(
+          icon: controller.speakerOn ? Icons.volume_up_rounded : Icons.hearing_rounded,
+          label: 'Speaker',
+          onTap: controller.toggleSpeaker,
+        ),
+        _IconBtn(
+          icon: Icons.call_end_rounded,
+          label: 'End',
+          color: Theme.of(context).colorScheme.error,
+          onTap: onEnd,
+        ),
+      ],
+    );
+  }
+}
+
+class _IconBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  const _IconBtn({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Column(
+        children: [
+          Material(
+            color: color ?? Colors.white24,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: Icon(icon, color: Colors.white),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(color: Colors.white70),
+          ),
+        ],
+      ),
+    );
+  }
+}

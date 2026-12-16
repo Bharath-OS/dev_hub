@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/constants/api_endpoints.dart';
 import 'package:dev_hub/core/constants/local_storage_keys.dart';
-import 'package:dev_hub/core/constants/theme.dart';
 import 'package:dev_hub/features/auth/domain/usecases/auth_usecases/auth_logout_usecase.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource_impl.dart';
@@ -55,9 +54,14 @@ import 'package:dev_hub/features/task_management/data/datasource/issue_remote_da
 import 'package:dev_hub/features/task_management/data/datasource/task_activity_datasource.dart';
 import 'package:dev_hub/features/task_management/data/repository/issue_repository_impl.dart';
 import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
+import 'package:dev_hub/features/task_management/domain/usecases/transition_task_status_usecase.dart';
 import 'package:dev_hub/features/task_management/providers/my_tasks_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
+import 'package:dev_hub/features/workspace/data/datasource/workspace_announcement_datasource.dart';
+import 'package:dev_hub/features/workspace/data/repository/workspace_announcement_repository_impl.dart';
+import 'package:dev_hub/features/workspace/domain/usecases/workspace_announcement_usecases.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
+import 'package:dev_hub/features/workspace/presentation/providers/workspace_hub_providers.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
@@ -85,10 +89,13 @@ import 'package:dev_hub/shared/data/datasources/remote/github_api_data_source.da
 import 'package:dev_hub/shared/data/datasources/remote/supabase_storage_data_source.dart';
 import 'package:dev_hub/shared/data/repository/shared_repository_impl.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
+import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:dev_hub/features/notifications/push_background_handler.dart';
 import 'package:dev_hub/shared/services/fcm_token_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -108,7 +115,7 @@ import 'features/auth/domain/usecases/auth_usecases/get_current_user_usecase.dar
 import 'features/auth/domain/usecases/org_usecases/fetch_user_orgs_usecase.dart';
 import 'features/auth/domain/usecases/org_usecases/update_organization_usecase.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
-import 'features/auth/presentation/pages/splash_screen.dart';
+import 'package:dev_hub/core/routing/app_router_host.dart';
 import 'features/teams_management/domain/usecases/create_team_usecase.dart';
 import 'features/teams_management/domain/usecases/update_team_use_case.dart';
 
@@ -124,6 +131,8 @@ void main() async {
   );
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final dio = Dio();
   final firestoreInstance = FirebaseFirestore.instance;
@@ -283,6 +292,8 @@ void main() async {
   );
   final createIssueUseCase = CreateIssueUseCase(issueRepository);
   final updateIssueUseCase = UpdateIssueUseCase(issueRepository);
+  final transitionTaskStatusUseCase =
+      TransitionTaskStatusUseCase(issueRepository);
   final deleteIssueUseCase = DeleteIssueUseCase(issueRepository);
   final getIssueUseCase = GetIssueUseCase(issueRepository);
   final getAllIssuesUseCase = GetAllIssuesUseCase(issueRepository);
@@ -349,11 +360,26 @@ void main() async {
   );
   final selectPictureUseCase = SelectProfilePictureUseCase(sharedRepository);
 
+  final announcementDatasource = WorkspaceAnnouncementDatasourceImpl(
+    firestore: firestoreInstance,
+  );
+  final announcementRepository = WorkspaceAnnouncementRepositoryImpl(
+    announcementDatasource,
+  );
+  final watchWorkspaceAnnouncementsUseCase =
+      WatchWorkspaceAnnouncementsUseCase(announcementRepository);
+  final createWorkspaceAnnouncementUseCase =
+      CreateWorkspaceAnnouncementUseCase(announcementRepository);
+
   runApp(
     ProviderScope(
       overrides: [
+        rootNavigatorKeyProvider.overrideWithValue(rootNavigatorKey),
         createIssueUseCaseProvider.overrideWithValue(createIssueUseCase),
         updateIssueUseCaseProvider.overrideWithValue(updateIssueUseCase),
+        transitionTaskStatusUseCaseProvider.overrideWithValue(
+          transitionTaskStatusUseCase,
+        ),
         deleteIssueUseCaseProvider.overrideWithValue(deleteIssueUseCase),
         getIssueUseCaseProvider.overrideWithValue(getIssueUseCase),
         getAllIssuesUseCaseProvider.overrideWithValue(getAllIssuesUseCase),
@@ -382,6 +408,12 @@ void main() async {
         getTeamsUseCaseProvider.overrideWithValue(getTeamsUseCase),
         getWorkspaceMembersUseCaseProvider.overrideWithValue(
           getWorkspaceMembersUseCase,
+        ),
+        watchWorkspaceAnnouncementsUseCaseProvider.overrideWithValue(
+          watchWorkspaceAnnouncementsUseCase,
+        ),
+        createWorkspaceAnnouncementUseCaseProvider.overrideWithValue(
+          createWorkspaceAnnouncementUseCase,
         ),
       ],
       child: RepositoryProvider.value(
@@ -469,23 +501,10 @@ void main() async {
               ),
             ),
           ],
-          child: MyApp(),
+          child: const AppRouterHost(),
         ),
       ),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Flutter Demo',
-      theme: AppTheme.appTheme,
-      home: const SplashScreen(),
-    );
-  }
-}

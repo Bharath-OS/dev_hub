@@ -1,0 +1,63 @@
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/core/routing/router_scope.dart';
+import 'package:dev_hub/features/notifications/presentation/go_router_notification_route_dispatcher.dart';
+import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Binds push notification routing after the user session is available.
+class NotificationHost extends ConsumerStatefulWidget {
+  final Widget child;
+
+  const NotificationHost({super.key, required this.child});
+
+  @override
+  ConsumerState<NotificationHost> createState() => _NotificationHostState();
+}
+
+class _NotificationHostState extends ConsumerState<NotificationHost> {
+  String? _boundUserId;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _maybeBindDispatcher();
+  }
+
+  void _maybeBindDispatcher() {
+    AuthBloc authBloc;
+    try {
+      authBloc = context.read<AuthBloc>();
+    } catch (_) {
+      return;
+    }
+    final authState = authBloc.state;
+    final user = switch (authState) {
+      AuthSessionRestored(:final user) => user,
+      AuthSuccess(:final user) => user,
+      AuthOrgAdminSuccess(:final user) => user,
+      AuthOrgSuccess(:final user) => user,
+      AuthOrgMember(:final user) => user,
+      AuthOrgUpdateSuccess(:final user) => user,
+      _ => null,
+    };
+
+    if (user == null) return;
+    final userId = user.id;
+    if (_boundUserId == userId) return;
+    _boundUserId = userId;
+
+    final coordinator = ref.read(pushNotificationCoordinatorProvider);
+    final dispatcher = GoRouterNotificationRouteDispatcher(
+      router: RouterScope.of(context),
+      resolver: ref.read(notificationDeepLinkResolverProvider),
+      firebaseUid: user.id,
+    );
+    coordinator.bindDispatcher(dispatcher);
+    coordinator.start();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

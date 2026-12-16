@@ -1,4 +1,4 @@
-import 'package:dev_hub/features/auth/presentation/pages/auth_screen.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/account_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/current_organization_section.dart';
@@ -8,7 +8,7 @@ import 'package:dev_hub/features/profile/presentation/widgets/profile_header_sec
 import 'package:dev_hub/features/profile/presentation/widgets/subscription_section.dart';
 import 'package:dev_hub/shared/presentation/widgets/drag_to_refresh.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../auth/domain/entities/user_entity.dart';
@@ -42,11 +42,7 @@ class ProfileScreen extends StatelessWidget {
           BlocListener<AuthBloc, AuthState>(
             listener: (context, state) {
               if (state is AuthLogoutSuccess) {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (context) => AuthScreen()),
-                  (route) => false,
-                );
+                context.goAuth();
               }
             },
           ),

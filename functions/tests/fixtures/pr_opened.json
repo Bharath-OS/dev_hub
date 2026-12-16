@@ -1,0 +1,14 @@
+{
+  "action": "opened",
+  "pull_request": {
+    "number": 99,
+    "title": "Fix login bug",
+    "body": "Fixes #42",
+    "state": "open",
+    "merged": false,
+    "html_url": "https://github.com/acme/app/pull/99",
+    "user": { "login": "dev1" },
+    "updated_at": "2026-01-01T12:00:00Z"
+  },
+  "repository": { "full_name": "acme/app" }
+}

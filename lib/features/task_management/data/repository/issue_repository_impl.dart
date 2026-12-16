@@ -11,6 +11,7 @@ import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
 import 'package:dev_hub/features/task_management/data/models/task_activity_model.dart';
 import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
 import 'package:dev_hub/features/task_management/domain/repository/issue_repository.dart';
+import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -30,6 +31,32 @@ class IssueRepositoryImpl implements IssueRepository {
   });
 
   bool _isClosed(String? state) => state == 'closed';
+
+  bool _shouldCallGitHubForUpdate(
+    UpdateIssueParams params,
+    IssueModel? before,
+  ) {
+    if (params.title != null ||
+        params.description != null ||
+        params.assignees != null) {
+      return true;
+    }
+    if (params.milestone != null ||
+        params.milestoneId != null ||
+        params.clearMilestone) {
+      return true;
+    }
+    if (params.priority != null ||
+        params.dueDate != null ||
+        params.clearDueDate) {
+      return true;
+    }
+    if (params.state == null) return false;
+    return TaskStatusWorkflow.shouldSyncStatusToGitHub(
+      previousFirestoreState: before?.state,
+      newFirestoreState: params.state!,
+    );
+  }
 
   Future<void> _postTaskCreatedChatMessage({
     required CreateIssueParams params,
@@ -243,6 +270,43 @@ class IssueRepositoryImpl implements IssueRepository {
         );
       } catch (_) {
         before = null;
+      }
+
+      if (before != null && !_shouldCallGitHubForUpdate(params, before)) {
+        final previousStatus = TaskStatusWorkflow.fromFirestoreState(
+          before.state,
+        );
+        final nextStatus = TaskStatusWorkflow.fromFirestoreState(
+          params.state!,
+        );
+        final firestoreData = <String, dynamic>{
+          'state': params.state,
+          'updated_at': DateTime.now().toIso8601String(),
+        };
+        final updated = await issueRemoteDatasource.updateIssue(
+          workspaceId: params.workspaceId,
+          teamId: params.teamId,
+          issueId: params.issueId,
+          data: firestoreData,
+        );
+        await _appendActivity(
+          workspaceId: params.workspaceId,
+          teamId: params.teamId,
+          issueId: params.issueId,
+          type: TaskActivityType.statusChanged,
+          message: TaskStatusWorkflow.activityMessage(
+            previousStatus,
+            nextStatus,
+          ),
+          actorLogin: params.actorLogin,
+          actorUid: params.actorUid,
+          metadata: {
+            'fromStatus': previousStatus.name,
+            'toStatus': nextStatus.name,
+            'state': params.state,
+          },
+        );
+        return right(updated);
       }
 
       final response = await issueGithubDatasource.updateIssue(params);

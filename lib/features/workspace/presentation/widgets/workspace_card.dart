@@ -1,14 +1,14 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../bloc/workspace_action_bloc/workspace_action_bloc.dart';
-import '../workspace_detail_screen.dart';
 
 /// Workspace row for the main Workspaces list.
 class WorkspaceCard extends StatelessWidget {
@@ -24,9 +24,9 @@ class WorkspaceCard extends StatelessWidget {
   const WorkspaceCard({
     super.key,
     this.isActive = true,
-    this.progress = 0.68,
-    this.dueDate = 'Aug 15, 2026',
-    this.badgeText = 'MVP Release',
+    this.progress = 0,
+    this.dueDate = '',
+    this.badgeText = '',
     required this.workspace,
     required this.userRole,
     required this.userId,
@@ -60,16 +60,7 @@ class WorkspaceCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => WorkspaceDetailScreen(
-                workspaceId: workspace.id,
-                userId: userId,
-                gitHubUsername: gitHubUsername,
-              ),
-            ),
-          );
+          context.openWorkspace(workspace.id);
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(

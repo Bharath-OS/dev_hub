@@ -1,7 +1,8 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final TeamEntity? team;
@@ -11,6 +12,9 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onVideoTap;
   final VoidCallback? onInfoTap;
   final VoidCallback? onTasksTap;
+  final bool chatNotificationsMuted;
+  final VoidCallback? onToggleChatMute;
+  final VoidCallback? onCallHistoryTap;
 
   const ChatAppBar({
     super.key,
@@ -21,6 +25,9 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onVideoTap,
     this.onInfoTap,
     this.onTasksTap,
+    this.chatNotificationsMuted = false,
+    this.onToggleChatMute,
+    this.onCallHistoryTap,
   });
 
   @override
@@ -53,7 +60,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
           color: Color(0xFF1B1B24),
           size: 24,
         ),
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () => context.pop(),
       ),
       leadingWidth: 44,
       titleSpacing: 0,
@@ -175,9 +182,9 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                 const SnackBar(content: Text('Search in chat')),
               );
             } else if (value == 'mute') {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Team notifications muted')),
-              );
+              onToggleChatMute?.call();
+            } else if (value == 'call_history') {
+              onCallHistoryTap?.call();
             }
           },
           itemBuilder: (context) => [
@@ -212,13 +219,33 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
-            const PopupMenuItem(
+            if (onCallHistoryTap != null)
+              const PopupMenuItem(
+                value: 'call_history',
+                child: Row(
+                  children: [
+                    Icon(Icons.history, size: 18),
+                    SizedBox(width: 8),
+                    Text('Call history'),
+                  ],
+                ),
+              ),
+            PopupMenuItem(
               value: 'mute',
               child: Row(
                 children: [
-                  Icon(Icons.notifications_off_outlined, size: 18),
-                  SizedBox(width: 8),
-                  Text('Mute Notifications'),
+                  Icon(
+                    chatNotificationsMuted
+                        ? Icons.notifications_active_outlined
+                        : Icons.notifications_off_outlined,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    chatNotificationsMuted
+                        ? 'Unmute notifications'
+                        : 'Mute notifications',
+                  ),
                 ],
               ),
             ),

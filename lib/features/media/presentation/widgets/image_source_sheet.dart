@@ -1,6 +1,6 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/media/domain/entity/media_kind.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets the user choose between the gallery and the camera.
 class ImageSourceSheet extends StatelessWidget {

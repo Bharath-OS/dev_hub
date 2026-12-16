@@ -15,21 +15,17 @@ part 'membership_event.dart';
 part 'membership_state.dart';
 
 class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
-  final InviteMemberToWorkspaceUseCase _inviteMemberToWorkspaceUseCase;
-  final RemoveTeamMemberUseCase _removeTeamMemberUseCase;
-  final UpdateTeamMemberRoleUseCase _updateTeamMemberRoleUseCase;
-  final EnsureLocalTeamMemberUseCase _ensureLocalTeamMemberUseCase;
+  final InviteMemberToWorkspaceUseCase inviteMemberToWorkspaceUseCase;
+  final RemoveTeamMemberUseCase removeTeamMemberUseCase;
+  final UpdateTeamMemberRoleUseCase updateTeamMemberRoleUseCase;
+  final EnsureLocalTeamMemberUseCase ensureLocalTeamMemberUseCase;
 
   MembershipBloc({
-    required InviteMemberToWorkspaceUseCase inviteMemberToWorkspaceUseCase,
-    required RemoveTeamMemberUseCase removeTeamMemberUseCase,
-    required UpdateTeamMemberRoleUseCase updateTeamMemberRoleUseCase,
-    required EnsureLocalTeamMemberUseCase ensureLocalTeamMemberUseCase,
-  })  : _inviteMemberToWorkspaceUseCase = inviteMemberToWorkspaceUseCase,
-        _removeTeamMemberUseCase = removeTeamMemberUseCase,
-        _updateTeamMemberRoleUseCase = updateTeamMemberRoleUseCase,
-        _ensureLocalTeamMemberUseCase = ensureLocalTeamMemberUseCase,
-        super(MembershipInitial()) {
+    required this.inviteMemberToWorkspaceUseCase,
+    required this.removeTeamMemberUseCase,
+    required this.updateTeamMemberRoleUseCase,
+    required this.ensureLocalTeamMemberUseCase,
+  }) : super(MembershipInitial()) {
     on<InviteMembersEvent>(_onInviteMembers);
     on<RemoveTeamMemberEvent>(_onRemoveTeamMember);
     on<UpdateTeamMemberRoleEvent>(_onUpdateTeamMemberRole);
@@ -45,7 +41,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
     final team = event.team;
 
     for (final user in event.invitees) {
-      final result = await _inviteMemberToWorkspaceUseCase.call(
+      final result = await inviteMemberToWorkspaceUseCase.call(
         InvitationParams(
           inviteeId: user.inviteeId,
           repoRole: user.role,
@@ -107,7 +103,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
     Emitter<MembershipState> emit,
   ) async {
     emit(TeamMemberActionInProgress());
-    final result = await _removeTeamMemberUseCase.call(
+    final result = await removeTeamMemberUseCase.call(
       RemoveTeamMemberParams(
         orgName: event.orgName,
         teamSlug: event.teamSlug,
@@ -130,7 +126,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
     Emitter<MembershipState> emit,
   ) async {
     emit(TeamMemberActionInProgress());
-    final result = await _updateTeamMemberRoleUseCase.call(
+    final result = await updateTeamMemberRoleUseCase.call(
       UpdateTeamMemberRoleParams(
         orgName: event.orgName,
         teamSlug: event.teamSlug,
@@ -158,7 +154,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
     EnsureSelfOnTeamEvent event,
     Emitter<MembershipState> emit,
   ) async {
-    await _ensureLocalTeamMemberUseCase.call(
+    await ensureLocalTeamMemberUseCase.call(
       EnsureLocalTeamMemberParams(
         workspaceId: event.workspaceId,
         teamId: event.teamId,

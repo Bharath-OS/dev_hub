@@ -6,9 +6,10 @@ import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
-import 'package:dev_hub/features/workspace/presentation/workspace_info_screen.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class WorkspaceDetailAppBar extends StatelessWidget
@@ -46,7 +47,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
       surfaceTintColor: Colors.transparent,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded),
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () => context.pop(),
       ),
       actions: [
         PopupMenuButton<String>(
@@ -54,11 +55,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
           icon: const Icon(Icons.more_vert_rounded),
           onSelected: (option) async {
             if (option == 'details') {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => WorkspaceInfoScreen(workspace: workspace),
-                ),
-              );
+              context.openWorkspaceInfo(workspace);
             } else if (option == 'edit') {
               CustomBottomSheet.show(
                 context: context,

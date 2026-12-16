@@ -1,0 +1,11 @@
+{
+  "action": "reopened",
+  "issue": {
+    "number": 42,
+    "title": "Login bug",
+    "state": "open",
+    "html_url": "https://github.com/acme/app/issues/42",
+    "user": { "login": "lead1" }
+  },
+  "repository": { "full_name": "acme/app" }
+}
