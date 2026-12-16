@@ -453,6 +453,32 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   Widget build(BuildContext context) {
     final teamName =
         widget.team.name.isNotEmpty ? widget.team.name : 'Frontend Team';
+    final user = _authUser();
+
+    // Must run in ConsumerState.build — not inside nested BlocBuilder builders.
+    if (user != null) {
+      ref.listen(
+        incomingTeamCallsProvider(
+          IncomingCallKey(
+            workspaceId: widget.team.workspaceId,
+            teamId: widget.team.id.toString(),
+            calleeUid: user.id,
+          ),
+        ),
+        (prev, next) {
+          final ringing = next.asData?.value ?? const [];
+          if (ringing.isEmpty) return;
+          final call = ringing.first;
+          if (_handledIncomingCallId == call.id) return;
+          _handledIncomingCallId = call.id;
+          TeamCallStarter.openIncoming(
+            context: context,
+            call: call,
+            localFirebaseUid: user.id,
+          );
+        },
+      );
+    }
 
     return BlocListener<WatchTeamMembersBloc, WatchTeamMembersState>(
       listener: (context, state) {
@@ -486,30 +512,6 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
               workspace: workspace,
               members: members,
             );
-            final user = _authUser();
-            if (user != null) {
-              ref.listen(
-                incomingTeamCallsProvider(
-                  IncomingCallKey(
-                    workspaceId: widget.team.workspaceId,
-                    teamId: widget.team.id.toString(),
-                    calleeUid: user.id,
-                  ),
-                ),
-                (prev, next) {
-                  final ringing = next.asData?.value ?? const [];
-                  if (ringing.isEmpty) return;
-                  final call = ringing.first;
-                  if (_handledIncomingCallId == call.id) return;
-                  _handledIncomingCallId = call.id;
-                  TeamCallStarter.openIncoming(
-                    context: context,
-                    call: call,
-                    localFirebaseUid: user.id,
-                  );
-                },
-              );
-            }
 
             return Scaffold(
               backgroundColor: AppColors.surfaceContainerLow,
