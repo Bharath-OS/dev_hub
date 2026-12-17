@@ -8,16 +8,28 @@ from typing import Any
 class InMemoryTaskStore:
     def __init__(self) -> None:
         self.teams_by_repo: dict[str, list[tuple[str, str]]] = {}
+        self.teams_by_repo_id: dict[int, list[tuple[str, str]]] = {}
         self.tasks: dict[str, dict[str, Any]] = {}
         self._activities: dict[str, list[dict[str, Any]]] = {}
 
     def _key(self, workspace_id: str, team_id: str, issue_number: str) -> str:
         return f"{workspace_id}|{team_id}|{issue_number}"
 
-    def seed_team(self, workspace_id: str, team_id: str, repo_full_name: str) -> None:
+    def seed_team(
+        self,
+        workspace_id: str,
+        team_id: str,
+        repo_full_name: str,
+        *,
+        repo_id: int | None = None,
+    ) -> None:
         self.teams_by_repo.setdefault(repo_full_name, []).append(
             (workspace_id, team_id)
         )
+        if repo_id is not None:
+            self.teams_by_repo_id.setdefault(repo_id, []).append(
+                (workspace_id, team_id)
+            )
 
     def seed_task(
         self,
@@ -44,8 +56,24 @@ class InMemoryTaskStore:
     ) -> list[dict[str, Any]]:
         return list(self._activities.get(self._key(workspace_id, team_id, issue_number), []))
 
-    def find_teams_for_repo(self, repo_full_name: str) -> list[tuple[str, str]]:
-        return list(self.teams_by_repo.get(repo_full_name, []))
+    def find_teams_for_repo(
+        self,
+        repo_full_name: str,
+        *,
+        repo_id: int | None = None,
+    ) -> list[tuple[str, str]]:
+        seen: set[tuple[str, str]] = set()
+        out: list[tuple[str, str]] = []
+        for pair in self.teams_by_repo.get(repo_full_name, []):
+            if pair not in seen:
+                seen.add(pair)
+                out.append(pair)
+        if repo_id is not None:
+            for pair in self.teams_by_repo_id.get(repo_id, []):
+                if pair not in seen:
+                    seen.add(pair)
+                    out.append(pair)
+        return out
 
     def task_exists(
         self,

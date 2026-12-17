@@ -21,6 +21,16 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "Teams",
+      "fieldPath": "linked repo id",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
       "collectionGroup": "Tasks",
       "fieldPath": "assignees",
       "indexes": [

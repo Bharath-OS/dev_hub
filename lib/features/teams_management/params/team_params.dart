@@ -13,6 +13,7 @@ class TeamParams {
   final String? githubTeamSlug;
   final String? githubRepoName;
   final String? githubRepoFullName;
+  final int? githubRepoId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final List<String>? membersIds;
@@ -44,6 +45,7 @@ class TeamParams {
     this.githubTeamSlug,
     this.githubRepoName,
     this.githubRepoFullName,
+    this.githubRepoId,
     this.createdAt,
     this.updatedAt,
     this.membersIds,

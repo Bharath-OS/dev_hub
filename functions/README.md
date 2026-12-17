@@ -91,7 +91,32 @@ export GITHUB_WEBHOOK_SECRET=your-strong-secret
 | closed | `closed` | `statusChanged` |
 | reopened / opened | `open` | `statusChanged` |
 
-Teams are resolved via collection-group query on `linked repo full name` (unchanged field name).
+Teams are resolved via collection-group query on `linked repo full name` and `linked repo id` (rename-safe).
+
+## GitHub App (`dev-hub-github-app`)
+
+| Function | Type | Role |
+|----------|------|------|
+| `github_app_setup_callback` | HTTP GET | Setup URL callback — validates `state`, writes `Workspaces/{id}.githubAppInstallation`, redirects to the app |
+| `prepare_github_app_install` | Callable | Returns signed `state` + install URL for workspace admins |
+| `refresh_github_app_installation` | Callable | Refreshes installation metadata + accessible repos from GitHub |
+| `sync_team_github` | Callable | Reconciles Firestore tasks with GitHub issues/PRs for a team's linked repo |
+
+Webhook events handled on **`github_webhook`**: `installation` (created/deleted/suspend/unsuspend/new_permissions_accepted), `installation_repositories` (added/removed).
+
+### Secrets / env (server only)
+
+- `GITHUB_APP_ID`
+- `GITHUB_APP_PRIVATE_KEY` (PEM; use `\n` escapes in Secret Manager if single-line)
+- `GITHUB_WEBHOOK_SECRET` (repo + app webhooks)
+- `GITHUB_APP_STATE_SECRET` (optional; falls back to webhook secret for `state` HMAC)
+- `GITHUB_APP_SETUP_REDIRECT_URL` (optional; default `devhub://github-app`)
+
+### GitHub App settings (owner)
+
+1. **Setup URL:** `https://<region>-devhub-d1367.cloudfunctions.net/github_app_setup_callback`
+2. **Webhook URL:** same host as `github_webhook` (subscribe the app to installation + installation_repositories + existing PR/issue events)
+3. App slug for installs: `dev-hub-github-app`
 
 **Team chat:** For `prOpened`, `prMerged`, `prClosed`, and `prApproved`, the processor also writes a `pullRequest` message to `Workspaces/{ws}/Teams/{team}/Messages` (fields: `prEvent`, `prTitle`, `prUrl`, `prNumber`, `taskId`, `taskTitle`) so the Flutter chat renders PR cards.
 

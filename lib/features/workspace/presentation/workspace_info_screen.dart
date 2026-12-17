@@ -8,6 +8,7 @@ import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_member
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -137,6 +138,35 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
 
           return ListView(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    GitHubAppStatusCard(
+                      workspaceId: workspace.id,
+                      compact: true,
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => context.openGitHubAppSettings(workspace.id),
+                        child: Text(
+                          'Manage GitHub App',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               // Identity header
               Container(
                 width: double.infinity,

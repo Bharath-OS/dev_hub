@@ -10,29 +10,69 @@ class FirestoreTaskStore:
     def __init__(self, db: Any) -> None:
         self._db = db
 
-    def find_teams_for_repo(self, repo_full_name: str) -> list[tuple[str, str]]:
+    def find_teams_for_repo(
+        self,
+        repo_full_name: str,
+        *,
+        repo_id: int | None = None,
+    ) -> list[tuple[str, str]]:
         full_name = (repo_full_name or "").strip()
-        if not full_name:
+        if not full_name and repo_id is None:
             return []
 
         results: list[tuple[str, str]] = []
+        seen: set[tuple[str, str]] = set()
+
+        def _append(ws_id: str, team_id: str) -> None:
+            key = (ws_id, team_id)
+            if key not in seen:
+                seen.add(key)
+                results.append(key)
+
         try:
-            snaps = (
-                self._db.collection_group("Teams")
-                .where("linked repo full name", "==", full_name)
-                .stream()
-            )
-            for doc in snaps:
-                parent = doc.reference.parent.parent
-                if parent is None:
-                    continue
-                results.append((parent.id, doc.id))
+            if full_name:
+                snaps = (
+                    self._db.collection_group("Teams")
+                    .where("linked repo full name", "==", full_name)
+                    .stream()
+                )
+                for doc in snaps:
+                    parent = doc.reference.parent.parent
+                    if parent is None:
+                        continue
+                    _append(parent.id, doc.id)
         except Exception:
+            pass
+
+        try:
+            if repo_id is not None:
+                snaps = (
+                    self._db.collection_group("Teams")
+                    .where("linked repo id", "==", repo_id)
+                    .stream()
+                )
+                for doc in snaps:
+                    parent = doc.reference.parent.parent
+                    if parent is None:
+                        continue
+                    _append(parent.id, doc.id)
+        except Exception:
+            pass
+
+        if not results:
             for ws in self._db.collection("Workspaces").stream():
                 for team in ws.reference.collection("Teams").stream():
                     data = team.to_dict() or {}
-                    if data.get("linked repo full name") == full_name:
-                        results.append((ws.id, team.id))
+                    match_name = full_name and data.get("linked repo full name") == full_name
+                    raw_id = data.get("linked repo id")
+                    match_id = False
+                    if repo_id is not None and raw_id is not None:
+                        try:
+                            match_id = int(raw_id) == repo_id
+                        except (TypeError, ValueError):
+                            match_id = False
+                    if match_name or match_id:
+                        _append(ws.id, team.id)
         return results
 
     def _task_ref(self, workspace_id: str, team_id: str, issue_number: str) -> Any:

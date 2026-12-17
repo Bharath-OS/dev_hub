@@ -22,6 +22,17 @@ from github_webhook.domain.pr_sync import (
 from github_webhook.domain.signature import verify_github_signature
 
 
+def _repo_id_from_payload(payload: dict[str, Any]) -> int | None:
+    repo = payload.get("repository") or {}
+    raw = repo.get("id")
+    if raw is None:
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
 class GitHubWebhookProcessor:
     def __init__(
         self,
@@ -33,6 +44,7 @@ class GitHubWebhookProcessor:
         self._store = store
         self._chat_store = chat_store
         self._secret = (webhook_secret or os.environ.get("GITHUB_WEBHOOK_SECRET", "")).strip()
+        self._db = None
 
     def handle_delivery(
         self,
@@ -46,13 +58,27 @@ class GitHubWebhookProcessor:
             return {"ok": False, "status": 401, "error": "Invalid signature"}
 
         repo = (payload.get("repository") or {}).get("full_name") or ""
+        repo_id = _repo_id_from_payload(payload)
 
         try:
+            if event == "installation":
+                return self._handle_installation(
+                    action=payload.get("action") or "",
+                    payload=payload,
+                )
+
+            if event == "installation_repositories":
+                return self._handle_installation_repositories(
+                    action=payload.get("action") or "",
+                    payload=payload,
+                )
+
             if event == "pull_request":
                 count = self._apply_pull_request(
                     action=payload.get("action") or "",
                     pr=payload.get("pull_request") or {},
                     repo_full_name=repo,
+                    repo_id=repo_id,
                 )
                 return {"ok": True, "status": 200, "updated": count}
 
@@ -64,6 +90,7 @@ class GitHubWebhookProcessor:
                     review=payload.get("review") or {},
                     pr=payload.get("pull_request") or {},
                     repo_full_name=repo,
+                    repo_id=repo_id,
                 )
                 return {"ok": True, "status": 200, "updated": count}
 
@@ -72,6 +99,7 @@ class GitHubWebhookProcessor:
                     action=payload.get("action") or "",
                     issue=payload.get("issue") or {},
                     repo_full_name=repo,
+                    repo_id=repo_id,
                 )
                 return {"ok": True, "status": 200, "updated": count}
 
@@ -79,17 +107,52 @@ class GitHubWebhookProcessor:
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "status": 500, "error": str(exc)}
 
+    def _handle_installation(
+        self,
+        *,
+        action: str,
+        payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        from firebase_admin import firestore
+
+        from github_app.installation_events import handle_installation_event
+
+        db = self._db or firestore.client()
+        result = handle_installation_event(db, action=action, payload=payload)
+        return {"ok": True, "status": 200, **result}
+
+    def _handle_installation_repositories(
+        self,
+        *,
+        action: str,
+        payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        from firebase_admin import firestore
+
+        from github_app.installation_events import (
+            handle_installation_repositories_event,
+        )
+
+        db = self._db or firestore.client()
+        result = handle_installation_repositories_event(
+            db,
+            action=action,
+            payload=payload,
+        )
+        return {"ok": True, "status": 200, **result}
+
     def _apply_pull_request(
         self,
         *,
         action: str,
         pr: dict[str, Any],
         repo_full_name: str,
+        repo_id: int | None = None,
     ) -> int:
         issue_numbers = issue_numbers_for_pr(pr)
         if not issue_numbers:
             return 0
-        teams = self._store.find_teams_for_repo(repo_full_name)
+        teams = self._store.find_teams_for_repo(repo_full_name, repo_id=repo_id)
         if not teams:
             return 0
 
@@ -130,6 +193,7 @@ class GitHubWebhookProcessor:
         review: dict[str, Any],
         pr: dict[str, Any],
         repo_full_name: str,
+        repo_id: int | None = None,
     ) -> int:
         if (review.get("state") or "").lower() != "approved":
             return 0
@@ -137,7 +201,7 @@ class GitHubWebhookProcessor:
         issue_numbers = issue_numbers_for_pr(pr)
         if not issue_numbers:
             return 0
-        teams = self._store.find_teams_for_repo(repo_full_name)
+        teams = self._store.find_teams_for_repo(repo_full_name, repo_id=repo_id)
         if not teams:
             return 0
 
@@ -225,13 +289,14 @@ class GitHubWebhookProcessor:
         action: str,
         issue: dict[str, Any],
         repo_full_name: str,
+        repo_id: int | None = None,
     ) -> int:
         if action not in ("closed", "reopened", "opened"):
             return 0
         number = issue_number_from_payload(issue)
         if number is None:
             return 0
-        teams = self._store.find_teams_for_repo(repo_full_name)
+        teams = self._store.find_teams_for_repo(repo_full_name, repo_id=repo_id)
         if not teams:
             return 0
 

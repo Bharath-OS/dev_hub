@@ -15,6 +15,7 @@ import 'package:dev_hub/features/task_management/presentation/widgets/task_list_
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter_chips.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
+import 'package:dev_hub/features/github_app/presentation/widgets/github_repo_connection_banner.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
@@ -289,6 +290,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         children: [
           Column(
             children: [
+              GitHubRepoConnectionBanner(team: widget.team),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md,

@@ -6,7 +6,12 @@ from typing import Any, Protocol
 
 
 class TaskStore(Protocol):
-    def find_teams_for_repo(self, repo_full_name: str) -> list[tuple[str, str]]:
+    def find_teams_for_repo(
+        self,
+        repo_full_name: str,
+        *,
+        repo_id: int | None = None,
+    ) -> list[tuple[str, str]]:
         """Return (workspace_id, team_id) pairs for teams linked to the repo."""
 
     def task_exists(

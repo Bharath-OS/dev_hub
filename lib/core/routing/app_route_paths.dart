@@ -27,6 +27,9 @@ abstract final class AppRoutePaths {
   static String workspaceMilestones(String workspaceId) =>
       '/workspaces/$workspaceId/milestones';
 
+  static String workspaceGitHubApp(String workspaceId) =>
+      '/workspaces/$workspaceId/github-app';
+
   static String teamChat({
     required String workspaceId,
     required String teamId,
