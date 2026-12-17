@@ -19,4 +19,8 @@ abstract class ChatRepository {
   Future<Either<Failure, MessageEntity>> sendTaskCreatedMessage(
     SendTaskCreatedMessageParams params,
   );
+
+  Future<Either<Failure, MessageEntity>> sendTaskStatusChangedMessage(
+    SendTaskStatusChangedMessageParams params,
+  );
 }

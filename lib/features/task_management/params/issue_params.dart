@@ -68,6 +68,7 @@ class UpdateIssueParams {
   final bool clearDueDate;
   final String? actorLogin;
   final String? actorUid;
+  final String? actorDisplayName;
 
   UpdateIssueParams({
     required this.issueId,
@@ -88,6 +89,7 @@ class UpdateIssueParams {
     this.clearDueDate = false,
     this.actorLogin,
     this.actorUid,
+    this.actorDisplayName,
   });
 
   /// Body for `PATCH /repos/{owner}/{repo}/issues/{issue_number}`.
@@ -168,6 +170,7 @@ class TransitionTaskStatusParams {
   final String teamId;
   final String? actorLogin;
   final String? actorUid;
+  final String? actorDisplayName;
 
   TransitionTaskStatusParams({
     required this.task,
@@ -178,6 +181,7 @@ class TransitionTaskStatusParams {
     required this.teamId,
     this.actorLogin,
     this.actorUid,
+    this.actorDisplayName,
     TaskStatus? currentStatus,
   }) : currentStatus = currentStatus ?? task.status;
 }

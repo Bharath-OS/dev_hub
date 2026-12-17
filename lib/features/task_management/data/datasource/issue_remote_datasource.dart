@@ -31,6 +31,12 @@ abstract interface class IssueRemoteDatasource {
     required String issueId,
   });
 
+  Stream<IssueModel?> watchIssue({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+  });
+
   Future<List<IssueModel>> getAllIssues({
     required String workspaceId,
     required String teamId,
@@ -143,6 +149,22 @@ class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
     } catch (error) {
       throw Exception(error.toString());
     }
+  }
+
+  @override
+  Stream<IssueModel?> watchIssue({
+    required String workspaceId,
+    required String teamId,
+    required String issueId,
+  }) {
+    return _firestore
+        .collection(_collectionPath(workspaceId, teamId))
+        .doc(issueId)
+        .snapshots()
+        .map((snap) {
+      if (!snap.exists || snap.data() == null) return null;
+      return IssueModel.fromFirestore(snap.data()!);
+    });
   }
 
   @override

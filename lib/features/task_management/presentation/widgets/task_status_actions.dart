@@ -32,17 +32,18 @@ class TaskStatusActions extends StatelessWidget {
           FilledButton.icon(
             onPressed: enabled ? () => onTransition(primary) : null,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primaryContainer,
+              backgroundColor: AppColors.primary,
               foregroundColor: AppColors.onPrimary,
               padding: const EdgeInsets.symmetric(
                 vertical: AppSpacing.sm,
               ),
             ),
-            icon: Icon(_iconFor(primary)),
+            icon: Icon(_iconFor(primary), color: AppColors.onPrimary),
             label: Text(
               TaskStatusWorkflow.actionLabel(status, primary),
-              style: AppTextStyles.caption.copyWith(
+              style: AppTextStyles.bodyMedium.copyWith(
                 fontWeight: FontWeight.w700,
+                color: AppColors.onPrimary,
               ),
             ),
           ),

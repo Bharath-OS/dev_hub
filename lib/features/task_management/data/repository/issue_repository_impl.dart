@@ -10,6 +10,7 @@ import 'package:dev_hub/features/task_management/data/datasource/task_activity_d
 import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
 import 'package:dev_hub/features/task_management/data/models/task_activity_model.dart';
 import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/repository/issue_repository.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
@@ -56,6 +57,42 @@ class IssueRepositoryImpl implements IssueRepository {
       previousFirestoreState: before?.state,
       newFirestoreState: params.state!,
     );
+  }
+
+  Future<void> _postTaskStatusChatMessage({
+    required UpdateIssueParams params,
+    required TaskStatus from,
+    required TaskStatus to,
+    required String taskTitle,
+  }) async {
+    final chat = chatRepository;
+    if (chat == null) return;
+    final senderId = (params.actorUid ?? '').trim();
+    if (senderId.isEmpty) return;
+    final actorName = (params.actorDisplayName?.trim().isNotEmpty ?? false)
+        ? params.actorDisplayName!.trim()
+        : (params.actorLogin ?? 'Someone');
+    final text = TaskStatusWorkflow.teamChatStatusMessage(
+      actorName: actorName,
+      taskTitle: taskTitle,
+      from: from,
+      to: to,
+    );
+    try {
+      await chat.sendTaskStatusChangedMessage(
+        SendTaskStatusChangedMessageParams(
+          workspaceId: params.workspaceId,
+          teamId: params.teamId,
+          senderId: senderId,
+          senderName: actorName,
+          text: text,
+          taskId: params.issueId,
+          taskTitle: taskTitle,
+        ),
+      );
+    } catch (_) {
+      // Best-effort team chat activity.
+    }
   }
 
   Future<void> _postTaskCreatedChatMessage({
@@ -306,6 +343,12 @@ class IssueRepositoryImpl implements IssueRepository {
             'state': params.state,
           },
         );
+        await _postTaskStatusChatMessage(
+          params: params,
+          from: previousStatus,
+          to: nextStatus,
+          taskTitle: updated.title,
+        );
         return right(updated);
       }
 
@@ -360,18 +403,31 @@ class IssueRepositoryImpl implements IssueRepository {
 
           final completed =
               params.state == 'closed' && params.stateReason == 'completed';
+          final previousStatus = before == null
+              ? TaskStatusWorkflow.fromFirestoreState(updated.state)
+              : TaskStatusWorkflow.fromFirestoreState(before.state);
+          final nextStatus = TaskStatusWorkflow.fromFirestoreState(
+            params.state ?? updated.state,
+          );
+          final statusChanged =
+              params.state != null && params.state != before?.state;
           await _appendActivity(
             workspaceId: params.workspaceId,
             teamId: params.teamId,
             issueId: params.issueId,
             type: completed
                 ? TaskActivityType.completed
-                : (params.state != null && params.state != before?.state
+                : (statusChanged
                     ? TaskActivityType.statusChanged
                     : TaskActivityType.updated),
             message: completed
                 ? 'marked this task as complete'
-                : 'updated this task',
+                : (statusChanged
+                    ? TaskStatusWorkflow.activityMessage(
+                        previousStatus,
+                        nextStatus,
+                      )
+                    : 'updated this task'),
             actorLogin: params.actorLogin,
             actorUid: params.actorUid,
             metadata: {
@@ -379,6 +435,14 @@ class IssueRepositoryImpl implements IssueRepository {
               if (params.stateReason != null) 'stateReason': params.stateReason,
             },
           );
+          if (statusChanged) {
+            await _postTaskStatusChatMessage(
+              params: params,
+              from: previousStatus,
+              to: nextStatus,
+              taskTitle: updated.title,
+            );
+          }
 
           return right(updated);
         },

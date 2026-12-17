@@ -141,4 +141,34 @@ class ChatRepositoryImpl implements ChatRepository {
       return left(Failure(error.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, MessageEntity>> sendTaskStatusChangedMessage(
+    SendTaskStatusChangedMessageParams params,
+  ) async {
+    try {
+      final id = remoteDatasource.generateId(
+        workspaceId: params.workspaceId,
+        teamId: params.teamId,
+      );
+      final model = MessageModel(
+        id: id,
+        workspaceId: params.workspaceId,
+        teamId: params.teamId,
+        senderId: params.senderId,
+        senderName: params.senderName,
+        senderAvatarUrl: params.senderAvatarUrl,
+        type: 'taskStatusChanged',
+        text: params.text,
+        createdAt: DateTime.now(),
+        status: 'sent',
+        taskId: params.taskId,
+        taskTitle: params.taskTitle,
+      );
+      final saved = await remoteDatasource.sendTextMessage(model);
+      return right(saved.toEntity());
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
 }

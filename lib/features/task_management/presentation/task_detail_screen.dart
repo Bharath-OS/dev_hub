@@ -13,6 +13,7 @@ import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_actions.dart';
+import 'package:dev_hub/features/task_management/providers/live_task_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -43,8 +44,6 @@ class TaskDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
-  late TasksEntity _task;
-
   String get _tasksKey => teamTasksKey(
         workspaceId: widget.team.workspaceId,
         teamId: widget.team.id.toString(),
@@ -53,10 +52,18 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   String get _owner => widget.team.resolvedOwner;
   String get _repo => widget.team.resolvedRepo;
 
-  @override
-  void initState() {
-    super.initState();
-    _task = widget.task;
+  LiveTaskKey get _liveTaskKey => LiveTaskKey(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        taskId: widget.task.id,
+      );
+
+  TasksEntity _resolveTask(AsyncValue<TasksEntity?> liveAsync) {
+    return liveAsync.when(
+      data: (live) => live ?? widget.task,
+      loading: () => widget.task,
+      error: (_, _) => widget.task,
+    );
   }
 
   WorkspaceEntity? _workspace() {
@@ -85,10 +92,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
   }
 
-  bool get _canTransitionStatus {
+  bool _canTransitionStatus(TasksEntity task) {
     final actor = _actor();
     return AccessControl.canTransitionTaskStatus(
-      task: _task,
+      task: task,
       team: widget.team,
       githubId: actor.githubId,
       githubUsername: widget.githubUsername,
@@ -97,10 +104,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
   }
 
-  bool get _canEditOrComplete {
+  bool _canEditOrComplete(TasksEntity task) {
     final actor = _actor();
     return AccessControl.canEditOrCompleteTask(
-      task: _task,
+      task: task,
       team: widget.team,
       githubId: actor.githubId,
       githubUsername: widget.githubUsername,
@@ -120,33 +127,27 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
   }
 
-  void _syncTaskFromProvider() {
-    final tasks = ref.read(tasksProvider(_tasksKey)).tasks;
-    for (final t in tasks) {
-      if (t.id == _task.id) {
-        setState(() => _task = t);
-        return;
-      }
-    }
-  }
-
-  void _openEdit() {
+  void _openEdit(TasksEntity task) {
     CustomBottomSheet.show(
       context: context,
-      child: CreateTaskBottomSheet(team: widget.team, task: _task),
-    ).then((_) {
-      if (mounted) _syncTaskFromProvider();
-    });
+      child: CreateTaskBottomSheet(team: widget.team, task: task),
+    );
   }
 
-  Future<void> _transitionStatus(TaskStatus target) async {
+  Future<void> _transitionStatus(TasksEntity task, TaskStatus target) async {
     final actor = _actor();
-    final label = TaskStatusWorkflow.actionLabel(_task.status, target);
+    final auth = context.read<AuthBloc>().state;
+    final displayName = auth is AuthenticatedState
+        ? (auth.user.displayName.trim().isNotEmpty
+            ? auth.user.displayName.trim()
+            : widget.githubUsername)
+        : widget.githubUsername;
+    final label = TaskStatusWorkflow.actionLabel(task.status, target);
     final success = await ref
         .read(tasksProvider(_tasksKey).notifier)
         .transitionTaskStatus(
           TransitionTaskStatusParams(
-            task: _task,
+            task: task,
             targetStatus: target,
             owner: _owner,
             repo: _repo,
@@ -154,11 +155,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             teamId: widget.team.id.toString(),
             actorLogin: widget.githubUsername,
             actorUid: actor.actorUid,
+            actorDisplayName: displayName,
           ),
         );
     if (!mounted) return;
     if (success) {
-      _syncTaskFromProvider();
       CustomSnackBar.show(
         context: context,
         message: label,
@@ -173,7 +174,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
-  Future<void> _delete() async {
+  Future<void> _delete(TasksEntity task) async {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
@@ -184,7 +185,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final actor = _actor();
     final success = await ref.read(tasksProvider(_tasksKey).notifier).deleteTask(
           DeleteIssueParams(
-            issueId: _task.id,
+            issueId: task.id,
             workspaceId: widget.team.workspaceId,
             teamId: widget.team.id.toString(),
             owner: _owner,
@@ -214,12 +215,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final liveAsync = ref.watch(liveTaskProvider(_liveTaskKey));
+    final task = _resolveTask(liveAsync);
     final activitiesAsync = ref.watch(
       taskActivitiesProvider(
         TaskActivityKey(
           workspaceId: widget.team.workspaceId,
           teamId: widget.team.id.toString(),
-          issueId: _task.id,
+          issueId: task.id,
         ),
       ),
     );
@@ -243,14 +246,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           ),
         ),
         actions: [
-          if (_canEditOrComplete || _canDelete)
+          if (_canEditOrComplete(task) || _canDelete)
             PopupMenuButton<String>(
               onSelected: (value) {
-                if (value == 'edit') _openEdit();
-                if (value == 'delete') _delete();
+                if (value == 'edit') _openEdit(task);
+                if (value == 'delete') _delete(task);
               },
               itemBuilder: (_) => [
-                if (_canEditOrComplete)
+                if (_canEditOrComplete(task))
                   const PopupMenuItem(value: 'edit', child: Text('Edit')),
                 if (_canDelete)
                   const PopupMenuItem(
@@ -273,31 +276,31 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
-              _HeaderCard(task: _task),
+              _HeaderCard(task: task),
               const SizedBox(height: AppSpacing.md),
-              if (_canTransitionStatus &&
-                  TaskStatusWorkflow.availableTransitions(_task.status)
+              if (_canTransitionStatus(task) &&
+                  TaskStatusWorkflow.availableTransitions(task.status)
                       .isNotEmpty)
                 _SectionCard(
                   title: 'Status',
                   child: TaskStatusActions(
-                    status: _task.status,
+                    status: task.status,
                     enabled: !submitting,
-                    onTransition: _transitionStatus,
+                    onTransition: (target) => _transitionStatus(task, target),
                   ),
                 ),
-              if (_canTransitionStatus &&
-                  TaskStatusWorkflow.availableTransitions(_task.status)
+              if (_canTransitionStatus(task) &&
+                  TaskStatusWorkflow.availableTransitions(task.status)
                       .isNotEmpty)
                 const SizedBox(height: AppSpacing.md),
               _SectionCard(
                 title: 'Description',
                 child: Text(
-                  _task.description.isEmpty
+                  task.description.isEmpty
                       ? 'No description'
-                      : _task.description,
+                      : task.description,
                   style: AppTextStyles.body.copyWith(
-                    color: _task.description.isEmpty
+                    color: task.description.isEmpty
                         ? AppColors.mutedTextColor
                         : AppColors.onSurface,
                   ),
@@ -305,9 +308,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               _PullRequestSection(
-                task: _task,
-                onOpenPr: () => _openUrl(_task.linkedPr?.htmlUrl),
-                onOpenIssue: () => _openUrl(_task.htmlUrl),
+                task: task,
+                onOpenPr: () => _openUrl(task.linkedPr?.htmlUrl),
+                onOpenIssue: () => _openUrl(task.htmlUrl),
               ),
               const SizedBox(height: AppSpacing.md),
               _SectionCard(
