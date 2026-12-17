@@ -1,0 +1,166 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
+import 'package:dev_hub/shared/presentation/widgets/primary_button.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class GitHubAppStatusCard extends ConsumerWidget {
+  final String workspaceId;
+  final bool compact;
+
+  const GitHubAppStatusCard({
+    super.key,
+    required this.workspaceId,
+    this.compact = false,
+  });
+
+  String _title(GitHubAppInstallationEntity installation) {
+    switch (installation.status) {
+      case GitHubAppInstallationStatus.notConnected:
+        return 'GitHub App not connected';
+      case GitHubAppInstallationStatus.pendingApproval:
+        return 'Waiting for organization approval';
+      case GitHubAppInstallationStatus.suspended:
+        return 'GitHub App suspended';
+      case GitHubAppInstallationStatus.disconnected:
+        return 'GitHub App disconnected';
+      case GitHubAppInstallationStatus.pendingNewPermissions:
+        return 'New GitHub permissions required';
+      case GitHubAppInstallationStatus.active:
+        return 'Dev Hub GitHub App connected';
+    }
+  }
+
+  String _body(GitHubAppInstallationEntity installation) {
+    switch (installation.status) {
+      case GitHubAppInstallationStatus.notConnected:
+        return 'Connect the Dev Hub GitHub App so issues and pull requests stay in sync. Other workspace features keep working without it.';
+      case GitHubAppInstallationStatus.pendingApproval:
+        return 'An organization admin must approve Dev Hub before webhooks and task sync can run.';
+      case GitHubAppInstallationStatus.suspended:
+        return 'The installation was suspended on GitHub. Re-enable it to resume sync.';
+      case GitHubAppInstallationStatus.disconnected:
+        return 'Reconnect the GitHub App to restore automatic issue and PR updates.';
+      case GitHubAppInstallationStatus.pendingNewPermissions:
+        return 'Accept the updated permissions in GitHub to continue syncing tasks.';
+      case GitHubAppInstallationStatus.active:
+        final login = installation.accountLogin;
+        if (login.isEmpty) {
+          return 'Task sync is enabled for repositories granted to this installation.';
+        }
+        return 'Installed on $login. Task sync runs for accessible repositories.';
+    }
+  }
+
+  Future<void> _openInstall(WidgetRef ref) async {
+    final url = await ref
+        .read(githubAppActionsProvider.notifier)
+        .prepareInstall(workspaceId);
+    if (url == null || url.isEmpty) return;
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<void> _refresh(WidgetRef ref) async {
+    await ref.read(githubAppActionsProvider.notifier).refresh(workspaceId);
+  }
+
+  Future<void> _openInstallationSettings(
+    GitHubAppInstallationEntity installation,
+  ) async {
+    final id = installation.installationId;
+    if (id == null) return;
+    final uri = Uri.parse('https://github.com/settings/installations/$id');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncInstallation =
+        ref.watch(githubAppInstallationProvider(workspaceId));
+    final installation =
+        asyncInstallation.value ?? const GitHubAppInstallationEntity();
+    final isLoading = ref.watch(githubAppActionsProvider).isLoading;
+
+    final showConnect = installation.status == GitHubAppInstallationStatus.notConnected ||
+        installation.status == GitHubAppInstallationStatus.disconnected;
+    final showRefresh = installation.status != GitHubAppInstallationStatus.notConnected;
+    final showGrantAccess = installation.installationId != null &&
+        installation.repositorySelection == 'selected';
+
+    final padding = compact ? AppSpacing.md : AppSpacing.lg;
+
+    return Card(
+      color: AppColors.surfaceContainerLow,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.mdBorderRadius,
+        side: const BorderSide(color: AppColors.outlineVariant),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(padding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _title(installation),
+              style: AppTextStyles.title.copyWith(color: AppColors.headingTextColor),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              _body(installation),
+              style: AppTextStyles.body.copyWith(color: AppColors.mutedTextColor),
+            ),
+            if (!compact) const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (showConnect)
+                  PrimaryButton(
+                    text: 'Connect GitHub App',
+                    onPressed: isLoading ? null : () => _openInstall(ref),
+                    isLoading: isLoading,
+                  ),
+                if (showRefresh)
+                  OutlinedButton(
+                    onPressed: isLoading ? null : () => _refresh(ref),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                    ),
+                    child: Text(
+                      'Refresh status',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                if (showGrantAccess)
+                  TextButton(
+                    onPressed: isLoading
+                        ? null
+                        : () => _openInstallationSettings(installation),
+                    child: Text(
+                      "Don't see your repo? Grant access",
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.info,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

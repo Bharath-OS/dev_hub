@@ -1,3 +1,5 @@
+import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
+
 abstract class TeamEntity {
   final int id;
   final String workspaceId;
@@ -12,6 +14,8 @@ abstract class TeamEntity {
   final String githubTeamSlug;
   final String githubRepoName;
   final String githubRepoFullName;
+  final int? githubRepoId;
+  final GitHubRepoConnectionStatus githubRepoConnectionStatus;
   final DateTime createdAt;
   final DateTime updatedAt;
   final List<String> membersIds;
@@ -25,6 +29,8 @@ abstract class TeamEntity {
     required this.githubTeamSlug,
     required this.githubRepoName,
     required this.githubRepoFullName,
+    this.githubRepoId,
+    this.githubRepoConnectionStatus = GitHubRepoConnectionStatus.unknown,
     required this.createdAt,
     required this.updatedAt,
     required this.membersIds,

@@ -1,0 +1,1 @@
+"""GitHub App installation lifecycle, setup callback, and sync helpers."""

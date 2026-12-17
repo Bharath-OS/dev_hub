@@ -51,6 +51,7 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
           workspaceId: teamParams.workspaceId,
           githubRepoFullName: teamParams.githubRepoFullName,
           githubRepoName: teamParams.githubRepoFullName!.split('/').last,
+          githubRepoId: teamParams.githubRepoId,
           memberCount: 0,
           membersIds: const [],
           teamLeadIds: const [],

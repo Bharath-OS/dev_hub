@@ -10,6 +10,7 @@ final class CreateTeamEvent extends TeamsEvent {
   final String teamName;
   final String? description;
   final String repoFullName;
+  final int? repoId;
   final Privacy? privacy;
   final Permission? permission;
   final int currentTeamCount;
@@ -24,6 +25,7 @@ final class CreateTeamEvent extends TeamsEvent {
     required this.orgName,
     required this.teamName,
     required this.repoFullName,
+    this.repoId,
     this.description,
     this.privacy,
     this.permission,
@@ -42,6 +44,7 @@ final class CreateTeamEvent extends TeamsEvent {
     orgName,
     teamName,
     repoFullName,
+    repoId,
     privacy,
     permission,
     description,

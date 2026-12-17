@@ -18,6 +18,7 @@ import 'package:dev_hub/features/calls/presentation/screens/in_call_screen.dart'
 import 'package:dev_hub/features/calls/presentation/screens/incoming_call_screen.dart';
 import 'package:dev_hub/features/calls/presentation/screens/outgoing_call_screen.dart';
 import 'package:dev_hub/features/media/screens/image_viewer_screen.dart';
+import 'package:dev_hub/features/github_app/presentation/pages/github_app_connect_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace_detail_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -139,6 +140,20 @@ GoRouter createAppRouter({
             path: 'milestones',
             parentNavigatorKey: rootNavigatorKey,
             builder: (_, _) => const WorkspaceMilestonesRoutePage(),
+          ),
+          GoRoute(
+            path: 'github-app',
+            parentNavigatorKey: rootNavigatorKey,
+            builder: (context, state) {
+              final workspaceId = state.pathParameters['workspaceId']!;
+              final setupAction = state.uri.queryParameters['setupAction'];
+              final error = state.uri.queryParameters['error'];
+              return GitHubAppConnectScreen(
+                workspaceId: workspaceId,
+                setupAction: setupAction,
+                errorMessage: error,
+              );
+            },
           ),
           GoRoute(
             path: 'teams/:teamId/chat',

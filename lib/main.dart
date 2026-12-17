@@ -61,6 +61,11 @@ import 'package:dev_hub/features/workspace/data/datasource/workspace_announcemen
 import 'package:dev_hub/features/workspace/data/repository/workspace_announcement_repository_impl.dart';
 import 'package:dev_hub/features/workspace/domain/usecases/workspace_announcement_usecases.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
+import 'package:dev_hub/features/github_app/data/datasource/github_app_firestore_datasource.dart';
+import 'package:dev_hub/features/github_app/data/datasource/github_app_remote_datasource.dart';
+import 'package:dev_hub/features/github_app/data/repository/github_app_repository_impl.dart';
+import 'package:dev_hub/features/github_app/domain/usecases/github_app_usecases.dart';
+import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_hub_providers.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
@@ -371,6 +376,22 @@ void main() async {
   final createWorkspaceAnnouncementUseCase =
       CreateWorkspaceAnnouncementUseCase(announcementRepository);
 
+  final gitHubAppFirestoreDatasource = GitHubAppFirestoreDatasourceImpl(
+    firestore: firestoreInstance,
+  );
+  final gitHubAppRemoteDatasource = GitHubAppRemoteDatasourceImpl();
+  final gitHubAppRepository = GitHubAppRepositoryImpl(
+    firestore: gitHubAppFirestoreDatasource,
+    remote: gitHubAppRemoteDatasource,
+  );
+  final watchGitHubAppInstallationUseCase =
+      WatchGitHubAppInstallationUseCase(gitHubAppRepository);
+  final prepareGitHubAppInstallUseCase =
+      PrepareGitHubAppInstallUseCase(gitHubAppRepository);
+  final refreshGitHubAppInstallationUseCase =
+      RefreshGitHubAppInstallationUseCase(gitHubAppRepository);
+  final syncTeamGitHubUseCase = SyncTeamGitHubUseCase(gitHubAppRepository);
+
   runApp(
     ProviderScope(
       overrides: [
@@ -414,6 +435,18 @@ void main() async {
         ),
         createWorkspaceAnnouncementUseCaseProvider.overrideWithValue(
           createWorkspaceAnnouncementUseCase,
+        ),
+        watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
+          watchGitHubAppInstallationUseCase,
+        ),
+        prepareGitHubAppInstallUseCaseProvider.overrideWithValue(
+          prepareGitHubAppInstallUseCase,
+        ),
+        refreshGitHubAppInstallationUseCaseProvider.overrideWithValue(
+          refreshGitHubAppInstallationUseCase,
+        ),
+        syncTeamGitHubUseCaseProvider.overrideWithValue(
+          syncTeamGitHubUseCase,
         ),
       ],
       child: RepositoryProvider.value(
