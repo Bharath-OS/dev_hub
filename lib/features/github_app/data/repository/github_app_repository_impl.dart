@@ -6,14 +6,13 @@ import 'package:dev_hub/features/github_app/domain/repository/github_app_reposit
 import 'package:fpdart/fpdart.dart';
 
 class GitHubAppRepositoryImpl implements GitHubAppRepository {
-  GitHubAppRepositoryImpl({
-    required GitHubAppFirestoreDatasource firestore,
-    required GitHubAppRemoteDatasource remote,
-  })  : _firestore = firestore,
-        _remote = remote;
-
   final GitHubAppFirestoreDatasource _firestore;
   final GitHubAppRemoteDatasource _remote;
+
+  GitHubAppRepositoryImpl({
+    required this._firestore,
+    required this._remote,
+  });
 
   @override
   Stream<GitHubAppInstallationEntity> watchInstallation(String workspaceId) {
