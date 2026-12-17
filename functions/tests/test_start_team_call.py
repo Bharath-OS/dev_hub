@@ -60,6 +60,7 @@ def test_start_team_call_rejects_self_call(monkeypatch):
         lambda _db, _uid: {"githubId": 1111, "displayName": "Caller"},
     )
     monkeypatch.setattr("start_team_call._caller_is_workspace_member", lambda *_: True)
+    monkeypatch.setattr("start_team_call._caller_can_initiate_call", lambda *_: True)
 
     result = issue_start_team_call(
         _Request(_payload(calleeGithubId="1111"), auth=_Auth()),
@@ -75,11 +76,12 @@ def test_start_team_call_callee_not_on_app(monkeypatch):
         lambda _db, _uid: {"githubId": 1111, "displayName": "Caller"},
     )
     monkeypatch.setattr("start_team_call._caller_is_workspace_member", lambda *_: True)
+    monkeypatch.setattr("start_team_call._caller_can_initiate_call", lambda *_: True)
     monkeypatch.setattr("start_team_call._callee_on_team", lambda *_: True)
     monkeypatch.setattr("start_team_call._firebase_uid_for_github_id", lambda *_: None)
 
     result = issue_start_team_call(_Request(_payload(), auth=_Auth()))
-    assert result == {"status": "callee_not_on_app"}
+    assert result == {"status": "no_invitees_on_app"}
 
 
 def test_start_team_call_success_creates_call_doc(monkeypatch):
@@ -92,6 +94,7 @@ def test_start_team_call_success_creates_call_doc(monkeypatch):
         },
     )
     monkeypatch.setattr("start_team_call._caller_is_workspace_member", lambda *_: True)
+    monkeypatch.setattr("start_team_call._caller_can_initiate_call", lambda *_: True)
     monkeypatch.setattr("start_team_call._callee_on_team", lambda *_: True)
     monkeypatch.setattr(
         "start_team_call._firebase_uid_for_github_id",
@@ -124,3 +127,18 @@ def test_start_team_call_success_creates_call_doc(monkeypatch):
     assert result["callerUid"] == "caller-firebase-uid"
     assert stored["status"] == "ringing"
     assert stored["calleeUid"] == "callee-firebase-uid"
+    assert stored["inviteeUids"] == ["callee-firebase-uid"]
+
+
+def test_start_team_call_rejects_regular_member(monkeypatch):
+    monkeypatch.setattr("start_team_call._db", lambda: MagicMock())
+    monkeypatch.setattr(
+        "start_team_call._load_user_profile",
+        lambda _db, _uid: {"githubId": 1111, "displayName": "Caller"},
+    )
+    monkeypatch.setattr("start_team_call._caller_is_workspace_member", lambda *_: True)
+    monkeypatch.setattr("start_team_call._caller_can_initiate_call", lambda *_: False)
+
+    result = issue_start_team_call(_Request(_payload(), auth=_Auth()))
+    assert result["status"] == "error"
+    assert result["code"] == "not_authorized"

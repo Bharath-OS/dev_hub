@@ -1,5 +1,7 @@
 import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
+import 'package:dev_hub/features/calls/data/audioplayers_call_ringtone_service.dart';
+import 'package:dev_hub/features/calls/domain/call_ringtone_service.dart';
 import 'package:dev_hub/features/calls/data/datasource/agora_token_datasource.dart';
 import 'package:dev_hub/features/calls/data/datasource/start_team_call_datasource.dart';
 import 'package:dev_hub/features/calls/data/datasource/team_call_firestore_datasource.dart';
@@ -33,6 +35,12 @@ final agoraTokenDatasourceProvider = Provider<AgoraTokenDatasource>(
 final callPermissionsServiceProvider = Provider<CallPermissionsService>(
   (ref) => CallPermissionsService(),
 );
+
+final callRingtoneServiceProvider = Provider<CallRingtoneService>((ref) {
+  final service = AudioplayersCallRingtoneService();
+  ref.onDispose(() => service.dispose());
+  return service;
+});
 
 final callEngineFactoryProvider = Provider<CallEngine Function()>((ref) {
   return () => AgoraCallEngineImpl();

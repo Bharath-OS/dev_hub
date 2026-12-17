@@ -1,16 +1,40 @@
-# Group team calls (deferred)
+# Group team calls
 
-Feature 6 ships **1:1 voice and video** calls from team chat. A future group-call release can extend the same primitives without rewriting Agora wiring.
+Team voice and video calls support **1:1**, **selected members**, and **entire-team (group)** flows from team chat.
 
-## Planned shape
+## Access control
 
-| Piece | 1:1 (shipped) | Group (future) |
-|-------|----------------|----------------|
-| Firestore | `Teams/{team}/Calls/{callId}` with `callerUid` + `calleeUid` | Same collection with `participantUids[]` + `role` map |
-| Token CF | `agora_rtc_token` per uid | Same endpoint; each participant joins one channel |
-| Push | `incoming_call` to single callee | Fan-out to all invited uids (respect mute prefs) |
-| UI | Incoming / outgoing / in-call | Add grid layout + participant strip on in-call screen |
+Only **workspace admins** and **team leads** may start calls. This is enforced in:
 
-## Why deferred
+- Flutter: `AccessControl.canInitiateTeamCall` (hides call buttons in team chat for developers)
+- Cloud Function: `start_team_call` returns `not_authorized` for regular members
 
-Group calls need SFU-style UX (active speaker, layout, reconnection) and more careful state sync. Keeping 1:1 on a dedicated call document keeps the hub demo stable while the schema leaves room for `participantUids` later.
+## Firestore shape
+
+| Field | Purpose |
+|-------|---------|
+| `callerUid` / `callerName` | Initiator |
+| `calleeUid` / `calleeName` | Primary display target (first invitee or group label) |
+| `inviteeUids[]` / `inviteeNames[]` | All rung teammates (Firebase Auth uids) |
+| `inviteMode` | `one_to_one`, `selected`, or `entire_team` |
+| `participantResponses` | Per-invitee `accepted` / `declined` for group calls |
+| `status` | `ringing` → `accepted` / `declined` / `missed` / `ended` |
+
+## Callable APIs
+
+| Function | Role |
+|----------|------|
+| `start_team_call` | Creates call doc, resolves invitees on dev_hub, role gate |
+| `agora_rtc_token` | RTC token per participant |
+| `on_team_call_ringing` | FCM fan-out to all `inviteeUids` |
+
+## Client UX
+
+- Centered avatars, bottom control bars, outgoing **90s** no-answer timeout
+- Injectable `CallRingtoneService` (outgoing ringback + incoming ringtone)
+- Video: local preview while ringing; flip camera on outgoing and in-call screens
+
+## Deploy after merge
+
+1. `firebase deploy --only functions:start_team_call,functions:on_team_call_ringing,functions:agora_rtc_token`
+2. `firebase deploy --only firestore:rules,firestore:indexes`

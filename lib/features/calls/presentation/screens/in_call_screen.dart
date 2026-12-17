@@ -12,6 +12,7 @@ import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,7 +134,11 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
             else if (_joining)
               const Center(child: CircularProgressIndicator())
             else
-              _RemoteVideoPane(call: widget.call),
+              _RemoteVideoPane(
+                call: widget.call,
+                remoteName: remoteName,
+                engine: engine,
+              ),
             if (widget.call.mediaType == CallMediaType.video &&
                 !_joining &&
                 _error == null &&
@@ -208,21 +213,80 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   }
 }
 
-class _RemoteVideoPane extends StatelessWidget {
+class _RemoteVideoPane extends StatefulWidget {
   final TeamCallEntity call;
-  const _RemoteVideoPane({required this.call});
+  final String remoteName;
+  final CallEngine engine;
+
+  const _RemoteVideoPane({
+    required this.call,
+    required this.remoteName,
+    required this.engine,
+  });
+
+  @override
+  State<_RemoteVideoPane> createState() => _RemoteVideoPaneState();
+}
+
+class _RemoteVideoPaneState extends State<_RemoteVideoPane> {
+  int? _remoteUid;
+  StreamSubscription<int?>? _remoteSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final agora = widget.engine;
+    if (agora is AgoraCallEngineImpl) {
+      _remoteUid = agora.latestRemoteUid;
+      _remoteSub = agora.remoteUid.listen((uid) {
+        if (mounted) setState(() => _remoteUid = uid);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _remoteSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (call.mediaType != CallMediaType.video) {
-      return const Center(
-        child: Icon(Icons.person_rounded, size: 120, color: Colors.white24),
+    final showRemoteVideo =
+        widget.call.mediaType == CallMediaType.video && _remoteUid != null;
+    final agora = widget.engine;
+    if (showRemoteVideo &&
+        agora is AgoraCallEngineImpl &&
+        agora.rtcEngine != null) {
+      return AgoraVideoView(
+        controller: VideoViewController.remote(
+          rtcEngine: agora.rtcEngine!,
+          canvas: VideoCanvas(uid: _remoteUid!),
+          connection: RtcConnection(channelId: widget.call.channelName),
+        ),
       );
     }
-    return const ColoredBox(
-      color: Color(0xFF101010),
+
+    return ColoredBox(
+      color: const Color(0xFF101010),
       child: Center(
-        child: Icon(Icons.person_rounded, size: 120, color: Colors.white24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CallParticipantAvatar(
+              displayName: widget.remoteName,
+              radius: 72,
+              backgroundColor: Colors.white12,
+            ),
+            if (widget.call.isGroupCall) ...[
+              const SizedBox(height: 16),
+              Text(
+                '${widget.call.effectiveInviteeUids.length} participants invited',
+                style: AppTextStyles.caption.copyWith(color: Colors.white70),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

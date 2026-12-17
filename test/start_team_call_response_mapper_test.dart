@@ -44,6 +44,14 @@ void main() {
     );
   });
 
+  test('maps not_authorized error', () {
+    final result = mapStartTeamCallResponse(
+      const {'status': 'error', 'code': 'not_authorized'},
+      calleeDisplayName: 'X',
+    );
+    expect(result.fold((f) => f, (_) => null), isA<NotAuthorizedToCallFailure>());
+  });
+
   test('maps self_call error', () {
     final result = mapStartTeamCallResponse(
       const {'status': 'error', 'code': 'self_call'},

@@ -15,6 +15,11 @@ class TeamCallEntity {
   final DateTime? answeredAt;
   final DateTime? endedAt;
   final int? durationSeconds;
+  final TeamCallInviteMode inviteMode;
+  final List<String> inviteeUids;
+  final List<String> inviteeNames;
+  final String? teamDisplayName;
+  final Map<String, String> participantResponses;
 
   const TeamCallEntity({
     required this.id,
@@ -31,9 +36,39 @@ class TeamCallEntity {
     this.answeredAt,
     this.endedAt,
     this.durationSeconds,
+    this.inviteMode = TeamCallInviteMode.oneToOne,
+    this.inviteeUids = const [],
+    this.inviteeNames = const [],
+    this.teamDisplayName,
+    this.participantResponses = const {},
   });
 
-  bool involvesUid(String uid) => callerUid == uid || calleeUid == uid;
+  List<String> get effectiveInviteeUids {
+    if (inviteeUids.isNotEmpty) return inviteeUids;
+    if (calleeUid.isNotEmpty) return [calleeUid];
+    return const [];
+  }
+
+  bool get isGroupCall =>
+      inviteMode == TeamCallInviteMode.entireTeam ||
+      inviteMode == TeamCallInviteMode.selectedMembers ||
+      effectiveInviteeUids.length > 1;
+
+  String displayTitleForCaller() {
+    if (isGroupCall) {
+      return teamDisplayName?.trim().isNotEmpty == true
+          ? teamDisplayName!
+          : 'Team call';
+    }
+    return calleeName;
+  }
+
+  String displayTitleForCallee() => callerName;
+
+  bool involvesUid(String uid) =>
+      callerUid == uid ||
+      calleeUid == uid ||
+      effectiveInviteeUids.contains(uid);
 
   bool get isRinging => status == TeamCallStatus.ringing;
 
@@ -42,6 +77,7 @@ class TeamCallEntity {
     DateTime? answeredAt,
     DateTime? endedAt,
     int? durationSeconds,
+    Map<String, String>? participantResponses,
   }) {
     return TeamCallEntity(
       id: id,
@@ -58,6 +94,11 @@ class TeamCallEntity {
       answeredAt: answeredAt ?? this.answeredAt,
       endedAt: endedAt ?? this.endedAt,
       durationSeconds: durationSeconds ?? this.durationSeconds,
+      inviteMode: inviteMode,
+      inviteeUids: inviteeUids,
+      inviteeNames: inviteeNames,
+      teamDisplayName: teamDisplayName,
+      participantResponses: participantResponses ?? this.participantResponses,
     );
   }
 }

@@ -213,11 +213,15 @@ service cloud.firestore {
 
         // 1:1 team voice/video calls (ringing → accepted / declined / missed / ended).
         match /Calls/{callId} {
-          function isCallParticipant() {
+          function isCallInvitee() {
             return hasUserProfile()
                 && (
                   request.auth.uid == resource.data.callerUid
                   || request.auth.uid == resource.data.calleeUid
+                  || (
+                    resource.data.inviteeUids is list
+                    && request.auth.uid in resource.data.inviteeUids
+                  )
                 );
           }
 
@@ -227,11 +231,7 @@ service cloud.firestore {
           allow create: if false;
 
           allow update: if isWorkspaceMember(workspaceId) && (
-            isCallParticipant()
-            || (
-              request.auth.uid == resource.data.calleeUid
-              && request.auth.uid == request.resource.data.calleeUid
-            )
+            isCallInvitee()
             || (
               request.auth.uid == resource.data.callerUid
               && request.auth.uid == request.resource.data.callerUid

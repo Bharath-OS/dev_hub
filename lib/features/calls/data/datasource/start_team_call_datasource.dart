@@ -6,12 +6,14 @@ import 'package:dev_hub/features/calls/data/mappers/start_team_call_response_map
 import 'package:fpdart/fpdart.dart';
 
 abstract interface class StartTeamCallDatasource {
-  Future<Either<StartTeamCallFailure, TeamCallEntity>> startOneToOne({
+  Future<Either<StartTeamCallFailure, TeamCallEntity>> startCall({
     required String workspaceId,
     required String teamId,
-    required String calleeGithubId,
-    required String calleeDisplayName,
     required CallMediaType mediaType,
+    required TeamCallInviteMode inviteMode,
+    String? teamDisplayName,
+    List<String> calleeGithubIds = const [],
+    String? calleeDisplayName,
   });
 }
 
@@ -22,29 +24,46 @@ class StartTeamCallDatasourceImpl implements StartTeamCallDatasource {
       : _functions = functions ?? FirebaseFunctions.instance;
 
   @override
-  Future<Either<StartTeamCallFailure, TeamCallEntity>> startOneToOne({
+  Future<Either<StartTeamCallFailure, TeamCallEntity>> startCall({
     required String workspaceId,
     required String teamId,
-    required String calleeGithubId,
-    required String calleeDisplayName,
     required CallMediaType mediaType,
+    required TeamCallInviteMode inviteMode,
+    String? teamDisplayName,
+    List<String> calleeGithubIds = const [],
+    String? calleeDisplayName,
   }) async {
     try {
       final callable = _functions.httpsCallable('start_team_call');
-      final result = await callable.call<Map<String, dynamic>>({
+      final payload = <String, dynamic>{
         'workspaceId': workspaceId,
         'teamId': teamId,
-        'calleeGithubId': calleeGithubId,
         'mediaType': mediaType == CallMediaType.video ? 'video' : 'voice',
-        'calleeDisplayName': calleeDisplayName,
-      });
+        'inviteMode': inviteMode.firestoreValue,
+        if (teamDisplayName != null && teamDisplayName.isNotEmpty)
+          'teamDisplayName': teamDisplayName,
+      };
+
+      if (inviteMode == TeamCallInviteMode.oneToOne &&
+          calleeGithubIds.isNotEmpty) {
+        payload['calleeGithubId'] = calleeGithubIds.first;
+        if (calleeDisplayName != null) {
+          payload['calleeDisplayName'] = calleeDisplayName;
+        }
+      } else if (calleeGithubIds.isNotEmpty) {
+        payload['calleeGithubIds'] = calleeGithubIds;
+      }
+
+      final result = await callable.call<Map<String, dynamic>>(payload);
       final data = Map<String, dynamic>.from(result.data as Map);
       return mapStartTeamCallResponse(
         data,
-        calleeDisplayName: calleeDisplayName,
+        calleeDisplayName: calleeDisplayName ?? 'Teammate',
       );
     } on FirebaseFunctionsException catch (e) {
-      return Left(StartTeamCallRemoteFailure(e.message ?? 'Could not start the call.'));
+      return Left(
+        StartTeamCallRemoteFailure(e.message ?? 'Could not start the call.'),
+      );
     } catch (_) {
       return Left(StartTeamCallRemoteFailure());
     }

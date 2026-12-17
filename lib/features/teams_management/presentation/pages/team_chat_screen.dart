@@ -27,7 +27,7 @@ import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_history_sheet.dart';
-import 'package:dev_hub/features/calls/presentation/widgets/team_call_peer_picker_sheet.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/team_call_recipient_picker_sheet.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
@@ -399,25 +399,43 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   Future<void> _startCall(CallMediaType mediaType, List<MemberEntity> members) async {
     final user = _authUser();
     if (user == null) return;
-    final peer = await TeamCallPeerPickerSheet.show(
+    final workspace = _resolveWorkspace();
+    final canCall = AccessControl.canInitiateTeamCall(
+      workspace: workspace,
+      team: widget.team,
+      githubId: '${user.githubId}',
+      githubUsername: user.githubUsername,
+      members: members,
+    );
+    if (!canCall) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Only workspace admins and team leads can start calls.'),
+        ),
+      );
+      return;
+    }
+
+    final teamName =
+        widget.team.name.isNotEmpty ? widget.team.name : 'Team';
+    final selection = await TeamCallRecipientPickerSheet.show(
       context,
       members: members,
       currentGithubUsername: user.githubUsername,
-      title: mediaType == CallMediaType.video
-          ? 'Start video call with'
-          : 'Start voice call with',
+      mediaType: mediaType,
+      teamName: teamName,
     );
-    if (peer == null || !mounted) return;
-    await TeamCallStarter.startOneToOne(
+    if (selection == null || !mounted) return;
+    await TeamCallStarter.startTeamCall(
       context: context,
       ref: ref,
       workspaceId: widget.team.workspaceId,
       teamId: widget.team.id.toString(),
+      teamDisplayName: teamName,
       callerFirebaseUid: user.id,
-      callerDisplayName:
-          user.displayName.isNotEmpty ? user.displayName : user.githubUsername,
-      callee: peer,
+      members: members,
       mediaType: mediaType,
+      selection: selection,
     );
   }
 
@@ -509,6 +527,14 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
               workspace: workspace,
               members: members,
             );
+            final canInitiateCall = user != null &&
+                AccessControl.canInitiateTeamCall(
+                  workspace: workspace,
+                  team: widget.team,
+                  githubId: '${user.githubId}',
+                  githubUsername: user.githubUsername,
+                  members: members,
+                );
 
             return Scaffold(
               backgroundColor: AppColors.surfaceContainerLow,
@@ -520,8 +546,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                 onInfoTap: _openTeamInfo,
                 chatNotificationsMuted: _chatMuted,
                 onToggleChatMute: _toggleChatMute,
-                onCallTap: () => _startCall(CallMediaType.voice, members),
-                onVideoTap: () => _startCall(CallMediaType.video, members),
+                onCallTap: canInitiateCall
+                    ? () => _startCall(CallMediaType.voice, members)
+                    : null,
+                onVideoTap: canInitiateCall
+                    ? () => _startCall(CallMediaType.video, members)
+                    : null,
                 onCallHistoryTap: user == null
                     ? null
                     : () => _openCallHistory(user.id),

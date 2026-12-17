@@ -1,14 +1,15 @@
-import 'package:dev_hub/core/constants/app_constants.dart';
-import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'dart:async';
+
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class IncomingCallScreen extends ConsumerWidget {
+class IncomingCallScreen extends ConsumerStatefulWidget {
   final TeamCallEntity call;
   final String localFirebaseUid;
 
@@ -19,125 +20,102 @@ class IncomingCallScreen extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<IncomingCallScreen> createState() =>
+      _IncomingCallScreenState();
+}
+
+class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(callRingtoneServiceProvider).playIncomingRingtone();
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(ref.read(callRingtoneServiceProvider).stop());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final mediaLabel =
+        widget.call.mediaType == CallMediaType.video ? 'video' : 'voice';
+    final caller = widget.call.displayTitleForCallee();
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.inverseSurface,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            children: [
-              const Spacer(),
-              Text(
-                'Incoming ${call.mediaType == CallMediaType.video ? 'video' : 'voice'} call',
-                style: AppTextStyles.caption.copyWith(
-                  color: theme.colorScheme.onInverseSurface.withValues(alpha: 0.8),
-                ),
+      body: CallScreenBody(
+        backgroundColor: theme.colorScheme.inverseSurface,
+        top: const SizedBox.shrink(),
+        center: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              'Incoming $mediaLabel call',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onInverseSurface.withValues(alpha: 0.85),
               ),
-              const SizedBox(height: 12),
-              Text(
-                call.callerName,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.display.copyWith(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onInverseSurface,
-                ),
+            ),
+            const SizedBox(height: 20),
+            CallCenteredHeader(
+              title: caller,
+              subtitle: widget.call.isGroupCall
+                  ? 'Group call · ${widget.call.teamDisplayName ?? 'Team'}'
+                  : 'Ringing…',
+              avatar: CallParticipantAvatar(
+                displayName: caller,
+                radius: 72,
+                backgroundColor: theme.colorScheme.primaryContainer,
               ),
-              const Spacer(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _RoundAction(
-                    label: 'Decline',
-                    icon: Icons.call_end_rounded,
-                    color: theme.colorScheme.error,
-                    onPressed: () => _respond(
-                      context,
-                      ref,
-                      TeamCallStatus.declined,
-                    ),
-                  ),
-                  _RoundAction(
-                    label: 'Accept',
-                    icon: Icons.call_rounded,
-                    color: theme.colorScheme.primary,
-                    onPressed: () => _accept(context, ref),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xl),
-            ],
-          ),
+            ),
+          ],
+        ),
+        bottom: CallBottomControlsBar(
+          actions: [
+            CallControlButtonSpec(
+              icon: Icons.call_end_rounded,
+              label: 'Decline',
+              emphasized: true,
+              onTap: () => _respond(TeamCallStatus.declined),
+            ),
+            CallControlButtonSpec(
+              icon: Icons.call_rounded,
+              label: 'Accept',
+              backgroundColor: theme.colorScheme.primary,
+              foregroundColor: theme.colorScheme.onPrimary,
+              onTap: _accept,
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Future<void> _respond(
-    BuildContext context,
-    WidgetRef ref,
-    TeamCallStatus status,
-  ) async {
+  Future<void> _respond(TeamCallStatus status) async {
+    await ref.read(callRingtoneServiceProvider).stop();
     await ref.read(teamCallRepositoryProvider).respondToCall(
-          call: call,
+          call: widget.call,
           response: status,
+          localFirebaseUid: widget.localFirebaseUid,
         );
-    if (context.mounted) context.pop();
+    if (mounted) context.pop();
   }
 
-  Future<void> _accept(BuildContext context, WidgetRef ref) async {
+  Future<void> _accept() async {
+    await ref.read(callRingtoneServiceProvider).stop();
     await ref.read(teamCallRepositoryProvider).respondToCall(
-          call: call,
+          call: widget.call,
           response: TeamCallStatus.accepted,
+          localFirebaseUid: widget.localFirebaseUid,
         );
-    if (!context.mounted) return;
+    if (!mounted) return;
     context.openActiveCall(
-      call: call.copyWith(status: TeamCallStatus.accepted),
-      localFirebaseUid: localFirebaseUid,
-    );
-  }
-}
-
-class _RoundAction extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onPressed;
-
-  const _RoundAction({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Semantics(
-          button: true,
-          label: label,
-          child: Material(
-            color: color,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onPressed,
-              child: SizedBox(
-                width: 72,
-                height: 72,
-                child: Icon(icon, color: Colors.white, size: 32),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(label, style: AppTextStyles.caption),
-      ],
+      call: widget.call.copyWith(status: TeamCallStatus.accepted),
+      localFirebaseUid: widget.localFirebaseUid,
     );
   }
 }
