@@ -17,6 +17,11 @@ class TeamCallModel {
   final DateTime? answeredAt;
   final DateTime? endedAt;
   final int? durationSeconds;
+  final TeamCallInviteMode inviteMode;
+  final List<String> inviteeUids;
+  final List<String> inviteeNames;
+  final String? teamDisplayName;
+  final Map<String, String> participantResponses;
 
   const TeamCallModel({
     required this.id,
@@ -33,9 +38,25 @@ class TeamCallModel {
     this.answeredAt,
     this.endedAt,
     this.durationSeconds,
+    this.inviteMode = TeamCallInviteMode.oneToOne,
+    this.inviteeUids = const [],
+    this.inviteeNames = const [],
+    this.teamDisplayName,
+    this.participantResponses = const {},
   });
 
   factory TeamCallModel.fromFirestore(String id, Map<String, dynamic> data) {
+    final responsesRaw = data['participantResponses'];
+    final responses = <String, String>{};
+    if (responsesRaw is Map) {
+      for (final entry in responsesRaw.entries) {
+        responses[entry.key.toString()] = entry.value.toString();
+      }
+    }
+
+    final inviteeUidsRaw = data['inviteeUids'];
+    final inviteeNamesRaw = data['inviteeNames'];
+
     return TeamCallModel(
       id: id,
       workspaceId: (data['workspaceId'] ?? '').toString(),
@@ -56,7 +77,19 @@ class TeamCallModel {
       endedAt:
           data['endedAt'] != null ? _readTime(data['endedAt']) : null,
       durationSeconds: (data['durationSeconds'] as num?)?.toInt(),
+      inviteMode: TeamCallInviteModeX.fromFirestore(
+        data['inviteMode'] as String?,
+      ),
+      inviteeUids: _readStringList(inviteeUidsRaw),
+      inviteeNames: _readStringList(inviteeNamesRaw),
+      teamDisplayName: (data['teamDisplayName'] as String?)?.trim(),
+      participantResponses: responses,
     );
+  }
+
+  static List<String> _readStringList(dynamic value) {
+    if (value is! List) return const [];
+    return value.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
   }
 
   static DateTime _readTime(dynamic value) {
@@ -81,6 +114,14 @@ class TeamCallModel {
       if (answeredAt != null) 'answeredAt': Timestamp.fromDate(answeredAt!),
       if (endedAt != null) 'endedAt': Timestamp.fromDate(endedAt!),
       if (durationSeconds != null) 'durationSeconds': durationSeconds,
+      if (inviteMode != TeamCallInviteMode.oneToOne)
+        'inviteMode': inviteMode.firestoreValue,
+      if (inviteeUids.isNotEmpty) 'inviteeUids': inviteeUids,
+      if (inviteeNames.isNotEmpty) 'inviteeNames': inviteeNames,
+      if (teamDisplayName != null && teamDisplayName!.isNotEmpty)
+        'teamDisplayName': teamDisplayName,
+      if (participantResponses.isNotEmpty)
+        'participantResponses': participantResponses,
     };
   }
 
@@ -100,6 +141,11 @@ class TeamCallModel {
       answeredAt: answeredAt,
       endedAt: endedAt,
       durationSeconds: durationSeconds,
+      inviteMode: inviteMode,
+      inviteeUids: inviteeUids,
+      inviteeNames: inviteeNames,
+      teamDisplayName: teamDisplayName,
+      participantResponses: participantResponses,
     );
   }
 
@@ -118,5 +164,10 @@ class TeamCallModel {
         answeredAt: answeredAt,
         endedAt: endedAt,
         durationSeconds: durationSeconds,
+        inviteMode: inviteMode,
+        inviteeUids: inviteeUids,
+        inviteeNames: inviteeNames,
+        teamDisplayName: teamDisplayName,
+        participantResponses: participantResponses,
       );
 }

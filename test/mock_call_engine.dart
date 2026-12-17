@@ -9,6 +9,8 @@ class MockCallEngine implements CallEngine {
 
   int joinCount = 0;
   int leaveCount = 0;
+  int previewCount = 0;
+  int switchCameraCount = 0;
   bool muted = false;
   bool videoEnabled = true;
   bool speaker = false;
@@ -19,6 +21,14 @@ class MockCallEngine implements CallEngine {
   @override
   Future<void> dispose() async {
     await _quality.close();
+  }
+
+  @override
+  Future<void> startLocalPreview({
+    required String appId,
+    required CallMediaType mediaType,
+  }) async {
+    previewCount++;
   }
 
   @override
@@ -55,5 +65,7 @@ class MockCallEngine implements CallEngine {
   }
 
   @override
-  Future<void> switchCamera() async {}
+  Future<void> switchCamera() async {
+    switchCameraCount++;
+  }
 }

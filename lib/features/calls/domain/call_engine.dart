@@ -33,6 +33,12 @@ abstract class CallEngine {
     required String appId,
   });
 
+  /// Camera preview before joining a channel (outgoing video / ringing).
+  Future<void> startLocalPreview({
+    required String appId,
+    required CallMediaType mediaType,
+  });
+
   Future<void> leaveChannel();
 
   Future<void> setMuted(bool muted);

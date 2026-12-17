@@ -10,15 +10,17 @@ import 'package:fpdart/fpdart.dart';
 
 class _FakeStartDatasource implements StartTeamCallDatasource {
   @override
-  Future<Either<StartTeamCallFailure, TeamCallEntity>> startOneToOne({
+  Future<Either<StartTeamCallFailure, TeamCallEntity>> startCall({
     required String workspaceId,
     required String teamId,
-    required String calleeGithubId,
-    required String calleeDisplayName,
     required CallMediaType mediaType,
+    required TeamCallInviteMode inviteMode,
+    String? teamDisplayName,
+    List<String> calleeGithubIds = const [],
+    String? calleeDisplayName,
   }) async {
-    if (calleeGithubId == '0') {
-      return Left(CalleeNotOnAppFailure(calleeDisplayName));
+    if (calleeGithubIds.contains('0')) {
+      return Left(CalleeNotOnAppFailure(calleeDisplayName ?? 'Alex'));
     }
     return Right(
       TeamCallEntity(
@@ -29,10 +31,12 @@ class _FakeStartDatasource implements StartTeamCallDatasource {
         callerUid: 'a',
         callerName: 'A',
         calleeUid: 'b',
-        calleeName: calleeDisplayName,
+        calleeName: calleeDisplayName ?? 'Alex',
         mediaType: mediaType,
         status: TeamCallStatus.ringing,
         createdAt: DateTime.utc(2026),
+        inviteMode: inviteMode,
+        inviteeUids: const ['b'],
       ),
     );
   }
@@ -85,9 +89,10 @@ void main() {
     final result = await repo.startOutgoingCall(
       workspaceId: 'ws',
       teamId: 't',
-      calleeGithubId: '0',
+      calleeGithubIds: const ['0'],
       calleeDisplayName: 'Alex',
       mediaType: CallMediaType.voice,
+      inviteMode: TeamCallInviteMode.oneToOne,
     );
     expect(result.isLeft(), isTrue);
     result.fold(

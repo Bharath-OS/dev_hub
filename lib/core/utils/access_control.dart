@@ -167,6 +167,23 @@ final class AccessControl {
     );
   }
 
+  /// Voice / video calls may only be started by workspace admins and team leads.
+  static bool canInitiateTeamCall({
+    WorkspaceEntity? workspace,
+    required TeamEntity team,
+    required String githubId,
+    String? githubUsername,
+    List<MemberEntity> members = const [],
+  }) {
+    return canManageTeam(
+      workspace: workspace,
+      team: team,
+      githubId: githubId,
+      githubUsername: githubUsername,
+      members: members,
+    );
+  }
+
   /// Create tasks and invite / manage team members.
   ///
   /// [workspace] is optional: invited users may not have the workspace in their

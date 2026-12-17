@@ -8,9 +8,15 @@ class AgoraCallEngineImpl implements CallEngine {
   RtcEngine? _engine;
   final StreamController<CallConnectionQuality> _quality =
       StreamController.broadcast();
+  final StreamController<int?> _remoteUid = StreamController.broadcast();
+  int? _latestRemoteUid;
 
   @override
   Stream<CallConnectionQuality> get connectionQuality => _quality.stream;
+
+  Stream<int?> get remoteUid => _remoteUid.stream;
+
+  int? get latestRemoteUid => _latestRemoteUid;
 
   Future<RtcEngine> _ensureEngine(String appId) async {
     if (_engine != null) return _engine!;
@@ -32,6 +38,16 @@ class AgoraCallEngineImpl implements CallEngine {
             _quality.add(CallConnectionQuality.disconnected);
           }
         },
+        onUserJoined: (connection, remoteUid, elapsed) {
+          _latestRemoteUid = remoteUid;
+          _remoteUid.add(remoteUid);
+        },
+        onUserOffline: (connection, remoteUid, reason) {
+          if (_latestRemoteUid == remoteUid) {
+            _latestRemoteUid = null;
+            _remoteUid.add(null);
+          }
+        },
       ),
     );
     _engine = engine;
@@ -45,6 +61,17 @@ class AgoraCallEngineImpl implements CallEngine {
       3 || 4 => CallConnectionQuality.poor,
       _ => CallConnectionQuality.unknown,
     };
+  }
+
+  @override
+  Future<void> startLocalPreview({
+    required String appId,
+    required CallMediaType mediaType,
+  }) async {
+    if (mediaType != CallMediaType.video) return;
+    final engine = await _ensureEngine(appId);
+    await engine.enableVideo();
+    await engine.startPreview();
   }
 
   @override
@@ -108,6 +135,7 @@ class AgoraCallEngineImpl implements CallEngine {
   @override
   Future<void> dispose() async {
     await _quality.close();
+    await _remoteUid.close();
     await _engine?.release();
     _engine = null;
   }

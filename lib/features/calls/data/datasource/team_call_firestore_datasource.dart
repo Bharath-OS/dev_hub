@@ -1,3 +1,4 @@
+import 'package:async/async.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
@@ -87,17 +88,42 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     required String teamId,
     required String calleeUid,
   }) {
-    return _col(workspaceId, teamId)
-        .where('calleeUid', isEqualTo: calleeUid)
+    final col = _col(workspaceId, teamId);
+    final byInvitee = col
+        .where('inviteeUids', arrayContains: calleeUid)
         .where('status', isEqualTo: TeamCallStatus.ringing.firestoreValue)
         .orderBy('createdAt', descending: true)
-        .limit(3)
+        .limit(5)
         .snapshots()
         .map(
           (snap) => snap.docs
               .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
               .toList(),
         );
+
+    final byLegacyCallee = col
+        .where('calleeUid', isEqualTo: calleeUid)
+        .where('status', isEqualTo: TeamCallStatus.ringing.firestoreValue)
+        .orderBy('createdAt', descending: true)
+        .limit(5)
+        .snapshots()
+        .map(
+          (snap) => snap.docs
+              .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
+              .toList(),
+        );
+
+    return StreamZip([byInvitee, byLegacyCallee]).map((lists) {
+      final merged = <String, TeamCallModel>{};
+      for (final list in lists) {
+        for (final call in list) {
+          merged[call.id] = call;
+        }
+      }
+      final out = merged.values.toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return out.take(3).toList();
+    });
   }
 
   @override
@@ -114,9 +140,12 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
         .map(
           (snap) => snap.docs
               .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
-              .where((c) =>
-                  c.callerUid == participantUid ||
-                  c.calleeUid == participantUid)
+              .where(
+                (c) =>
+                    c.callerUid == participantUid ||
+                    c.calleeUid == participantUid ||
+                    c.inviteeUids.contains(participantUid),
+              )
               .toList(),
         );
   }

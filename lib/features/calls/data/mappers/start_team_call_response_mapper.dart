@@ -12,6 +12,9 @@ Either<StartTeamCallFailure, TeamCallEntity> mapStartTeamCallResponse(
   if (status == 'callee_not_on_app') {
     return Left(CalleeNotOnAppFailure(calleeDisplayName));
   }
+  if (status == 'no_invitees_on_app') {
+    return Left(NoInviteesOnAppFailure());
+  }
   if (status == 'error') {
     return Left(_mapErrorCode(data['code']?.toString() ?? ''));
   }
@@ -25,7 +28,11 @@ Either<StartTeamCallFailure, TeamCallEntity> mapStartTeamCallResponse(
   }
 
   final mediaRaw = (data['mediaType'] ?? 'voice').toString();
-  final media = mediaRaw == 'video' ? CallMediaType.video : CallMediaType.voice;
+  final media =
+      mediaRaw == 'video' ? CallMediaType.video : CallMediaType.voice;
+
+  final inviteeUids = _readStringList(data['inviteeUids']);
+  final inviteeNames = _readStringList(data['inviteeNames']);
 
   final model = TeamCallModel(
     id: callId,
@@ -39,15 +46,27 @@ Either<StartTeamCallFailure, TeamCallEntity> mapStartTeamCallResponse(
     mediaType: media,
     status: TeamCallStatus.ringing,
     createdAt: DateTime.now(),
+    inviteMode: TeamCallInviteModeX.fromFirestore(
+      data['inviteMode'] as String?,
+    ),
+    inviteeUids: inviteeUids,
+    inviteeNames: inviteeNames,
+    teamDisplayName: (data['teamDisplayName'] as String?)?.trim(),
   );
   return Right(model.toEntity());
+}
+
+List<String> _readStringList(dynamic value) {
+  if (value is! List) return const [];
+  return value.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
 }
 
 StartTeamCallFailure _mapErrorCode(String code) {
   return switch (code) {
     'self_call' => SelfCallFailure(),
     'not_a_member' => NotTeamMemberFailure(),
+    'not_authorized' => NotAuthorizedToCallFailure(),
     'callee_not_on_team' => CalleeNotOnTeamFailure(),
-  _ => StartTeamCallRemoteFailure(),
+    _ => StartTeamCallRemoteFailure(),
   };
 }

@@ -14,6 +14,14 @@ class CallSessionController {
     engine.connectionQuality.listen((q) => quality = q);
   }
 
+  Future<void> startLocalPreview({
+    required String appId,
+    required CallMediaType mediaType,
+  }) {
+    videoEnabled = mediaType == CallMediaType.video;
+    return engine.startLocalPreview(appId: appId, mediaType: mediaType);
+  }
+
   Future<void> join({
     required String token,
     required String channelId,

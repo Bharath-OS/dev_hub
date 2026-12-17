@@ -4,7 +4,9 @@ import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/screens/outgoing_call_screen.dart';
+import 'package:dev_hub/features/calls/domain/call_ringtone_service.dart';
 import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/team_call_recipient_picker_sheet.dart';
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +106,9 @@ Iterable _callOverrides(
   yield callPermissionsServiceProvider.overrideWithValue(
     FakeCallPermissionsService(),
   );
+  yield callRingtoneServiceProvider.overrideWithValue(
+    const NoOpCallRingtoneService(),
+  );
   if (includeMockEngine) {
     yield callEngineFactoryProvider.overrideWithValue(() => MockCallEngine());
   }
@@ -120,25 +125,43 @@ class _StartCallHarness extends ConsumerWidget {
       body: Center(
         child: FilledButton(
           key: const Key('start-call-btn'),
-          onPressed: () => TeamCallStarter.startOneToOne(
+          onPressed: () => TeamCallStarter.startTeamCall(
             context: context,
             ref: ref,
             workspaceId: IntegrationFixtures.workspaceId,
             teamId: IntegrationFixtures.teamId.toString(),
+            teamDisplayName: 'Team',
             callerFirebaseUid: 'caller-firebase',
-            callerDisplayName: 'Caller',
-            callee: MemberModel(
-              uid: calleeGithubId,
-              workspaceId: IntegrationFixtures.workspaceId,
-              memberName: 'Alex',
-              githubUsername: 'alex',
-              memberEmail: 'alex@example.com',
-              memberAvatarUrl: '',
-              role: 'member',
-              joinedAt: DateTime.utc(2026),
-              invitedBy: 'admin-1',
-            ),
+            members: [
+              MemberModel(
+                uid: calleeGithubId,
+                workspaceId: IntegrationFixtures.workspaceId,
+                memberName: 'Alex',
+                githubUsername: 'alex',
+                memberEmail: 'alex@example.com',
+                memberAvatarUrl: '',
+                role: 'member',
+                joinedAt: DateTime.utc(2026),
+                invitedBy: 'admin-1',
+              ),
+            ],
             mediaType: CallMediaType.voice,
+            selection: TeamCallRecipientSelection(
+              inviteMode: TeamCallInviteMode.oneToOne,
+              selectedMembers: [
+                MemberModel(
+                  uid: calleeGithubId,
+                  workspaceId: IntegrationFixtures.workspaceId,
+                  memberName: 'Alex',
+                  githubUsername: 'alex',
+                  memberEmail: 'alex@example.com',
+                  memberAvatarUrl: '',
+                  role: 'member',
+                  joinedAt: DateTime.utc(2026),
+                  invitedBy: 'admin-1',
+                ),
+              ],
+            ),
           ),
           child: const Text('Start call'),
         ),

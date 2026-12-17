@@ -480,27 +480,35 @@ def on_team_call_ringing(
     workspace_id = event.params["workspaceId"]
     team_id = event.params["teamId"]
     call_id = event.params["callId"]
+    caller_uid = (data.get("callerUid") or "").strip()
     callee_uid = (data.get("calleeUid") or "").strip()
+    invitee_uids = _as_list(data.get("inviteeUids"))
+    if not invitee_uids and callee_uid:
+        invitee_uids = [callee_uid]
+
     caller_name = (data.get("callerName") or "Someone").strip()
     media = (data.get("mediaType") or "voice").strip()
 
     db = _db()
-    tokens = _tokens_for_uid(db, callee_uid)
-    if not tokens:
-        return
-
     team_label = _team_name(db, workspace_id, team_id)
     title = f"Incoming {'video' if media == 'video' else 'voice'} call"
-    body = f"{caller_name} is calling you in {team_label}"
 
-    _send_push(
-        tokens=tokens,
-        title=title,
-        body=body,
-        data={
-            "type": "incoming_call",
-            "workspaceId": workspace_id,
-            "teamId": team_id,
-            "callId": call_id,
-        },
-    )
+    for uid in invitee_uids:
+        uid = str(uid).strip()
+        if not uid or uid == caller_uid:
+            continue
+        tokens = _tokens_for_uid(db, uid)
+        if not tokens:
+            continue
+        body = f"{caller_name} is calling you in {team_label}"
+        _send_push(
+            tokens=tokens,
+            title=title,
+            body=body,
+            data={
+                "type": "incoming_call",
+                "workspaceId": workspace_id,
+                "teamId": team_id,
+                "callId": call_id,
+            },
+        )

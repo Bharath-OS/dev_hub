@@ -23,15 +23,18 @@ class FakeStartTeamCallDatasource implements StartTeamCallDatasource {
   final String calleeGithubIdNotOnApp;
 
   @override
-  Future<Either<StartTeamCallFailure, TeamCallEntity>> startOneToOne({
+  Future<Either<StartTeamCallFailure, TeamCallEntity>> startCall({
     required String workspaceId,
     required String teamId,
-    required String calleeGithubId,
-    required String calleeDisplayName,
     required CallMediaType mediaType,
+    required TeamCallInviteMode inviteMode,
+    String? teamDisplayName,
+    List<String> calleeGithubIds = const [],
+    String? calleeDisplayName,
   }) async {
-    if (calleeGithubId == calleeGithubIdNotOnApp) {
-      return Left(CalleeNotOnAppFailure(calleeDisplayName));
+    final gid = calleeGithubIds.isNotEmpty ? calleeGithubIds.first : '';
+    if (gid == calleeGithubIdNotOnApp) {
+      return Left(CalleeNotOnAppFailure(calleeDisplayName ?? 'Callee'));
     }
     return Right(
       TeamCallEntity(
@@ -41,11 +44,13 @@ class FakeStartTeamCallDatasource implements StartTeamCallDatasource {
         channelName: 'integration-channel',
         callerUid: 'caller-uid',
         callerName: 'Caller',
-        calleeUid: calleeGithubId,
-        calleeName: calleeDisplayName,
+        calleeUid: 'callee-uid',
+        calleeName: calleeDisplayName ?? 'Callee',
         mediaType: mediaType,
         status: TeamCallStatus.ringing,
         createdAt: DateTime.utc(2026, 6, 1),
+        inviteMode: inviteMode,
+        inviteeUids: const ['callee-uid'],
       ),
     );
   }
@@ -90,6 +95,11 @@ class FakeTeamCallFirestoreDatasource implements TeamCallFirestoreDatasource {
         answeredAt: c.answeredAt,
         endedAt: c.endedAt,
         durationSeconds: c.durationSeconds,
+        inviteMode: c.inviteMode,
+        inviteeUids: c.inviteeUids,
+        inviteeNames: c.inviteeNames,
+        teamDisplayName: c.teamDisplayName,
+        participantResponses: c.participantResponses,
       ),
     );
   }
@@ -129,6 +139,7 @@ TeamCallRepository buildFakeTeamCallRepository({
         mediaType: CallMediaType.voice,
         status: TeamCallStatus.ringing,
         createdAt: DateTime.utc(2026, 6, 1),
+        inviteeUids: const ['callee-uid'],
       );
   return TeamCallRepository(
     FakeTeamCallFirestoreDatasource(call),

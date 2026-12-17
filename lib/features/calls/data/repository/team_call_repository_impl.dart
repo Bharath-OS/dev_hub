@@ -15,29 +15,65 @@ class TeamCallRepository {
   Future<Either<StartTeamCallFailure, TeamCallEntity>> startOutgoingCall({
     required String workspaceId,
     required String teamId,
-    required String calleeGithubId,
-    required String calleeDisplayName,
     required CallMediaType mediaType,
+    required TeamCallInviteMode inviteMode,
+    String? teamDisplayName,
+    List<String> calleeGithubIds = const [],
+    String? calleeDisplayName,
   }) {
-    return _startCallDatasource.startOneToOne(
+    return _startCallDatasource.startCall(
       workspaceId: workspaceId,
       teamId: teamId,
-      calleeGithubId: calleeGithubId,
-      calleeDisplayName: calleeDisplayName,
       mediaType: mediaType,
+      inviteMode: inviteMode,
+      teamDisplayName: teamDisplayName,
+      calleeGithubIds: calleeGithubIds,
+      calleeDisplayName: calleeDisplayName,
     );
   }
 
   Future<void> respondToCall({
     required TeamCallEntity call,
     required TeamCallStatus response,
+    required String localFirebaseUid,
   }) async {
     final now = DateTime.now();
+
+    if (call.isGroupCall && response != TeamCallStatus.accepted) {
+      final responses = Map<String, String>.from(call.participantResponses);
+      responses[localFirebaseUid] = response.firestoreValue;
+
+      final invitees = call.effectiveInviteeUids;
+      final allDeclined = invitees.isNotEmpty &&
+          invitees.every(
+            (uid) =>
+                responses[uid] == TeamCallStatus.declined.firestoreValue ||
+                responses[uid] == TeamCallStatus.missed.firestoreValue,
+          );
+
+      await _datasource.updateCall(
+        workspaceId: call.workspaceId,
+        teamId: call.teamId,
+        callId: call.id,
+        fields: {
+          'participantResponses': responses,
+          if (allDeclined) 'status': TeamCallStatus.declined.firestoreValue,
+          if (allDeclined) 'endedAt': Timestamp.fromDate(now),
+        },
+      );
+      return;
+    }
+
     final fields = <String, dynamic>{
       'status': response.firestoreValue,
     };
     if (response == TeamCallStatus.accepted) {
       fields['answeredAt'] = Timestamp.fromDate(now);
+      if (call.isGroupCall) {
+        final responses = Map<String, String>.from(call.participantResponses);
+        responses[localFirebaseUid] = TeamCallStatus.accepted.firestoreValue;
+        fields['participantResponses'] = responses;
+      }
     }
     if (response.isTerminal) {
       fields['endedAt'] = Timestamp.fromDate(now);

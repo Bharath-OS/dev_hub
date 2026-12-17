@@ -13,6 +13,13 @@ void main() {
     expect(engine.muted, isTrue);
   });
 
+  test('switchCamera delegates to engine', () async {
+    final engine = MockCallEngine();
+    final controller = CallSessionController(engine);
+    await controller.engine.switchCamera();
+    expect(engine.switchCameraCount, 1);
+  });
+
   test('join sets video enabled for video calls', () async {
     final engine = MockCallEngine();
     final controller = CallSessionController(engine);
