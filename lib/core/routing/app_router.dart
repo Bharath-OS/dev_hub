@@ -9,6 +9,7 @@ import 'package:dev_hub/core/routing/route_pages/team_info_route_page.dart';
 import 'package:dev_hub/core/routing/route_pages/team_tasks_route_page.dart';
 import 'package:dev_hub/core/routing/route_pages/workspace_info_route_page.dart';
 import 'package:dev_hub/core/routing/route_pages/workspace_milestones_route_page.dart';
+import 'package:dev_hub/core/routing/route_pages/workspace_stakeholders_route_page.dart';
 import 'package:dev_hub/features/auth/presentation/pages/auth_screen.dart';
 import 'package:dev_hub/features/auth/presentation/pages/choose_org_screen.dart';
 import 'package:dev_hub/features/auth/presentation/pages/member_only_screen.dart';
@@ -140,6 +141,11 @@ GoRouter createAppRouter({
             path: 'milestones',
             parentNavigatorKey: rootNavigatorKey,
             builder: (_, _) => const WorkspaceMilestonesRoutePage(),
+          ),
+          GoRoute(
+            path: 'stakeholders',
+            parentNavigatorKey: rootNavigatorKey,
+            builder: (_, _) => const WorkspaceStakeholdersRoutePage(),
           ),
           GoRoute(
             path: 'github-app',

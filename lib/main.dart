@@ -60,6 +60,12 @@ import 'package:dev_hub/features/task_management/providers/task_activity_provide
 import 'package:dev_hub/features/workspace/data/datasource/workspace_announcement_datasource.dart';
 import 'package:dev_hub/features/workspace/data/repository/workspace_announcement_repository_impl.dart';
 import 'package:dev_hub/features/workspace/domain/usecases/workspace_announcement_usecases.dart';
+import 'package:dev_hub/features/stakeholders/data/datasource/stakeholder_datasource.dart';
+import 'package:dev_hub/features/stakeholders/data/repository/stakeholder_repository_impl.dart';
+import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
+import 'package:dev_hub/features/stakeholders/domain/usecases/reinvite_stakeholder_usecase.dart';
+import 'package:dev_hub/features/stakeholders/domain/usecases/watch_stakeholders_usecase.dart';
+import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/features/github_app/data/datasource/github_app_firestore_datasource.dart';
 import 'package:dev_hub/features/github_app/data/datasource/github_app_remote_datasource.dart';
@@ -376,6 +382,17 @@ void main() async {
   final createWorkspaceAnnouncementUseCase =
       CreateWorkspaceAnnouncementUseCase(announcementRepository);
 
+  final stakeholderDatasource =
+      StakeholderDatasourceImpl(firestore: firestoreInstance);
+  final stakeholderRepository =
+      StakeholderRepositoryImpl(stakeholderDatasource);
+  final watchStakeholdersUseCase =
+      WatchStakeholdersUseCase(stakeholderRepository);
+  final inviteStakeholdersUseCase =
+      InviteStakeholdersUseCase(stakeholderRepository);
+  final reinviteStakeholderUseCase =
+      ReinviteStakeholderUseCase(stakeholderRepository);
+
   final gitHubAppFirestoreDatasource = GitHubAppFirestoreDatasourceImpl(
     firestore: firestoreInstance,
   );
@@ -435,6 +452,15 @@ void main() async {
         ),
         createWorkspaceAnnouncementUseCaseProvider.overrideWithValue(
           createWorkspaceAnnouncementUseCase,
+        ),
+        watchStakeholdersUseCaseProvider.overrideWithValue(
+          watchStakeholdersUseCase,
+        ),
+        inviteStakeholdersUseCaseProvider.overrideWithValue(
+          inviteStakeholdersUseCase,
+        ),
+        reinviteStakeholderUseCaseProvider.overrideWithValue(
+          reinviteStakeholderUseCase,
         ),
         watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
           watchGitHubAppInstallationUseCase,
