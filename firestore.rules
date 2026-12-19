@@ -132,6 +132,59 @@ service cloud.firestore {
         allow update, delete: if isWorkspaceAdmin(workspaceId);
       }
 
+      // ----- Stakeholders (nested) -----
+      // Email-based invites (separate from Members / Invitations). Doc id is auto-generated.
+      match /Stakeholders/{stakeholderId} {
+        allow read, list: if isWorkspaceAdmin(workspaceId);
+
+        function stakeholderCreateValid() {
+          return request.resource.data.status == 'pending'
+              && request.resource.data.keys().hasAll([
+                'email',
+                'status',
+                'inviteToken',
+                'workspaceName',
+                'invitedBy',
+                'invitedAt',
+              ])
+              && request.resource.data.email is string
+              && request.resource.data.inviteToken is string
+              && request.resource.data.workspaceName is string
+              && request.resource.data.invitedBy is map
+              && request.resource.data.invitedBy.keys().hasAll(['firebaseUid'])
+              && request.resource.data.invitedAt is timestamp;
+        }
+
+        function isStakeholderEmailMatch() {
+          return isSignedIn()
+              && request.auth.token.email != null
+              && request.auth.token.email.lower() == resource.data.email;
+        }
+
+        function stakeholderImmutableUnchanged() {
+          return request.resource.data.email == resource.data.email
+              && request.resource.data.inviteToken == resource.data.inviteToken
+              && request.resource.data.workspaceName == resource.data.workspaceName
+              && request.resource.data.invitedBy == resource.data.invitedBy
+              && request.resource.data.invitedAt == resource.data.invitedAt;
+        }
+
+        function stakeholderSelfRespondValid() {
+          return isStakeholderEmailMatch()
+              && resource.data.status == 'pending'
+              && request.resource.data.status in ['accepted', 'rejected']
+              && stakeholderImmutableUnchanged()
+              && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'linkedAuthUid', 'respondedAt']);
+        }
+
+        allow create: if isWorkspaceAdmin(workspaceId) && stakeholderCreateValid();
+
+        allow update: if isWorkspaceAdmin(workspaceId) || stakeholderSelfRespondValid();
+
+        allow delete: if isWorkspaceAdmin(workspaceId);
+      }
+
       // ----- Invitations (nested) -----
       // invitation.uid is the invitee's GitHub ID.
       match /Invitations/{invitationId} {

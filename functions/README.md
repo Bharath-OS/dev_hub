@@ -9,6 +9,39 @@
 | `on_task_created` | `.../Tasks/{id}` create | Assignees (GitHub logins → `Users.githubUsername`) |
 | `on_task_completed` | `.../Tasks/{id}` update | Creator when `state` becomes `closed` |
 
+## Stakeholder invite emails (Firestore triggers)
+
+| Function | Trigger | Action |
+|----------|---------|--------|
+| `on_stakeholder_invite_created` | `Workspaces/{ws}/Stakeholders/{id}` create | Sends invite email when `status` is `pending` |
+| `on_stakeholder_invite_updated` | same path update | Sends when `status` is `pending` and `lastNotifiedAt` changed, or `rejected` → `pending` (re-invite) |
+
+Invite link format (portal):
+
+`https://devhub-stakeholders.web.app/invite?workspaceId={workspaceId}&inviteId={stakeholderId}&token={inviteToken}`
+
+### Stakeholder email secrets / env
+
+| Name | Required | Notes |
+|------|----------|--------|
+| `RESEND_API_KEY` | **Yes** (production) | Firebase secret; Bearer token for [Resend](https://resend.com/docs/api-reference/emails/send-email) |
+| `STAKEHOLDER_INVITE_FROM_EMAIL` | No | Default `DevHub Stakeholders <invites@devhub-stakeholders.web.app>` — must be a verified Resend sender |
+| `STAKEHOLDER_PORTAL_BASE_URL` | No | Default `https://devhub-stakeholders.web.app` |
+
+```bash
+firebase functions:secrets:set RESEND_API_KEY
+# Optional non-secret params (Firebase params / .env for emulator):
+# STAKEHOLDER_INVITE_FROM_EMAIL, STAKEHOLDER_PORTAL_BASE_URL
+```
+
+Deploy only stakeholder triggers:
+
+```bash
+firebase deploy --only functions:on_stakeholder_invite_created,functions:on_stakeholder_invite_updated
+```
+
+Firestore path: `Workspaces/{workspaceId}/Stakeholders/{stakeholderId}` — **not** nested under Members or Invitations. Security rules: workspace admins read/write invites; invitees may update their own doc (email match via Auth token) from `pending` → `accepted` \| `rejected`.
+
 ### Deploy notifications
 
 ```bash
