@@ -56,6 +56,8 @@ class WorkspaceDetailAppBar extends StatelessWidget
           onSelected: (option) async {
             if (option == 'details') {
               context.openWorkspaceInfo(workspace);
+            } else if (option == 'stakeholders') {
+              context.openWorkspaceStakeholders(workspace);
             } else if (option == 'edit') {
               CustomBottomSheet.show(
                 context: context,
@@ -91,6 +93,15 @@ class WorkspaceDetailAppBar extends StatelessWidget
               ),
             ),
             if (canManageWorkspace) ...[
+              const PopupMenuItem(
+                value: 'stakeholders',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.groups_outlined, size: 22),
+                  title: Text('Stakeholders'),
+                ),
+              ),
               const PopupMenuItem(
                 value: 'edit',
                 child: ListTile(

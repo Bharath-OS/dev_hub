@@ -43,6 +43,11 @@ extension AppNavigation on BuildContext {
         extra: WorkspaceScopedRouteExtra(workspace),
       );
 
+  void openWorkspaceStakeholders(WorkspaceEntity workspace) => push(
+        AppRoutePaths.workspaceStakeholders(workspace.id),
+        extra: WorkspaceScopedRouteExtra(workspace),
+      );
+
   void openGitHubAppSettings(String workspaceId) =>
       push(AppRoutePaths.workspaceGitHubApp(workspaceId));
 
