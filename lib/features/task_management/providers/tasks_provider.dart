@@ -128,6 +128,40 @@ class TasksNotifier extends Notifier<TasksState> {
     }
   }
 
+  Future<TasksEntity?> fetchTaskById({
+    required String issueId,
+    required String owner,
+    required String repo,
+  }) async {
+    final (workspaceId, teamId) = _ids;
+    final result = await ref.read(getIssueUseCaseProvider).call(
+          GetIssueParams(
+            issueId: issueId,
+            owner: owner,
+            repo: repo,
+            workspaceId: workspaceId,
+            teamId: teamId,
+          ),
+        );
+    return result.fold(
+      (_) => null,
+      (issue) {
+        final entity = issue.toEntity();
+        final tasks = state.tasks;
+        final exists = tasks.any((t) => t.id == entity.id);
+        state = state.copyWith(
+          tasks: exists
+              ? [
+                  for (final t in tasks) if (t.id == entity.id) entity else t,
+                ]
+              : [...tasks, entity],
+        );
+        _syncTeamCount();
+        return entity;
+      },
+    );
+  }
+
   Future<void> loadTasks({
     required String owner,
     required String repo,

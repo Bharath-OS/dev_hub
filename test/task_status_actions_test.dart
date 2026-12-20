@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_actions.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,6 +59,25 @@ void main() {
       await tester.tap(find.text('Start work'));
       await tester.pump();
       expect(chosen, TaskStatus.inProgress);
+    });
+
+    testWidgets('primary action label uses onPrimary for contrast', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TaskStatusActions(
+              status: TaskStatus.todo,
+              enabled: true,
+              onTransition: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      final label = tester.widget<Text>(find.text('Start work'));
+      expect(label.style?.color, AppColors.onPrimary);
     });
 
     testWidgets('disables actions when not enabled', (tester) async {

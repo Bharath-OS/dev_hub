@@ -55,6 +55,28 @@ class SendMediaMessageParams {
   });
 }
 
+class SendTaskStatusChangedMessageParams {
+  final String workspaceId;
+  final String teamId;
+  final String senderId;
+  final String senderName;
+  final String? senderAvatarUrl;
+  final String taskId;
+  final String taskTitle;
+  final String text;
+
+  const SendTaskStatusChangedMessageParams({
+    required this.workspaceId,
+    required this.teamId,
+    required this.senderId,
+    required this.senderName,
+    required this.text,
+    required this.taskId,
+    required this.taskTitle,
+    this.senderAvatarUrl,
+  });
+}
+
 class SendTaskCreatedMessageParams {
   final String workspaceId;
   final String teamId;

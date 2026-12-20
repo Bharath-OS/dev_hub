@@ -56,6 +56,7 @@ import 'package:dev_hub/features/task_management/data/repository/issue_repositor
 import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
 import 'package:dev_hub/features/task_management/domain/usecases/transition_task_status_usecase.dart';
 import 'package:dev_hub/features/task_management/providers/my_tasks_provider.dart';
+import 'package:dev_hub/features/task_management/providers/live_task_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
 import 'package:dev_hub/features/workspace/data/datasource/workspace_announcement_datasource.dart';
 import 'package:dev_hub/features/workspace/data/repository/workspace_announcement_repository_impl.dart';
@@ -426,6 +427,9 @@ void main() async {
         ),
         taskActivityDatasourceProvider.overrideWithValue(
           taskActivityDatasource,
+        ),
+        issueRemoteDatasourceProvider.overrideWithValue(
+          issueRemoteDatasource,
         ),
         createMilestoneUseCaseProvider.overrideWithValue(
           createMilestoneUseCase,

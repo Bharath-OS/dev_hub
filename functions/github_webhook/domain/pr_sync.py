@@ -49,6 +49,7 @@ def build_pr_task_patch(
         new_state = "closed"
         activity_type = "prMerged"
         message = f"merged pull request #{pr_number}"
+        patch["closedViaPullRequest"] = True
     elif action == "closed" and not merged:
         new_state = "in_progress"
         activity_type = "prClosed"

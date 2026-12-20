@@ -47,6 +47,7 @@ def test_pr_merged_sets_closed():
         pr=payload["pull_request"],
     )
     assert patch["state"] == "closed"
+    assert patch.get("closedViaPullRequest") is True
     assert activity["type"] == "prMerged"
 
 

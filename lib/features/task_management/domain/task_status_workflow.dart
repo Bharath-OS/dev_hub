@@ -49,6 +49,27 @@ class TaskStatusWorkflow {
     };
   }
 
+  /// Team chat one-liner for a manual status transition.
+  static String teamChatStatusMessage({
+    required String actorName,
+    required String taskTitle,
+    required TaskStatus from,
+    required TaskStatus to,
+  }) {
+    final title = taskTitle.trim().isEmpty ? 'a task' : taskTitle.trim();
+    final actor = actorName.trim().isEmpty ? 'Someone' : actorName.trim();
+    return switch ((from, to)) {
+      (TaskStatus.todo, TaskStatus.inProgress) => '$actor started $title',
+      (_, TaskStatus.inReview) => '$actor submitted $title for review',
+      (_, TaskStatus.done) => '$actor completed $title',
+      (TaskStatus.done, _) => '$actor reopened $title',
+      (_, TaskStatus.todo) => '$actor moved $title to To Do',
+      (TaskStatus.inReview, TaskStatus.inProgress) =>
+        '$actor moved $title back to In Progress',
+      _ => '$actor updated $title',
+    };
+  }
+
   static String activityMessage(TaskStatus from, TaskStatus to) {
     return switch ((from, to)) {
       (TaskStatus.todo, TaskStatus.inProgress) => 'started work on this task',
@@ -99,6 +120,7 @@ class TaskStatusWorkflow {
     required String teamId,
     String? actorLogin,
     String? actorUid,
+    String? actorDisplayName,
   }) {
     final state = firestoreStateFor(targetStatus);
     final reopening =
@@ -116,6 +138,7 @@ class TaskStatusWorkflow {
           : (reopening ? 'reopened' : null),
       actorLogin: actorLogin,
       actorUid: actorUid,
+      actorDisplayName: actorDisplayName,
     );
   }
 }

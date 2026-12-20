@@ -29,7 +29,6 @@ import 'package:dev_hub/features/calls/presentation/services/team_call_starter.d
 import 'package:dev_hub/features/calls/presentation/widgets/call_history_sheet.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/team_call_recipient_picker_sheet.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
-import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -348,19 +347,11 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       teamId: widget.team.id.toString(),
     );
     final notifier = ref.read(tasksProvider(key).notifier);
-    var tasks = ref.read(tasksProvider(key)).tasks;
-    if (tasks.isEmpty) {
-      await notifier.loadTasks(owner: _owner, repo: _repo);
-      if (!mounted) return;
-      tasks = ref.read(tasksProvider(key)).tasks;
-    }
-    TasksEntity? match;
-    for (final t in tasks) {
-      if (t.id == taskId) {
-        match = t;
-        break;
-      }
-    }
+    final match = await notifier.fetchTaskById(
+      issueId: taskId,
+      owner: _owner,
+      repo: _repo,
+    );
     if (match == null || !mounted) return;
     context.openTaskDetail(
       team: widget.team,

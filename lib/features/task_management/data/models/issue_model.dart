@@ -225,12 +225,15 @@ class IssueModel {
       (p) => p.name == (priority ?? '').toLowerCase(),
       orElse: () => TaskPriority.medium,
     );
-    final parsedStatus = switch (state) {
+    var parsedStatus = switch (state) {
       'closed' => TaskStatus.done,
       'in_progress' => TaskStatus.inProgress,
       'in_review' => TaskStatus.inReview,
       _ => TaskStatus.todo,
     };
+    if (parsedStatus == TaskStatus.todo && linkedPr != null && linkedPr!.isOpen) {
+      parsedStatus = TaskStatus.inReview;
+    }
 
     return TasksEntity(
       id: issueId,

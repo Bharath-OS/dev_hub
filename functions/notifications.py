@@ -16,6 +16,13 @@ from typing import Any
 from firebase_admin import firestore, messaging
 from firebase_functions import firestore_fn, options
 
+from notification_recipients import (
+    chat_message_push_tokens,
+    should_notify_issue_reopened,
+    should_notify_task_completed,
+    tokens_for_assignees,
+)
+
 
 def _db() -> Any:
     return firestore.client()
@@ -140,6 +147,9 @@ def _chat_notification_body(data: dict[str, Any]) -> str:
     if msg_type == "pullRequest":
         title = (data.get("prTitle") or "Pull request").strip()
         return title[:120] if title else "New pull request activity"
+    if msg_type == "taskStatusChanged":
+        text = (data.get("text") or "").strip()
+        return text[:120] if text else "Task status updated"
     if msg_type == "taskCreated":
         title = (data.get("taskTitle") or "Task").strip()
         return f"Task created: {title}"[:120]
@@ -167,6 +177,24 @@ def _github_id_from_member_doc(member_id: str, data: dict[str, Any]) -> Any:
     if (data.get("id") or data.get("uid")):
         return data.get("id") or data.get("uid")
     return member_id
+
+
+def _task_assignee_logins(db: Any, *, workspace_id: str, team_id: str, task_id: str) -> list[str]:
+    if not task_id:
+        return []
+    snap = (
+        db.collection("Workspaces")
+        .document(workspace_id)
+        .collection("Teams")
+        .document(team_id)
+        .collection("Tasks")
+        .document(task_id)
+        .get()
+    )
+    if not snap.exists:
+        return []
+    data = snap.to_dict() or {}
+    return _as_list(data.get("assignees"))
 
 
 def _tokens_for_team_chat_recipients(
@@ -369,6 +397,55 @@ def on_task_created(
     document="Workspaces/{workspaceId}/Teams/{teamId}/Tasks/{taskId}",
     memory=options.MemoryOption.MB_256,
 )
+def on_task_issue_reopened(
+    event: firestore_fn.Event[
+        firestore_fn.Change[firestore_fn.DocumentSnapshot | None]
+    ],
+) -> None:
+    """Notify all team members when a GitHub issue reopen moves state closed → open."""
+    before = event.data.before
+    after = event.data.after
+    if before is None or after is None:
+        return
+
+    before_data = before.to_dict() or {}
+    after_data = after.to_dict() or {}
+    if not should_notify_issue_reopened(
+        before_data=before_data,
+        after_data=after_data,
+    ):
+        return
+
+    workspace_id = event.params["workspaceId"]
+    team_id = event.params["teamId"]
+    task_id = event.params["taskId"]
+    title = (after_data.get("title") or "a task").strip() or "a task"
+
+    db = _db()
+    tokens = _tokens_for_team_chat_recipients(
+        db,
+        workspace_id=workspace_id,
+        team_id=team_id,
+        sender_uid="",
+    )
+    team_label = _team_name(db, workspace_id, team_id)
+    _send_push(
+        tokens=tokens,
+        title=f"Issue reopened · {team_label}",
+        body=f'"{title}" was reopened on GitHub',
+        data={
+            "type": "issue_reopened",
+            "workspaceId": workspace_id,
+            "teamId": team_id,
+            "taskId": task_id,
+        },
+    )
+
+
+@firestore_fn.on_document_updated(
+    document="Workspaces/{workspaceId}/Teams/{teamId}/Tasks/{taskId}",
+    memory=options.MemoryOption.MB_256,
+)
 def on_task_completed(
     event: firestore_fn.Event[
         firestore_fn.Change[firestore_fn.DocumentSnapshot | None]
@@ -382,9 +459,10 @@ def on_task_completed(
 
     before_data = before.to_dict() or {}
     after_data = after.to_dict() or {}
-    before_state = str(before_data.get("state") or "").lower()
-    after_state = str(after_data.get("state") or "").lower()
-    if after_state != "closed" or before_state == "closed":
+    if not should_notify_task_completed(
+        before_data=before_data,
+        after_data=after_data,
+    ):
         return
 
     creator_uid = (
@@ -433,18 +511,32 @@ def on_team_chat_message_created(
     team_id = event.params["teamId"]
     sender_uid = (data.get("senderId") or "").strip()
     sender_name = (data.get("senderName") or "Someone").strip() or "Someone"
+    task_id = (data.get("taskId") or "").strip()
 
     db = _db()
-    tokens = _tokens_for_team_chat_recipients(
+    team_tokens = _tokens_for_team_chat_recipients(
         db,
         workspace_id=workspace_id,
         team_id=team_id,
         sender_uid=sender_uid,
     )
+    assignee_tokens = tokens_for_assignees(
+        _task_assignee_logins(
+            db,
+            workspace_id=workspace_id,
+            team_id=team_id,
+            task_id=task_id,
+        ),
+        lambda login: _tokens_for_github_username(db, login),
+    )
+    tokens = chat_message_push_tokens(
+        message=data,
+        team_member_tokens=team_tokens,
+        assignee_tokens=assignee_tokens,
+    )
 
     team_label = _team_name(db, workspace_id, team_id)
     body = _chat_notification_body(data)
-    task_id = (data.get("taskId") or "").strip()
 
     payload = {
         "type": "chat_message",
