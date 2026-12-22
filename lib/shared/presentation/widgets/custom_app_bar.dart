@@ -7,16 +7,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onMenuPressed;
   final VoidCallback? onSearchPressed;
 
-  const CustomAppBar({
-    super.key,
-    this.onMenuPressed,
-    this.onSearchPressed,
-  });
+  const CustomAppBar({super.key, this.onMenuPressed, this.onSearchPressed});
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.cardOf(context),
       elevation: 0,
       scrolledUnderElevation: 0,
       // leading: IconButton(

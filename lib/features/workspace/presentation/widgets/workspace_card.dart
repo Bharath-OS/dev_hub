@@ -53,8 +53,8 @@ class WorkspaceCard extends StatelessWidget {
     final subtitle = workspace.repositoryName.isNotEmpty
         ? workspace.repositoryName
         : (workspace.description.trim().isNotEmpty
-            ? workspace.description.trim()
-            : 'No repository linked');
+              ? workspace.description.trim()
+              : 'No repository linked');
 
     return Material(
       color: Colors.transparent,
@@ -74,16 +74,14 @@ class WorkspaceCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.primaryFixed,
-                    width: 2,
-                  ),
+                  border: Border.all(color: AppColors.primaryFixed, width: 2),
                 ),
                 child: CircleAvatar(
                   radius: 26,
                   backgroundColor: AppColors.primaryContainer,
-                  backgroundImage:
-                      hasAvatar ? NetworkImage(workspace.avatarUrl!) : null,
+                  backgroundImage: hasAvatar
+                      ? NetworkImage(workspace.avatarUrl!)
+                      : null,
                   child: hasAvatar
                       ? null
                       : Text(
@@ -106,7 +104,7 @@ class WorkspaceCard extends StatelessWidget {
                       style: AppTextStyles.title.copyWith(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.headingTextColor,
+                        color: AppColors.headingOf(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -116,7 +114,7 @@ class WorkspaceCard extends StatelessWidget {
                       subtitle,
                       style: AppTextStyles.caption.copyWith(
                         fontSize: 13,
-                        color: AppColors.mutedTextColor,
+                        color: AppColors.mutedOf(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -147,10 +145,10 @@ class WorkspaceCard extends StatelessWidget {
                 child: PopupMenuButton<String>(
                   padding: EdgeInsets.zero,
                   iconSize: 20,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.more_vert,
                     size: 20,
-                    color: AppColors.mutedTextColor,
+                    color: AppColors.mutedOf(context),
                   ),
                   onSelected: (option) async {
                     if (option == 'edit') {
@@ -233,9 +231,9 @@ class _MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: AppRadius.fullBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -27,7 +27,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.primaryBorderRadius,
         border: Border.all(color: AppColors.border),
         boxShadow: [
@@ -47,7 +47,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
             style: AppTextStyles.title.copyWith(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: AppColors.headingTextColor,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -61,7 +61,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.mutedTextColor,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
               Text(
@@ -108,7 +108,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
           Text(
             'ACTIVE MILESTONE',
             style: AppTextStyles.overline.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
             ),
           ),
           const SizedBox(height: 6),
@@ -124,7 +124,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
                 milestoneName,
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.headingTextColor,
+                  color: AppColors.headingOf(context),
                   fontSize: 13,
                 ),
               ),
@@ -132,7 +132,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
               Text(
                 'Due: $milestoneDue',
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.mutedTextColor,
+                  color: AppColors.mutedOf(context),
                   fontSize: 12,
                 ),
               ),
@@ -160,14 +160,14 @@ class _StatItem extends StatelessWidget {
           style: AppTextStyles.title.copyWith(
             fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
           ),
         ),
         const SizedBox(height: 2),
         Text(
           label,
           style: AppTextStyles.overline.copyWith(
-            color: AppColors.mutedTextColor,
+            color: AppColors.mutedOf(context),
           ),
         ),
       ],

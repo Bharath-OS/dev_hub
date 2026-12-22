@@ -54,20 +54,37 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: WorkspaceTabs.tabs.length, vsync: this)
-      ..addListener(() {
-        if (mounted) setState(() {});
-      });
+    _tabController =
+        TabController(length: WorkspaceTabs.tabs.length, vsync: this)
+          ..addListener(() {
+            if (mounted) setState(() {});
+          });
     context.read<WatchTeamBloc>().add(
-          WatchAllTeamsEvent(
-            workspaceId: widget.workspaceId,
-            memberId: widget.userId,
-            memberUsername: widget.gitHubUsername,
-          ),
-        );
+      WatchAllTeamsEvent(
+        workspaceId: widget.workspaceId,
+        memberId: widget.userId,
+        memberUsername: widget.gitHubUsername,
+      ),
+    );
     context.read<WatchMilestonesBloc>().add(
-          WatchAllMilestonesEvent(widget.workspaceId),
-        );
+      WatchAllMilestonesEvent(widget.workspaceId),
+    );
+  }
+
+  Future<void> _refreshHub() async {
+    context.read<WorkspaceBloc>().add(WatchWorkspacesEvent(widget.userId));
+    context.read<WatchTeamBloc>().add(
+      WatchAllTeamsEvent(
+        workspaceId: widget.workspaceId,
+        memberId: widget.userId,
+        memberUsername: widget.gitHubUsername,
+      ),
+    );
+    context.read<WatchMilestonesBloc>().add(
+      WatchAllMilestonesEvent(widget.workspaceId),
+    );
+    _loadedTasksForTeamsSignature = null;
+    await Future<void>.delayed(const Duration(milliseconds: 350));
   }
 
   @override
@@ -93,10 +110,9 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
           workspaceId: team.workspaceId,
           teamId: team.id.toString(),
         );
-        ref.read(tasksProvider(key).notifier).loadTasks(
-              owner: team.resolvedOwner,
-              repo: team.resolvedRepo,
-            );
+        ref
+            .read(tasksProvider(key).notifier)
+            .loadTasks(owner: team.resolvedOwner, repo: team.resolvedRepo);
       }
     });
   }
@@ -152,16 +168,16 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
     );
     if (shouldDelete != true || !mounted) return;
     context.read<TeamsBloc>().add(
-          DeleteTeamEvent(
-            orgName: team.orgName.isNotEmpty
-                ? team.orgName
-                : workspace.githubOrgLogin,
-            teamSlug: team.githubTeamSlug,
-            workspaceId: team.workspaceId,
-            teamId: team.id,
-            currentTeamCount: teamCount,
-          ),
-        );
+      DeleteTeamEvent(
+        orgName: team.orgName.isNotEmpty
+            ? team.orgName
+            : workspace.githubOrgLogin,
+        teamSlug: team.githubTeamSlug,
+        workspaceId: team.workspaceId,
+        teamId: team.id,
+        currentTeamCount: teamCount,
+      ),
+    );
   }
 
   void _openTeamChat(TeamEntity team, WorkspaceEntity workspace) {
@@ -248,15 +264,15 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
       child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
         builder: (context, state) {
           if (state is WorkspaceLoadingState) {
-            return const Scaffold(
-              backgroundColor: AppColors.surfaceContainerLow,
-              body: Center(child: CircularProgressIndicator()),
+            return Scaffold(
+              backgroundColor: AppColors.pageOf(context),
+              body: const Center(child: CircularProgressIndicator()),
             );
           }
 
           if (state is WorkspaceFailure) {
             return Scaffold(
-              backgroundColor: AppColors.surfaceContainerLow,
+              backgroundColor: AppColors.pageOf(context),
               appBar: AppBar(
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
@@ -281,7 +297,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
 
             if (workspaceIndex == -1) {
               return Scaffold(
-                backgroundColor: AppColors.surfaceContainerLow,
+                backgroundColor: AppColors.pageOf(context),
                 appBar: AppBar(
                   leading: IconButton(
                     icon: const Icon(Icons.arrow_back_rounded),
@@ -294,7 +310,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                   iconColor: AppColors.primaryContainer,
                   iconBg: AppColors.pillBackground,
                   title: 'Workspace not found',
-                  message: 'It may have been deleted or you no longer have access.',
+                  message:
+                      'It may have been deleted or you no longer have access.',
                 ),
               );
             }
@@ -306,13 +323,12 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
             );
 
             return Scaffold(
-              backgroundColor: AppColors.surfaceContainerLow,
+              backgroundColor: AppColors.pageOf(context),
               appBar: WorkspaceDetailAppBar(
                 workspace: workspace,
                 canManageWorkspace: canCreateTeam,
               ),
-              floatingActionButton: canCreateTeam &&
-                      _tabController.index == 1
+              floatingActionButton: canCreateTeam && _tabController.index == 1
                   ? FloatingActionButton.extended(
                       onPressed: () => _showCreateTeamSheet(workspace),
                       icon: const Icon(Icons.group_add_rounded),
@@ -323,9 +339,9 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                 builder: (context, milestonesState) {
                   final activeMilestone =
                       milestonesState is WatchMilestonesLoaded &&
-                              milestonesState.workspaceId == widget.workspaceId
-                          ? milestonesState.activeMilestone
-                          : null;
+                          milestonesState.workspaceId == widget.workspaceId
+                      ? milestonesState.activeMilestone
+                      : null;
                   final remainingOpen = activeMilestone?.openIssueCount ?? 0;
 
                   return BlocBuilder<WatchTeamBloc, WatchTeamState>(
@@ -340,54 +356,58 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                         children: [
                           WorkspaceTabs(controller: _tabController),
                           Expanded(
-                            child: TabBarView(
-                              controller: _tabController,
-                              children: [
-                                WorkspaceHubOverviewTab(
-                                  workspace: workspace,
-                                  teams: teams,
-                                  userId: widget.userId,
-                                  githubUsername: widget.gitHubUsername,
-                                  activeMilestone: activeMilestone,
-                                  remainingOpen: remainingOpen,
-                                  onViewMilestones: () =>
-                                      _openMilestones(workspace),
-                                  onCreateTeam: () =>
-                                      _showCreateTeamSheet(workspace),
-                                ),
-                                _WorkspaceTeamsTab(
-                                  teams: teams,
-                                  watchTeamState: watchTeamState,
-                                  workspace: workspace,
-                                  userId: widget.userId,
-                                  gitHubUsername: widget.gitHubUsername,
-                                  canCreateTeam: canCreateTeam,
-                                  teamAcronym: _teamAcronym,
-                                  onCreateTeam: () =>
-                                      _showCreateTeamSheet(workspace),
-                                  onEditTeam: (team) => _showEditTeamSheet(
-                                    team,
-                                    workspace,
-                                    teams.length,
+                            child: RefreshIndicator(
+                              color: AppColors.primary,
+                              onRefresh: _refreshHub,
+                              child: TabBarView(
+                                controller: _tabController,
+                                children: [
+                                  WorkspaceHubOverviewTab(
+                                    workspace: workspace,
+                                    teams: teams,
+                                    userId: widget.userId,
+                                    githubUsername: widget.gitHubUsername,
+                                    activeMilestone: activeMilestone,
+                                    remainingOpen: remainingOpen,
+                                    onViewMilestones: () =>
+                                        _openMilestones(workspace),
+                                    onCreateTeam: () =>
+                                        _showCreateTeamSheet(workspace),
                                   ),
-                                  onDeleteTeam: (team) => _confirmDeleteTeam(
-                                    team,
-                                    workspace,
-                                    teams.length,
+                                  _WorkspaceTeamsTab(
+                                    teams: teams,
+                                    watchTeamState: watchTeamState,
+                                    workspace: workspace,
+                                    userId: widget.userId,
+                                    gitHubUsername: widget.gitHubUsername,
+                                    canCreateTeam: canCreateTeam,
+                                    teamAcronym: _teamAcronym,
+                                    onCreateTeam: () =>
+                                        _showCreateTeamSheet(workspace),
+                                    onEditTeam: (team) => _showEditTeamSheet(
+                                      team,
+                                      workspace,
+                                      teams.length,
+                                    ),
+                                    onDeleteTeam: (team) => _confirmDeleteTeam(
+                                      team,
+                                      workspace,
+                                      teams.length,
+                                    ),
+                                    onOpenChat: (team) =>
+                                        _openTeamChat(team, workspace),
                                   ),
-                                  onOpenChat: (team) =>
-                                      _openTeamChat(team, workspace),
-                                ),
-                                WorkspaceHubTasksTab(
-                                  workspace: workspace,
-                                  teams: teams,
-                                  githubUsername: widget.gitHubUsername,
-                                ),
-                                WorkspaceHubActivityTab(
-                                  workspaceId: workspace.id,
-                                  teams: teams,
-                                ),
-                              ],
+                                  WorkspaceHubTasksTab(
+                                    workspace: workspace,
+                                    teams: teams,
+                                    githubUsername: widget.gitHubUsername,
+                                  ),
+                                  WorkspaceHubActivityTab(
+                                    workspaceId: workspace.id,
+                                    teams: teams,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -399,9 +419,9 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
             );
           }
 
-          return const Scaffold(
-            backgroundColor: AppColors.surfaceContainerLow,
-            body: Center(child: CircularProgressIndicator()),
+          return Scaffold(
+            backgroundColor: AppColors.pageOf(context),
+            body: const Center(child: CircularProgressIndicator()),
           );
         },
       ),
@@ -438,8 +458,8 @@ class _WorkspaceTeamsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-  return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
           child: _SectionLabel(
@@ -505,19 +525,19 @@ class _WorkspaceTeamsTab extends StatelessWidget {
                           ),
                           trailing: canManageTeam
                               ? PopupMenuButton<String>(
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.more_vert,
                                     size: 20,
-                                    color: AppColors.mutedTextColor,
+                                    color: AppColors.mutedOf(context),
                                   ),
                                   padding: EdgeInsets.zero,
                                   color: Theme.of(context).colorScheme.surface,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: AppRadius.smBorderRadius,
                                     side: BorderSide(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .outlineVariant,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.outlineVariant,
                                     ),
                                   ),
                                   onSelected: (option) {
@@ -533,7 +553,7 @@ class _WorkspaceTeamsTab extends StatelessWidget {
                                       child: Text(
                                         'Edit',
                                         style: AppTextStyles.caption.copyWith(
-                                          color: AppColors.headingTextColor,
+                                          color: AppColors.headingOf(context),
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -559,9 +579,7 @@ class _WorkspaceTeamsTab extends StatelessWidget {
               ),
             ),
           ),
-        SliverToBoxAdapter(
-          child: SizedBox(height: canCreateTeam ? 88 : 32),
-        ),
+        SliverToBoxAdapter(child: SizedBox(height: canCreateTeam ? 88 : 32)),
       ],
     );
   }
@@ -590,7 +608,7 @@ class _SectionLabel extends StatelessWidget {
             style: AppTextStyles.title.copyWith(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: AppColors.headingTextColor,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: 2),
@@ -598,7 +616,7 @@ class _SectionLabel extends StatelessWidget {
             subtitle,
             style: AppTextStyles.caption.copyWith(
               fontSize: 12,
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ],
@@ -618,7 +636,7 @@ class _ListPanel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: AppColors.cardOf(context),
           borderRadius: AppRadius.lgBorderRadius,
           border: Border.all(color: AppColors.border),
           boxShadow: [
@@ -629,10 +647,7 @@ class _ListPanel extends StatelessWidget {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: AppRadius.lgBorderRadius,
-          child: child,
-        ),
+        child: ClipRRect(borderRadius: AppRadius.lgBorderRadius, child: child),
       ),
     );
   }
@@ -642,10 +657,7 @@ class _TeamsEmptyState extends StatelessWidget {
   final bool canCreate;
   final VoidCallback onCreate;
 
-  const _TeamsEmptyState({
-    required this.canCreate,
-    required this.onCreate,
-  });
+  const _TeamsEmptyState({required this.canCreate, required this.onCreate});
 
   @override
   Widget build(BuildContext context) {
@@ -675,7 +687,7 @@ class _TeamsEmptyState extends StatelessWidget {
             style: AppTextStyles.title.copyWith(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.headingTextColor,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: 6),
@@ -687,7 +699,7 @@ class _TeamsEmptyState extends StatelessWidget {
             style: AppTextStyles.caption.copyWith(
               fontSize: 13,
               height: 1.4,
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
             ),
           ),
           if (canCreate) ...[
@@ -746,7 +758,7 @@ class _MessageState extends StatelessWidget {
               style: AppTextStyles.title.copyWith(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.headingTextColor,
+                color: AppColors.headingOf(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -755,7 +767,7 @@ class _MessageState extends StatelessWidget {
               message,
               style: AppTextStyles.body.copyWith(
                 fontSize: 13,
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
               textAlign: TextAlign.center,
             ),

@@ -36,7 +36,7 @@ class WorkspaceTeamsSection extends StatelessWidget {
               style: AppTextStyles.title.copyWith(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.headingTextColor,
+                color: AppColors.headingOf(context),
               ),
             ),
             if (teams.isNotEmpty)

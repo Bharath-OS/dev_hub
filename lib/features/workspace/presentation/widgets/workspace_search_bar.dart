@@ -7,29 +7,26 @@ class WorkspaceSearchBar extends StatelessWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
 
-  const WorkspaceSearchBar({
-    super.key,
-    this.controller,
-    this.onChanged,
-  });
+  const WorkspaceSearchBar({super.key, this.controller, this.onChanged});
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       onChanged: onChanged,
+      style: AppTextStyles.body.copyWith(
+        color: AppColors.headingOf(context),
+        fontSize: 15,
+      ),
       decoration: InputDecoration(
         hintText: 'Search workspaces...',
         hintStyle: AppTextStyles.body.copyWith(
-          color: AppColors.outline,
+          color: AppColors.mutedOf(context),
           fontSize: 15,
         ),
-        prefixIcon: const Icon(
-          Icons.search,
-          color: AppColors.secondary,
-        ),
+        prefixIcon: Icon(Icons.search, color: AppColors.mutedOf(context)),
         filled: true,
-        fillColor: AppColors.white,
+        fillColor: AppColors.cardOf(context),
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdBorderRadius,

@@ -36,7 +36,7 @@ class WorkspaceMembersSection extends StatelessWidget {
               style: AppTextStyles.title.copyWith(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.headingTextColor,
+                color: AppColors.headingOf(context),
               ),
             ),
             if (displayMembers.isNotEmpty)
@@ -56,7 +56,7 @@ class WorkspaceMembersSection extends StatelessWidget {
           Text(
             'No members yet.',
             style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
             ),
           )
         else
@@ -69,8 +69,8 @@ class WorkspaceMembersSection extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm + 4),
               itemBuilder: (context, index) {
                 final member = displayMembers[index];
-                final showYou = currentUser != null &&
-                    _isCurrentUser(member, currentUser);
+                final showYou =
+                    currentUser != null && _isCurrentUser(member, currentUser);
                 return _MemberAvatarTile(member: member, showYou: showYou);
               },
             ),
@@ -86,7 +86,8 @@ class WorkspaceMembersSection extends StatelessWidget {
     if (members.any((member) => _isCurrentUser(member, currentUser))) {
       return members;
     }
-    final isWorkspaceMember = workspace.memberUids.contains(currentUser.id) ||
+    final isWorkspaceMember =
+        workspace.memberUids.contains(currentUser.id) ||
         workspace.memberUids.contains('${currentUser.githubId}');
     if (!isWorkspaceMember) return members;
     return [
@@ -125,7 +126,9 @@ class _MemberAvatarTile extends StatelessWidget {
     final avatarUrl = member.memberAvatarUrl;
     final name = showYou
         ? 'You'
-        : (member.memberName.isEmpty ? member.githubUsername : member.memberName);
+        : (member.memberName.isEmpty
+              ? member.githubUsername
+              : member.memberName);
     final initial = _initialOf(name);
 
     return SizedBox(
@@ -158,7 +161,7 @@ class _MemberAvatarTile extends StatelessWidget {
               fontWeight: showYou ? FontWeight.bold : FontWeight.w500,
               color: showYou
                   ? AppColors.surfaceTint
-                  : AppColors.mutedTextColor,
+                  : AppColors.mutedOf(context),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

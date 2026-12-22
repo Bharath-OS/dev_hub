@@ -37,17 +37,13 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
     required this.onCreateTeam,
   });
 
-  WorkspaceHubContext get _ctx => WorkspaceHubContext(
-        workspaceId: workspace.id,
-        teams: teams,
-      );
+  WorkspaceHubContext get _ctx =>
+      WorkspaceHubContext(workspaceId: workspace.id, teams: teams);
 
   Future<void> _openCreateTask(BuildContext context) async {
     if (teams.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Create a team before adding tasks.'),
-        ),
+        const SnackBar(content: Text('Create a team before adding tasks.')),
       );
       return;
     }
@@ -77,6 +73,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
     final authorName = githubUsername.isNotEmpty ? githubUsername : 'Member';
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.sm,
@@ -88,8 +85,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
         const SizedBox(height: AppSpacing.md),
         WorkspaceProgressHeader(
           progress: activeMilestone?.progress ?? 0,
-          milestoneName:
-              activeMilestone?.title ?? 'No active milestone',
+          milestoneName: activeMilestone?.title ?? 'No active milestone',
           remainingTasks: remainingOpen,
           hasMilestone: activeMilestone != null,
           isOverdue: activeMilestone?.isOverdue ?? false,

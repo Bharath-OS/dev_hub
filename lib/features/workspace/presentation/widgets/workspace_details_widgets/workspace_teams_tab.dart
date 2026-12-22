@@ -42,7 +42,7 @@ class WorkspaceTeamsTab extends StatelessWidget {
               Text(
                 'Failed to load teams',
                 style: AppTextStyles.title.copyWith(
-                  color: AppColors.headingTextColor,
+                  color: AppColors.headingOf(context),
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -51,7 +51,7 @@ class WorkspaceTeamsTab extends StatelessWidget {
               Text(
                 message,
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.mutedTextColor,
+                  color: AppColors.mutedOf(context),
                   fontSize: 12,
                 ),
                 textAlign: TextAlign.center,

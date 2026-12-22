@@ -11,7 +11,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.cardOf(context),
       elevation: 0,
       scrolledUnderElevation: 0,
       leading: IconButton(
@@ -23,7 +23,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
         style: AppTextStyles.title.copyWith(
           fontSize: 16,
           fontWeight: FontWeight.bold,
-          color: AppColors.headingTextColor,
+          color: AppColors.headingOf(context),
         ),
       ),
       actions: [

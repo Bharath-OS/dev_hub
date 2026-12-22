@@ -23,12 +23,12 @@ class _WorkspaceFilterChipsState extends State<WorkspaceFilterChips> {
   int _selectedIndex = 0;
 
   List<String> get _filters => [
-        'All',
-        if (widget.showOwned) 'Owned',
-        'Joined',
-        'Recent',
-        'Favorites',
-      ];
+    'All',
+    if (widget.showOwned) 'Owned',
+    'Joined',
+    'Recent',
+    'Favorites',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +37,8 @@ class _WorkspaceFilterChipsState extends State<WorkspaceFilterChips> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: _filters.length,
-        separatorBuilder: (context, index) => const SizedBox(width: AppSpacing.sm),
+        separatorBuilder: (context, index) =>
+            const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, index) {
           final isSelected = _selectedIndex == index;
           final filter = _filters[index];
@@ -54,17 +55,23 @@ class _WorkspaceFilterChipsState extends State<WorkspaceFilterChips> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primaryContainer : AppColors.white,
+                color: isSelected
+                    ? AppColors.primaryContainer
+                    : AppColors.cardOf(context),
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(
-                  color: isSelected ? AppColors.primaryContainer : AppColors.border,
+                  color: isSelected
+                      ? AppColors.primaryContainer
+                      : AppColors.border,
                 ),
               ),
               child: Center(
                 child: Text(
                   filter,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: isSelected ? AppColors.white : AppColors.headingTextColor,
+                    color: isSelected
+                        ? AppColors.white
+                        : AppColors.headingOf(context),
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     fontSize: 14,
                   ),

@@ -31,7 +31,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Material(
-          color: AppColors.white,
+          color: AppColors.cardOf(context),
           child: InkWell(
             onTap: onTap,
             child: Padding(
@@ -49,7 +49,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
                           style: AppTextStyles.title.copyWith(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.headingTextColor,
+                            color: AppColors.headingOf(context),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -59,7 +59,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
                           subtitle,
                           style: AppTextStyles.caption.copyWith(
                             fontSize: 13,
-                            color: AppColors.mutedTextColor,
+                            color: AppColors.mutedOf(context),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -81,15 +81,15 @@ class WorkspaceGroupListTile extends StatelessWidget {
                             style: AppTextStyles.caption.copyWith(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.mutedTextColor,
+                              color: AppColors.mutedOf(context),
                             ),
                           ),
                         if (showPin) ...[
                           const SizedBox(height: 4),
-                          const Icon(
+                          Icon(
                             Icons.push_pin_outlined,
                             size: 14,
-                            color: AppColors.mutedTextColor,
+                            color: AppColors.mutedOf(context),
                           ),
                         ],
                       ],
@@ -105,8 +105,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
             ),
           ),
         ),
-        if (showDivider)
-          const Divider(height: 1, indent: 74, endIndent: 14),
+        if (showDivider) const Divider(height: 1, indent: 74, endIndent: 14),
       ],
     );
   }

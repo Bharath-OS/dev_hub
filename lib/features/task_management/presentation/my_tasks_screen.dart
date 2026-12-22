@@ -163,11 +163,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       );
       return;
     }
-    context.openTaskDetail(
-      team: team,
-      task: task,
-      githubUsername: username,
-    );
+    context.openTaskDetail(team: team, task: task, githubUsername: username);
     await _reload();
   }
 
@@ -190,10 +186,9 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     );
     final label = TaskStatusWorkflow.actionLabel(task.status, target);
     // Ensure team provider has this task in state for mutations.
-    await ref.read(tasksProvider(key).notifier).loadTasks(
-          owner: team.resolvedOwner,
-          repo: team.resolvedRepo,
-        );
+    await ref
+        .read(tasksProvider(key).notifier)
+        .loadTasks(owner: team.resolvedOwner, repo: team.resolvedRepo);
     final success = await ref
         .read(tasksProvider(key).notifier)
         .transitionTaskStatus(
@@ -240,11 +235,12 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       workspaceId: team.workspaceId,
       teamId: team.id.toString(),
     );
-    await ref.read(tasksProvider(key).notifier).loadTasks(
-          owner: team.resolvedOwner,
-          repo: team.resolvedRepo,
-        );
-    final success = await ref.read(tasksProvider(key).notifier).deleteTask(
+    await ref
+        .read(tasksProvider(key).notifier)
+        .loadTasks(owner: team.resolvedOwner, repo: team.resolvedRepo);
+    final success = await ref
+        .read(tasksProvider(key).notifier)
+        .deleteTask(
           DeleteIssueParams(
             issueId: task.id,
             workspaceId: team.workspaceId,
@@ -275,10 +271,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(myTasksProvider);
-    final workspaces = context.watch<WorkspaceBloc>().state
-            is WorkspaceDisplayState
+    final workspaces =
+        context.watch<WorkspaceBloc>().state is WorkspaceDisplayState
         ? (context.watch<WorkspaceBloc>().state as WorkspaceDisplayState)
-            .workspaces
+              .workspaces
         : const <WorkspaceEntity>[];
 
     final liveTasks = _liveTasks(state.tasks);
@@ -300,89 +296,89 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         _warmTeamCache();
       },
       child: SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'My Tasks',
-                  style: AppTextStyles.title.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Tasks assigned to you across all workspaces',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.mutedTextColor,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TaskStatusFilterChips(
-                  selected: _filter,
-                  tasks: _workspaceFilterId == null
-                      ? liveTasks
-                      : liveTasks
-                          .where((t) => t.workspaceId == _workspaceFilterId)
-                          .toList(),
-                  onSelected: (f) => setState(() => _filter = f),
-                ),
-                if (workspaces.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: workspaces.length + 1,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(width: AppSpacing.sm),
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
-                          final selected = _workspaceFilterId == null;
-                          return _WorkspaceChip(
-                            label: 'All workspaces',
-                            selected: selected,
-                            onTap: () =>
-                                setState(() => _workspaceFilterId = null),
-                          );
-                        }
-                        final ws = workspaces[index - 1];
-                        return _WorkspaceChip(
-                          label: ws.name,
-                          selected: _workspaceFilterId == ws.id,
-                          onTap: () =>
-                              setState(() => _workspaceFilterId = ws.id),
-                        );
-                      },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'My Tasks',
+                    style: AppTextStyles.title.copyWith(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tasks assigned to you across all workspaces',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.mutedOf(context),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TaskStatusFilterChips(
+                    selected: _filter,
+                    tasks: _workspaceFilterId == null
+                        ? liveTasks
+                        : liveTasks
+                              .where((t) => t.workspaceId == _workspaceFilterId)
+                              .toList(),
+                    onSelected: (f) => setState(() => _filter = f),
+                  ),
+                  if (workspaces.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(
+                      height: 38,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: workspaces.length + 1,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(width: AppSpacing.sm),
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            final selected = _workspaceFilterId == null;
+                            return _WorkspaceChip(
+                              label: 'All workspaces',
+                              selected: selected,
+                              onTap: () =>
+                                  setState(() => _workspaceFilterId = null),
+                            );
+                          }
+                          final ws = workspaces[index - 1];
+                          return _WorkspaceChip(
+                            label: ws.name,
+                            selected: _workspaceFilterId == ws.id,
+                            onTap: () =>
+                                setState(() => _workspaceFilterId = ws.id),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: () async {
-                await _warmTeamCache();
-                await _reload();
-              },
-              child: _buildBody(state, filtered),
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () async {
+                  await _warmTeamCache();
+                  await _reload();
+                },
+                child: _buildBody(state, filtered),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -419,10 +415,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.2),
-          const Icon(
+          Icon(
             Icons.assignment_turned_in_outlined,
             size: 48,
-            color: AppColors.mutedTextColor,
+            color: AppColors.mutedOf(context),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -435,7 +431,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
             'Assigned tasks matching this filter will show up here.',
             textAlign: TextAlign.center,
             style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ],
@@ -460,7 +456,8 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       itemBuilder: (context, index) {
         final task = filtered[index];
         final team = _teamFor(task);
-        final canEdit = team != null &&
+        final canEdit =
+            team != null &&
             AccessControl.canEditOrCompleteTask(
               task: task,
               team: team,
@@ -468,7 +465,8 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
               githubUsername: username,
               workspace: _workspaceFor(task.workspaceId),
             );
-        final canTransition = team != null &&
+        final canTransition =
+            team != null &&
             AccessControl.canTransitionTaskStatus(
               task: task,
               team: team,
@@ -476,7 +474,8 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
               githubUsername: username,
               workspace: _workspaceFor(task.workspaceId),
             );
-        final canDelete = team != null &&
+        final canDelete =
+            team != null &&
             AccessControl.canDeleteTask(
               team: team,
               githubId: githubId,
@@ -519,7 +518,7 @@ class _WorkspaceChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryFixed : AppColors.white,
+          color: selected ? AppColors.primaryFixed : AppColors.cardOf(context),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
             color: selected ? AppColors.primary : AppColors.border,
@@ -529,7 +528,7 @@ class _WorkspaceChip extends StatelessWidget {
           label,
           style: AppTextStyles.caption.copyWith(
             fontWeight: FontWeight.w600,
-            color: selected ? AppColors.primary : AppColors.headingTextColor,
+            color: selected ? AppColors.primary : AppColors.headingOf(context),
           ),
         ),
       ),

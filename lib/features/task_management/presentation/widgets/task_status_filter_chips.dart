@@ -34,8 +34,9 @@ class TaskStatusFilterChips extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color:
-                    isSelected ? AppColors.primaryContainer : AppColors.white,
+                color: isSelected
+                    ? AppColors.primaryContainer
+                    : AppColors.cardOf(context),
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(
                   color: isSelected
@@ -49,7 +50,7 @@ class TaskStatusFilterChips extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   color: isSelected
                       ? AppColors.onPrimary
-                      : AppColors.headingTextColor,
+                      : AppColors.headingOf(context),
                 ),
               ),
             ),

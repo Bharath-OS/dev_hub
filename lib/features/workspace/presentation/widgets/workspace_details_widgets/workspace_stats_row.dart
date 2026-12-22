@@ -19,12 +19,16 @@ class WorkspaceStatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final safeTeamCount = (teamCount != null && teamCount! >= 0) ? teamCount! : 0;
-    final safeDeveloperCount = (developerCount != null && developerCount! >= 0) ? developerCount! : 0;
+    final safeTeamCount = (teamCount != null && teamCount! >= 0)
+        ? teamCount!
+        : 0;
+    final safeDeveloperCount = (developerCount != null && developerCount! >= 0)
+        ? developerCount!
+        : 0;
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.lgBorderRadius,
         border: Border.all(color: AppColors.border),
         boxShadow: [
@@ -96,18 +100,14 @@ class _StatItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(
-          icon,
-          size: 22,
-          color: AppColors.primaryContainer,
-        ),
+        Icon(icon, size: 22, color: AppColors.primaryContainer),
         const SizedBox(height: 6),
         Text(
           value,
           style: AppTextStyles.title.copyWith(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
           ),
         ),
         const SizedBox(height: 2),
@@ -116,7 +116,7 @@ class _StatItem extends StatelessWidget {
           style: AppTextStyles.caption.copyWith(
             fontSize: 11,
             fontWeight: FontWeight.w500,
-            color: AppColors.mutedTextColor,
+            color: AppColors.mutedOf(context),
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -131,10 +131,6 @@ class _VerticalDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 36,
-      width: 1,
-      color: AppColors.border,
-    );
+    return Container(height: 36, width: 1, color: AppColors.border);
   }
 }

@@ -19,7 +19,7 @@ class TeamsEmptyState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
         border: Border.all(color: AppColors.border),
       ),
@@ -29,13 +29,13 @@ class TeamsEmptyState extends StatelessWidget {
           Icon(
             Icons.groups_outlined,
             size: 36,
-            color: AppColors.mutedTextColor.withValues(alpha: 0.5),
+            color: AppColors.mutedOf(context).withValues(alpha: 0.5),
           ),
           const SizedBox(height: 8),
           Text(
             title,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.headingTextColor,
+              color: AppColors.headingOf(context),
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),
@@ -44,7 +44,7 @@ class TeamsEmptyState extends StatelessWidget {
           Text(
             message,
             style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
               fontSize: 12,
             ),
             textAlign: TextAlign.center,
