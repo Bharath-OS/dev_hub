@@ -23,7 +23,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.lgBorderRadius,
         border: Border.all(color: AppColors.border),
         boxShadow: [
@@ -56,14 +56,14 @@ class WorkspaceMilestoneCard extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
-                  color: AppColors.mutedTextColor,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
               const Spacer(),
-              const Icon(
+              Icon(
                 Icons.calendar_today_outlined,
                 size: 13,
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
               const SizedBox(width: 4),
               Text(
@@ -71,7 +71,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
                 style: AppTextStyles.caption.copyWith(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.mutedTextColor,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
             ],
@@ -87,7 +87,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
                 style: AppTextStyles.title.copyWith(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.headingTextColor,
+                  color: AppColors.headingOf(context),
                 ),
               ),
               Text(
@@ -95,7 +95,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.headingTextColor,
+                  color: AppColors.headingOf(context),
                 ),
               ),
             ],

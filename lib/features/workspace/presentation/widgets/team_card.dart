@@ -53,7 +53,7 @@ class TeamCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: AppColors.cardOf(context),
           borderRadius: AppRadius.mdBorderRadius,
           border: Border.all(color: AppColors.border),
           boxShadow: [
@@ -107,7 +107,7 @@ class TeamCard extends StatelessWidget {
                         style: AppTextStyles.bodyMedium.copyWith(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.headingTextColor,
+                          color: AppColors.headingOf(context),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -116,7 +116,7 @@ class TeamCard extends StatelessWidget {
                         '${team.memberCount} Members',
                         style: AppTextStyles.caption.copyWith(
                           fontSize: 11,
-                          color: AppColors.mutedTextColor,
+                          color: AppColors.mutedOf(context),
                         ),
                       ),
                     ],
@@ -124,14 +124,14 @@ class TeamCard extends StatelessWidget {
                 ),
                 if (canManage)
                   PopupMenuButton<String>(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_vert,
                       size: 16,
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                     ),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
-                    color: AppColors.white,
+                    color: AppColors.cardOf(context),
                     elevation: 3,
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.smBorderRadius,
@@ -156,8 +156,7 @@ class TeamCard extends StatelessWidget {
                         final shouldDelete = await showAlertDialog(
                           context: context,
                           title: 'Delete Team',
-                          description:
-                              'Do you really want to delete the team?',
+                          description: 'Do you really want to delete the team?',
                         );
                         if (shouldDelete != null && shouldDelete) {
                           if (context.mounted) {
@@ -180,17 +179,17 @@ class TeamCard extends StatelessWidget {
                         height: 36,
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.edit_outlined,
                               size: 14,
-                              color: AppColors.headingTextColor,
+                              color: AppColors.headingOf(context),
                             ),
                             const SizedBox(width: 8),
                             Text(
                               'Edit',
                               style: AppTextStyles.caption.copyWith(
                                 fontSize: 12,
-                                color: AppColors.headingTextColor,
+                                color: AppColors.headingOf(context),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -234,7 +233,7 @@ class TeamCard extends StatelessWidget {
                       style: AppTextStyles.caption.copyWith(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.mutedTextColor,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
                     Text(
@@ -242,7 +241,7 @@ class TeamCard extends StatelessWidget {
                       style: AppTextStyles.caption.copyWith(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.headingTextColor,
+                        color: AppColors.headingOf(context),
                       ),
                     ),
                   ],

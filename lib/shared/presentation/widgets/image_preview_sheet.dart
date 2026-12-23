@@ -49,14 +49,14 @@ class ImagePreviewSheet extends StatelessWidget {
                     title,
                     style: AppTextStyles.title.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.headingTextColor,
+                      color: AppColors.headingOf(context),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     subtitle,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 ],

@@ -93,6 +93,30 @@ class AppColors {
   static const Color headingTextColor = Color(0xFF1B1B24);
   static const Color mutedTextColor = Color(0xFF464555);
 
+  /// Theme-aware heading color so light text is used on dark surfaces.
+  static Color headingOf(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurface;
+
+  /// Theme-aware secondary text with enough contrast in light and dark mode.
+  static Color mutedOf(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
+
+  /// Theme-aware card/sheet surface.
+  static Color cardOf(BuildContext context) =>
+      Theme.of(context).colorScheme.surface;
+
+  /// Theme-aware page background.
+  static Color pageOf(BuildContext context) =>
+      Theme.of(context).scaffoldBackgroundColor;
+
+  /// Theme-aware border that stays visible on light and dark surfaces.
+  static Color borderOf(BuildContext context) =>
+      Theme.of(context).colorScheme.outlineVariant;
+
+  /// High-contrast accent for percentages and progress labels.
+  static Color accentOf(BuildContext context) =>
+      Theme.of(context).colorScheme.primary;
+
   // Gradients & Custom Widget Colors
   static const Color gradientColor = Color(0xFFD2CBFD);
   static const Color overviewGradientStart = Color(0xFF3525CD);

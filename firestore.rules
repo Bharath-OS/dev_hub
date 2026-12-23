@@ -18,7 +18,9 @@ service cloud.firestore {
     }
 
     function callerGithubId() {
-      return string(get(userDocPath()).data.githubId);
+      return hasUserProfile()
+          ? string(get(userDocPath()).data.get('githubId', ''))
+          : '';
     }
 
     function callerGithubUsername() {
@@ -105,9 +107,13 @@ service cloud.firestore {
       allow get: if canReadWorkspace();
 
       // List / query: only docs that include the caller's githubId.
-      // Must be paired with array-contains on memberUids (see datasource).
+      // Client queries memberUids and adminUids with array-contains.
       allow list: if hasUserProfile()
-          && resource.data.memberUids.hasAny([callerGithubId()]);
+          && callerGithubId() != ''
+          && (
+            resource.data.get('memberUids', []).hasAny([callerGithubId()])
+            || resource.data.get('adminUids', []).hasAny([callerGithubId()])
+          );
 
       // Create: creator's githubId must be the sole admin and also a member.
       allow create: if hasUserProfile()

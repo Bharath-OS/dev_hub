@@ -21,11 +21,7 @@ class CreateTaskBottomSheet extends ConsumerStatefulWidget {
   final TeamEntity team;
   final TasksEntity? task;
 
-  const CreateTaskBottomSheet({
-    super.key,
-    required this.team,
-    this.task,
-  });
+  const CreateTaskBottomSheet({super.key, required this.team, this.task});
 
   bool get isEditing => task != null;
 
@@ -60,15 +56,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     if (milestonesState is! WatchMilestonesLoaded ||
         milestonesState.workspaceId != widget.team.workspaceId) {
       context.read<WatchMilestonesBloc>().add(
-            WatchAllMilestonesEvent(widget.team.workspaceId),
-          );
+        WatchAllMilestonesEvent(widget.team.workspaceId),
+      );
     }
 
     final watchState = context.read<WatchMembersBloc>().state;
     if (watchState is! MembersLoaded && watchState is! MembersLoadingState) {
       context.read<WatchMembersBloc>().add(
-            WatchAllMembersEvent(widget.team.workspaceId),
-          );
+        WatchAllMembersEvent(widget.team.workspaceId),
+      );
     } else if (watchState is MembersLoaded && existing != null) {
       _syncAssigneesFromMembers(watchState.members);
     }
@@ -159,16 +155,18 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     }
 
     final auth = context.read<AuthBloc>().state;
-    final actorLogin =
-        auth is AuthenticatedState ? auth.user.githubUsername : null;
+    final actorLogin = auth is AuthenticatedState
+        ? auth.user.githubUsername
+        : null;
     final actorUid = auth is AuthenticatedState ? auth.user.id : null;
     final actorDisplayName = auth is AuthenticatedState
         ? (auth.user.displayName.isNotEmpty
-            ? auth.user.displayName
-            : auth.user.githubUsername)
+              ? auth.user.displayName
+              : auth.user.githubUsername)
         : null;
-    final actorAvatarUrl =
-        auth is AuthenticatedState ? auth.user.avatarUrl : null;
+    final actorAvatarUrl = auth is AuthenticatedState
+        ? auth.user.avatarUrl
+        : null;
     final dueDateIso = _selectedDueDate?.toIso8601String();
 
     final bool success;
@@ -185,7 +183,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         assignees: assignees,
         milestone: selectedTitle,
         milestoneId: _selectedMilestoneId,
-        clearMilestone: _selectedMilestoneId == null &&
+        clearMilestone:
+            _selectedMilestoneId == null &&
             (widget.task?.milestoneId?.isNotEmpty ?? false),
         priority: _selectedPriority.name,
         dueDate: dueDateIso,
@@ -193,8 +192,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         actorLogin: actorLogin,
         actorUid: actorUid,
       );
-      success =
-          await ref.read(tasksProvider(key).notifier).updateTask(params);
+      success = await ref.read(tasksProvider(key).notifier).updateTask(params);
     } else {
       final params = CreateIssueParams(
         title: _titleController.text.trim(),
@@ -213,8 +211,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         actorDisplayName: actorDisplayName,
         actorAvatarUrl: actorAvatarUrl,
       );
-      success =
-          await ref.read(tasksProvider(key).notifier).createTask(params);
+      success = await ref.read(tasksProvider(key).notifier).createTask(params);
     }
 
     if (!mounted) return;
@@ -229,7 +226,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       );
       Navigator.of(context).pop(true);
     } else {
-      final error = ref.read(tasksProvider(key)).error ??
+      final error =
+          ref.read(tasksProvider(key)).error ??
           (widget.isEditing
               ? 'Failed to update task'
               : 'Failed to create task');
@@ -284,14 +282,14 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               widget.isEditing ? 'Edit Task' : 'Create Task',
               style: AppTextStyles.heading.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: AppColors.headingOf(context),
               ),
             ),
             IconButton(
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(
+              icon: Icon(
                 Icons.close_rounded,
-                color: AppColors.onSurfaceVariant,
+                color: AppColors.mutedOf(context),
               ),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -304,7 +302,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               ? 'Update this task on GitHub and in the workspace.'
               : 'Create a new task (GitHub issue) for the team.',
           style: AppTextStyles.body.copyWith(
-            color: AppColors.secondary,
+            color: AppColors.mutedOf(context),
             fontSize: 14,
           ),
         ),
@@ -345,19 +343,19 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             controller: _titleController,
             onChanged: (_) => setState(() {}),
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
             decoration: InputDecoration(
               hintText: 'e.g. Implement login screen',
               hintStyle: AppTextStyles.body.copyWith(
-                color: AppColors.outline,
+                color: AppColors.mutedOf(context),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
                 vertical: AppSpacing.md,
               ),
               filled: true,
-              fillColor: AppColors.surfaceContainerLowest,
+              fillColor: AppColors.pageOf(context),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdBorderRadius,
                 borderSide: const BorderSide(color: AppColors.border),
@@ -384,7 +382,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           'Description (Optional)',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: AppColors.headingOf(context),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -394,16 +392,16 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           maxLength: 500,
           onChanged: (_) => setState(() {}),
           style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.onSurface,
+            color: AppColors.headingOf(context),
           ),
           decoration: InputDecoration(
             hintText: 'Add more context, requirements, or details...',
             hintStyle: AppTextStyles.body.copyWith(
-              color: AppColors.outline,
+              color: AppColors.mutedOf(context),
             ),
             contentPadding: const EdgeInsets.all(AppSpacing.md),
             filled: true,
-            fillColor: AppColors.surfaceContainerLowest,
+            fillColor: AppColors.pageOf(context),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
               borderSide: const BorderSide(color: AppColors.border),
@@ -416,7 +414,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               ),
             ),
             counterStyle: AppTextStyles.caption.copyWith(
-              color: AppColors.outline,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ),
@@ -455,14 +453,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               );
             }
 
-            final members =
-                state is MembersLoaded ? state.members : <MemberEntity>[];
+            final members = state is MembersLoaded
+                ? state.members
+                : <MemberEntity>[];
 
             if (members.isEmpty) {
               return Text(
                 'No workspace members yet.',
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.outline,
+                  color: AppColors.mutedOf(context),
                 ),
               );
             }
@@ -518,7 +517,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppColors.surfaceContainerLowest
+                      ? AppColors.pageOf(context)
                       : style.background,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
@@ -535,7 +534,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                       style.label,
                       style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: AppColors.headingOf(context),
                       ),
                     ),
                   ],
@@ -563,91 +562,99 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               !open.any((m) => m.id == _selectedMilestoneId))
             ...all.where((m) => m.id == _selectedMilestoneId),
         ];
-        final isLoading = milestonesState is WatchMilestonesLoading ||
+        final isLoading =
+            milestonesState is WatchMilestonesLoading ||
             milestonesState is WatchMilestonesInitial;
 
         return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Milestone',
-          style: AppTextStyles.bodyMedium.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        DropdownButtonFormField<String>(
-          // ignore: deprecated_member_use
-          value: _selectedMilestoneId == null
-              ? ''
-              : (items.any((m) => m.id == _selectedMilestoneId)
-                  ? _selectedMilestoneId
-                  : ''),
-          isExpanded: true,
-          hint: Text(
-            isLoading
-                ? 'Loading milestones…'
-                : items.isEmpty
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Milestone',
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.headingOf(context),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            DropdownButtonFormField<String>(
+              // ignore: deprecated_member_use
+              value: _selectedMilestoneId == null
+                  ? ''
+                  : (items.any((m) => m.id == _selectedMilestoneId)
+                        ? _selectedMilestoneId
+                        : ''),
+              isExpanded: true,
+              dropdownColor: AppColors.cardOf(context),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.headingOf(context),
+              ),
+              hint: Text(
+                isLoading
+                    ? 'Loading milestones…'
+                    : items.isEmpty
                     ? 'No open milestones'
                     : 'Select milestone (optional)',
-            style: AppTextStyles.body.copyWith(color: AppColors.outline),
-          ),
-          icon: const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: AppColors.onSurfaceVariant,
-          ),
-          decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.md,
-            ),
-            filled: true,
-            fillColor: AppColors.surfaceContainerLowest,
-            enabledBorder: OutlineInputBorder(
-              borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(
-                color: AppColors.primary,
-                width: 1.5,
-              ),
-            ),
-          ),
-          items: [
-            DropdownMenuItem<String>(
-              value: '',
-              child: Text(
-                'None',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.outline,
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.mutedOf(context),
                 ),
               ),
-            ),
-            ...items.map(
-              (milestone) => DropdownMenuItem<String>(
-                value: milestone.id,
-                child: Text(
-                  milestone.title,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onSurface,
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: AppColors.mutedOf(context),
+              ),
+              decoration: InputDecoration(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.md,
+                ),
+                filled: true,
+                fillColor: AppColors.cardOf(context),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: AppRadius.mdBorderRadius,
+                  borderSide: BorderSide(color: AppColors.borderOf(context)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: AppRadius.mdBorderRadius,
+                  borderSide: const BorderSide(
+                    color: AppColors.primary,
+                    width: 1.5,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              items: [
+                DropdownMenuItem<String>(
+                  value: '',
+                  child: Text(
+                    'None',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.mutedOf(context),
+                    ),
+                  ),
+                ),
+                ...items.map(
+                  (milestone) => DropdownMenuItem<String>(
+                    value: milestone.id,
+                    child: Text(
+                      milestone.title,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.headingOf(context),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+              onChanged: (value) {
+                setState(() {
+                  _selectedMilestoneId = (value == null || value.isEmpty)
+                      ? null
+                      : value;
+                });
+              },
             ),
           ],
-          onChanged: (value) {
-            setState(() {
-              _selectedMilestoneId =
-                  (value == null || value.isEmpty) ? null : value;
-            });
-          },
-        ),
-      ],
-    );
+        );
       },
     );
   }
@@ -676,7 +683,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           'Due Date (Optional)',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: AppColors.headingOf(context),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -688,7 +695,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 icon: const Icon(Icons.calendar_today_outlined, size: 18),
                 label: Text(label),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.onSurface,
+                  foregroundColor: AppColors.headingOf(context),
                   side: const BorderSide(color: AppColors.border),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
@@ -702,7 +709,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               const SizedBox(width: 8),
               IconButton(
                 onPressed: () => setState(() => _selectedDueDate = null),
-                icon: const Icon(Icons.clear, color: AppColors.mutedTextColor),
+                icon: Icon(Icons.clear, color: AppColors.mutedOf(context)),
                 tooltip: 'Clear due date',
               ),
             ],
@@ -817,8 +824,9 @@ class _AssigneeAvatarTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayName =
-        member.memberName.isNotEmpty ? member.memberName : member.githubUsername;
+    final displayName = member.memberName.isNotEmpty
+        ? member.memberName
+        : member.githubUsername;
     final firstName = displayName.split(RegExp(r'\s+')).first;
 
     return InkWell(
@@ -884,7 +892,7 @@ class _AssigneeAvatarTile extends StatelessWidget {
               textAlign: TextAlign.center,
               style: AppTextStyles.caption.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+                color: AppColors.headingOf(context),
                 fontSize: 11,
               ),
             ),

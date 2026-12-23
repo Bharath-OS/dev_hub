@@ -45,18 +45,18 @@ class TaskDetailScreen extends ConsumerStatefulWidget {
 
 class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   String get _tasksKey => teamTasksKey(
-        workspaceId: widget.team.workspaceId,
-        teamId: widget.team.id.toString(),
-      );
+    workspaceId: widget.team.workspaceId,
+    teamId: widget.team.id.toString(),
+  );
 
   String get _owner => widget.team.resolvedOwner;
   String get _repo => widget.team.resolvedRepo;
 
   LiveTaskKey get _liveTaskKey => LiveTaskKey(
-        workspaceId: widget.team.workspaceId,
-        teamId: widget.team.id.toString(),
-        taskId: widget.task.id,
-      );
+    workspaceId: widget.team.workspaceId,
+    teamId: widget.team.id.toString(),
+    taskId: widget.task.id,
+  );
 
   TasksEntity _resolveTask(AsyncValue<TasksEntity?> liveAsync) {
     return liveAsync.when(
@@ -86,10 +86,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     if (auth is! AuthenticatedState) {
       return (githubId: '', actorUid: null);
     }
-    return (
-      githubId: auth.user.githubId.toString(),
-      actorUid: auth.user.id,
-    );
+    return (githubId: auth.user.githubId.toString(), actorUid: auth.user.id);
   }
 
   bool _canTransitionStatus(TasksEntity task) {
@@ -139,8 +136,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final auth = context.read<AuthBloc>().state;
     final displayName = auth is AuthenticatedState
         ? (auth.user.displayName.trim().isNotEmpty
-            ? auth.user.displayName.trim()
-            : widget.githubUsername)
+              ? auth.user.displayName.trim()
+              : widget.githubUsername)
         : widget.githubUsername;
     final label = TaskStatusWorkflow.actionLabel(task.status, target);
     final success = await ref
@@ -183,7 +180,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
     if (confirmed != true || !mounted) return;
     final actor = _actor();
-    final success = await ref.read(tasksProvider(_tasksKey).notifier).deleteTask(
+    final success = await ref
+        .read(tasksProvider(_tasksKey).notifier)
+        .deleteTask(
           DeleteIssueParams(
             issueId: task.id,
             workspaceId: widget.team.workspaceId,
@@ -229,13 +228,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final submitting = ref.watch(tasksProvider(_tasksKey)).isSubmitting;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceContainerLow,
+      backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.cardOf(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
+          icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
           onPressed: () => context.pop(),
         ),
         title: Text(
@@ -279,8 +278,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               _HeaderCard(task: task),
               const SizedBox(height: AppSpacing.md),
               if (_canTransitionStatus(task) &&
-                  TaskStatusWorkflow.availableTransitions(task.status)
-                      .isNotEmpty)
+                  TaskStatusWorkflow.availableTransitions(
+                    task.status,
+                  ).isNotEmpty)
                 _SectionCard(
                   title: 'Status',
                   child: TaskStatusActions(
@@ -290,8 +290,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   ),
                 ),
               if (_canTransitionStatus(task) &&
-                  TaskStatusWorkflow.availableTransitions(task.status)
-                      .isNotEmpty)
+                  TaskStatusWorkflow.availableTransitions(
+                    task.status,
+                  ).isNotEmpty)
                 const SizedBox(height: AppSpacing.md),
               _SectionCard(
                 title: 'Description',
@@ -301,8 +302,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       : task.description,
                   style: AppTextStyles.body.copyWith(
                     color: task.description.isEmpty
-                        ? AppColors.mutedTextColor
-                        : AppColors.onSurface,
+                        ? AppColors.mutedOf(context)
+                        : AppColors.headingOf(context),
                   ),
                 ),
               ),
@@ -321,7 +322,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       return Text(
                         'No activity yet',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.mutedTextColor,
+                          color: AppColors.mutedOf(context),
                         ),
                       );
                     }
@@ -337,12 +338,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   loading: () => const Padding(
                     padding: EdgeInsets.all(12),
                     child: Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                   error: (e, _) => Text(
                     e.toString(),
-                    style: AppTextStyles.caption.copyWith(color: AppColors.error),
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.error,
+                    ),
                   ),
                 ),
               ),
@@ -373,7 +378,7 @@ class _HeaderCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
         border: Border.all(color: AppColors.border),
       ),
@@ -385,7 +390,7 @@ class _HeaderCard extends StatelessWidget {
             style: AppTextStyles.title.copyWith(
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: 12),
@@ -409,7 +414,7 @@ class _HeaderCard extends StatelessWidget {
             Text(
               'Assignees',
               style: AppTextStyles.caption.copyWith(
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -420,7 +425,7 @@ class _HeaderCard extends StatelessWidget {
                   .map(
                     (a) => Chip(
                       label: Text('@${a.githubUsername}'),
-                      backgroundColor: AppColors.surfaceContainerLow,
+                      backgroundColor: AppColors.pageOf(context),
                       side: BorderSide.none,
                       visualDensity: VisualDensity.compact,
                     ),
@@ -451,11 +456,11 @@ class _HeaderCard extends StatelessWidget {
   }
 
   String _statusLabel(TaskStatus status) => switch (status) {
-        TaskStatus.todo => 'To Do',
-        TaskStatus.inProgress => 'In Progress',
-        TaskStatus.inReview => 'In Review',
-        TaskStatus.done => 'Done',
-      };
+    TaskStatus.todo => 'To Do',
+    TaskStatus.inProgress => 'In Progress',
+    TaskStatus.inReview => 'In Review',
+    TaskStatus.done => 'Done',
+  };
 }
 
 class _SectionCard extends StatelessWidget {
@@ -470,7 +475,7 @@ class _SectionCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
         border: Border.all(color: AppColors.border),
       ),
@@ -481,7 +486,7 @@ class _SectionCard extends StatelessWidget {
             title,
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: 10),
@@ -515,7 +520,7 @@ class _PullRequestSection extends StatelessWidget {
                 Text(
                   'No pull request yet',
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.mutedTextColor,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
                 if (task.htmlUrl != null && task.htmlUrl!.isNotEmpty) ...[
@@ -523,7 +528,7 @@ class _PullRequestSection extends StatelessWidget {
                   TextButton.icon(
                     onPressed: onOpenIssue,
                     icon: const Icon(Icons.open_in_new, size: 16),
-                    label: const Text('Open issue on GitHub'),
+                    label: Text('Open issue on GitHub'),
                   ),
                 ],
               ],
@@ -540,8 +545,8 @@ class _PullRequestSection extends StatelessWidget {
                       color: pr.merged
                           ? AppColors.primary
                           : (pr.isOpen
-                              ? AppColors.success
-                              : AppColors.mutedTextColor),
+                                ? AppColors.success
+                                : AppColors.mutedOf(context)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -560,7 +565,7 @@ class _PullRequestSection extends StatelessWidget {
                       ? 'Merged · #${pr.number}'
                       : '${pr.state} · #${pr.number}',
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.mutedTextColor,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
                 if (pr.authorLogin.isNotEmpty) ...[
@@ -568,7 +573,7 @@ class _PullRequestSection extends StatelessWidget {
                   Text(
                     'by @${pr.authorLogin}',
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 ],
@@ -615,7 +620,7 @@ class _ActivityRow extends StatelessWidget {
               RichText(
                 text: TextSpan(
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.onSurface,
+                    color: AppColors.headingOf(context),
                     fontSize: 13,
                   ),
                   children: [
@@ -631,7 +636,7 @@ class _ActivityRow extends StatelessWidget {
               Text(
                 DateFormat.yMMMd().add_jm().format(activity.createdAt),
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.mutedTextColor,
+                  color: AppColors.mutedOf(context),
                   fontSize: 11,
                 ),
               ),

@@ -16,11 +16,7 @@ class WorkspaceTeamsGrid extends StatelessWidget {
   final List<TeamEntity> teams;
   final WorkspaceEntity? workspace;
 
-  const WorkspaceTeamsGrid({
-    super.key,
-    required this.teams,
-    this.workspace,
-  });
+  const WorkspaceTeamsGrid({super.key, required this.teams, this.workspace});
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +72,7 @@ class WorkspaceTeamCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
         border: Border.all(color: AppColors.border),
         boxShadow: [
@@ -131,7 +127,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                       style: AppTextStyles.bodyMedium.copyWith(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.headingTextColor,
+                        color: AppColors.headingOf(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -140,7 +136,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                       '${team.memberCount} Members',
                       style: AppTextStyles.caption.copyWith(
                         fontSize: 11,
-                        color: AppColors.mutedTextColor,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
                   ],
@@ -148,14 +144,14 @@ class WorkspaceTeamCard extends StatelessWidget {
               ),
               if (canManage)
                 PopupMenuButton<String>(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.more_vert,
                     size: 16,
-                    color: AppColors.mutedTextColor,
+                    color: AppColors.mutedOf(context),
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
-                  color: AppColors.white,
+                  color: AppColors.cardOf(context),
                   elevation: 3,
                   shape: RoundedRectangleBorder(
                     borderRadius: AppRadius.smBorderRadius,
@@ -201,17 +197,17 @@ class WorkspaceTeamCard extends StatelessWidget {
                       height: 36,
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.edit_outlined,
                             size: 14,
-                            color: AppColors.headingTextColor,
+                            color: AppColors.headingOf(context),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             'Edit',
                             style: AppTextStyles.caption.copyWith(
                               fontSize: 12,
-                              color: AppColors.headingTextColor,
+                              color: AppColors.headingOf(context),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -251,7 +247,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                 '0/0 Tasks',
                 style: AppTextStyles.caption.copyWith(
                   fontSize: 11,
-                  color: AppColors.mutedTextColor,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
               const SizedBox(height: 4),

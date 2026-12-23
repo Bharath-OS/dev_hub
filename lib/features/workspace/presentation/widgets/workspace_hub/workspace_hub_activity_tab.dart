@@ -41,6 +41,7 @@ class WorkspaceHubActivityTab extends ConsumerWidget {
         }
 
         return ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
             AppSpacing.sm,
@@ -133,14 +134,12 @@ class _ActivityTile extends StatelessWidget {
   IconData _iconFor(TaskActivityType type) {
     return switch (type) {
       TaskActivityType.statusChanged ||
-      TaskActivityType.completed =>
-        Icons.swap_horiz_rounded,
+      TaskActivityType.completed => Icons.swap_horiz_rounded,
       TaskActivityType.created => Icons.add_task_rounded,
       TaskActivityType.prOpened ||
       TaskActivityType.prMerged ||
       TaskActivityType.prClosed ||
-      TaskActivityType.prApproved =>
-        Icons.merge_type_rounded,
+      TaskActivityType.prApproved => Icons.merge_type_rounded,
       TaskActivityType.assigneeChanged => Icons.person_outline_rounded,
       TaskActivityType.deleted => Icons.delete_outline_rounded,
       TaskActivityType.updated => Icons.edit_outlined,

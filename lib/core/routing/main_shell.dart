@@ -23,11 +23,8 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: CustomAppBar(
-        onMenuPressed: () {},
-        onSearchPressed: () {},
-      ),
+      backgroundColor: AppColors.pageOf(context),
+      appBar: CustomAppBar(onMenuPressed: () {}, onSearchPressed: () {}),
       body: navigationShell,
       bottomNavigationBar: CustomNavBar(
         currentIndex: navigationShell.currentIndex,
@@ -47,24 +44,16 @@ class CallsTabPlaceholder extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.call_outlined,
-              size: 48,
-              color: AppColors.secondary,
-            ),
+            Icon(Icons.call_outlined, size: 48, color: AppColors.secondary),
             const SizedBox(height: 16),
             Text(
               'Calls',
-              style: AppTextStyles.title.copyWith(
-                color: AppColors.secondary,
-              ),
+              style: AppTextStyles.title.copyWith(color: AppColors.secondary),
             ),
             const SizedBox(height: 8),
             Text(
               'Start calls from a team chat',
-              style: AppTextStyles.body.copyWith(
-                color: AppColors.secondary,
-              ),
+              style: AppTextStyles.body.copyWith(color: AppColors.secondary),
             ),
           ],
         ),

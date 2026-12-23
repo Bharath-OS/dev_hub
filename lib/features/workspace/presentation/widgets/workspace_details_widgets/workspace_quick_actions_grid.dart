@@ -29,7 +29,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
         iconColor: AppColors.overviewGradientStart,
         bgColor: AppColors.quickActionBlue,
         label: 'Create Team',
-        onTap: onCreateTeam ??
+        onTap:
+            onCreateTeam ??
             () {
               CustomBottomSheet.show(
                 context: context,
@@ -62,7 +63,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
         iconColor: const Color(0xFF2563EB),
         bgColor: AppColors.quickActionSky,
         label: 'Create Task',
-        onTap: onCreateTask ??
+        onTap:
+            onCreateTask ??
             () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -88,7 +90,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
           style: AppTextStyles.title.copyWith(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -102,7 +104,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
             mainAxisSpacing: AppSpacing.sm + 4,
             childAspectRatio: 1.35,
           ),
-          itemBuilder: (context, index) => _QuickActionTile(item: actions[index]),
+          itemBuilder: (context, index) =>
+              _QuickActionTile(item: actions[index]),
         ),
       ],
     );
@@ -136,52 +139,52 @@ class _QuickActionTile extends StatelessWidget {
       button: true,
       label: item.label,
       child: GestureDetector(
-      onTap: item.onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: AppRadius.mdBorderRadius,
-          border: Border.all(color: AppColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: item.bgColor,
-                shape: BoxShape.circle,
+        onTap: item.onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.cardOf(context),
+            borderRadius: AppRadius.mdBorderRadius,
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
-              alignment: Alignment.center,
-              child: Icon(item.icon, size: 22, color: item.iconColor),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              item.label,
-              style: AppTextStyles.caption.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: AppColors.headingTextColor,
+            ],
+          ),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: item.bgColor,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(item.icon, size: 22, color: item.iconColor),
               ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                item.label,
+                style: AppTextStyles.caption.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.headingOf(context),
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }

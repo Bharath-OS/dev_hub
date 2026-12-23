@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
@@ -23,10 +24,8 @@ class WorkspaceHubTasksTab extends ConsumerWidget {
     required this.githubUsername,
   });
 
-  WorkspaceHubContext get _ctx => WorkspaceHubContext(
-        workspaceId: workspace.id,
-        teams: teams,
-      );
+  WorkspaceHubContext get _ctx =>
+      WorkspaceHubContext(workspaceId: workspace.id, teams: teams);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,12 +56,15 @@ class WorkspaceHubTasksTab extends ConsumerWidget {
 
     final sorted = [...tasks]
       ..sort((a, b) {
-        final statusOrder = _statusRank(a.status).compareTo(_statusRank(b.status));
+        final statusOrder = _statusRank(
+          a.status,
+        ).compareTo(_statusRank(b.status));
         if (statusOrder != 0) return statusOrder;
         return b.createdAt.compareTo(a.createdAt);
       });
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.sm,
@@ -116,7 +118,16 @@ class _ProgressSummaryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final chipBackground = isDark
+        ? const Color(0xFF2C2868)
+        : AppColors.primaryFixed;
+    final chipForeground = isDark
+        ? const Color(0xFFE8E6FF)
+        : AppColors.onPrimaryFixed;
+    final chipAccent = isDark
+        ? const Color(0xFFC3C0FF)
+        : AppColors.primaryContainer;
 
     return Semantics(
       label: progress.hasTasks
@@ -128,7 +139,7 @@ class _ProgressSummaryChip extends StatelessWidget {
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: theme.colorScheme.primaryContainer,
+          color: chipBackground,
           borderRadius: AppRadius.mdBorderRadius,
         ),
         child: Row(
@@ -144,13 +155,13 @@ class _ProgressSummaryChip extends StatelessWidget {
                     style: AppTextStyles.title.copyWith(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onPrimaryContainer,
+                      color: chipForeground,
                     ),
                   ),
                   Text(
                     progress.summaryLabel,
                     style: AppTextStyles.caption.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
+                      color: chipForeground,
                     ),
                   ),
                 ],
@@ -162,9 +173,8 @@ class _ProgressSummaryChip extends StatelessWidget {
               child: CircularProgressIndicator(
                 value: progress.hasTasks ? progress.ratio : 0,
                 strokeWidth: 5,
-                color: theme.colorScheme.primary,
-                backgroundColor:
-                    theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.2),
+                color: chipAccent,
+                backgroundColor: chipForeground.withValues(alpha: 0.2),
               ),
             ),
           ],

@@ -120,7 +120,7 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
           widget.label,
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
             fontSize: 14,
           ),
         ),
@@ -177,7 +177,7 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
                       style: AppTextStyles.caption.copyWith(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.mutedTextColor,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
                   ],

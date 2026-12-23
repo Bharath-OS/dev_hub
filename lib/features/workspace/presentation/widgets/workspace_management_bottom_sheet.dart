@@ -138,21 +138,21 @@ class _WorkspaceManagementBottomSheetBodyState
                     widget.title,
                     style: AppTextStyles.title.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.headingTextColor,
+                      color: AppColors.headingOf(context),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     widget.description,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 ],
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close, color: AppColors.onSurfaceVariant),
+              icon: Icon(Icons.close, color: AppColors.mutedOf(context)),
               onPressed: () => Navigator.of(context).pop(),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -173,7 +173,7 @@ class _WorkspaceManagementBottomSheetBodyState
           'Workspace Name',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
             fontSize: 14,
           ),
         ),
@@ -211,7 +211,7 @@ class _WorkspaceManagementBottomSheetBodyState
           'Workspace Description (optional)',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
             fontSize: 14,
           ),
         ),
@@ -250,7 +250,7 @@ class _WorkspaceManagementBottomSheetBodyState
           'Project Repository',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
             fontSize: 14,
           ),
         ),
@@ -299,6 +299,11 @@ class _WorkspaceManagementBottomSheetBodyState
                     child: DropdownButtonFormField<GitHubRepositoryEntity>(
                       isExpanded: true,
                       initialValue: _selectedRepo,
+                      dropdownColor: AppColors.cardOf(context),
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.headingOf(context),
+                        fontSize: 14,
+                      ),
                       icon: const Icon(
                         Icons.keyboard_arrow_down,
                         color: AppColors.onSurfaceVariant,
@@ -315,7 +320,7 @@ class _WorkspaceManagementBottomSheetBodyState
                             ? 'No Repositories Found'
                             : 'Select Repository',
                         hintStyle: AppTextStyles.body.copyWith(
-                          color: AppColors.mutedTextColor,
+                          color: AppColors.mutedOf(context),
                           fontSize: 14,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
@@ -324,15 +329,11 @@ class _WorkspaceManagementBottomSheetBodyState
                         ),
                         border: OutlineInputBorder(
                           borderRadius: AppRadius.mdBorderRadius,
-                          borderSide: const BorderSide(
-                            color: AppColors.border,
-                          ),
+                          borderSide: const BorderSide(color: AppColors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: AppRadius.mdBorderRadius,
-                          borderSide: const BorderSide(
-                            color: AppColors.border,
-                          ),
+                          borderSide: const BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: AppRadius.mdBorderRadius,
@@ -384,7 +385,7 @@ class _WorkspaceManagementBottomSheetBodyState
             'If you don’t see the repository you’re looking for, please click the refresh button to reload the list.',
             style: AppTextStyles.caption.copyWith(
               fontSize: 12,
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ],
@@ -441,149 +442,150 @@ class _WorkspaceManagementBottomSheetBodyState
                         onPressed: (isLoading || !isEnabled)
                             ? null
                             : () {
-                            final name = _nameController.text.trim();
-                            final description =
-                                _descriptionController.text.trim();
+                                final name = _nameController.text.trim();
+                                final description = _descriptionController.text
+                                    .trim();
 
-                            if (name.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Please enter a workspace name.',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-
-                            final imagePickerState = context
-                                .read<ImagePickerBloc>()
-                                .state;
-                            final XFile? avatarFile =
-                                imagePickerState is ImagePickedState
-                                ? imagePickerState.pickedImage
-                                : null;
-
-                            if (widget.isEditing) {
-                              final workspace = widget.workspace!;
-                              final hasNameChanged = name != workspace.name;
-                              final hasDescriptionChanged =
-                                  description != workspace.description;
-                              final hasNewImage = avatarFile != null;
-
-                              if (!hasNameChanged &&
-                                  !hasDescriptionChanged &&
-                                  !hasNewImage) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('No changes detected'),
-                                  ),
-                                );
-                                return;
-                              }
-
-                              context.read<WorkspaceActionBloc>().add(
-                                ModifyWorkspaceEvent(
-                                  WorkspaceParams(
-                                    id: workspace.id,
-                                    name: name,
-                                    description: description,
-                                    avatarFile: avatarFile,
-                                    updatedAt: DateTime.now(),
-                                  ),
-                                ),
-                              );
-                            } else {
-                              final authState = context
-                                  .read<AuthBloc>()
-                                  .state;
-
-                              if (authState is! AuthenticatedState) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Failed to retrieve organization details. Please re-login.',
+                                if (name.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Please enter a workspace name.',
+                                      ),
                                     ),
-                                  ),
-                                );
-                                return;
-                              }
-                              final orgId =
-                                  authState.user.currentOrganizationId;
-                              final orgLogin =
-                                  authState.user.currentOrganizationLogin;
-                              final adminId = authState.user.githubId
-                                  .toString();
+                                  );
+                                  return;
+                                }
 
-                              if (orgId == null || orgLogin == null) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Failed to retrieve organization details. Please re-login.',
+                                final imagePickerState = context
+                                    .read<ImagePickerBloc>()
+                                    .state;
+                                final XFile? avatarFile =
+                                    imagePickerState is ImagePickedState
+                                    ? imagePickerState.pickedImage
+                                    : null;
+
+                                if (widget.isEditing) {
+                                  final workspace = widget.workspace!;
+                                  final hasNameChanged = name != workspace.name;
+                                  final hasDescriptionChanged =
+                                      description != workspace.description;
+                                  final hasNewImage = avatarFile != null;
+
+                                  if (!hasNameChanged &&
+                                      !hasDescriptionChanged &&
+                                      !hasNewImage) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('No changes detected'),
+                                      ),
+                                    );
+                                    return;
+                                  }
+
+                                  context.read<WorkspaceActionBloc>().add(
+                                    ModifyWorkspaceEvent(
+                                      WorkspaceParams(
+                                        id: workspace.id,
+                                        name: name,
+                                        description: description,
+                                        avatarFile: avatarFile,
+                                        updatedAt: DateTime.now(),
+                                      ),
                                     ),
-                                  ),
-                                );
-                                return;
-                              }
+                                  );
+                                } else {
+                                  final authState = context
+                                      .read<AuthBloc>()
+                                      .state;
 
-                              if (_selectedRepo == null) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please select a repository.',
+                                  if (authState is! AuthenticatedState) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Failed to retrieve organization details. Please re-login.',
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  final orgId =
+                                      authState.user.currentOrganizationId;
+                                  final orgLogin =
+                                      authState.user.currentOrganizationLogin;
+                                  final adminId = authState.user.githubId
+                                      .toString();
+
+                                  if (orgId == null || orgLogin == null) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Failed to retrieve organization details. Please re-login.',
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+
+                                  if (_selectedRepo == null) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Please select a repository.',
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+
+                                  context.read<WorkspaceActionBloc>().add(
+                                    CreateWorkspaceEvent(
+                                      WorkspaceParams(
+                                        name: name,
+                                        description: description.isEmpty
+                                            ? null
+                                            : description,
+                                        id: DateTime.now()
+                                            .millisecondsSinceEpoch
+                                            .toString(),
+                                        orgId: orgId,
+                                        githubOrgLogin: orgLogin,
+                                        repositoryName: _selectedRepo!.fullName,
+                                        adminId: adminId,
+                                        avatarFile: avatarFile,
+                                        createdAt: DateTime.now(),
+                                        updatedAt: DateTime.now(),
+                                      ),
                                     ),
-                                  ),
-                                );
-                                return;
-                              }
-
-                              context.read<WorkspaceActionBloc>().add(
-                                CreateWorkspaceEvent(
-                                  WorkspaceParams(
-                                    name: name,
-                                    description: description.isEmpty
-                                        ? null
-                                        : description,
-                                    id: DateTime.now().millisecondsSinceEpoch
-                                        .toString(),
-                                    orgId: orgId,
-                                    githubOrgLogin: orgLogin,
-                                    repositoryName: _selectedRepo!.fullName,
-                                    adminId: adminId,
-                                    avatarFile: avatarFile,
-                                    createdAt: DateTime.now(),
-                                    updatedAt: DateTime.now(),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryContainer,
-                      foregroundColor: AppColors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppRadius.mdBorderRadius,
-                      ),
-                      elevation: 0,
-                    ),
-                    child:
-                        state is WorkspaceActionLoading ||
-                            state is WorkspaceEditingState
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              color: AppColors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Text(
-                            widget.title,
-                            style: AppTextStyles.button.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
+                                  );
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryContainer,
+                          foregroundColor: AppColors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadius.mdBorderRadius,
                           ),
+                          elevation: 0,
+                        ),
+                        child:
+                            state is WorkspaceActionLoading ||
+                                state is WorkspaceEditingState
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  color: AppColors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                widget.title,
+                                style: AppTextStyles.button.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       );
                     },
                   );

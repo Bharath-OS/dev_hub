@@ -10,7 +10,7 @@ class WorkspaceRepoUrlRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(Icons.link, size: 16, color: AppColors.mutedTextColor),
+        Icon(Icons.link, size: 16, color: AppColors.mutedOf(context)),
         const SizedBox(width: 6),
         Text(
           url,

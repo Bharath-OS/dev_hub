@@ -25,7 +25,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final percentInt = (progress * 100).clamp(0, 100).toInt();
-    final accent = isOverdue ? AppColors.warning : AppColors.primaryContainer;
+    final accent = isOverdue ? AppColors.warning : AppColors.accentOf(context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -38,7 +38,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: AppColors.cardOf(context),
           borderRadius: AppRadius.mdBorderRadius,
           border: Border.all(color: AppColors.border),
         ),
@@ -50,7 +50,9 @@ class WorkspaceProgressHeader extends StatelessWidget {
                 Expanded(
                   child: Text(
                     hasMilestone
-                        ? (isOverdue ? 'OVERDUE MILESTONE' : 'CURRENT MILESTONE')
+                        ? (isOverdue
+                              ? 'OVERDUE MILESTONE'
+                              : 'CURRENT MILESTONE')
                         : 'MILESTONES',
                     style: AppTextStyles.caption.copyWith(
                       fontSize: 11,
@@ -58,7 +60,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
                       letterSpacing: 0.7,
                       color: isOverdue
                           ? AppColors.onWarningContainer
-                          : AppColors.mutedTextColor,
+                          : AppColors.mutedOf(context),
                     ),
                   ),
                 ),
@@ -92,7 +94,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
                     hasMilestone ? milestoneName : 'No active milestone',
                     style: AppTextStyles.bodyMedium.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.headingTextColor,
+                      color: AppColors.headingOf(context),
                       fontSize: 15,
                     ),
                     maxLines: 2,
@@ -126,18 +128,18 @@ class WorkspaceProgressHeader extends StatelessWidget {
             Text(
               hasMilestone
                   ? (isOverdue
-                      ? (remainingTasks > 0
-                          ? 'Past due · $remainingTasks open issues remaining'
-                          : 'Past due · all linked issues completed')
-                      : (remainingTasks > 0
-                          ? '$remainingTasks open issues remaining'
-                          : 'All linked issues completed'))
+                        ? (remainingTasks > 0
+                              ? 'Past due · $remainingTasks open issues remaining'
+                              : 'Past due · all linked issues completed')
+                        : (remainingTasks > 0
+                              ? '$remainingTasks open issues remaining'
+                              : 'All linked issues completed'))
                   : 'Create or open a milestone to track release progress',
               style: AppTextStyles.caption.copyWith(
                 fontSize: 12,
                 color: isOverdue
                     ? AppColors.onWarningContainer
-                    : AppColors.mutedTextColor,
+                    : AppColors.mutedOf(context),
               ),
             ),
           ],

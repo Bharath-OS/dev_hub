@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -63,13 +65,15 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
     }
   }
 
-  @override
-  Stream<List<WorkspaceEntity>> getWorkspaceStream(String userGithubId) {
+  Stream<List<WorkspaceEntity>> _watchByMembershipField(
+    String field,
+    String userGithubId,
+  ) {
     return _firestoreService
         .readAll(
           FirestoreParams(
             collectionPath: collectionPath,
-            arrayContainsField: 'memberUids',
+            arrayContainsField: field,
             arrayContainsValue: userGithubId,
           ),
         )
@@ -79,6 +83,75 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
             return WorkspaceModel.fromFirestore(doc.data());
           }).toList();
         });
+  }
+
+  @override
+  Stream<List<WorkspaceEntity>> getWorkspaceStream(String userGithubId) {
+    late final StreamController<List<WorkspaceEntity>> controller;
+    StreamSubscription<List<WorkspaceEntity>>? memberSub;
+    StreamSubscription<List<WorkspaceEntity>>? adminSub;
+    var memberDocs = <WorkspaceEntity>[];
+    var adminDocs = <WorkspaceEntity>[];
+    var memberSettled = false;
+    var adminSettled = false;
+    Object? memberError;
+    Object? adminError;
+
+    void emitMerged() {
+      if (!memberSettled || !adminSettled) return;
+      if (memberError != null && adminError != null) {
+        controller.addError(memberError!);
+        return;
+      }
+      final byId = <String, WorkspaceEntity>{};
+      if (memberError == null) {
+        for (final workspace in memberDocs) {
+          byId[workspace.id] = workspace;
+        }
+      }
+      if (adminError == null) {
+        for (final workspace in adminDocs) {
+          byId[workspace.id] = workspace;
+        }
+      }
+      controller.add(byId.values.toList());
+    }
+
+    controller = StreamController<List<WorkspaceEntity>>(
+      onListen: () {
+        memberSub = _watchByMembershipField('memberUids', userGithubId).listen(
+          (docs) {
+            memberDocs = docs;
+            memberSettled = true;
+            memberError = null;
+            emitMerged();
+          },
+          onError: (Object error) {
+            memberError = error;
+            memberSettled = true;
+            emitMerged();
+          },
+        );
+        adminSub = _watchByMembershipField('adminUids', userGithubId).listen(
+          (docs) {
+            adminDocs = docs;
+            adminSettled = true;
+            adminError = null;
+            emitMerged();
+          },
+          onError: (Object error) {
+            adminError = error;
+            adminSettled = true;
+            emitMerged();
+          },
+        );
+      },
+      onCancel: () async {
+        await memberSub?.cancel();
+        await adminSub?.cancel();
+      },
+    );
+    return controller.stream;
   }
 
   @override

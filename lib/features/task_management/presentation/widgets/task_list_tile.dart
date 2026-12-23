@@ -40,18 +40,17 @@ class TaskListTile extends StatelessWidget {
     final assigneeLabel = task.assignees.isEmpty
         ? 'Unassigned'
         : task.assignees.length == 1
-            ? task.assignees.first.memberName
-            : '${task.assignees.first.memberName} +${task.assignees.length - 1}';
+        ? task.assignees.first.memberName
+        : '${task.assignees.first.memberName} +${task.assignees.length - 1}';
 
     final showMenu = canEditOrComplete || canDelete;
-    final primaryTarget =
-        TaskStatusWorkflow.primaryTransition(task.status);
+    final primaryTarget = TaskStatusWorkflow.primaryTransition(task.status);
     final transitionTargets = canEditOrComplete
         ? TaskStatusWorkflow.availableTransitions(task.status)
         : const <TaskStatus>[];
 
     return Material(
-      color: AppColors.white,
+      color: AppColors.cardOf(context),
       borderRadius: AppRadius.mdBorderRadius,
       child: InkWell(
         onTap: onTap,
@@ -117,16 +116,18 @@ class TaskListTile extends StatelessWidget {
                             if (showMenu)
                               PopupMenuButton<String>(
                                 padding: EdgeInsets.zero,
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.more_vert,
                                   size: 20,
-                                  color: AppColors.mutedTextColor,
+                                  color: AppColors.mutedOf(context),
                                 ),
                                 onSelected: (value) {
                                   if (value == 'edit') {
                                     onEdit?.call();
                                   } else if (value.startsWith('status:')) {
-                                    final name = value.substring('status:'.length);
+                                    final name = value.substring(
+                                      'status:'.length,
+                                    );
                                     final target = TaskStatus.values.firstWhere(
                                       (s) => s.name == name,
                                     );
@@ -150,9 +151,11 @@ class TaskListTile extends StatelessWidget {
                                             'Edit',
                                             style: AppTextStyles.caption
                                                 .copyWith(
-                                              color: AppColors.headingTextColor,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                                  color: AppColors.headingOf(
+                                                    context,
+                                                  ),
+                                                  fontWeight: FontWeight.w500,
+                                                ),
                                           ),
                                         ],
                                       ),
@@ -178,10 +181,11 @@ class TaskListTile extends StatelessWidget {
                                               ),
                                               style: AppTextStyles.caption
                                                   .copyWith(
-                                                color:
-                                                    AppColors.headingTextColor,
-                                                fontWeight: FontWeight.w500,
-                                              ),
+                                                    color: AppColors.headingOf(
+                                                      context,
+                                                    ),
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
                                             ),
                                           ],
                                         ),
@@ -201,9 +205,9 @@ class TaskListTile extends StatelessWidget {
                                             'Delete',
                                             style: AppTextStyles.caption
                                                 .copyWith(
-                                              color: AppColors.error,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                                  color: AppColors.error,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
                                           ),
                                         ],
                                       ),
@@ -219,7 +223,7 @@ class TaskListTile extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.caption.copyWith(
-                              color: AppColors.mutedTextColor,
+                              color: AppColors.mutedOf(context),
                             ),
                           ),
                         ],
@@ -368,7 +372,7 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = foreground ?? AppColors.headingTextColor;
+    final fg = foreground ?? AppColors.headingOf(context);
     final bg = background ?? AppColors.surfaceContainerLow;
 
     return Container(
@@ -380,7 +384,7 @@ class _MetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: foreground ?? AppColors.mutedTextColor),
+          Icon(icon, size: 12, color: foreground ?? AppColors.mutedOf(context)),
           const SizedBox(width: 4),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 140),

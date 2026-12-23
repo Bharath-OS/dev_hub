@@ -33,12 +33,13 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
     context.read<WatchMembersBloc>().add(WatchAllMembersEvent(workspaceId));
 
     final milestonesState = context.read<WatchMilestonesBloc>().state;
-    final sameWorkspace = milestonesState is WatchMilestonesLoaded &&
+    final sameWorkspace =
+        milestonesState is WatchMilestonesLoaded &&
         milestonesState.workspaceId == workspaceId;
     if (!sameWorkspace) {
-      context
-          .read<WatchMilestonesBloc>()
-          .add(WatchAllMilestonesEvent(workspaceId));
+      context.read<WatchMilestonesBloc>().add(
+        WatchAllMilestonesEvent(workspaceId),
+      );
     }
   }
 
@@ -107,13 +108,13 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
     final description = workspace.description.trim();
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceContainerLow,
+      backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.cardOf(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.headingTextColor),
+          icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
           onPressed: () => context.pop(),
         ),
         title: Text(
@@ -121,7 +122,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
           style: AppTextStyles.title.copyWith(
             fontSize: 18,
             fontWeight: FontWeight.w600,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
           ),
         ),
         centerTitle: true,
@@ -155,7 +156,8 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () => context.openGitHubAppSettings(workspace.id),
+                        onPressed: () =>
+                            context.openGitHubAppSettings(workspace.id),
                         child: Text(
                           'Manage GitHub App',
                           style: AppTextStyles.bodyMedium.copyWith(
@@ -170,7 +172,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
               // Identity header
               Container(
                 width: double.infinity,
-                color: AppColors.white,
+                color: AppColors.cardOf(context),
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
                 child: Column(
                   children: [
@@ -201,8 +203,8 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                               ),
                               errorWidget: (context, url, error) =>
                                   _InitialsAvatar(
-                                initials: _initials(workspace.name),
-                              ),
+                                    initials: _initials(workspace.name),
+                                  ),
                             )
                           : _InitialsAvatar(
                               initials: _initials(workspace.name),
@@ -214,7 +216,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       style: AppTextStyles.heading.copyWith(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.headingTextColor,
+                        color: AppColors.headingOf(context),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -223,7 +225,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       'Workspace · $memberCount '
                       '${memberCount == 1 ? 'member' : 'members'}'
                       '${workspace.numberOfTeams > 0 ? ' · ${workspace.numberOfTeams} '
-                          '${workspace.numberOfTeams == 1 ? 'team' : 'teams'}' : ''}',
+                                '${workspace.numberOfTeams == 1 ? 'team' : 'teams'}' : ''}',
                       style: AppTextStyles.caption.copyWith(
                         fontSize: 14,
                         color: AppColors.surfaceTint,
@@ -236,7 +238,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       Text(
                         '@${workspace.githubOrgLogin}',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.mutedTextColor,
+                          color: AppColors.mutedOf(context),
                         ),
                       ),
                     ],
@@ -253,7 +255,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                     Text(
                       'Description',
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.mutedTextColor,
+                        color: AppColors.mutedOf(context),
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.2,
@@ -266,7 +268,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                           : description,
                       style: AppTextStyles.body.copyWith(
                         color: description.isEmpty
-                            ? AppColors.mutedTextColor
+                            ? AppColors.mutedOf(context)
                             : AppColors.onSurfaceVariant,
                         height: 1.4,
                       ),
@@ -284,7 +286,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                     Text(
                       'Linked repository',
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.mutedTextColor,
+                        color: AppColors.mutedOf(context),
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.2,
@@ -302,10 +304,10 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                             borderRadius: AppRadius.smBorderRadius,
                             border: Border.all(color: AppColors.border),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.code,
                             size: 18,
-                            color: AppColors.headingTextColor,
+                            color: AppColors.headingOf(context),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm + 4),
@@ -314,7 +316,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                             _repoLabel,
                             style: AppTextStyles.bodyMedium.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: AppColors.headingTextColor,
+                              color: AppColors.headingOf(context),
                             ),
                           ),
                         ),
@@ -339,7 +341,8 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                     child: _MilestoneSummary(
                       active: active,
                       openCount: openCount,
-                      isLoading: milestonesState is WatchMilestonesLoading ||
+                      isLoading:
+                          milestonesState is WatchMilestonesLoading ||
                           milestonesState is WatchMilestonesInitial,
                       onViewAll: _openMilestones,
                     ),
@@ -357,7 +360,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       'Members',
                       style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.mutedTextColor,
+                        color: AppColors.mutedOf(context),
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -377,9 +380,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                 const Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.primary,
-                    ),
+                    child: CircularProgressIndicator(color: AppColors.primary),
                   ),
                 )
               else if (membersState is WatchMembersFailure)
@@ -396,7 +397,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                   child: Text(
                     'No members yet.',
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 )
@@ -407,11 +408,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                     children: [
                       for (var i = 0; i < members.length; i++) ...[
                         if (i > 0)
-                          const Divider(
-                            height: 1,
-                            indent: 72,
-                            endIndent: 16,
-                          ),
+                          const Divider(height: 1, indent: 72, endIndent: 16),
                         _WorkspaceMemberTile(
                           member: members[i],
                           isCurrentUser: _isMe(members[i]),
@@ -448,7 +445,7 @@ class _MilestoneSummary extends StatelessWidget {
     final isOverdue = active?.isOverdue ?? false;
     final progress = active?.progress ?? 0.0;
     final percent = (progress * 100).clamp(0, 100).toInt();
-    final accent = isOverdue ? AppColors.warning : AppColors.primaryContainer;
+    final accent = isOverdue ? AppColors.warning : AppColors.accentOf(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -463,7 +460,7 @@ class _MilestoneSummary extends StatelessWidget {
                 style: AppTextStyles.caption.copyWith(
                   color: isOverdue
                       ? AppColors.onWarningContainer
-                      : AppColors.mutedTextColor,
+                      : AppColors.mutedOf(context),
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.2,
@@ -502,7 +499,7 @@ class _MilestoneSummary extends StatelessWidget {
                 ? '$openCount open milestones · tap View all'
                 : 'No active milestone. Create one to track release progress.',
             style: AppTextStyles.body.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
               height: 1.35,
             ),
           )
@@ -511,7 +508,7 @@ class _MilestoneSummary extends StatelessWidget {
             active!.title,
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.headingTextColor,
+              color: AppColors.headingOf(context),
               fontSize: 15,
             ),
           ),
@@ -524,7 +521,7 @@ class _MilestoneSummary extends StatelessWidget {
               style: AppTextStyles.caption.copyWith(
                 color: isOverdue
                     ? AppColors.onWarningContainer
-                    : AppColors.mutedTextColor,
+                    : AppColors.mutedOf(context),
               ),
             ),
           ],
@@ -558,7 +555,7 @@ class _MilestoneSummary extends StatelessWidget {
                 ? '${active!.openIssueCount} open · ${active!.closedIssueCount} closed'
                 : '${active!.closedIssueCount} closed issues',
             style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ],
@@ -581,16 +578,15 @@ class _WorkspaceMemberTile extends StatelessWidget {
     final displayName = isCurrentUser
         ? 'You'
         : (member.memberName.isNotEmpty
-            ? member.memberName
-            : member.githubUsername);
+              ? member.memberName
+              : member.githubUsername);
     final avatarUrl = member.memberAvatarUrl;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
         backgroundColor: AppColors.primaryFixed,
-        backgroundImage:
-            avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+        backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
         child: avatarUrl.isEmpty
             ? Text(
                 displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
@@ -605,13 +601,13 @@ class _WorkspaceMemberTile extends StatelessWidget {
         displayName,
         style: AppTextStyles.bodyMedium.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.headingTextColor,
+          color: AppColors.headingOf(context),
         ),
       ),
       subtitle: Text(
         '@${member.githubUsername}',
         style: AppTextStyles.caption.copyWith(
-          color: AppColors.mutedTextColor,
+          color: AppColors.mutedOf(context),
         ),
       ),
     );
@@ -630,7 +626,7 @@ class _InfoCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       padding: padding ?? const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
         border: Border.all(color: AppColors.border),
       ),

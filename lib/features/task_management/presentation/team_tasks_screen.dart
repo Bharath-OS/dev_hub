@@ -44,9 +44,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   TaskListFilter _filter = TaskListFilter.all;
 
   String get _tasksKey => teamTasksKey(
-        workspaceId: widget.team.workspaceId,
-        teamId: widget.team.id.toString(),
-      );
+    workspaceId: widget.team.workspaceId,
+    teamId: widget.team.id.toString(),
+  );
 
   String get _owner => widget.team.resolvedOwner;
   String get _repo => widget.team.resolvedRepo;
@@ -167,7 +167,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     if (confirmed != true || !mounted) return;
 
     final actor = _actor();
-    final success = await ref.read(tasksProvider(_tasksKey).notifier).deleteTask(
+    final success = await ref
+        .read(tasksProvider(_tasksKey).notifier)
+        .deleteTask(
           DeleteIssueParams(
             issueId: task.id,
             workspaceId: widget.team.workspaceId,
@@ -217,13 +219,13 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         .length;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceContainerLow,
+      backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.cardOf(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
+          icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
           onPressed: () => context.pop(),
         ),
         title: Column(
@@ -240,7 +242,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             Text(
               teamName,
               style: AppTextStyles.caption.copyWith(
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
             ),
           ],
@@ -389,7 +391,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             style: AppTextStyles.title.copyWith(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: AppColors.headingTextColor,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -399,7 +401,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                 : 'Try a different filter.',
             textAlign: TextAlign.center,
             style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ],

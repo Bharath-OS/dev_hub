@@ -94,7 +94,7 @@ class _QuickActionTile extends StatelessWidget {
       onTap: data.onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: AppColors.cardOf(context),
           borderRadius: AppRadius.mdBorderRadius,
           border: Border.all(color: AppColors.border),
           boxShadow: [
@@ -129,7 +129,7 @@ class _QuickActionTile extends StatelessWidget {
                 style: AppTextStyles.caption.copyWith(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.headingTextColor,
+                  color: AppColors.headingOf(context),
                 ),
                 maxLines: 2,
               ),

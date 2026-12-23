@@ -24,7 +24,7 @@ class WorkspaceSectionHeader extends StatelessWidget {
           style: AppTextStyles.title.copyWith(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
           ),
         ),
         if (actionLabel != null)

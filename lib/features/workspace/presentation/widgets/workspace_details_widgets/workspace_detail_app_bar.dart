@@ -41,7 +41,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
         workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty;
 
     return AppBar(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.cardOf(context),
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -77,8 +77,8 @@ class WorkspaceDetailAppBar extends StatelessWidget
               );
               if (result != null && result && context.mounted) {
                 context.read<WorkspaceActionBloc>().add(
-                      DeleteWorkspaceEvent(workspace),
-                    );
+                  DeleteWorkspaceEvent(workspace),
+                );
               }
             }
           },
@@ -182,7 +182,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
                       style: AppTextStyles.heading.copyWith(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.headingTextColor,
+                        color: AppColors.headingOf(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -190,10 +190,10 @@ class WorkspaceDetailAppBar extends StatelessWidget
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.code_rounded,
                           size: 14,
-                          color: AppColors.mutedTextColor,
+                          color: AppColors.mutedOf(context),
                         ),
                         const SizedBox(width: 4),
                         Expanded(
@@ -204,7 +204,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
                             style: AppTextStyles.caption.copyWith(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.mutedTextColor,
+                              color: AppColors.mutedOf(context),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
