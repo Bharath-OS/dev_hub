@@ -15,6 +15,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool chatNotificationsMuted;
   final VoidCallback? onToggleChatMute;
   final VoidCallback? onCallHistoryTap;
+  final VoidCallback? onSearchTap;
 
   const ChatAppBar({
     super.key,
@@ -28,6 +29,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.chatNotificationsMuted = false,
     this.onToggleChatMute,
     this.onCallHistoryTap,
+    this.onSearchTap,
   });
 
   @override
@@ -50,16 +52,15 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     final acronym = _getAcronym(displayName);
     final count = memberCount ?? team?.memberCount ?? 0;
 
+    final heading = AppColors.headingOf(context);
+    final muted = AppColors.mutedOf(context);
+
     return AppBar(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.cardOf(context),
       elevation: 0,
       scrolledUnderElevation: 0,
       leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back,
-          color: Color(0xFF1B1B24),
-          size: 24,
-        ),
+        icon: Icon(Icons.arrow_back, color: heading, size: 24),
         onPressed: () => context.pop(),
       ),
       leadingWidth: 44,
@@ -105,7 +106,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                     style: AppTextStyles.title.copyWith(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1B1B24),
+                      color: heading,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -116,7 +117,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                     style: AppTextStyles.caption.copyWith(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
-                      color: const Color(0xFF6B7280),
+                      color: muted,
                     ),
                   ),
                 ],
@@ -128,12 +129,9 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         // Phone Call Button
         IconButton(
-          icon: const Icon(
-            Icons.call_outlined,
-            color: Color(0xFF1B1B24),
-            size: 22,
-          ),
-          onPressed: onCallTap ??
+          icon: Icon(Icons.call_outlined, color: heading, size: 22),
+          onPressed:
+              onCallTap ??
               () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -146,12 +144,9 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
 
         // Video Call Button
         IconButton(
-          icon: const Icon(
-            Icons.videocam_outlined,
-            color: Color(0xFF1B1B24),
-            size: 24,
-          ),
-          onPressed: onVideoTap ??
+          icon: Icon(Icons.videocam_outlined, color: heading, size: 24),
+          onPressed:
+              onVideoTap ??
               () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -164,11 +159,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
 
         // More Options Popup Menu
         PopupMenuButton<String>(
-          icon: const Icon(
-            Icons.more_vert,
-            color: Color(0xFF1B1B24),
-            size: 22,
-          ),
+          icon: Icon(Icons.more_vert, color: heading, size: 22),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -178,9 +169,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
             } else if (value == 'tasks') {
               onTasksTap?.call();
             } else if (value == 'search') {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Search in chat')),
-              );
+              onSearchTap?.call();
             } else if (value == 'mute') {
               onToggleChatMute?.call();
             } else if (value == 'call_history') {
@@ -255,10 +244,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
-        child: Container(
-          height: 1,
-          color: const Color(0xFFF0ECF9),
-        ),
+        child: Container(height: 1, color: AppColors.borderOf(context)),
       ),
     );
   }

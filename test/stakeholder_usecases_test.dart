@@ -16,6 +16,7 @@ class _RecordingStakeholderRepository implements StakeholderRepository {
     required String workspaceId,
     required String workspaceName,
     required String invitedByUid,
+    String invitedByDisplayName = '',
     required List<String> emails,
   }) async {
     lastInviteEmails = emails;
@@ -32,8 +33,7 @@ class _RecordingStakeholderRepository implements StakeholderRepository {
   @override
   Stream<List<StakeholderEntity>> watchStakeholders({
     required String workspaceId,
-  }) =>
-      Stream.value(const []);
+  }) => Stream.value(const []);
 }
 
 StakeholderEntity _entity({

@@ -11,12 +11,14 @@ class InviteStakeholdersSheet extends ConsumerStatefulWidget {
   final String workspaceId;
   final String workspaceName;
   final String invitedByUid;
+  final String invitedByDisplayName;
 
   const InviteStakeholdersSheet({
     super.key,
     required this.workspaceId,
     required this.workspaceName,
     required this.invitedByUid,
+    this.invitedByDisplayName = '',
   });
 
   @override
@@ -43,10 +45,7 @@ class _InviteStakeholdersSheetState
     if (raw.isEmpty) return;
 
     final tokens = StakeholderEmail.parseTokens(raw);
-    final merged = StakeholderEmail.dedupeAndNormalize([
-      ..._emails,
-      ...tokens,
-    ]);
+    final merged = StakeholderEmail.dedupeAndNormalize([..._emails, ...tokens]);
 
     setState(() {
       _emails
@@ -65,9 +64,9 @@ class _InviteStakeholdersSheetState
   Future<void> _sendInvites() async {
     _commitInput();
     if (_emails.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one email')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Add at least one email')));
       return;
     }
 
@@ -78,6 +77,7 @@ class _InviteStakeholdersSheetState
         workspaceId: widget.workspaceId,
         workspaceName: widget.workspaceName,
         invitedByUid: widget.invitedByUid,
+        invitedByDisplayName: widget.invitedByDisplayName,
         emails: _emails,
       );
       if (mounted) Navigator.of(context).pop(true);

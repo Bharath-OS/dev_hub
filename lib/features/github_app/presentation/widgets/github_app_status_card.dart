@@ -21,7 +21,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
   String _title(GitHubAppInstallationEntity installation) {
     switch (installation.status) {
       case GitHubAppInstallationStatus.notConnected:
-        return 'GitHub App not connected';
+        return 'GitHub App not linked to this workspace';
       case GitHubAppInstallationStatus.pendingApproval:
         return 'Waiting for organization approval';
       case GitHubAppInstallationStatus.suspended:
@@ -38,7 +38,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
   String _body(GitHubAppInstallationEntity installation) {
     switch (installation.status) {
       case GitHubAppInstallationStatus.notConnected:
-        return 'Connect the Dev Hub GitHub App so issues and pull requests stay in sync. Other workspace features keep working without it.';
+        return 'Installing the app on GitHub is not enough by itself. Tap Connect GitHub App so Dev Hub can finish setup and receive issue and pull request updates for this workspace.';
       case GitHubAppInstallationStatus.pendingApproval:
         return 'An organization admin must approve Dev Hub before webhooks and task sync can run.';
       case GitHubAppInstallationStatus.suspended:
@@ -56,11 +56,23 @@ class GitHubAppStatusCard extends ConsumerWidget {
     }
   }
 
-  Future<void> _openInstall(WidgetRef ref) async {
+  Future<void> _openInstall(BuildContext context, WidgetRef ref) async {
     final url = await ref
         .read(githubAppActionsProvider.notifier)
         .prepareInstall(workspaceId);
-    if (url == null || url.isEmpty) return;
+    if (!context.mounted) return;
+    if (url == null || url.isEmpty) {
+      final error = ref.read(githubAppActionsProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error?.toString() ??
+                'Could not start GitHub App setup. Only workspace admins can connect it.',
+          ),
+        ),
+      );
+      return;
+    }
     final uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -84,26 +96,30 @@ class GitHubAppStatusCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncInstallation =
-        ref.watch(githubAppInstallationProvider(workspaceId));
+    final asyncInstallation = ref.watch(
+      githubAppInstallationProvider(workspaceId),
+    );
     final installation =
         asyncInstallation.value ?? const GitHubAppInstallationEntity();
     final isLoading = ref.watch(githubAppActionsProvider).isLoading;
 
-    final showConnect = installation.status == GitHubAppInstallationStatus.notConnected ||
+    final showConnect =
+        installation.status == GitHubAppInstallationStatus.notConnected ||
         installation.status == GitHubAppInstallationStatus.disconnected;
-    final showRefresh = installation.status != GitHubAppInstallationStatus.notConnected;
-    final showGrantAccess = installation.installationId != null &&
+    final showRefresh =
+        installation.status != GitHubAppInstallationStatus.notConnected;
+    final showGrantAccess =
+        installation.installationId != null &&
         installation.repositorySelection == 'selected';
 
     final padding = compact ? AppSpacing.md : AppSpacing.lg;
 
     return Card(
-      color: AppColors.surfaceContainerLow,
+      color: AppColors.cardOf(context),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.mdBorderRadius,
-        side: const BorderSide(color: AppColors.outlineVariant),
+        side: BorderSide(color: AppColors.borderOf(context)),
       ),
       child: Padding(
         padding: EdgeInsets.all(padding),
@@ -112,12 +128,16 @@ class GitHubAppStatusCard extends ConsumerWidget {
           children: [
             Text(
               _title(installation),
-              style: AppTextStyles.title.copyWith(color: AppColors.headingTextColor),
+              style: AppTextStyles.title.copyWith(
+                color: AppColors.headingOf(context),
+              ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               _body(installation),
-              style: AppTextStyles.body.copyWith(color: AppColors.mutedTextColor),
+              style: AppTextStyles.body.copyWith(
+                color: AppColors.mutedOf(context),
+              ),
             ),
             if (!compact) const SizedBox(height: AppSpacing.md),
             Wrap(
@@ -127,7 +147,9 @@ class GitHubAppStatusCard extends ConsumerWidget {
                 if (showConnect)
                   PrimaryButton(
                     text: 'Connect GitHub App',
-                    onPressed: isLoading ? null : () => _openInstall(ref),
+                    onPressed: isLoading
+                        ? null
+                        : () => _openInstall(context, ref),
                     isLoading: isLoading,
                   ),
                 if (showRefresh)

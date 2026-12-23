@@ -2,16 +2,23 @@ import 'dart:async';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:dev_hub/core/config/agora_config.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/features/calls/domain/call_constants.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
-import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart' show CallBottomControlsBar, CallControlButtonSpec, CallParticipantAvatar, CallScreenBody;
+import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart'
+    show
+        CallBottomControlsBar,
+        CallControlButtonSpec,
+        CallParticipantAvatar,
+        CallScreenBody;
 import 'package:dev_hub/features/calls/presentation/widgets/call_timeout_dialog.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Outgoing / ringing UI for the caller.
@@ -26,14 +33,11 @@ class OutgoingCallScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<OutgoingCallScreen> createState() =>
-      _OutgoingCallScreenState();
+  ConsumerState<OutgoingCallScreen> createState() => _OutgoingCallScreenState();
 }
 
 class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   Timer? _timeoutTimer;
-  Timer? _elapsedTimer;
-  Duration _elapsed = Duration.zero;
   bool _timeoutHandled = false;
   bool _previewStarted = false;
 
@@ -46,42 +50,36 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   Future<void> _onReady() async {
     await ref.read(callRingtoneServiceProvider).playOutgoingRingback();
     _timeoutTimer = Timer(CallConstants.ringingTimeout, _onRingingTimeout);
-    _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _elapsed += const Duration(seconds: 1));
-    });
 
-    if (widget.call.mediaType == CallMediaType.video && AgoraConfig.isConfigured) {
+    if (widget.call.mediaType == CallMediaType.video &&
+        AgoraConfig.isConfigured) {
       final controller = ref.read(callSessionControllerProvider);
-      await controller.startLocalPreview(
-        appId: AgoraConfig.appId,
-        mediaType: CallMediaType.video,
-      );
-      if (mounted) setState(() => _previewStarted = true);
+      try {
+        await controller.startLocalPreview(
+          appId: AgoraConfig.appId,
+          mediaType: CallMediaType.video,
+        );
+        if (mounted) setState(() => _previewStarted = true);
+      } catch (_) {
+        if (mounted) setState(() => _previewStarted = false);
+      }
     }
   }
 
   @override
   void dispose() {
     _timeoutTimer?.cancel();
-    _elapsedTimer?.cancel();
     unawaited(ref.read(callRingtoneServiceProvider).stop());
     super.dispose();
-  }
-
-  String _formatElapsed(Duration d) {
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$s';
   }
 
   Future<void> _onRingingTimeout() async {
     if (_timeoutHandled || !mounted) return;
     _timeoutHandled = true;
     await ref.read(callRingtoneServiceProvider).stop();
-    await ref.read(teamCallRepositoryProvider).endCall(
-          call: widget.call,
-          terminalStatus: TeamCallStatus.missed,
-        );
+    await ref
+        .read(teamCallRepositoryProvider)
+        .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
     if (!mounted) return;
     final message = widget.call.isGroupCall
         ? 'No one picked up, try calling again.'
@@ -97,6 +95,21 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       },
     );
     if (mounted) context.pop();
+  }
+
+  ({String name, String avatarUrl}) _localIdentity() {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) {
+      final user = auth.user;
+      final name = user.displayName.isNotEmpty
+          ? user.displayName
+          : user.githubUsername;
+      return (name: name, avatarUrl: user.avatarUrl ?? '');
+    }
+    return (
+      name: widget.call.callerName,
+      avatarUrl: widget.call.callerAvatarUrl,
+    );
   }
 
   @override
@@ -135,14 +148,22 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     });
 
     final statusLabel = callAsync.when(
-      data: (c) => c?.status == TeamCallStatus.ringing ? 'Ringing…' : 'Calling…',
+      data: (c) =>
+          c?.status == TeamCallStatus.ringing ? 'Ringing…' : 'Calling…',
       loading: () => 'Ringing…',
       error: (_, _) => 'Ringing…',
     );
 
     final title = widget.call.displayTitleForCaller();
     final controller = ref.watch(callSessionControllerProvider);
-    final engine = ref.read(callEngineFactoryProvider)();
+    final engine = controller.engine;
+    final local = _localIdentity();
+    final showLocalPreview =
+        widget.call.mediaType == CallMediaType.video &&
+        _previewStarted &&
+        controller.videoEnabled &&
+        engine is AgoraCallEngineImpl &&
+        engine.rtcEngine != null;
 
     return Scaffold(
       body: CallScreenBody(
@@ -152,10 +173,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (widget.call.mediaType == CallMediaType.video &&
-                _previewStarted &&
-                engine is AgoraCallEngineImpl &&
-                engine.rtcEngine != null)
+            if (showLocalPreview)
               SizedBox(
                 width: 220,
                 height: 300,
@@ -170,7 +188,15 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
                 ),
               )
             else
-              CallParticipantAvatar(displayName: title, radius: 72),
+              CallParticipantAvatar(
+                displayName: widget.call.mediaType == CallMediaType.video
+                    ? local.name
+                    : title,
+                imageUrl: widget.call.mediaType == CallMediaType.video
+                    ? local.avatarUrl
+                    : widget.call.remoteAvatarUrlFor(widget.localFirebaseUid),
+                radius: 72,
+              ),
             const SizedBox(height: 16),
             Text(
               title,
@@ -186,19 +212,14 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              _formatElapsed(_elapsed),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
           ],
         ),
         bottom: CallBottomControlsBar(
           actions: [
             CallControlButtonSpec(
-              icon: controller.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+              icon: controller.muted
+                  ? Icons.mic_off_rounded
+                  : Icons.mic_rounded,
               label: 'Mute',
               onTap: controller.toggleMute,
             ),
@@ -216,7 +237,10 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
                     ? Icons.videocam_rounded
                     : Icons.videocam_off_rounded,
                 label: 'Camera',
-                onTap: controller.toggleVideo,
+                onTap: () async {
+                  await controller.toggleVideo();
+                  if (mounted) setState(() {});
+                },
               ),
               CallControlButtonSpec(
                 icon: Icons.cameraswitch_rounded,
@@ -238,10 +262,9 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
 
   Future<void> _cancelCall() async {
     await ref.read(callRingtoneServiceProvider).stop();
-    await ref.read(teamCallRepositoryProvider).endCall(
-          call: widget.call,
-          terminalStatus: TeamCallStatus.ended,
-        );
+    await ref
+        .read(teamCallRepositoryProvider)
+        .endCall(call: widget.call, terminalStatus: TeamCallStatus.ended);
     if (mounted) context.pop();
   }
 }

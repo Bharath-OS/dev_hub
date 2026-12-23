@@ -28,8 +28,7 @@ Either<StartTeamCallFailure, TeamCallEntity> mapStartTeamCallResponse(
   }
 
   final mediaRaw = (data['mediaType'] ?? 'voice').toString();
-  final media =
-      mediaRaw == 'video' ? CallMediaType.video : CallMediaType.voice;
+  final media = mediaRaw == 'video' ? CallMediaType.video : CallMediaType.voice;
 
   final inviteeUids = _readStringList(data['inviteeUids']);
   final inviteeNames = _readStringList(data['inviteeNames']);
@@ -41,8 +40,10 @@ Either<StartTeamCallFailure, TeamCallEntity> mapStartTeamCallResponse(
     channelName: (data['channelName'] ?? '').toString(),
     callerUid: (data['callerUid'] ?? '').toString(),
     callerName: (data['callerName'] ?? '').toString(),
+    callerAvatarUrl: (data['callerAvatarUrl'] ?? '').toString(),
     calleeUid: (data['calleeUid'] ?? '').toString(),
     calleeName: (data['calleeName'] ?? '').toString(),
+    calleeAvatarUrl: (data['calleeAvatarUrl'] ?? '').toString(),
     mediaType: media,
     status: TeamCallStatus.ringing,
     createdAt: DateTime.now(),
@@ -51,6 +52,7 @@ Either<StartTeamCallFailure, TeamCallEntity> mapStartTeamCallResponse(
     ),
     inviteeUids: inviteeUids,
     inviteeNames: inviteeNames,
+    inviteeAvatarUrls: _readAlignedStringList(data['inviteeAvatarUrls']),
     teamDisplayName: (data['teamDisplayName'] as String?)?.trim(),
   );
   return Right(model.toEntity());
@@ -59,6 +61,11 @@ Either<StartTeamCallFailure, TeamCallEntity> mapStartTeamCallResponse(
 List<String> _readStringList(dynamic value) {
   if (value is! List) return const [];
   return value.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+}
+
+List<String> _readAlignedStringList(dynamic value) {
+  if (value is! List) return const [];
+  return value.map((e) => e.toString()).toList();
 }
 
 StartTeamCallFailure _mapErrorCode(String code) {

@@ -52,6 +52,15 @@ def _load_user_profile(db: Any, uid: str) -> dict[str, Any] | None:
     return data
 
 
+def _avatar_url(profile: dict[str, Any] | None, member: dict[str, Any] | None = None) -> str:
+    for source in (profile or {}, member or {}):
+        for key in ("avatarUrl", "avatar_url", "memberAvatarUrl"):
+            value = str(source.get(key) or "").strip()
+            if value:
+                return value
+    return ""
+
+
 def _caller_is_workspace_member(db: Any, workspace_id: str, github_id: int) -> bool:
     snap = db.collection("Workspaces").document(workspace_id).get()
     if not snap.exists:
@@ -259,6 +268,7 @@ def issue_start_team_call(req: https_fn.CallableRequest) -> dict[str, Any]:
 
     invitee_uids: list[str] = []
     invitee_names: list[str] = []
+    invitee_avatars: list[str] = []
 
     for gid in callee_gids:
         if not _callee_on_team(db, workspace_id, team_id, gid):
@@ -268,6 +278,7 @@ def issue_start_team_call(req: https_fn.CallableRequest) -> dict[str, Any]:
             continue
         member = _member_doc(db, workspace_id, gid) or {}
         invitee_uids.append(uid)
+        invitee_avatars.append(_avatar_url(_load_user_profile(db, uid), member))
         if len(callee_gids) == 1 and callee_display:
             invitee_names.append(callee_display)
         else:
@@ -284,6 +295,8 @@ def issue_start_team_call(req: https_fn.CallableRequest) -> dict[str, Any]:
 
     primary_uid = invitee_uids[0]
     primary_name = invitee_names[0] if invitee_names else callee_display or "Teammate"
+    primary_avatar = invitee_avatars[0] if invitee_avatars else ""
+    caller_avatar = _avatar_url(caller_profile)
 
     if invite_mode == "entire_team":
         callee_name = team_display or "Team call"
@@ -299,10 +312,13 @@ def issue_start_team_call(req: https_fn.CallableRequest) -> dict[str, Any]:
         "channelName": channel_name,
         "callerUid": caller_uid,
         "callerName": caller_name,
+        "callerAvatarUrl": caller_avatar,
         "calleeUid": primary_uid,
         "calleeName": callee_name,
+        "calleeAvatarUrl": primary_avatar,
         "inviteeUids": invitee_uids,
         "inviteeNames": invitee_names,
+        "inviteeAvatarUrls": invitee_avatars,
         "inviteMode": invite_mode,
         "mediaType": media,
         "status": "ringing",
@@ -330,10 +346,13 @@ def issue_start_team_call(req: https_fn.CallableRequest) -> dict[str, Any]:
         "teamId": team_id,
         "callerUid": caller_uid,
         "callerName": caller_name,
+        "callerAvatarUrl": caller_avatar,
         "calleeUid": primary_uid,
         "calleeName": callee_name,
+        "calleeAvatarUrl": primary_avatar,
         "inviteeUids": invitee_uids,
         "inviteeNames": invitee_names,
+        "inviteeAvatarUrls": invitee_avatars,
         "inviteMode": invite_mode,
         "teamDisplayName": team_display,
         "mediaType": media,

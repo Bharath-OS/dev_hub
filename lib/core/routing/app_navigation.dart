@@ -63,7 +63,7 @@ extension AppNavigation on BuildContext {
         extra: TeamChatRouteExtra(team: team, workspace: workspace),
       );
 
-  void openTeamInfo({
+  Future<Object?> openTeamInfo({
     required TeamEntity team,
     required WorkspaceEntity workspace,
   }) =>

@@ -27,11 +27,14 @@ class WorkspaceModel extends WorkspaceEntity {
       repositoryName: data['Repository Name'] ?? '',
       avatarUrl: data['Avatar Url'] ?? data['avatarUrl'],
       adminId: data['Admin Id'],
-      numberOfTeams: _readInt(
-        data['number of teams'] ?? data['numberOfTeams'],
-      ),
-      adminUids: (data['adminUids'] as List<dynamic>?)?.cast<String>() ?? [],
-      memberUids: (data['memberUids'] as List<dynamic>?)
+      numberOfTeams: _readInt(data['number of teams'] ?? data['numberOfTeams']),
+      adminUids:
+          (data['adminUids'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          [],
+      memberUids:
+          (data['memberUids'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           [],

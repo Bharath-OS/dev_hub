@@ -27,6 +27,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
   UserEntity? user;
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  String _filter = 'All';
   String? _profileError;
 
   @override
@@ -147,15 +148,21 @@ class _WorkspacePageState extends State<WorkspacePage> {
             },
             child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
               builder: (context, state) {
+                final githubId = '${user?.githubId ?? ''}';
                 final workspaces = state is WorkspaceDisplayState
-                    ? state.workspaces
-                          .where(
-                            (w) =>
-                                _query.isEmpty ||
-                                w.name.toLowerCase().contains(_query) ||
-                                w.repositoryName.toLowerCase().contains(_query),
-                          )
-                          .toList()
+                    ? state.workspaces.where((w) {
+                        final matchesQuery =
+                            _query.isEmpty ||
+                            w.name.toLowerCase().contains(_query) ||
+                            w.repositoryName.toLowerCase().contains(_query);
+                        if (!matchesQuery) return false;
+                        final owned =
+                            w.adminId == githubId ||
+                            w.adminUids.contains(githubId);
+                        if (_filter == 'Owned') return owned;
+                        if (_filter == 'Joined') return !owned;
+                        return true;
+                      }).toList()
                     : const [];
 
                 return RefreshIndicator(
@@ -186,7 +193,12 @@ class _WorkspacePageState extends State<WorkspacePage> {
                                 },
                               ),
                               const SizedBox(height: AppSpacing.sm + 4),
-                              WorkspaceFilterChips(showOwned: !_isOrgMember),
+                              WorkspaceFilterChips(
+                                showOwned: !_isOrgMember,
+                                onFilterSelected: (filter) {
+                                  setState(() => _filter = filter);
+                                },
+                              ),
                             ],
                           ),
                         ),
@@ -213,7 +225,8 @@ class _WorkspacePageState extends State<WorkspacePage> {
                                 hasScrollBody: false,
                                 child: _WorkspaceEmptyState(
                                   isOrgMember: _isOrgMember,
-                                  isFiltered: _query.isNotEmpty,
+                                  isFiltered:
+                                      _query.isNotEmpty || _filter != 'All',
                                   canCreate: _canCreate,
                                   onCreate: _showCreateWorkspaceBottomSheet,
                                   onClearSearch: _query.isEmpty

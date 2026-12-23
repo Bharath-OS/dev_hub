@@ -5,6 +5,9 @@ import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/team_call_recipient_picker_sheet.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -19,9 +22,10 @@ import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// WhatsApp-style group info with live team members + role/remove actions.
-class TeamInfoScreen extends StatefulWidget {
+class TeamInfoScreen extends ConsumerStatefulWidget {
   final TeamEntity team;
   final WorkspaceEntity workspace;
 
@@ -32,10 +36,10 @@ class TeamInfoScreen extends StatefulWidget {
   });
 
   @override
-  State<TeamInfoScreen> createState() => _TeamInfoScreenState();
+  ConsumerState<TeamInfoScreen> createState() => _TeamInfoScreenState();
 }
 
-class _TeamInfoScreenState extends State<TeamInfoScreen> {
+class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
   bool _ensureSelfRequested = false;
   late TeamEntity _team;
 
@@ -44,11 +48,11 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     super.initState();
     _team = widget.team;
     context.read<WatchTeamMembersBloc>().add(
-          WatchTeamMembersStarted(
-            workspaceId: _team.workspaceId,
-            teamId: _team.id.toString(),
-          ),
-        );
+      WatchTeamMembersStarted(
+        workspaceId: _team.workspaceId,
+        teamId: _team.id.toString(),
+      ),
+    );
   }
 
   void _syncTeamFromWatch(WatchTeamState state) {
@@ -91,16 +95,16 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     );
     if (shouldDelete != true || !mounted) return;
     context.read<TeamsBloc>().add(
-          DeleteTeamEvent(
-            orgName: _team.orgName.isNotEmpty
-                ? _team.orgName
-                : widget.workspace.githubOrgLogin,
-            teamSlug: _team.githubTeamSlug,
-            workspaceId: _team.workspaceId,
-            teamId: _team.id,
-            currentTeamCount: 0,
-          ),
-        );
+      DeleteTeamEvent(
+        orgName: _team.orgName.isNotEmpty
+            ? _team.orgName
+            : widget.workspace.githubOrgLogin,
+        teamSlug: _team.githubTeamSlug,
+        workspaceId: _team.workspaceId,
+        teamId: _team.id,
+        currentTeamCount: 0,
+      ),
+    );
   }
 
   String? get _myUsername {
@@ -147,18 +151,18 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     if (already) return;
     _ensureSelfRequested = true;
     context.read<MembershipBloc>().add(
-          EnsureSelfOnTeamEvent(
-            workspaceId: _team.workspaceId,
-            teamId: _team.id.toString(),
-            memberUid: '${user.githubId}',
-            username: user.githubUsername,
-            displayName: user.displayName,
-            avatarUrl: user.avatarUrl ?? '',
-            email: user.email,
-            role: RepoRoles.teamLead.label,
-            isTeamLead: true,
-          ),
-        );
+      EnsureSelfOnTeamEvent(
+        workspaceId: _team.workspaceId,
+        teamId: _team.id.toString(),
+        memberUid: '${user.githubId}',
+        username: user.githubUsername,
+        displayName: user.displayName,
+        avatarUrl: user.avatarUrl ?? '',
+        email: user.email,
+        role: RepoRoles.teamLead.label,
+        isTeamLead: true,
+      ),
+    );
   }
 
   List<MemberEntity> _sortedMembers(
@@ -185,17 +189,56 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
   }
 
-  void _logStub(String action) {
-    debugPrint('[TeamInfo] $action');
+  Future<void> _startCall(
+    CallMediaType mediaType,
+    List<MemberEntity> members,
+  ) async {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+    final user = auth.user;
+    final canCall = AccessControl.canInitiateTeamCall(
+      workspace: widget.workspace,
+      team: _team,
+      githubId: '${user.githubId}',
+      githubUsername: user.githubUsername,
+      members: members,
+    );
+    if (!canCall) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Only workspace admins and team leads can start calls.',
+          ),
+        ),
+      );
+      return;
+    }
+    final teamName = _team.name.isNotEmpty ? _team.name : 'Team';
+    final selection = await TeamCallRecipientPickerSheet.show(
+      context,
+      members: members,
+      currentGithubUsername: user.githubUsername,
+      mediaType: mediaType,
+      teamName: teamName,
+    );
+    if (selection == null || !mounted) return;
+    await TeamCallStarter.startTeamCall(
+      context: context,
+      ref: ref,
+      workspaceId: _team.workspaceId,
+      teamId: _team.id.toString(),
+      teamDisplayName: teamName,
+      callerFirebaseUid: user.id,
+      members: members,
+      mediaType: mediaType,
+      selection: selection,
+    );
   }
 
   void _openInvite(BuildContext context) {
     CustomBottomSheet.show(
       context: context,
-      child: InviteMemberSheet(
-        workspace: widget.workspace,
-        team: _team,
-      ),
+      child: InviteMemberSheet(workspace: widget.workspace, team: _team),
     );
   }
 
@@ -210,17 +253,17 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     if (confirmed != true || !mounted) return;
 
     context.read<MembershipBloc>().add(
-          RemoveTeamMemberEvent(
-            orgName: _team.orgName.isNotEmpty
-                ? _team.orgName
-                : widget.workspace.githubOrgLogin,
-            teamSlug: _team.githubTeamSlug,
-            workspaceId: _team.workspaceId,
-            teamId: _team.id.toString(),
-            memberUid: member.uid,
-            username: member.githubUsername,
-          ),
-        );
+      RemoveTeamMemberEvent(
+        orgName: _team.orgName.isNotEmpty
+            ? _team.orgName
+            : widget.workspace.githubOrgLogin,
+        teamSlug: _team.githubTeamSlug,
+        workspaceId: _team.workspaceId,
+        teamId: _team.id.toString(),
+        memberUid: member.uid,
+        username: member.githubUsername,
+      ),
+    );
   }
 
   void _changeRole(MemberEntity member, RepoRoles role) {
@@ -231,28 +274,27 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
     if (orgName.isEmpty || teamSlug.isEmpty) {
       CustomSnackBar.show(
         context: context,
-        message:
-            'Cannot update GitHub role: this team is missing org or slug.',
+        message: 'Cannot update GitHub role: this team is missing org or slug.',
         color: AppColors.error,
       );
       return;
     }
 
     context.read<MembershipBloc>().add(
-          UpdateTeamMemberRoleEvent(
-            orgName: orgName,
-            teamSlug: teamSlug,
-            workspaceId: _team.workspaceId,
-            teamId: _team.id.toString(),
-            memberUid: member.uid,
-            username: member.githubUsername,
-            role: role,
-            owner: orgName,
-            repo: _team.resolvedRepo.isNotEmpty
-                ? _team.resolvedRepo
-                : widget.workspace.repositoryName.split('/').last,
-          ),
-        );
+      UpdateTeamMemberRoleEvent(
+        orgName: orgName,
+        teamSlug: teamSlug,
+        workspaceId: _team.workspaceId,
+        teamId: _team.id.toString(),
+        memberUid: member.uid,
+        username: member.githubUsername,
+        role: role,
+        owner: orgName,
+        repo: _team.resolvedRepo.isNotEmpty
+            ? _team.resolvedRepo
+            : widget.workspace.repositoryName.split('/').last,
+      ),
+    );
   }
 
   @override
@@ -278,7 +320,8 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                 message: state.message,
                 color: AppColors.error,
               );
-            } else if (state is InviteMemberSuccess && state.failureCount == 0) {
+            } else if (state is InviteMemberSuccess &&
+                state.failureCount == 0) {
               // Team members stream updates itself; snackbar comes from sheet.
             }
           },
@@ -321,17 +364,18 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
               ? members.length
               : _team.memberCount;
           final canManageTeam = _canManageTeam(rawMembers);
-          final isBusy = context.watch<MembershipBloc>().state
-              is TeamMemberActionInProgress;
+          final isBusy =
+              context.watch<MembershipBloc>().state
+                  is TeamMemberActionInProgress;
 
           return Scaffold(
             backgroundColor: AppColors.surfaceContainerLow,
             appBar: AppBar(
-              backgroundColor: AppColors.white,
+              backgroundColor: AppColors.cardOf(context),
               elevation: 0,
               scrolledUnderElevation: 0,
               leading: IconButton(
-                icon: const Icon(Icons.close, color: AppColors.headingTextColor),
+                icon: Icon(Icons.close, color: AppColors.headingOf(context)),
                 onPressed: () => context.pop(),
               ),
               title: Text(
@@ -339,18 +383,18 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                 style: AppTextStyles.title.copyWith(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.headingTextColor,
+                  color: AppColors.headingOf(context),
                 ),
               ),
               centerTitle: true,
               actions: [
                 if (canManageTeam)
                   PopupMenuButton<String>(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_vert,
-                      color: AppColors.headingTextColor,
+                      color: AppColors.headingOf(context),
                     ),
-                    color: AppColors.white,
+                    color: AppColors.cardOf(context),
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.smBorderRadius,
                       side: const BorderSide(color: AppColors.border),
@@ -367,16 +411,16 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                         value: 'edit',
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.edit_outlined,
                               size: 18,
-                              color: AppColors.headingTextColor,
+                              color: AppColors.headingOf(context),
                             ),
                             const SizedBox(width: 10),
                             Text(
                               'Edit team',
                               style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.headingTextColor,
+                                color: AppColors.headingOf(context),
                               ),
                             ),
                           ],
@@ -411,7 +455,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                   children: [
                     Container(
                       width: double.infinity,
-                      color: AppColors.white,
+                      color: AppColors.cardOf(context),
                       padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
                       child: Column(
                         children: [
@@ -426,8 +470,9 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color:
-                                      AppColors.primary.withValues(alpha: 0.12),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.12,
+                                  ),
                                   blurRadius: 20,
                                   offset: const Offset(0, 8),
                                 ),
@@ -457,7 +502,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                             style: AppTextStyles.heading.copyWith(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.headingTextColor,
+                              color: AppColors.headingOf(context),
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -477,12 +522,14 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                               _ActionButton(
                                 icon: Icons.call_outlined,
                                 label: 'Audio',
-                                onTap: () => _logStub('start audio calling'),
+                                onTap: () =>
+                                    _startCall(CallMediaType.voice, rawMembers),
                               ),
                               _ActionButton(
                                 icon: Icons.videocam_outlined,
                                 label: 'Video',
-                                onTap: () => _logStub('start video calling'),
+                                onTap: () =>
+                                    _startCall(CallMediaType.video, rawMembers),
                               ),
                               if (canManageTeam)
                                 _ActionButton(
@@ -493,7 +540,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                               _ActionButton(
                                 icon: Icons.search,
                                 label: 'Search',
-                                onTap: () => _logStub('search in chat'),
+                                onTap: () => context.pop('search'),
                               ),
                             ],
                           ),
@@ -553,10 +600,10 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                                   borderRadius: AppRadius.smBorderRadius,
                                   border: Border.all(color: AppColors.border),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.code,
                                   size: 18,
-                                  color: AppColors.headingTextColor,
+                                  color: AppColors.headingOf(context),
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.sm + 4),
@@ -567,7 +614,7 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                                       : widget.workspace.repositoryName,
                                   style: AppTextStyles.bodyMedium.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.headingTextColor,
+                                    color: AppColors.headingOf(context),
                                   ),
                                 ),
                               ),
@@ -642,10 +689,8 @@ class _TeamInfoScreenState extends State<TeamInfoScreen> {
                                   members[i],
                                   RepoRoles.developer,
                                 ),
-                                onMakeTeamLead: () => _changeRole(
-                                  members[i],
-                                  RepoRoles.teamLead,
-                                ),
+                                onMakeTeamLead: () =>
+                                    _changeRole(members[i], RepoRoles.teamLead),
                                 onRemove: () => _confirmRemove(members[i]),
                               ),
                             ],
@@ -697,8 +742,8 @@ class _MemberTile extends StatelessWidget {
     final displayName = isCurrentUser
         ? 'You'
         : (member.memberName.isNotEmpty
-            ? member.memberName
-            : member.githubUsername);
+              ? member.memberName
+              : member.githubUsername);
     final roleLabel = member.roleForTeam(teamId);
 
     return ListTile(
@@ -722,33 +767,32 @@ class _MemberTile extends StatelessWidget {
         displayName,
         style: AppTextStyles.bodyMedium.copyWith(
           fontWeight: FontWeight.w600,
-          color: AppColors.headingTextColor,
+          color: AppColors.headingOf(context),
         ),
       ),
       subtitle: Text(
         '@${member.githubUsername}',
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.mutedTextColor,
-        ),
+        style: AppTextStyles.caption.copyWith(color: AppColors.mutedTextColor),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if(roleLabel != 'Developer') Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.primaryFixed.withValues(alpha: 0.55),
-              borderRadius: AppRadius.fullBorderRadius,
-            ),
-            child: Text(
-              roleLabel,
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.surfaceTint,
-                fontWeight: FontWeight.w600,
-                fontSize: 11,
+          if (roleLabel != 'Developer')
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primaryFixed.withValues(alpha: 0.55),
+                borderRadius: AppRadius.fullBorderRadius,
+              ),
+              child: Text(
+                roleLabel,
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.surfaceTint,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
+                ),
               ),
             ),
-          ),
           if (canManage && !isCurrentUser)
             PopupMenuButton<String>(
               icon: const Icon(
@@ -809,9 +853,9 @@ class _InfoCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       padding: padding ?? const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: child,
     );

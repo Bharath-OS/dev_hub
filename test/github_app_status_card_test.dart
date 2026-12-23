@@ -60,7 +60,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('GitHub App not connected'), findsOneWidget);
+    expect(find.text('GitHub App not linked to this workspace'), findsOneWidget);
     expect(find.text('Connect GitHub App'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

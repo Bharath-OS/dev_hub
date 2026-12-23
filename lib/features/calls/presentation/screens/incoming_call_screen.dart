@@ -20,8 +20,7 @@ class IncomingCallScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<IncomingCallScreen> createState() =>
-      _IncomingCallScreenState();
+  ConsumerState<IncomingCallScreen> createState() => _IncomingCallScreenState();
 }
 
 class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
@@ -42,8 +41,9 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final mediaLabel =
-        widget.call.mediaType == CallMediaType.video ? 'video' : 'voice';
+    final mediaLabel = widget.call.mediaType == CallMediaType.video
+        ? 'video'
+        : 'voice';
     final caller = widget.call.displayTitleForCallee();
 
     return Scaffold(
@@ -57,7 +57,9 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
             Text(
               'Incoming $mediaLabel call',
               style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onInverseSurface.withValues(alpha: 0.85),
+                color: theme.colorScheme.onInverseSurface.withValues(
+                  alpha: 0.85,
+                ),
               ),
             ),
             const SizedBox(height: 20),
@@ -68,6 +70,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
                   : 'Ringing…',
               avatar: CallParticipantAvatar(
                 displayName: caller,
+                imageUrl: widget.call.callerAvatarUrl,
                 radius: 72,
                 backgroundColor: theme.colorScheme.primaryContainer,
               ),
@@ -97,7 +100,9 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
 
   Future<void> _respond(TeamCallStatus status) async {
     await ref.read(callRingtoneServiceProvider).stop();
-    await ref.read(teamCallRepositoryProvider).respondToCall(
+    await ref
+        .read(teamCallRepositoryProvider)
+        .respondToCall(
           call: widget.call,
           response: status,
           localFirebaseUid: widget.localFirebaseUid,
@@ -107,7 +112,9 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
 
   Future<void> _accept() async {
     await ref.read(callRingtoneServiceProvider).stop();
-    await ref.read(teamCallRepositoryProvider).respondToCall(
+    await ref
+        .read(teamCallRepositoryProvider)
+        .respondToCall(
           call: widget.call,
           response: TeamCallStatus.accepted,
           localFirebaseUid: widget.localFirebaseUid,

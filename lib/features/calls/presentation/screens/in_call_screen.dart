@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/features/calls/domain/agora_uid.dart';
 import 'package:dev_hub/features/calls/domain/call_engine.dart';
@@ -15,6 +16,7 @@ import 'package:dev_hub/features/calls/presentation/providers/call_providers.dar
 import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class InCallScreen extends ConsumerStatefulWidget {
@@ -56,22 +58,32 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final rtcUid = agoraUidFromFirebaseAuth(widget.localFirebaseUid);
 
     try {
-      final tokenResult = await ref.read(agoraTokenDatasourceProvider).fetchRtcToken(
-            channelName: widget.call.channelName,
-            uid: rtcUid,
-          );
+      final tokenResult = await ref
+          .read(agoraTokenDatasourceProvider)
+          .fetchRtcToken(channelName: widget.call.channelName, uid: rtcUid);
       await controller.join(
         token: tokenResult.token,
         channelId: widget.call.channelName,
         uid: rtcUid,
         mediaType: widget.call.mediaType,
-        appId: tokenResult.appId.isNotEmpty ? tokenResult.appId : AgoraConfig.appId,
+        appId: tokenResult.appId.isNotEmpty
+            ? tokenResult.appId
+            : AgoraConfig.appId,
       );
+      final startedAt = widget.call.answeredAt ?? DateTime.now();
+      _elapsed = DateTime.now().difference(startedAt);
+      if (_elapsed.isNegative) _elapsed = Duration.zero;
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() => _elapsed += const Duration(seconds: 1));
+        if (!mounted) return;
+        setState(() {
+          _elapsed = DateTime.now().difference(startedAt);
+          if (_elapsed.isNegative) _elapsed = Duration.zero;
+        });
       });
     } on FirebaseFunctionsException catch (e) {
-      setState(() => _error = e.message ?? 'Could not connect to call service.');
+      setState(
+        () => _error = e.message ?? 'Could not connect to call service.',
+      );
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -97,7 +109,11 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final remoteName = widget.localFirebaseUid == widget.call.callerUid
         ? widget.call.calleeName
         : widget.call.callerName;
-    final engine = ref.read(callEngineFactoryProvider)();
+    final remoteAvatar = widget.call.remoteAvatarUrlFor(
+      widget.localFirebaseUid,
+    );
+    final engine = controller.engine;
+    final localAvatar = _localAvatarUrl();
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -111,8 +127,11 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.wifi_off_rounded,
-                          size: 48, color: Colors.white54),
+                      const Icon(
+                        Icons.wifi_off_rounded,
+                        size: 48,
+                        color: Colors.white54,
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         'Connection problem',
@@ -125,7 +144,9 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                       Text(
                         _error!,
                         textAlign: TextAlign.center,
-                        style: AppTextStyles.body.copyWith(color: Colors.white70),
+                        style: AppTextStyles.body.copyWith(
+                          color: Colors.white70,
+                        ),
                       ),
                     ],
                   ),
@@ -137,13 +158,12 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
               _RemoteVideoPane(
                 call: widget.call,
                 remoteName: remoteName,
+                remoteAvatarUrl: remoteAvatar,
                 engine: engine,
               ),
             if (widget.call.mediaType == CallMediaType.video &&
                 !_joining &&
-                _error == null &&
-                engine is AgoraCallEngineImpl &&
-                engine.rtcEngine != null)
+                _error == null)
               Positioned(
                 right: 16,
                 top: 16,
@@ -151,12 +171,27 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                 height: 152,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: AgoraVideoView(
-                    controller: VideoViewController(
-                      rtcEngine: engine.rtcEngine!,
-                      canvas: const VideoCanvas(uid: 0),
-                    ),
-                  ),
+                  child:
+                      controller.videoEnabled &&
+                          engine is AgoraCallEngineImpl &&
+                          engine.rtcEngine != null
+                      ? AgoraVideoView(
+                          controller: VideoViewController(
+                            rtcEngine: engine.rtcEngine!,
+                            canvas: const VideoCanvas(uid: 0),
+                          ),
+                        )
+                      : ColoredBox(
+                          color: const Color(0xFF1A1A1A),
+                          child: Center(
+                            child: CallParticipantAvatar(
+                              displayName: _localDisplayName(),
+                              imageUrl: localAvatar,
+                              radius: 28,
+                              backgroundColor: Colors.white12,
+                            ),
+                          ),
+                        ),
                 ),
               ),
             Positioned(
@@ -176,7 +211,9 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                   const SizedBox(height: 4),
                   Text(
                     _formatElapsed(_elapsed),
-                    style: AppTextStyles.caption.copyWith(color: Colors.white70),
+                    style: AppTextStyles.caption.copyWith(
+                      color: Colors.white70,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   _QualityChip(quality: controller.quality),
@@ -199,11 +236,34 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     );
   }
 
+  String _localDisplayName() {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) {
+      final user = auth.user;
+      if (user.displayName.isNotEmpty) return user.displayName;
+      if (user.githubUsername.isNotEmpty) return user.githubUsername;
+    }
+    return widget.localFirebaseUid == widget.call.callerUid
+        ? widget.call.callerName
+        : widget.call.calleeName;
+  }
+
+  String _localAvatarUrl() {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) {
+      final url = auth.user.avatarUrl?.trim() ?? '';
+      if (url.isNotEmpty) return url;
+    }
+    return widget.call.avatarUrlForUid(widget.localFirebaseUid);
+  }
+
   Future<void> _endCall() async {
     final controller = ref.read(callSessionControllerProvider);
     await controller.end();
     final duration = _elapsed.inSeconds;
-    await ref.read(teamCallRepositoryProvider).endCall(
+    await ref
+        .read(teamCallRepositoryProvider)
+        .endCall(
           call: widget.call,
           terminalStatus: TeamCallStatus.ended,
           durationSeconds: duration > 0 ? duration : null,
@@ -216,11 +276,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 class _RemoteVideoPane extends StatefulWidget {
   final TeamCallEntity call;
   final String remoteName;
+  final String remoteAvatarUrl;
   final CallEngine engine;
 
   const _RemoteVideoPane({
     required this.call,
     required this.remoteName,
+    required this.remoteAvatarUrl,
     required this.engine,
   });
 
@@ -275,6 +337,7 @@ class _RemoteVideoPaneState extends State<_RemoteVideoPane> {
           children: [
             CallParticipantAvatar(
               displayName: widget.remoteName,
+              imageUrl: widget.remoteAvatarUrl,
               radius: 72,
               backgroundColor: Colors.white12,
             ),
@@ -355,7 +418,9 @@ class _ControlsBar extends StatelessWidget {
             onTap: () => controller.engine.switchCamera(),
           ),
         _IconBtn(
-          icon: controller.speakerOn ? Icons.volume_up_rounded : Icons.hearing_rounded,
+          icon: controller.speakerOn
+              ? Icons.volume_up_rounded
+              : Icons.hearing_rounded,
           label: 'Speaker',
           onTap: controller.toggleSpeaker,
         ),

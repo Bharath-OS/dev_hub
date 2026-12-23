@@ -11,6 +11,7 @@ abstract interface class StakeholderDatasource {
     required String workspaceId,
     required String workspaceName,
     required String invitedByUid,
+    String invitedByDisplayName = '',
     required List<String> emails,
   });
 
@@ -24,7 +25,7 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
   final FirebaseFirestore _firestore;
 
   StakeholderDatasourceImpl({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   CollectionReference<Map<String, dynamic>> _col(String workspaceId) {
     return _firestore
@@ -37,15 +38,13 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
   Stream<List<StakeholderModel>> watchStakeholders({
     required String workspaceId,
   }) {
-    return _col(workspaceId).snapshots().map(
-          (snap) {
-            final models = snap.docs
-                .map((d) => StakeholderModel.fromFirestore(d.id, d.data()))
-                .toList();
-            models.sort((a, b) => b.invitedAt.compareTo(a.invitedAt));
-            return models;
-          },
-        );
+    return _col(workspaceId).snapshots().map((snap) {
+      final models = snap.docs
+          .map((d) => StakeholderModel.fromFirestore(d.id, d.data()))
+          .toList();
+      models.sort((a, b) => b.invitedAt.compareTo(a.invitedAt));
+      return models;
+    });
   }
 
   @override
@@ -53,11 +52,17 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     required String workspaceId,
     required String workspaceName,
     required String invitedByUid,
+    String invitedByDisplayName = '',
     required List<String> emails,
   }) async {
     final batch = _firestore.batch();
     final col = _col(workspaceId);
     final now = Timestamp.now();
+    final invitedBy = <String, dynamic>{
+      'firebaseUid': invitedByUid,
+      if (invitedByDisplayName.trim().isNotEmpty)
+        'displayName': invitedByDisplayName.trim(),
+    };
 
     for (final email in emails) {
       final ref = col.doc();
@@ -66,7 +71,7 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
         'status': 'pending',
         'inviteToken': StakeholderInviteToken.generate(),
         'workspaceName': workspaceName,
-        'invitedBy': invitedByUid,
+        'invitedBy': invitedBy,
         'invitedAt': now,
         'lastNotifiedAt': now,
       });

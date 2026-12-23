@@ -22,13 +22,7 @@ class WorkspaceFilterChips extends StatefulWidget {
 class _WorkspaceFilterChipsState extends State<WorkspaceFilterChips> {
   int _selectedIndex = 0;
 
-  List<String> get _filters => [
-    'All',
-    if (widget.showOwned) 'Owned',
-    'Joined',
-    'Recent',
-    'Favorites',
-  ];
+  List<String> get _filters => ['All', if (widget.showOwned) 'Owned', 'Joined'];
 
   @override
   Widget build(BuildContext context) {
