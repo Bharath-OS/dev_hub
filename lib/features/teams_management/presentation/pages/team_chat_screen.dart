@@ -43,6 +43,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Team chat room — Firestore-backed realtime text messages.
 class TeamChatScreen extends ConsumerStatefulWidget {
   final TeamEntity team;
+
   /// Prefer passing this from workspace detail so RBAC does not depend on
   /// [WorkspaceBloc] (invited users may not have the workspace in that list).
   final WorkspaceEntity? workspace;
@@ -58,6 +59,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   bool _ensureSelfRequested = false;
   int _lastMessageCount = 0;
   bool _chatMuted = false;
+  bool _searchOpen = false;
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
   String? _handledIncomingCallId;
   late final MediaBloc _mediaBloc;
 
@@ -66,17 +70,17 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     super.initState();
     _mediaBloc = context.read<MediaBloc>();
     context.read<WatchTeamMembersBloc>().add(
-          WatchTeamMembersStarted(
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
-          ),
-        );
+      WatchTeamMembersStarted(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+      ),
+    );
     context.read<ChatBloc>().add(
-          ChatWatchStarted(
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
-          ),
-        );
+      ChatWatchStarted(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+      ),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadTeamTasks();
       _loadChatMutePreference();
@@ -86,7 +90,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   Future<void> _loadChatMutePreference() async {
     final auth = context.read<AuthBloc>().state;
     if (auth is! AuthenticatedState) return;
-  final repo = ref.read(notificationPreferencesRepositoryProvider);
+    final repo = ref.read(notificationPreferencesRepositoryProvider);
     final prefs = await repo.load(auth.user.id);
     if (!mounted) return;
     setState(() {
@@ -134,41 +138,41 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     if (already) return;
     _ensureSelfRequested = true;
     context.read<MembershipBloc>().add(
-          EnsureSelfOnTeamEvent(
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
-            memberUid: '${user.githubId}',
-            username: user.githubUsername,
-            displayName: user.displayName,
-            avatarUrl: user.avatarUrl ?? '',
-            email: user.email,
-            role: RepoRoles.teamLead.label,
-            isTeamLead: true,
-          ),
-        );
+      EnsureSelfOnTeamEvent(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        memberUid: '${user.githubId}',
+        username: user.githubUsername,
+        displayName: user.displayName,
+        avatarUrl: user.avatarUrl ?? '',
+        email: user.email,
+        role: RepoRoles.teamLead.label,
+        isTeamLead: true,
+      ),
+    );
   }
 
   @override
   void dispose() {
     _mediaBloc.add(const MediaRecordingCancelled());
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
   String get _tasksKey => teamTasksKey(
-        workspaceId: widget.team.workspaceId,
-        teamId: widget.team.id.toString(),
-      );
+    workspaceId: widget.team.workspaceId,
+    teamId: widget.team.id.toString(),
+  );
 
   String get _owner => widget.team.resolvedOwner;
 
   String get _repo => widget.team.resolvedRepo;
 
   void _loadTeamTasks() {
-    ref.read(tasksProvider(_tasksKey).notifier).loadTasks(
-          owner: _owner,
-          repo: _repo,
-        );
+    ref
+        .read(tasksProvider(_tasksKey).notifier)
+        .loadTasks(owner: _owner, repo: _repo);
   }
 
   void _scrollToBottom({bool animate = true}) {
@@ -190,9 +194,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   void _handleSendMessage(String text) {
     final auth = context.read<AuthBloc>().state;
     if (auth is! AuthenticatedState) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in to send messages')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Sign in to send messages')));
       return;
     }
     final user = auth.user;
@@ -201,22 +205,22 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         : user.githubUsername;
 
     context.read<ChatBloc>().add(
-          ChatSendTextRequested(
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
-            senderId: user.id,
-            senderName: displayName,
-            senderAvatarUrl: user.avatarUrl,
-            text: text,
-          ),
-        );
+      ChatSendTextRequested(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        senderId: user.id,
+        senderName: displayName,
+        senderAvatarUrl: user.avatarUrl,
+        text: text,
+      ),
+    );
   }
 
   bool _ensureSignedIn() {
     if (_authUser() != null) return true;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Sign in to send messages')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Sign in to send messages')));
     return false;
   }
 
@@ -262,9 +266,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
   void _handleMediaState(BuildContext context, MediaState state) {
     if (state is MediaFailure) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(state.message)));
     } else if (state is MediaUploaded &&
         state.workspaceId == widget.team.workspaceId &&
         state.teamId == widget.team.id.toString()) {
@@ -280,20 +284,20 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         : user.githubUsername;
 
     context.read<ChatBloc>().add(
-          ChatSendMediaRequested(
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
-            senderId: user.id,
-            senderName: displayName,
-            senderAvatarUrl: user.avatarUrl,
-            type: attachment.kind.wireName,
-            mediaUrl: attachment.url,
-            fileName: attachment.fileName,
-            fileSizeBytes: attachment.sizeBytes,
-            mimeType: attachment.mimeType,
-            durationMs: attachment.durationMs,
-          ),
-        );
+      ChatSendMediaRequested(
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        senderId: user.id,
+        senderName: displayName,
+        senderAvatarUrl: user.avatarUrl,
+        type: attachment.kind.wireName,
+        mediaUrl: attachment.url,
+        fileName: attachment.fileName,
+        fileSizeBytes: attachment.sizeBytes,
+        mimeType: attachment.mimeType,
+        durationMs: attachment.durationMs,
+      ),
+    );
   }
 
   WorkspaceEntity? _resolveWorkspace() {
@@ -309,7 +313,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     }
   }
 
-  void _openTeamInfo() {
+  Future<void> _openTeamInfo() async {
     final workspace = _resolveWorkspace();
     if (workspace == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -317,7 +321,37 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       );
       return;
     }
-    context.openTeamInfo(team: widget.team, workspace: workspace);
+    final result = await context.openTeamInfo(
+      team: widget.team,
+      workspace: workspace,
+    );
+    if (result == 'search' && mounted) {
+      _openChatSearch();
+    }
+  }
+
+  void _openChatSearch() {
+    setState(() => _searchOpen = true);
+  }
+
+  void _closeChatSearch() {
+    _searchController.clear();
+    setState(() {
+      _searchOpen = false;
+      _searchQuery = '';
+    });
+  }
+
+  bool _messageMatchesSearch(ChatMessage message) {
+    if (_searchQuery.isEmpty) return true;
+    final haystack = [
+      message.text,
+      message.senderName,
+      message.prTitle,
+      message.prTask,
+      message.fileName,
+    ].whereType<String>().join(' ').toLowerCase();
+    return haystack.contains(_searchQuery);
   }
 
   void _openCreateTaskSheet() {
@@ -387,7 +421,10 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     return null;
   }
 
-  Future<void> _startCall(CallMediaType mediaType, List<MemberEntity> members) async {
+  Future<void> _startCall(
+    CallMediaType mediaType,
+    List<MemberEntity> members,
+  ) async {
     final user = _authUser();
     if (user == null) return;
     final workspace = _resolveWorkspace();
@@ -401,14 +438,15 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     if (!canCall) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Only workspace admins and team leads can start calls.'),
+          content: Text(
+            'Only workspace admins and team leads can start calls.',
+          ),
         ),
       );
       return;
     }
 
-    final teamName =
-        widget.team.name.isNotEmpty ? widget.team.name : 'Team';
+    final teamName = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
     final selection = await TeamCallRecipientPickerSheet.show(
       context,
       members: members,
@@ -457,8 +495,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final teamName =
-        widget.team.name.isNotEmpty ? widget.team.name : 'Frontend Team';
+    final teamName = widget.team.name.isNotEmpty
+        ? widget.team.name
+        : 'Frontend Team';
     final user = _authUser();
 
     // Must run in ConsumerState.build — not inside nested BlocBuilder builders.
@@ -497,9 +536,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
           if (chatState is ChatLoaded) {
             if (chatState.sendError != null &&
                 chatState.sendError!.isNotEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(chatState.sendError!)),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(chatState.sendError!)));
             }
             if (chatState.messages.length != _lastMessageCount) {
               _lastMessageCount = chatState.messages.length;
@@ -518,7 +557,8 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
               workspace: workspace,
               members: members,
             );
-            final canInitiateCall = user != null &&
+            final canInitiateCall =
+                user != null &&
                 AccessControl.canInitiateTeamCall(
                   workspace: workspace,
                   team: widget.team,
@@ -546,9 +586,43 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                 onCallHistoryTap: user == null
                     ? null
                     : () => _openCallHistory(user.id),
+                onSearchTap: _openChatSearch,
               ),
               body: Column(
                 children: [
+                  if (_searchOpen)
+                    Material(
+                      color: AppColors.cardOf(context),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _searchController,
+                                autofocus: true,
+                                decoration: const InputDecoration(
+                                  hintText: 'Search messages',
+                                  prefixIcon: Icon(Icons.search),
+                                  isDense: true,
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _searchQuery = value.trim().toLowerCase();
+                                  });
+                                },
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Close search',
+                              onPressed: _closeChatSearch,
+                              icon: const Icon(Icons.close),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: DecoratedBox(
                       decoration: const BoxDecoration(
@@ -587,13 +661,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                     FilledButton(
                                       onPressed: () {
                                         context.read<ChatBloc>().add(
-                                              ChatWatchStarted(
-                                                workspaceId:
-                                                    widget.team.workspaceId,
-                                                teamId:
-                                                    widget.team.id.toString(),
-                                              ),
-                                            );
+                                          ChatWatchStarted(
+                                            workspaceId:
+                                                widget.team.workspaceId,
+                                            teamId: widget.team.id.toString(),
+                                          ),
+                                        );
                                       },
                                       style: FilledButton.styleFrom(
                                         backgroundColor:
@@ -601,7 +674,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                       ),
                                       child: const Text(
                                         'Retry',
-                                        style: TextStyle(color: AppColors.white),
+                                        style: TextStyle(
+                                          color: AppColors.white,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -618,15 +693,18 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                   currentUserId: currentUserId,
                                 ),
                               )
+                              .where(_messageMatchesSearch)
                               .toList();
 
                           if (uiMessages.isEmpty) {
                             return Center(
                               child: Text(
-                                'No messages yet.\nSay hello to the team.',
+                                _searchQuery.isEmpty
+                                    ? 'No messages yet.\nSay hello to the team.'
+                                    : 'No messages match that search.',
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.body.copyWith(
-                                  color: AppColors.mutedTextColor,
+                                  color: AppColors.mutedOf(context),
                                 ),
                               ),
                             );
@@ -684,8 +762,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                           ChatInputBar(
                             teamName: teamName,
                             onSendMessage: _handleSendMessage,
-                            onCreateTask:
-                                canCreateTask ? _openCreateTaskSheet : null,
+                            onCreateTask: canCreateTask
+                                ? _openCreateTaskSheet
+                                : null,
                             onPickMedia: _pickImage,
                             onPickDocument: _pickDocument,
                             onVoiceRecord: _startRecording,

@@ -15,6 +15,7 @@ class _NoOpStakeholderRepository implements StakeholderRepository {
     required String workspaceId,
     required String workspaceName,
     required String invitedByUid,
+    String invitedByDisplayName = '',
     required List<String> emails,
   }) async {}
 
@@ -27,13 +28,13 @@ class _NoOpStakeholderRepository implements StakeholderRepository {
   @override
   Stream<List<StakeholderEntity>> watchStakeholders({
     required String workspaceId,
-  }) =>
-      Stream.value(const []);
+  }) => Stream.value(const []);
 }
 
 void main() {
-  testWidgets('InviteStakeholdersSheet builds email chips after commit',
-      (tester) async {
+  testWidgets('InviteStakeholdersSheet builds email chips after commit', (
+    tester,
+  ) async {
     final repo = _NoOpStakeholderRepository();
 
     await tester.pumpWidget(

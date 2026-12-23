@@ -9,8 +9,10 @@ class TeamCallModel {
   final String channelName;
   final String callerUid;
   final String callerName;
+  final String callerAvatarUrl;
   final String calleeUid;
   final String calleeName;
+  final String calleeAvatarUrl;
   final CallMediaType mediaType;
   final TeamCallStatus status;
   final DateTime createdAt;
@@ -20,6 +22,7 @@ class TeamCallModel {
   final TeamCallInviteMode inviteMode;
   final List<String> inviteeUids;
   final List<String> inviteeNames;
+  final List<String> inviteeAvatarUrls;
   final String? teamDisplayName;
   final Map<String, String> participantResponses;
 
@@ -30,8 +33,10 @@ class TeamCallModel {
     required this.channelName,
     required this.callerUid,
     required this.callerName,
+    this.callerAvatarUrl = '',
     required this.calleeUid,
     required this.calleeName,
+    this.calleeAvatarUrl = '',
     required this.mediaType,
     required this.status,
     required this.createdAt,
@@ -41,6 +46,7 @@ class TeamCallModel {
     this.inviteMode = TeamCallInviteMode.oneToOne,
     this.inviteeUids = const [],
     this.inviteeNames = const [],
+    this.inviteeAvatarUrls = const [],
     this.teamDisplayName,
     this.participantResponses = const {},
   });
@@ -64,8 +70,10 @@ class TeamCallModel {
       channelName: (data['channelName'] ?? '').toString(),
       callerUid: (data['callerUid'] ?? '').toString(),
       callerName: (data['callerName'] ?? '').toString(),
+      callerAvatarUrl: (data['callerAvatarUrl'] ?? '').toString(),
       calleeUid: (data['calleeUid'] ?? '').toString(),
       calleeName: (data['calleeName'] ?? '').toString(),
+      calleeAvatarUrl: (data['calleeAvatarUrl'] ?? '').toString(),
       mediaType: (data['mediaType'] ?? 'voice') == 'video'
           ? CallMediaType.video
           : CallMediaType.voice,
@@ -74,14 +82,14 @@ class TeamCallModel {
       answeredAt: data['answeredAt'] != null
           ? _readTime(data['answeredAt'])
           : null,
-      endedAt:
-          data['endedAt'] != null ? _readTime(data['endedAt']) : null,
+      endedAt: data['endedAt'] != null ? _readTime(data['endedAt']) : null,
       durationSeconds: (data['durationSeconds'] as num?)?.toInt(),
       inviteMode: TeamCallInviteModeX.fromFirestore(
         data['inviteMode'] as String?,
       ),
       inviteeUids: _readStringList(inviteeUidsRaw),
       inviteeNames: _readStringList(inviteeNamesRaw),
+      inviteeAvatarUrls: _readAlignedStringList(data['inviteeAvatarUrls']),
       teamDisplayName: (data['teamDisplayName'] as String?)?.trim(),
       participantResponses: responses,
     );
@@ -90,6 +98,11 @@ class TeamCallModel {
   static List<String> _readStringList(dynamic value) {
     if (value is! List) return const [];
     return value.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+  }
+
+  static List<String> _readAlignedStringList(dynamic value) {
+    if (value is! List) return const [];
+    return value.map((e) => e.toString()).toList();
   }
 
   static DateTime _readTime(dynamic value) {
@@ -106,8 +119,10 @@ class TeamCallModel {
       'channelName': channelName,
       'callerUid': callerUid,
       'callerName': callerName,
+      if (callerAvatarUrl.isNotEmpty) 'callerAvatarUrl': callerAvatarUrl,
       'calleeUid': calleeUid,
       'calleeName': calleeName,
+      if (calleeAvatarUrl.isNotEmpty) 'calleeAvatarUrl': calleeAvatarUrl,
       'mediaType': mediaType == CallMediaType.video ? 'video' : 'voice',
       'status': status.firestoreValue,
       'createdAt': Timestamp.fromDate(createdAt),
@@ -118,6 +133,7 @@ class TeamCallModel {
         'inviteMode': inviteMode.firestoreValue,
       if (inviteeUids.isNotEmpty) 'inviteeUids': inviteeUids,
       if (inviteeNames.isNotEmpty) 'inviteeNames': inviteeNames,
+      if (inviteeAvatarUrls.isNotEmpty) 'inviteeAvatarUrls': inviteeAvatarUrls,
       if (teamDisplayName != null && teamDisplayName!.isNotEmpty)
         'teamDisplayName': teamDisplayName,
       if (participantResponses.isNotEmpty)
@@ -133,8 +149,10 @@ class TeamCallModel {
       channelName: channelName,
       callerUid: callerUid,
       callerName: callerName,
+      callerAvatarUrl: callerAvatarUrl,
       calleeUid: calleeUid,
       calleeName: calleeName,
+      calleeAvatarUrl: calleeAvatarUrl,
       mediaType: mediaType,
       status: status,
       createdAt: createdAt,
@@ -144,30 +162,34 @@ class TeamCallModel {
       inviteMode: inviteMode,
       inviteeUids: inviteeUids,
       inviteeNames: inviteeNames,
+      inviteeAvatarUrls: inviteeAvatarUrls,
       teamDisplayName: teamDisplayName,
       participantResponses: participantResponses,
     );
   }
 
   TeamCallEntity toEntity() => TeamCallEntity(
-        id: id,
-        workspaceId: workspaceId,
-        teamId: teamId,
-        channelName: channelName,
-        callerUid: callerUid,
-        callerName: callerName,
-        calleeUid: calleeUid,
-        calleeName: calleeName,
-        mediaType: mediaType,
-        status: status,
-        createdAt: createdAt,
-        answeredAt: answeredAt,
-        endedAt: endedAt,
-        durationSeconds: durationSeconds,
-        inviteMode: inviteMode,
-        inviteeUids: inviteeUids,
-        inviteeNames: inviteeNames,
-        teamDisplayName: teamDisplayName,
-        participantResponses: participantResponses,
-      );
+    id: id,
+    workspaceId: workspaceId,
+    teamId: teamId,
+    channelName: channelName,
+    callerUid: callerUid,
+    callerName: callerName,
+    callerAvatarUrl: callerAvatarUrl,
+    calleeUid: calleeUid,
+    calleeName: calleeName,
+    calleeAvatarUrl: calleeAvatarUrl,
+    mediaType: mediaType,
+    status: status,
+    createdAt: createdAt,
+    answeredAt: answeredAt,
+    endedAt: endedAt,
+    durationSeconds: durationSeconds,
+    inviteMode: inviteMode,
+    inviteeUids: inviteeUids,
+    inviteeNames: inviteeNames,
+    inviteeAvatarUrls: inviteeAvatarUrls,
+    teamDisplayName: teamDisplayName,
+    participantResponses: participantResponses,
+  );
 }

@@ -9,6 +9,7 @@ abstract interface class StakeholderRepository {
     required String workspaceId,
     required String workspaceName,
     required String invitedByUid,
+    String invitedByDisplayName = '',
     required List<String> emails,
   });
 

@@ -21,12 +21,14 @@ class StakeholderRepositoryImpl implements StakeholderRepository {
     required String workspaceId,
     required String workspaceName,
     required String invitedByUid,
+    String invitedByDisplayName = '',
     required List<String> emails,
   }) {
     return _datasource.inviteStakeholders(
       workspaceId: workspaceId,
       workspaceName: workspaceName,
       invitedByUid: invitedByUid,
+      invitedByDisplayName: invitedByDisplayName,
       emails: emails,
     );
   }

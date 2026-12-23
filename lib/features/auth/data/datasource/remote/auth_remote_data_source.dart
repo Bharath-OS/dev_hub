@@ -1,5 +1,4 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:material_ui/material_ui.dart';
 import '../../models/user_model.dart';
 
 abstract interface class AuthRemoteDataSource {
@@ -27,28 +26,22 @@ class AuthenticationImpl implements AuthRemoteDataSource {
     // Prompt user to select account each time
     githubProvider.setCustomParameters({'prompt': 'select_account'});
 
-    final credential = await _firebaseAuth.signInWithProvider(
-      githubProvider,
-    );
+    final credential = await _firebaseAuth.signInWithProvider(githubProvider);
 
     if (credential.user == null) {
       throw Exception("Authentication failed");
     }
 
-    // Access token for GitHub API calls
+    // Access token for GitHub API calls. Never log the token.
     final token = credential.credential?.accessToken;
-    debugPrint("GitHub access token: $token");
-
-    // Basic GitHub profile info
-    debugPrint("GitHub profile JSON: ${credential.additionalUserInfo?.profile}");
 
     final userModel = UserModel.fromRemoteSource(credential: credential);
-    
+
     return (userModel, token);
   }
 
   @override
-  Future<void> signOut() async{
+  Future<void> signOut() async {
     await _firebaseAuth.signOut();
   }
 
@@ -56,5 +49,4 @@ class AuthenticationImpl implements AuthRemoteDataSource {
   User? getCurrentUser() {
     return _firebaseAuth.currentUser;
   }
-
 }

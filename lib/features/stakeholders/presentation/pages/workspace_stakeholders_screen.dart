@@ -61,6 +61,9 @@ class _WorkspaceStakeholdersScreenState
         workspaceId: widget.workspace.id,
         workspaceName: widget.workspace.name,
         invitedByUid: user.id,
+        invitedByDisplayName: user.displayName.isNotEmpty
+            ? user.displayName
+            : user.githubUsername,
       ),
     );
   }
@@ -68,14 +71,11 @@ class _WorkspaceStakeholdersScreenState
   Future<void> _reinvite(StakeholderEntity stakeholder) async {
     try {
       final useCase = ref.read(reinviteStakeholderUseCaseProvider);
-      await useCase(
-        workspaceId: widget.workspace.id,
-        stakeholder: stakeholder,
-      );
+      await useCase(workspaceId: widget.workspace.id, stakeholder: stakeholder);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Re-invite sent')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Re-invite sent')));
       }
     } catch (e) {
       if (mounted) {
@@ -106,8 +106,9 @@ class _WorkspaceStakeholdersScreenState
       );
     }
 
-    final asyncStakeholders =
-        ref.watch(workspaceStakeholdersProvider(widget.workspace.id));
+    final asyncStakeholders = ref.watch(
+      workspaceStakeholdersProvider(widget.workspace.id),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.surfaceContainerLow,
@@ -211,10 +212,7 @@ class _StakeholderTile extends StatelessWidget {
   final StakeholderEntity stakeholder;
   final VoidCallback? onReinvite;
 
-  const _StakeholderTile({
-    required this.stakeholder,
-    this.onReinvite,
-  });
+  const _StakeholderTile({required this.stakeholder, this.onReinvite});
 
   @override
   Widget build(BuildContext context) {
@@ -232,10 +230,7 @@ class _StakeholderTile extends StatelessWidget {
         ),
         subtitle: Text('Invited $invited'),
         trailing: onReinvite != null
-            ? TextButton(
-                onPressed: onReinvite,
-                child: const Text('Re-invite'),
-              )
+            ? TextButton(onPressed: onReinvite, child: const Text('Re-invite'))
             : null,
       ),
     );

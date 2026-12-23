@@ -7,8 +7,10 @@ class TeamCallEntity {
   final String channelName;
   final String callerUid;
   final String callerName;
+  final String callerAvatarUrl;
   final String calleeUid;
   final String calleeName;
+  final String calleeAvatarUrl;
   final CallMediaType mediaType;
   final TeamCallStatus status;
   final DateTime createdAt;
@@ -18,6 +20,7 @@ class TeamCallEntity {
   final TeamCallInviteMode inviteMode;
   final List<String> inviteeUids;
   final List<String> inviteeNames;
+  final List<String> inviteeAvatarUrls;
   final String? teamDisplayName;
   final Map<String, String> participantResponses;
 
@@ -28,8 +31,10 @@ class TeamCallEntity {
     required this.channelName,
     required this.callerUid,
     required this.callerName,
+    this.callerAvatarUrl = '',
     required this.calleeUid,
     required this.calleeName,
+    this.calleeAvatarUrl = '',
     required this.mediaType,
     required this.status,
     required this.createdAt,
@@ -39,6 +44,7 @@ class TeamCallEntity {
     this.inviteMode = TeamCallInviteMode.oneToOne,
     this.inviteeUids = const [],
     this.inviteeNames = const [],
+    this.inviteeAvatarUrls = const [],
     this.teamDisplayName,
     this.participantResponses = const {},
   });
@@ -65,6 +71,23 @@ class TeamCallEntity {
 
   String displayTitleForCallee() => callerName;
 
+  String avatarUrlForUid(String uid) {
+    if (uid.isEmpty) return '';
+    if (uid == callerUid) return callerAvatarUrl;
+    if (uid == calleeUid) return calleeAvatarUrl;
+    final index = inviteeUids.indexOf(uid);
+    if (index >= 0 && index < inviteeAvatarUrls.length) {
+      return inviteeAvatarUrls[index];
+    }
+    return '';
+  }
+
+  String remoteAvatarUrlFor(String localUid) {
+    if (isGroupCall) return '';
+    if (localUid == callerUid) return calleeAvatarUrl;
+    return callerAvatarUrl;
+  }
+
   bool involvesUid(String uid) =>
       callerUid == uid ||
       calleeUid == uid ||
@@ -86,8 +109,10 @@ class TeamCallEntity {
       channelName: channelName,
       callerUid: callerUid,
       callerName: callerName,
+      callerAvatarUrl: callerAvatarUrl,
       calleeUid: calleeUid,
       calleeName: calleeName,
+      calleeAvatarUrl: calleeAvatarUrl,
       mediaType: mediaType,
       status: status ?? this.status,
       createdAt: createdAt,
@@ -97,6 +122,7 @@ class TeamCallEntity {
       inviteMode: inviteMode,
       inviteeUids: inviteeUids,
       inviteeNames: inviteeNames,
+      inviteeAvatarUrls: inviteeAvatarUrls,
       teamDisplayName: teamDisplayName,
       participantResponses: participantResponses ?? this.participantResponses,
     );

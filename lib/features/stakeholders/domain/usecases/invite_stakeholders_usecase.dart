@@ -20,11 +20,13 @@ class InviteStakeholdersUseCase {
     required String workspaceId,
     required String workspaceName,
     required String invitedByUid,
+    String invitedByDisplayName = '',
     required List<String> emails,
   }) async {
     final normalized = StakeholderEmail.dedupeAndNormalize(emails);
-    final invalid =
-        normalized.where((e) => !StakeholderEmail.isValid(e)).toList();
+    final invalid = normalized
+        .where((e) => !StakeholderEmail.isValid(e))
+        .toList();
     if (invalid.isNotEmpty) {
       throw InvalidStakeholderEmailsException(invalid);
     }
@@ -34,6 +36,7 @@ class InviteStakeholdersUseCase {
       workspaceId: workspaceId,
       workspaceName: workspaceName,
       invitedByUid: invitedByUid,
+      invitedByDisplayName: invitedByDisplayName,
       emails: normalized,
     );
   }

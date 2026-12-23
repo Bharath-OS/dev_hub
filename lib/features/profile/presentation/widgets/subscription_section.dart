@@ -12,41 +12,23 @@ class SubscriptionSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Subscription',
+          'Plan',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: AppColors.headingOf(context),
           ),
         ),
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: AppColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.borderOf(context)),
           ),
-          child: ProfileTileItem(
+          child: const ProfileTileItem(
             icon: Icons.workspace_premium,
-            title: 'Premium Plan',
-            subtitle: 'Renews on 24 Aug 2025',
-            trailingWidget: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.successContainer,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                'ACTIVE',
-                style: AppTextStyles.overline.copyWith(
-                  color: AppColors.onSuccessContainer,
-                ),
-              ),
-            ),
-            onTap: () {
-              // TODO: Add backend logic for subscription details
-              debugPrint('Clicked: Subscription');
-            },
+            title: 'Free',
+            subtitle: 'All current DevHub features are included',
           ),
         ),
       ],
