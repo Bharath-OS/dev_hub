@@ -213,9 +213,18 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
           teamId: team.id,
         );
       }
-      final repoCollaborators = await _githubApiService.getRepoCollaborators(
-        workspace.repositoryName,
-      );
+      var repoCollaborators = <UserEntity>[];
+      try {
+        repoCollaborators = List<UserEntity>.from(
+          await _githubApiService.getRepoCollaborators(
+            workspace.repositoryName,
+          ),
+        );
+      } catch (error) {
+        debugPrint(
+          'Skipping GitHub collaborator cleanup because login no longer has repository access: $error',
+        );
+      }
       if (repoCollaborators.isEmpty) {
         await _dataSource.deleteWorkspace(workspace.id);
         return right(true);

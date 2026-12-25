@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../../domain/github_login_scopes.dart';
 import '../../models/user_model.dart';
 
 abstract interface class AuthRemoteDataSource {
@@ -17,11 +18,9 @@ class AuthenticationImpl implements AuthRemoteDataSource {
   Future<(UserModel, String?)> authenticate() async {
     final githubProvider = GithubAuthProvider();
 
-    // Scopes for all roles
-    githubProvider.addScope('user'); // basic profile
-    githubProvider.addScope('read:org'); // org membership info
-    githubProvider.addScope('repo'); // issues, milestones, repos
-    githubProvider.addScope('admin:org'); // manage org members & teams
+    for (final scope in githubLoginScopes) {
+      githubProvider.addScope(scope);
+    }
 
     // Prompt user to select account each time
     githubProvider.setCustomParameters({'prompt': 'select_account'});

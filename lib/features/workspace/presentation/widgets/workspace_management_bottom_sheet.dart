@@ -289,6 +289,37 @@ class _WorkspaceManagementBottomSheetBodyState
                 return const LinearProgressIndicator();
               }
 
+              if (state is RepositoriesFailure) {
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        state.error,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
+                    IconButton.outlined(
+                      onPressed: () {
+                        if (_orgName == null) {
+                          final authState = context.read<AuthBloc>().state;
+                          if (authState is AuthenticatedState) {
+                            _orgName = authState.user.currentOrganizationLogin;
+                          }
+                        }
+                        if (_orgName != null) {
+                          context.read<RepositoryBloc>().add(
+                            GetRepositoriesEvent(_orgName!),
+                          );
+                        }
+                      },
+                      icon: const Center(child: Icon(Icons.refresh)),
+                    ),
+                  ],
+                );
+              }
+
               List<GitHubRepositoryEntity> repos = [];
               if (state is RepositoriesLoaded) {
                 repos = state.repositories;

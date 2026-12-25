@@ -1,9 +1,14 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/core/constants/api_endpoints.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/params/api_params.dart';
 import 'package:dev_hub/features/auth/data/models/user_model.dart';
 import 'package:dev_hub/shared/data/datasources/remote/api_client.dart';
 import '../../../../core/utils/api_response_validator.dart';
 import '../model/repository_model.dart';
+
+typedef OrgRepositoryLister =
+    Future<List<Map<String, dynamic>>> Function(String orgName);
 
 abstract interface class GithubWorkspaceDataSource {
   Future<List<RepositoryModel>> getRepositories({
@@ -29,39 +34,51 @@ abstract interface class GithubWorkspaceDataSource {
 }
 
 class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
-  final ApiClientInterface _apiClient;
-  final ApiEndpoints _apiEndpoints;
+  final ApiClientInterface? apiClient;
+  final ApiEndpoints? apiEndpoints;
+  final OrgRepositoryLister _listRepositories;
 
   GithubWorkspaceDataSourceImpl({
-    required this._apiClient,
-    required this._apiEndpoints,
-  });
+    this.apiClient,
+    this.apiEndpoints,
+    OrgRepositoryLister? listRepositories,
+    FirebaseFunctions? functions,
+  }) : _listRepositories =
+           listRepositories ??
+           _firebaseRepoLister(functions ?? FirebaseFunctions.instance);
+
+  static OrgRepositoryLister _firebaseRepoLister(FirebaseFunctions functions) {
+    return (orgName) async {
+      try {
+        final result = await functions
+            .httpsCallable('list_org_app_repositories')
+            .call({'org': orgName});
+        final raw = result.data;
+        final repos = raw is Map ? raw['repositories'] : null;
+        if (repos is! List) return <Map<String, dynamic>>[];
+        return repos
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      } on FirebaseFunctionsException catch (error) {
+        throw Failure(
+          error.message ??
+              'Install the Dev Hub GitHub App on this organization, then refresh the repository list.',
+        );
+      }
+    };
+  }
 
   @override
   Future<List<RepositoryModel>> getRepositories({
     required String orgName,
     required String accessToken,
   }) async {
-    final endpoint = _apiEndpoints.getOrganizationRepositoriesEndpoint(
-      orgName: orgName,
-    );
-    final params = ApiParams(accessToken: accessToken, endpoint: endpoint);
-
-    final result = await _apiClient.get(params);
-
-    return result.fold((failure) => throw failure, (response) {
-      final validated = ApiResponseValidator.validate(response);
-      return validated.fold((failure) => throw failure, (res) {
-        if (res.data is List) {
-          return (res.data as List)
-              .map(
-                (repo) => RepositoryModel.fromMap(repo as Map<String, dynamic>),
-              )
-              .toList();
-        }
-        return [];
-      });
-    });
+    if (orgName.trim().isEmpty) {
+      throw Failure('Choose an organization first.');
+    }
+    final repos = await _listRepositories(orgName.trim());
+    return repos.map(RepositoryModel.fromMap).toList();
   }
 
   @override
@@ -69,12 +86,15 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
     required String username,
     required String accessToken,
   }) async {
-    final String endpoint = _apiEndpoints.searchUserEndpoint(
-      userName: username,
-    );
+    final client = apiClient;
+    final endpoints = apiEndpoints;
+    if (client == null || endpoints == null) {
+      throw Failure('GitHub search is not available.');
+    }
+    final String endpoint = endpoints.searchUserEndpoint(userName: username);
     final apiParams = ApiParams(accessToken: accessToken, endpoint: endpoint);
 
-    final result = await _apiClient.get(apiParams);
+    final result = await client.get(apiParams);
 
     return result.fold((failure) => throw failure, (response) {
       final validated = ApiResponseValidator.validate(response);
@@ -90,37 +110,40 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
   Future<List<UserModel>> getRepoCollaborators(
     String ownerNameWithRepoName,
   ) async {
-    final String endpoint = _apiEndpoints.getRepoCollaboratorsEndpoint(
+    final client = apiClient;
+    final endpoints = apiEndpoints;
+    if (client == null || endpoints == null) {
+      throw Failure('Repository collaborators are not available.');
+    }
+    final String endpoint = endpoints.getRepoCollaboratorsEndpoint(
       ownerNameWithRepoName: ownerNameWithRepoName,
     );
     final apiParams = ApiParams(endpoint: endpoint);
 
-    final result = await _apiClient.get(apiParams);
-    return result.fold(
-      (failure) => throw failure,
-      (collaborators) {
-        final List<UserModel> collaboratorsList = [];
-        for(Map<String, dynamic> collaborator in collaborators.data as List<dynamic>){
-          collaboratorsList.add(UserModel.fromMap(collaborator));
-        }
-        return collaboratorsList;
-        }
-    );
+    final result = await client.get(apiParams);
+    return result.fold((failure) => throw failure, (collaborators) {
+      final List<UserModel> collaboratorsList = [];
+      for (Map<String, dynamic> collaborator
+          in collaborators.data as List<dynamic>) {
+        collaboratorsList.add(UserModel.fromMap(collaborator));
+      }
+      return collaboratorsList;
+    });
   }
 
   @override
   Future<UserModel?> getAuthenticatedUser() async {
-    final String endpoint = _apiEndpoints.getAuthenticatedUserEndpoint();
+    final client = apiClient;
+    final endpoints = apiEndpoints;
+    if (client == null || endpoints == null) return null;
+    final String endpoint = endpoints.getAuthenticatedUserEndpoint();
     final apiParams = ApiParams(endpoint: endpoint);
 
-    final result = await _apiClient.get(apiParams);
-    return result.fold(
-      (failure) => null,
-      (response) {
-        if (response.statusCode != 200) return null;
-        return UserModel.fromMap(response.data as Map<String, dynamic>);
-      },
-    );
+    final result = await client.get(apiParams);
+    return result.fold((failure) => null, (response) {
+      if (response.statusCode != 200) return null;
+      return UserModel.fromMap(response.data as Map<String, dynamic>);
+    });
   }
 
   @override
@@ -128,13 +151,18 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
     String repositoryName,
     String githubUsername,
   ) async {
-    final String endpoint = _apiEndpoints.invokeRepoAccessEndpoint(
+    final client = apiClient;
+    final endpoints = apiEndpoints;
+    if (client == null || endpoints == null) {
+      throw Failure('Could not change GitHub repository access.');
+    }
+    final String endpoint = endpoints.invokeRepoAccessEndpoint(
       ownerNameWithRepoName: repositoryName,
       username: githubUsername,
     );
     final params = ApiParams(endpoint: endpoint);
 
-    final result = await _apiClient.delete(params);
+    final result = await client.delete(params);
     return result.fold((failure) => throw Exception(failure.message), (
       response,
     ) {

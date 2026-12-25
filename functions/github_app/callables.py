@@ -16,6 +16,12 @@ from github_app.installation_store import (
     write_workspace_installation,
 )
 from github_app.refresh_installation import resolve_installation_lookup
+from github_app.issue_ops import (
+    create_issue,
+    list_org_repositories,
+    read_pull_request,
+    update_issue,
+)
 from github_app.repo_collaborator import grant_repo_collaborator
 from github_app.state_token import sign_setup_state
 from github_app.sync_team import sync_team_repository
@@ -250,3 +256,165 @@ def add_repo_collaborator(req: https_fn.CallableRequest) -> dict[str, Any]:
             message=result.error or "Could not grant repository access.",
         )
     return {"status": result.status, "username": username, "permission": permission}
+
+
+def _workspace_or_error(db: Any, workspace_id: str) -> dict[str, Any]:
+    snap = db.collection("Workspaces").document(workspace_id).get()
+    if not snap.exists:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.NOT_FOUND,
+            message="Workspace not found.",
+        )
+    return snap.to_dict() or {}
+
+
+def _require_member(req: https_fn.CallableRequest, workspace_id: str) -> str:
+    github_id = _caller_github_id(req)
+    if not workspace_id or not github_id:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="workspaceId and authenticated user are required",
+        )
+    db = firestore.client()
+    if not _is_workspace_member(db, workspace_id, github_id):
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+            message="Not a workspace member",
+        )
+    return github_id
+
+
+@https_fn.on_call(secrets=["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY"])
+def create_github_issue(req: https_fn.CallableRequest) -> dict[str, Any]:
+    data = req.data if isinstance(req.data, dict) else {}
+    workspace_id = str(data.get("workspaceId") or "").strip()
+    _require_member(req, workspace_id)
+    workspace = _workspace_or_error(firestore.client(), workspace_id)
+    assignees = data.get("assignees") or []
+    if not isinstance(assignees, list):
+        assignees = []
+    result = create_issue(
+        workspace=workspace,
+        owner=str(data.get("owner") or ""),
+        repo=str(data.get("repo") or ""),
+        title=str(data.get("title") or ""),
+        body=str(data.get("body") or ""),
+        assignees=[str(item) for item in assignees],
+        get_token=gh_client.get_installation_access_token,
+        post_issue=gh_client.create_issue,
+    )
+    if not result.ok:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            message=result.error or "Could not create the GitHub issue.",
+        )
+    return result.payload
+
+
+@https_fn.on_call(secrets=["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY"])
+def update_github_issue(req: https_fn.CallableRequest) -> dict[str, Any]:
+    data = req.data if isinstance(req.data, dict) else {}
+    workspace_id = str(data.get("workspaceId") or "").strip()
+    _require_member(req, workspace_id)
+    workspace = _workspace_or_error(firestore.client(), workspace_id)
+    assignees = data.get("assignees")
+    if assignees is not None and not isinstance(assignees, list):
+        assignees = None
+    result = update_issue(
+        workspace=workspace,
+        owner=str(data.get("owner") or ""),
+        repo=str(data.get("repo") or ""),
+        issue_number=str(data.get("issueNumber") or ""),
+        title=data.get("title"),
+        body=data.get("body"),
+        assignees=[str(item) for item in assignees] if assignees is not None else None,
+        state=data.get("state"),
+        state_reason=data.get("stateReason"),
+        get_token=gh_client.get_installation_access_token,
+        patch_issue=gh_client.update_issue,
+    )
+    if not result.ok:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            message=result.error or "Could not update the GitHub issue.",
+        )
+    return result.payload
+
+
+@https_fn.on_call(secrets=["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY"])
+def read_github_pull(req: https_fn.CallableRequest) -> dict[str, Any]:
+    data = req.data if isinstance(req.data, dict) else {}
+    workspace_id = str(data.get("workspaceId") or "").strip()
+    _require_member(req, workspace_id)
+    workspace = _workspace_or_error(firestore.client(), workspace_id)
+    result = read_pull_request(
+        workspace=workspace,
+        owner=str(data.get("owner") or ""),
+        repo=str(data.get("repo") or ""),
+        pull_number=data.get("pullNumber") or 0,
+        get_token=gh_client.get_installation_access_token,
+        get_pull=gh_client.fetch_pull,
+    )
+    if not result.ok:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            message=result.error or "Could not read that pull request.",
+        )
+    return result.payload
+
+
+@https_fn.on_call(secrets=["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY"])
+def list_org_app_repositories(req: https_fn.CallableRequest) -> dict[str, Any]:
+    if not req.auth or not req.auth.uid:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.UNAUTHENTICATED,
+            message="Sign in to list repositories.",
+        )
+    data = req.data if isinstance(req.data, dict) else {}
+    org = str(data.get("org") or "").strip()
+
+    def lookup(name: str) -> dict[str, Any] | None:
+        found = gh_client.get_org_installation(name)
+        if found:
+            return found
+        return gh_client.get_user_installation(name)
+
+    result = list_org_repositories(
+        org=org,
+        lookup_installation=lookup,
+        get_token=gh_client.get_installation_access_token,
+        list_repos=lambda token: _repos_for_token(token),
+    )
+    if not result.ok:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            message=result.error or "Could not list repositories.",
+        )
+    return {"repositories": result.payload}
+
+
+def _repos_for_token(token: str) -> list[dict[str, Any]]:
+    # list_installation_repositories expects an installation id and fetches its own token.
+    # Call the GitHub API with the token we already have.
+    import requests
+    from github_app.client import _GITHUB_API, _auth_headers
+
+    repos: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        resp = requests.get(
+            f"{_GITHUB_API}/installation/repositories",
+            headers=_auth_headers(token),
+            params={"per_page": 100, "page": page},
+            timeout=30,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        batch = data.get("repositories") or []
+        if not isinstance(batch, list) or not batch:
+            break
+        repos.extend(item for item in batch if isinstance(item, dict))
+        if len(batch) < 100:
+            break
+        page += 1
+    return repos

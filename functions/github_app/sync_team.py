@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from github_app import client as gh_client
+from github_app.issue_ops import EXPIRED_APP, MISSING_APP, read_pull_request
 from github_app.installation_store import (
     INSTALLATION_FIELD,
     REPO_STATUS_CONNECTED,
@@ -13,6 +14,12 @@ from github_app.installation_store import (
 )
 from github_webhook.domain.issue_sync import build_issue_task_patch
 from github_webhook.domain.pr_sync import build_pr_task_patch, issue_numbers_for_pr
+
+
+def installation_error_message(kind: str | None) -> str:
+    if kind == "expired":
+        return EXPIRED_APP
+    return MISSING_APP
 
 
 def _parse_repo(full_name: str) -> tuple[str, str]:
@@ -35,7 +42,7 @@ def sync_team_repository(
     installation = ws_data.get(INSTALLATION_FIELD) or {}
     installation_id = installation.get("installationId")
     if not installation_id:
-        raise ValueError("GitHub App is not connected for this workspace")
+        raise ValueError(installation_error_message(None))
 
     team_snap = (
         db.collection("Workspaces")
@@ -73,7 +80,10 @@ def sync_team_repository(
         raise ValueError("Repository is not accessible to the GitHub App installation")
 
     owner, repo = _parse_repo(repo_full_name)
-    token = gh_client.get_installation_access_token(int(installation_id))
+    try:
+        token = gh_client.get_installation_access_token(int(installation_id))
+    except Exception as exc:
+        raise ValueError(installation_error_message("expired")) from exc
 
     tasks_ref = team_snap.reference.collection("Tasks")
     updated = 0
@@ -98,6 +108,20 @@ def sync_team_repository(
             ):
                 pulls.append(pr_issue)
         for pr_issue in pulls:
+            pr_number = pr_issue.get("number")
+            if pr_number:
+                fetched = read_pull_request(
+                    workspace=ws_data,
+                    owner=owner,
+                    repo=repo,
+                    pull_number=int(pr_number),
+                    get_token=lambda _installation_id, current=token: current,
+                    get_pull=gh_client.fetch_pull,
+                )
+                if not fetched.ok:
+                    raise ValueError(fetched.error or installation_error_message("expired"))
+                if isinstance(fetched.payload, dict):
+                    pr_issue = fetched.payload
             pr_numbers = issue_numbers_for_pr(pr_issue)
             if issue_number not in pr_numbers and pr_issue.get("number"):
                 continue

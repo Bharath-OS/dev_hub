@@ -1,10 +1,15 @@
-import 'package:dev_hub/core/constants/api_endpoints.dart';
-import 'package:dev_hub/core/params/api_params.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
-import 'package:dev_hub/shared/data/datasources/remote/api_client.dart';
 import 'package:dio/dio.dart';
 
-/// GitHub REST API calls for repository issues.
+typedef GitHubIssueCallable =
+    Future<Map<String, dynamic>> Function(
+      String name,
+      Map<String, dynamic> data,
+    );
+
+/// GitHub issue writes through the workspace GitHub App installation.
 abstract interface class IssueGithubDatasource {
   Future<Response<dynamic>> createIssue(CreateIssueParams params);
 
@@ -19,52 +24,86 @@ abstract interface class IssueGithubDatasource {
 }
 
 class IssueGithubDatasourceImpl implements IssueGithubDatasource {
-  final ApiClientInterface apiService;
-  final ApiEndpoints endpoints;
+  final GitHubIssueCallable _call;
 
   IssueGithubDatasourceImpl({
-    required this.apiService,
-    required this.endpoints,
-  });
+    GitHubIssueCallable? call,
+    FirebaseFunctions? functions,
+  }) : _call = call ?? _firebaseCaller(functions ?? FirebaseFunctions.instance);
+
+  static GitHubIssueCallable _firebaseCaller(FirebaseFunctions functions) {
+    return (name, data) async {
+      try {
+        final result = await functions.httpsCallable(name).call(data);
+        final raw = result.data;
+        if (raw is Map) {
+          return Map<String, dynamic>.from(raw);
+        }
+        return <String, dynamic>{};
+      } on FirebaseFunctionsException catch (error) {
+        throw Failure(
+          error.message ??
+              'Connect the Dev Hub GitHub App for this workspace, then try again.',
+        );
+      }
+    };
+  }
+
+  Response<dynamic> _response(Map<String, dynamic> data, int statusCode) {
+    return Response<dynamic>(
+      data: data,
+      statusCode: statusCode,
+      requestOptions: RequestOptions(path: '/github-app'),
+    );
+  }
 
   @override
   Future<Response<dynamic>> createIssue(CreateIssueParams params) async {
-    final apiParams = ApiParams(
-      endpoint: endpoints.createIssueEndpoint(
-        owner: params.owner,
-        repo: params.repo,
-      ),
-      data: params.toGitHubBody(),
-    );
-    final result = await apiService.post(apiParams);
-    return result.fold((failure) => throw failure, (response) => response);
+    if (params.workspaceId.trim().isEmpty ||
+        params.owner.trim().isEmpty ||
+        params.repo.trim().isEmpty) {
+      throw Failure(
+        'Workspace and repository are required to create a GitHub issue.',
+      );
+    }
+    final data = await _call('create_github_issue', {
+      'workspaceId': params.workspaceId,
+      'owner': params.owner,
+      'repo': params.repo,
+      'title': params.title,
+      'body': params.description,
+      'assignees': params.assignees,
+    });
+    return _response(data, 201);
   }
 
   @override
   Future<Response<dynamic>> updateIssue(UpdateIssueParams params) async {
-    final apiParams = ApiParams(
-      endpoint: endpoints.updateIssueEndpoint(
-        owner: params.owner,
-        repo: params.repo,
-        issueNumber: params.issueId,
-      ),
-      data: params.toGitHubBody(),
-    );
-    final result = await apiService.patch(apiParams);
-    return result.fold((failure) => throw failure, (response) => response);
+    if (params.workspaceId.trim().isEmpty || params.issueId.trim().isEmpty) {
+      throw Failure(
+        'Workspace and issue are required to update a GitHub issue.',
+      );
+    }
+    final body = params.toGitHubBody();
+    final data = await _call('update_github_issue', {
+      'workspaceId': params.workspaceId,
+      'owner': params.owner,
+      'repo': params.repo,
+      'issueNumber': params.issueId,
+      if (body['title'] != null) 'title': body['title'],
+      if (body['body'] != null) 'body': body['body'],
+      if (body['assignees'] != null) 'assignees': body['assignees'],
+      if (body['state'] != null) 'state': body['state'],
+      if (params.stateReason != null) 'stateReason': params.stateReason,
+    });
+    return _response(data, 200);
   }
 
   @override
   Future<Response<dynamic>> getIssue(GetIssueParams params) async {
-    final apiParams = ApiParams(
-      endpoint: endpoints.getIssueEndpoint(
-        owner: params.owner,
-        repo: params.repo,
-        issueNumber: params.issueId,
-      ),
+    throw Failure(
+      'Task details are stored in Dev Hub. Use Sync to refresh from GitHub.',
     );
-    final result = await apiService.get(apiParams);
-    return result.fold((failure) => throw failure, (response) => response);
   }
 
   @override
@@ -72,10 +111,8 @@ class IssueGithubDatasourceImpl implements IssueGithubDatasource {
     required String owner,
     required String repo,
   }) async {
-    final apiParams = ApiParams(
-      endpoint: endpoints.listIssuesEndpoint(owner: owner, repo: repo),
+    throw Failure(
+      'Task lists are stored in Dev Hub. Use Sync to refresh from GitHub.',
     );
-    final result = await apiService.get(apiParams);
-    return result.fold((failure) => throw failure, (response) => response);
   }
 }
