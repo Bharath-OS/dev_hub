@@ -82,6 +82,27 @@ def get_user_installation(username: str) -> dict[str, Any] | None:
     return _get_account_installation(f"/users/{quote(login, safe='')}/installation")
 
 
+def put_repo_collaborator(
+    owner: str,
+    repo: str,
+    username: str,
+    permission: str,
+    token: str,
+) -> Any:
+    from urllib.parse import quote
+
+    url = (
+        f"{_GITHUB_API}/repos/{quote(owner, safe='')}/"
+        f"{quote(repo, safe='')}/collaborators/{quote(username, safe='')}"
+    )
+    return requests.put(
+        url,
+        headers=_auth_headers(token),
+        json={"permission": permission},
+        timeout=30,
+    )
+
+
 def get_installation_access_token(installation_id: int) -> str:
     app_jwt = create_app_jwt()
     url = f"{_GITHUB_API}/app/installations/{installation_id}/access_tokens"

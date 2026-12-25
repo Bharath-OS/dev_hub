@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
+import 'package:dev_hub/features/membership/domain/usecases/add_repo_collaborator_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/ensure_local_team_member_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/remove_team_member_usecase.dart';
@@ -16,12 +17,14 @@ part 'membership_state.dart';
 
 class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
   final InviteMemberToWorkspaceUseCase inviteMemberToWorkspaceUseCase;
+  final AddRepoCollaboratorUseCase addRepoCollaboratorUseCase;
   final RemoveTeamMemberUseCase removeTeamMemberUseCase;
   final UpdateTeamMemberRoleUseCase updateTeamMemberRoleUseCase;
   final EnsureLocalTeamMemberUseCase ensureLocalTeamMemberUseCase;
 
   MembershipBloc({
     required this.inviteMemberToWorkspaceUseCase,
+    required this.addRepoCollaboratorUseCase,
     required this.removeTeamMemberUseCase,
     required this.updateTeamMemberRoleUseCase,
     required this.ensureLocalTeamMemberUseCase,
@@ -57,8 +60,8 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
           teamId: team?.id.toString(),
         ),
       );
-      result.fold(
-        (failure) {
+      await result.fold(
+        (failure) async {
           results.add(
             InviteeInviteResult(
               username: user.username,
@@ -67,12 +70,45 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
             ),
           );
         },
-        (invitation) {
+        (invitation) async {
+          var message = invitation.message;
+          var success = true;
+          if (event.grantRepoAccess) {
+            final grant = await addRepoCollaboratorUseCase.call(
+              InvitationParams(
+                inviteeId: user.inviteeId,
+                repoRole: user.role,
+                workspaceId: event.workspace.id,
+                repoName: team?.resolvedRepo.isNotEmpty == true
+                    ? team!.resolvedRepo
+                    : event.workspace.repositoryName,
+                orgName: event.workspace.githubOrgLogin,
+                ownerName: team?.resolvedOwner.isNotEmpty == true
+                    ? team!.resolvedOwner
+                    : event.workspace.githubOrgLogin,
+                userName: user.username,
+                invitedBy: event.workspace.adminId,
+                memberName: user.fullName,
+                memberAvatarUrl: user.avatarUrl,
+                teamId: team?.id.toString(),
+              ),
+            );
+            grant.fold(
+              (failure) {
+                success = false;
+                message =
+                    '${invitation.message} Repository access was not granted: ${failure.message}';
+              },
+              (granted) {
+                message = '${invitation.message} ${granted.message}';
+              },
+            );
+          }
           results.add(
             InviteeInviteResult(
               username: user.username,
-              success: true,
-              message: invitation.message,
+              success: success,
+              message: message,
             ),
           );
         },

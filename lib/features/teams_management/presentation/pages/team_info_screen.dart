@@ -248,7 +248,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
       title: 'Remove member',
       description:
           'Remove @${member.githubUsername} from ${_team.name}? '
-          'They will lose this GitHub team membership.',
+          'They will be removed from this team in Dev Hub.',
     );
     if (confirmed != true || !mounted) return;
 
@@ -270,20 +270,10 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
     final orgName = _team.resolvedOwner.isNotEmpty
         ? _team.resolvedOwner
         : widget.workspace.githubOrgLogin;
-    final teamSlug = _team.githubTeamSlug.trim();
-    if (orgName.isEmpty || teamSlug.isEmpty) {
-      CustomSnackBar.show(
-        context: context,
-        message: 'Cannot update GitHub role: this team is missing org or slug.',
-        color: AppColors.error,
-      );
-      return;
-    }
-
     context.read<MembershipBloc>().add(
       UpdateTeamMemberRoleEvent(
         orgName: orgName,
-        teamSlug: teamSlug,
+        teamSlug: _team.githubTeamSlug,
         workspaceId: _team.workspaceId,
         teamId: _team.id.toString(),
         memberUid: member.uid,

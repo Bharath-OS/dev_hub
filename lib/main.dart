@@ -5,10 +5,12 @@ import 'package:dev_hub/features/auth/domain/usecases/auth_usecases/auth_logout_
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource_impl.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_github_datasource_impl.dart';
+import 'package:dev_hub/features/membership/data/data%20source/remote/repo_collaborator_datasource.dart';
 import 'package:dev_hub/features/membership/data/repository/membership_repository_impl.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/usecases/ensure_local_team_member_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/get_team_members_usecase.dart';
+import 'package:dev_hub/features/membership/domain/usecases/add_repo_collaborator_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/invite_member_to_workspace_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/remove_team_member_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/search_users_usecase.dart';
@@ -77,7 +79,6 @@ import 'package:dev_hub/features/workspace/presentation/providers/workspace_hub_
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
-import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_remote_data_source_impl.dart';
 import 'package:dev_hub/features/teams_management/data/repository/teams_repository_impl.dart';
 import 'package:dev_hub/features/teams_management/domain/usecases/delete_team_use_case.dart';
@@ -169,11 +170,6 @@ void main() async {
     apiEndpoints: ApiEndpoints(),
   );
 
-  final teamGithubDataSource = TeamsGitHubDataSourceImpl(
-    endpoints: ApiEndpoints(),
-    apiClient: apiClient,
-  );
-
   final remoteDatabase = AuthRemoteDatabaseImpl(
     FirestoreService(firestoreInstance),
   );
@@ -217,7 +213,6 @@ void main() async {
       Supabase.instance.client.storage,
     ),
     tokenManager: tokenManager,
-    teamsGitHubDataSource: teamGithubDataSource,
     teamsRemoteDataSource: TeamsRemoteDataSourceImpl(
       FirestoreService(firestoreInstance),
     ),
@@ -228,6 +223,7 @@ void main() async {
   final membershipRepository = MembershipRepositoryImpl(
     gitHubApiService: membershipGitHubDataSource,
     remoteDatabaseService: membershipRemoteDatabase,
+    collaboratorDatasource: RepoCollaboratorDatasourceImpl(),
   );
 
   final profileRepository = UserProfileRepositoryImpl(
@@ -250,7 +246,6 @@ void main() async {
   );
 
   final teamsRepository = TeamsRepositoryImpl(
-    gitHubDataSource: teamGithubDataSource,
     remoteDataSource: TeamsRemoteDataSourceImpl(
       FirestoreService(firestoreInstance),
     ),
@@ -273,8 +268,9 @@ void main() async {
   final deleteMilestoneUseCase = DeleteMilestoneUseCase(milestoneRepository);
   final getMilestonesUseCase = GetMilestonesUseCase(milestoneRepository);
   final watchMilestonesUseCase = WatchMilestonesUseCase(milestoneRepository);
-  final adjustMilestoneCountsUseCase =
-      AdjustMilestoneCountsUseCase(milestoneRepository);
+  final adjustMilestoneCountsUseCase = AdjustMilestoneCountsUseCase(
+    milestoneRepository,
+  );
   final getRepoPermissionUseCase = GetRepoPermissionUseCase(
     membershipGitHubDataSource.getUserRepoPermission,
   );
@@ -291,9 +287,7 @@ void main() async {
     firestore: firestoreInstance,
   );
   final chatRepository = ChatRepositoryImpl(
-    remoteDatasource: ChatFirestoreDatasourceImpl(
-      firestore: firestoreInstance,
-    ),
+    remoteDatasource: ChatFirestoreDatasourceImpl(firestore: firestoreInstance),
   );
   final issueRepository = IssueRepositoryImpl(
     issueRemoteDatasource: issueRemoteDatasource,
@@ -304,8 +298,9 @@ void main() async {
   );
   final createIssueUseCase = CreateIssueUseCase(issueRepository);
   final updateIssueUseCase = UpdateIssueUseCase(issueRepository);
-  final transitionTaskStatusUseCase =
-      TransitionTaskStatusUseCase(issueRepository);
+  final transitionTaskStatusUseCase = TransitionTaskStatusUseCase(
+    issueRepository,
+  );
   final deleteIssueUseCase = DeleteIssueUseCase(issueRepository);
   final getIssueUseCase = GetIssueUseCase(issueRepository);
   final getAllIssuesUseCase = GetAllIssuesUseCase(issueRepository);
@@ -321,14 +316,19 @@ void main() async {
     documentDataSource: MediaDocumentDataSourceImpl(),
     fileOpenerDataSource: MediaFileOpenerDataSourceImpl(),
     voiceRecorderDataSource: VoiceRecorderDataSourceImpl(AudioRecorder()),
-    uploadDataSource: MediaUploadDataSourceImpl(Supabase.instance.client.storage),
+    uploadDataSource: MediaUploadDataSourceImpl(
+      Supabase.instance.client.storage,
+    ),
   );
   final pickImageUseCase = PickImageUseCase(mediaRepository);
   final pickDocumentUseCase = PickDocumentUseCase(mediaRepository);
-  final startVoiceRecordingUseCase = StartVoiceRecordingUseCase(mediaRepository);
+  final startVoiceRecordingUseCase = StartVoiceRecordingUseCase(
+    mediaRepository,
+  );
   final stopVoiceRecordingUseCase = StopVoiceRecordingUseCase(mediaRepository);
-  final cancelVoiceRecordingUseCase =
-      CancelVoiceRecordingUseCase(mediaRepository);
+  final cancelVoiceRecordingUseCase = CancelVoiceRecordingUseCase(
+    mediaRepository,
+  );
   final uploadMediaUseCase = UploadMediaUseCase(mediaRepository);
   final openDocumentUseCase = OpenDocumentUseCase(mediaRepository);
 
@@ -346,11 +346,16 @@ void main() async {
   final inviteMemberToWorkspaceUseCase = InviteMemberToWorkspaceUseCase(
     membershipRepository,
   );
+  final addRepoCollaboratorUseCase = AddRepoCollaboratorUseCase(
+    membershipRepository,
+  );
   final removeTeamMemberUseCase = RemoveTeamMemberUseCase(membershipRepository);
-  final updateTeamMemberRoleUseCase =
-      UpdateTeamMemberRoleUseCase(membershipRepository);
-  final ensureLocalTeamMemberUseCase =
-      EnsureLocalTeamMemberUseCase(membershipRepository);
+  final updateTeamMemberRoleUseCase = UpdateTeamMemberRoleUseCase(
+    membershipRepository,
+  );
+  final ensureLocalTeamMemberUseCase = EnsureLocalTeamMemberUseCase(
+    membershipRepository,
+  );
   final getTeamMembersUseCase = GetTeamMembersUseCase(membershipRepository);
   final editUserDetailsUseCase = EditUserDetailsUsecase(profileRepository);
   final getOrgMembersUseCase = GetOrgMembersUseCase(profileRepository);
@@ -378,21 +383,28 @@ void main() async {
   final announcementRepository = WorkspaceAnnouncementRepositoryImpl(
     announcementDatasource,
   );
-  final watchWorkspaceAnnouncementsUseCase =
-      WatchWorkspaceAnnouncementsUseCase(announcementRepository);
-  final createWorkspaceAnnouncementUseCase =
-      CreateWorkspaceAnnouncementUseCase(announcementRepository);
+  final watchWorkspaceAnnouncementsUseCase = WatchWorkspaceAnnouncementsUseCase(
+    announcementRepository,
+  );
+  final createWorkspaceAnnouncementUseCase = CreateWorkspaceAnnouncementUseCase(
+    announcementRepository,
+  );
 
-  final stakeholderDatasource =
-      StakeholderDatasourceImpl(firestore: firestoreInstance);
-  final stakeholderRepository =
-      StakeholderRepositoryImpl(stakeholderDatasource);
-  final watchStakeholdersUseCase =
-      WatchStakeholdersUseCase(stakeholderRepository);
-  final inviteStakeholdersUseCase =
-      InviteStakeholdersUseCase(stakeholderRepository);
-  final reinviteStakeholderUseCase =
-      ReinviteStakeholderUseCase(stakeholderRepository);
+  final stakeholderDatasource = StakeholderDatasourceImpl(
+    firestore: firestoreInstance,
+  );
+  final stakeholderRepository = StakeholderRepositoryImpl(
+    stakeholderDatasource,
+  );
+  final watchStakeholdersUseCase = WatchStakeholdersUseCase(
+    stakeholderRepository,
+  );
+  final inviteStakeholdersUseCase = InviteStakeholdersUseCase(
+    stakeholderRepository,
+  );
+  final reinviteStakeholderUseCase = ReinviteStakeholderUseCase(
+    stakeholderRepository,
+  );
 
   final gitHubAppFirestoreDatasource = GitHubAppFirestoreDatasourceImpl(
     firestore: firestoreInstance,
@@ -402,10 +414,12 @@ void main() async {
     firestore: gitHubAppFirestoreDatasource,
     remote: gitHubAppRemoteDatasource,
   );
-  final watchGitHubAppInstallationUseCase =
-      WatchGitHubAppInstallationUseCase(gitHubAppRepository);
-  final prepareGitHubAppInstallUseCase =
-      PrepareGitHubAppInstallUseCase(gitHubAppRepository);
+  final watchGitHubAppInstallationUseCase = WatchGitHubAppInstallationUseCase(
+    gitHubAppRepository,
+  );
+  final prepareGitHubAppInstallUseCase = PrepareGitHubAppInstallUseCase(
+    gitHubAppRepository,
+  );
   final refreshGitHubAppInstallationUseCase =
       RefreshGitHubAppInstallationUseCase(gitHubAppRepository);
   final syncTeamGitHubUseCase = SyncTeamGitHubUseCase(gitHubAppRepository);
@@ -428,9 +442,7 @@ void main() async {
         taskActivityDatasourceProvider.overrideWithValue(
           taskActivityDatasource,
         ),
-        issueRemoteDatasourceProvider.overrideWithValue(
-          issueRemoteDatasource,
-        ),
+        issueRemoteDatasourceProvider.overrideWithValue(issueRemoteDatasource),
         createMilestoneUseCaseProvider.overrideWithValue(
           createMilestoneUseCase,
         ),
@@ -475,9 +487,7 @@ void main() async {
         refreshGitHubAppInstallationUseCaseProvider.overrideWithValue(
           refreshGitHubAppInstallationUseCase,
         ),
-        syncTeamGitHubUseCaseProvider.overrideWithValue(
-          syncTeamGitHubUseCase,
-        ),
+        syncTeamGitHubUseCaseProvider.overrideWithValue(syncTeamGitHubUseCase),
       ],
       child: RepositoryProvider.value(
         value: selectPictureUseCase,
@@ -486,51 +496,53 @@ void main() async {
             BlocProvider(
               create: (_) => WorkspaceActionBloc(
                 createWorkspaceUseCase: createWorkspaceUseCase,
-              deleteWorkspaceUseCase: deleteWorkspaceUseCase,
-              editWorkspaceUseCase: updateWorkspaceUseCase,
-              leaveWorkspaceUseCase: leaveFromWorkspaceUseCase,
+                deleteWorkspaceUseCase: deleteWorkspaceUseCase,
+                editWorkspaceUseCase: updateWorkspaceUseCase,
+                leaveWorkspaceUseCase: leaveFromWorkspaceUseCase,
+              ),
             ),
-          ),
-          BlocProvider(
-            create: (_) => AuthBloc(
-              authUseCase,
-              fetchUserOrgsUseCase,
-              getCurrentUserUseCase,
-              updateOrganizationUseCase,
-              checkLoginUseCase,
-              logoutUseCase,
+            BlocProvider(
+              create: (_) => AuthBloc(
+                authUseCase,
+                fetchUserOrgsUseCase,
+                getCurrentUserUseCase,
+                updateOrganizationUseCase,
+                checkLoginUseCase,
+                logoutUseCase,
+              ),
             ),
-          ),
-          BlocProvider(
-            create: (_) =>
-                WorkspaceBloc(getWorkspaceUseCase: getWorkspacesUseCase),
-          ),
-          BlocProvider(
-            create: (_) =>
-                RepositoryBloc(getRepositoriesUseCase: getRepositoriesUseCase),
-          ),
-          BlocProvider(
-            create: (_) => MembershipBloc(
-              inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase,
-              removeTeamMemberUseCase: removeTeamMemberUseCase,
-              updateTeamMemberRoleUseCase: updateTeamMemberRoleUseCase,
-              ensureLocalTeamMemberUseCase: ensureLocalTeamMemberUseCase,
+            BlocProvider(
+              create: (_) =>
+                  WorkspaceBloc(getWorkspaceUseCase: getWorkspacesUseCase),
             ),
-          ),
-          BlocProvider(
-            create: (_) => WatchTeamMembersBloc(getTeamMembersUseCase),
-          ),
-          BlocProvider(
-            create: (_) => ProfileBloc(
-              editUserDetailsUsecase: editUserDetailsUseCase,
-              getOrgMembersUseCase: getOrgMembersUseCase,
-              searchUsersUseCase: searchUserUseCase,
-              inviteMemberToOrganizationUseCase:
-                  inviteMemberToOrganizationUseCase,
-              updatePersonalInfoUsecase: updatePersonalInfoUseCase,
-              removeOrgMemberUseCase: removeOrgMemberUseCase,
+            BlocProvider(
+              create: (_) => RepositoryBloc(
+                getRepositoriesUseCase: getRepositoriesUseCase,
+              ),
             ),
-          ),
+            BlocProvider(
+              create: (_) => MembershipBloc(
+                inviteMemberToWorkspaceUseCase: inviteMemberToWorkspaceUseCase,
+                addRepoCollaboratorUseCase: addRepoCollaboratorUseCase,
+                removeTeamMemberUseCase: removeTeamMemberUseCase,
+                updateTeamMemberRoleUseCase: updateTeamMemberRoleUseCase,
+                ensureLocalTeamMemberUseCase: ensureLocalTeamMemberUseCase,
+              ),
+            ),
+            BlocProvider(
+              create: (_) => WatchTeamMembersBloc(getTeamMembersUseCase),
+            ),
+            BlocProvider(
+              create: (_) => ProfileBloc(
+                editUserDetailsUsecase: editUserDetailsUseCase,
+                getOrgMembersUseCase: getOrgMembersUseCase,
+                searchUsersUseCase: searchUserUseCase,
+                inviteMemberToOrganizationUseCase:
+                    inviteMemberToOrganizationUseCase,
+                updatePersonalInfoUsecase: updatePersonalInfoUseCase,
+                removeOrgMemberUseCase: removeOrgMemberUseCase,
+              ),
+            ),
             BlocProvider(
               create: (_) => TeamsBloc(
                 createTeamUseCase: createTeamUseCase,
@@ -570,4 +582,3 @@ void main() async {
     ),
   );
 }
-

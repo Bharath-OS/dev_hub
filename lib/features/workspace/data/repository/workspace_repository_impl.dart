@@ -4,7 +4,6 @@ import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_github_datasource_impl.dart';
-import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_remote_data_source_impl.dart';
 import 'package:dev_hub/features/workspace/data/Datasource/github_workspace_datasource.dart';
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
@@ -20,7 +19,6 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
   final WorkspaceDataSource _dataSource;
   final TeamsRemoteDataSource _teamsRemoteDataSource;
   final GithubWorkspaceDataSource _githubApiService;
-  final TeamsGitHubDataSource _teamsGitHubDataSource;
   final MediaStorageDataSource _storageDataSource;
   final TokenManager _tokenManager;
   final MembershipFirestoreDatasource _membershipDatabaseService;
@@ -31,7 +29,6 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
     required this._githubApiService,
     required this._storageDataSource,
     required this._tokenManager,
-    required this._teamsGitHubDataSource,
     required this._teamsRemoteDataSource,
     required this._membershipDatabaseService,
     required this._membershipGitHubService,
@@ -74,10 +71,11 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
           if (creator != null && collaborator.githubId == creator.githubId) {
             continue;
           }
-          final permission = await _membershipGitHubService.getUserRepoPermission(
-            orgNameWithRepoName: workspace.repositoryName,
-            username: collaborator.githubUsername,
-          );
+          final permission = await _membershipGitHubService
+              .getUserRepoPermission(
+                orgNameWithRepoName: workspace.repositoryName,
+                username: collaborator.githubUsername,
+              );
           if (permission.isEmpty) {
             continue;
           }
@@ -89,10 +87,11 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
             );
             continue;
           }
-          final existing = await _membershipDatabaseService.findMemberByUsername(
-            workspaceId: workspace.id,
-            username: collaborator.githubUsername,
-          );
+          final existing = await _membershipDatabaseService
+              .findMemberByUsername(
+                workspaceId: workspace.id,
+                username: collaborator.githubUsername,
+              );
           if (existing != null) {
             continue;
           }
@@ -209,10 +208,6 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
       final teamStream = await _teamsRemoteDataSource.getTeams(workspace.id);
       final teamsList = await teamStream.first;
       for (final team in teamsList) {
-        await _teamsGitHubDataSource.deleteTeam(
-          orgName: workspace.githubOrgLogin,
-          teamSlug: team.githubTeamSlug,
-        );
         await _teamsRemoteDataSource.deleteTeam(
           workspaceId: workspace.id,
           teamId: team.id,

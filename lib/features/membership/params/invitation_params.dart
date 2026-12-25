@@ -47,8 +47,7 @@ class InvitationParams {
     this.memberAvatarUrl = '',
   });
 
-  bool get isTeamInvite =>
-      teamSlug != null && teamSlug!.trim().isNotEmpty;
+  bool get isTeamInvite => teamId != null && teamId!.trim().isNotEmpty;
 
   static InvitationModel toInvitationModel(InvitationEntity invitation) {
     return InvitationModel(
