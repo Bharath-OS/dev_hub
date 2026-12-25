@@ -10,7 +10,9 @@ import 'package:dev_hub/features/calls/domain/call_engine.dart';
 import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/calls/domain/call_history_merge.dart';
 import 'package:dev_hub/features/calls/presentation/services/call_permissions_service.dart';
+import 'package:async/async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final teamCallDatasourceProvider = Provider<TeamCallFirestoreDatasource>(
@@ -71,33 +73,85 @@ class ActiveCallKey {
 
 final activeTeamCallProvider = StreamProvider.autoDispose
     .family<TeamCallEntity?, ActiveCallKey>((ref, key) {
-  final repo = ref.watch(teamCallRepositoryProvider);
-  return repo.watchCall(
-    TeamCallEntity(
-      id: key.callId,
-      workspaceId: key.workspaceId,
-      teamId: key.teamId,
-      channelName: '',
-      callerUid: '',
-      callerName: '',
-      calleeUid: '',
-      calleeName: '',
-      mediaType: CallMediaType.voice,
-      status: TeamCallStatus.ringing,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-    ),
-  );
-});
+      final repo = ref.watch(teamCallRepositoryProvider);
+      return repo.watchCall(
+        TeamCallEntity(
+          id: key.callId,
+          workspaceId: key.workspaceId,
+          teamId: key.teamId,
+          channelName: '',
+          callerUid: '',
+          callerName: '',
+          calleeUid: '',
+          calleeName: '',
+          mediaType: CallMediaType.voice,
+          status: TeamCallStatus.ringing,
+          createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+        ),
+      );
+    });
 
 final callHistoryProvider = StreamProvider.autoDispose
     .family<List<TeamCallEntity>, TeamCallHistoryKey>((ref, key) {
-  final repo = ref.watch(teamCallRepositoryProvider);
-  return repo.watchCallHistory(
-    workspaceId: key.workspaceId,
-    teamId: key.teamId,
-    participantUid: key.participantUid,
-  );
-});
+      final repo = ref.watch(teamCallRepositoryProvider);
+      return repo.watchCallHistory(
+        workspaceId: key.workspaceId,
+        teamId: key.teamId,
+        participantUid: key.participantUid,
+      );
+    });
+
+class UserAggregatedCallHistoryKey {
+  final String participantUid;
+  final List<TeamCallHistoryKey> teamKeys;
+  final int limit;
+
+  const UserAggregatedCallHistoryKey({
+    required this.participantUid,
+    required this.teamKeys,
+    this.limit = 50,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UserAggregatedCallHistoryKey &&
+          participantUid == other.participantUid &&
+          limit == other.limit &&
+          _listEquals(teamKeys, other.teamKeys);
+
+  @override
+  int get hashCode =>
+      Object.hash(participantUid, limit, Object.hashAll(teamKeys));
+}
+
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+final userAggregatedCallHistoryProvider = StreamProvider.autoDispose
+    .family<List<TeamCallEntity>, UserAggregatedCallHistoryKey>((ref, key) {
+      if (key.teamKeys.isEmpty) {
+        return Stream.value(const []);
+      }
+      final repo = ref.watch(teamCallRepositoryProvider);
+      final streams = key.teamKeys
+          .map(
+            (tk) => repo.watchCallHistory(
+              workspaceId: tk.workspaceId,
+              teamId: tk.teamId,
+              participantUid: key.participantUid,
+            ),
+          )
+          .toList();
+      return StreamZip(
+        streams,
+      ).map((lists) => mergeCallHistories(lists, limit: key.limit));
+    });
 
 class TeamCallHistoryKey {
   final String workspaceId;
@@ -124,10 +178,10 @@ class TeamCallHistoryKey {
 
 final callSessionControllerProvider =
     Provider.autoDispose<CallSessionController>((ref) {
-  final engine = ref.watch(callEngineFactoryProvider)();
-  ref.onDispose(() => engine.dispose());
-  return CallSessionController(engine);
-});
+      final engine = ref.watch(callEngineFactoryProvider)();
+      ref.onDispose(() => engine.dispose());
+      return CallSessionController(engine);
+    });
 
 String get effectiveAgoraAppId => AgoraConfig.appId;
 
@@ -156,9 +210,11 @@ class IncomingCallKey {
 
 final incomingTeamCallsProvider = StreamProvider.autoDispose
     .family<List<TeamCallEntity>, IncomingCallKey>((ref, key) {
-  return ref.watch(teamCallRepositoryProvider).watchIncomingRinging(
-        workspaceId: key.workspaceId,
-        teamId: key.teamId,
-        calleeUid: key.calleeUid,
-      );
-});
+      return ref
+          .watch(teamCallRepositoryProvider)
+          .watchIncomingRinging(
+            workspaceId: key.workspaceId,
+            teamId: key.teamId,
+            calleeUid: key.calleeUid,
+          );
+    });

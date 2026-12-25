@@ -64,7 +64,7 @@ void main() {
           _entity(status: TeamCallStatus.ended, durationSeconds: 0),
           'uid-b',
         ),
-        'No answer',
+        'Missed',
       );
     });
   });
