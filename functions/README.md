@@ -135,6 +135,10 @@ Teams are resolved via collection-group query on `linked repo full name` and `li
 | `refresh_github_app_installation` | Callable | Refreshes installation metadata, and discovers a GitHub-side install when `installationId` is missing |
 | `sync_team_github` | Callable | Reconciles Firestore tasks with GitHub issues/PRs for a team's linked repo |
 | `add_repo_collaborator` | Callable | Grants repository collaborator access with the GitHub App installation token |
+| `create_github_issue` | Callable | Creates a repository issue with the GitHub App installation token |
+| `update_github_issue` | Callable | Updates or closes a repository issue with the GitHub App installation token |
+| `read_github_pull` | Callable | Reads a pull request with the GitHub App installation token |
+| `list_org_app_repositories` | Callable | Lists repositories the GitHub App installation can access |
 
 Webhook events handled on **`github_webhook`**: `installation` (created/deleted/suspend/unsuspend/new_permissions_accepted), `installation_repositories` (added/removed).
 
@@ -151,6 +155,7 @@ Webhook events handled on **`github_webhook`**: `installation` (created/deleted/
 1. **Setup URL:** `https://<region>-devhub-d1367.cloudfunctions.net/github_app_setup_callback`
 2. **Webhook URL:** same host as `github_webhook` (subscribe the app to installation + installation_repositories + existing PR/issue events)
 3. App slug for installs: `dev-hub-github-app`
+4. Repository permissions: Issues read and write, Pull requests read, Administration if collaborator grants are used.
 
 **Team chat:** For `prOpened`, `prMerged`, `prClosed`, and `prApproved`, the processor also writes a `pullRequest` message to `Workspaces/{ws}/Teams/{team}/Messages` (fields: `prEvent`, `prTitle`, `prUrl`, `prNumber`, `taskId`, `taskTitle`) so the Flutter chat renders PR cards.
 

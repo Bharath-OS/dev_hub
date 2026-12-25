@@ -275,10 +275,7 @@ void main() async {
     membershipGitHubDataSource.getUserRepoPermission,
   );
 
-  final issueGithubDatasource = IssueGithubDatasourceImpl(
-    apiService: apiClient,
-    endpoints: ApiEndpoints(),
-  );
+  final issueGithubDatasource = IssueGithubDatasourceImpl();
   final issueRemoteDatasource = IssueRemoteDatasourceImpl(
     FirestoreService(firestoreInstance),
     firestore: firestoreInstance,

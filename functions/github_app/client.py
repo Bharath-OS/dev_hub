@@ -141,6 +141,62 @@ def list_installation_repositories(installation_id: int) -> list[dict[str, Any]]
     return repos
 
 
+def create_issue(
+    owner: str,
+    repo: str,
+    body: dict[str, Any],
+    token: str,
+) -> Any:
+    from urllib.parse import quote
+
+    url = (
+        f"{_GITHUB_API}/repos/{quote(owner, safe='')}/"
+        f"{quote(repo, safe='')}/issues"
+    )
+    return requests.post(
+        url,
+        headers=_auth_headers(token),
+        json=body,
+        timeout=30,
+    )
+
+
+def update_issue(
+    owner: str,
+    repo: str,
+    number: int,
+    body: dict[str, Any],
+    token: str,
+) -> Any:
+    from urllib.parse import quote
+
+    url = (
+        f"{_GITHUB_API}/repos/{quote(owner, safe='')}/"
+        f"{quote(repo, safe='')}/issues/{int(number)}"
+    )
+    return requests.patch(
+        url,
+        headers=_auth_headers(token),
+        json=body,
+        timeout=30,
+    )
+
+
+def fetch_pull(
+    owner: str,
+    repo: str,
+    number: int,
+    token: str,
+) -> Any:
+    from urllib.parse import quote
+
+    url = (
+        f"{_GITHUB_API}/repos/{quote(owner, safe='')}/"
+        f"{quote(repo, safe='')}/pulls/{int(number)}"
+    )
+    return requests.get(url, headers=_auth_headers(token), timeout=30)
+
+
 def fetch_issue(owner: str, repo: str, number: int, *, token: str) -> dict[str, Any]:
     url = f"{_GITHUB_API}/repos/{owner}/{repo}/issues/{number}"
     resp = requests.get(url, headers=_auth_headers(token), timeout=30)
