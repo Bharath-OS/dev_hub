@@ -40,7 +40,7 @@ class IntegrationFixtures {
 
   static TasksEntity task({
     String id = 'task-1',
-    TaskStatus status = TaskStatus.todo,
+    TaskStatus status = TaskStatus.created,
   }) =>
       TasksEntity(
         id: id,

@@ -306,11 +306,21 @@ class GitHubWebhookProcessor:
         for workspace_id, team_id in teams:
             if not self._store.task_exists(workspace_id, team_id, issue_id):
                 continue
+            task_patch = dict(patch)
+            # A manual completion closes the GitHub issue. Keep Completed so
+            # the follow-up issue webhook does not rewrite it as Closed.
+            if (
+                action == "closed"
+                and task_patch.get("state") == "closed"
+                and self._store.get_task_state(workspace_id, team_id, issue_id)
+                == "completed"
+            ):
+                task_patch.pop("state", None)
             self._store.patch_task(
                 workspace_id,
                 team_id,
                 issue_id,
-                patch,
+                task_patch,
                 workspace_id_field=workspace_id,
                 team_id_field=team_id,
             )

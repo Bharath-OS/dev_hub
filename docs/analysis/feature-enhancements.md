@@ -10,9 +10,9 @@ Yes. Keep GitHub where it is the source of truth, and stop using the signed-in u
 
 ### Keep on GitHub
 
-- Create a task as a GitHub Issue
-- Track issue / PR lifecycle: opened, in review, merged, closed
-- Optional: create a GitHub team when a DevHub team is created
+- Create a GitHub Issue only when the task asks for one
+- Track a linked pull request as In Progress, and a merge as Closed
+- Grant repository collaborator access when a member needs the repo
 - Webhooks through the GitHub App, not through each user's token
 
 ### Move off the user token
@@ -37,13 +37,13 @@ Installing the GitHub App is still required for live issue/PR sync. The app shou
 These raise the demo without overwhelming the current navigation.
 
 1. **Calls tab as history.** Replace the placeholder with recent team calls and a shortcut back to the team chat.
-2. **Kanban using existing statuses.** Four columns, same tasks, no new workflow. This matches the README promise and is easy to explain.
-3. **Task detail timeline.** Created → in progress → PR opened → merged. Most of this data already exists in activity and chat cards.
+2. **Kanban using existing statuses.** Columns for Created, Started, In Progress, and a finished column for Completed and Closed. Do not add PR-opened or merged columns.
+3. **Task detail timeline.** Show the real lifecycle: Created, then Started or In Progress, then Completed for manual work. A linked pull request moves the task to In Progress, and a merge moves it to Closed. Do not add PR-opened or merged as task statuses.
 4. **Workspace setup checklist.** Invite members, connect GitHub App, create first milestone, create first task. Reduces first-run friction.
 5. **Notification inbox.** A simple list of task, PR, chat, and call events. Push already exists.
 6. **Empty and error states with the next action.** Example: permission denied should say whether rules, membership, or the signed-in GitHub account is the problem.
 
-Skip for now: DMs, Maps, payments, reactions, and a second task system beside GitHub Issues.
+Skip for now: payments, reactions, and a second task system beside GitHub Issues. Direct messages and Maps are out of the product.
 
 ## Stakeholder portal
 
@@ -92,7 +92,7 @@ Keep AI optional and tied to existing objects.
 | :--- | :--- | :--- |
 | Draft a task from a chat message | Turns discussion into a GitHub Issue with title, assignee, and milestone | User confirms before create |
 | PR summary on the task | Reviewers see what changed without opening GitHub first | 4–6 lines, link to the PR |
-| Daily standup digest | Workspace hub card: done, in review, blocked | Generated from tasks and PRs already in Firestore |
+| Daily standup digest | Workspace hub card: completed, in progress, blocked | Generated from tasks and PRs already in Firestore |
 | Stakeholder weekly update | Portal + email in plain language | Admin reviews before send |
 | Search across loaded workspace activity | “What is blocking Milestone 1?” | Read-only answers with links |
 
@@ -104,9 +104,9 @@ A strong demo path:
 
 1. Admin creates a workspace and connects the GitHub App from DevHub.
 2. Admin invites a developer and a stakeholder.
-3. Team lead creates a task; it appears as a GitHub Issue.
-4. Developer opens a PR; chat and task status move to In Review.
-5. PR merge moves the task to Done.
+3. Team lead creates a task and chooses whether it needs a GitHub Issue.
+4. Developer opens a PR; chat records the PR, and the linked task moves to In Progress.
+5. PR merge moves the task to Closed. A manual task is marked Completed in the app.
 6. Stakeholder sees progress in the portal without GitHub.
 7. Team lead starts a video call from chat; both sides see camera and photos.
 

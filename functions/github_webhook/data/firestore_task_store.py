@@ -123,6 +123,19 @@ class FirestoreTaskStore:
             "Activities"
         ).add(activity)
 
+    def get_task_state(
+        self,
+        workspace_id: str,
+        team_id: str,
+        issue_number: str,
+    ) -> str | None:
+        snap = self._task_ref(workspace_id, team_id, issue_number).get()
+        if not snap.exists:
+            return None
+        data = snap.to_dict() or {}
+        state = data.get("state")
+        return None if state is None else str(state)
+
     def get_task_title(
         self,
         workspace_id: str,

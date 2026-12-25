@@ -110,6 +110,18 @@ class InMemoryTaskStore:
         key = self._key(workspace_id, team_id, issue_number)
         self._activities.setdefault(key, []).append(activity)
 
+    def get_task_state(
+        self,
+        workspace_id: str,
+        team_id: str,
+        issue_number: str,
+    ) -> str | None:
+        task = self.tasks.get(self._key(workspace_id, team_id, issue_number))
+        if not task:
+            return None
+        state = task.get("state")
+        return None if state is None else str(state)
+
     def get_task_title(
         self,
         workspace_id: str,

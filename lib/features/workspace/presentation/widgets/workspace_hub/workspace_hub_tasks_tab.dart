@@ -103,10 +103,11 @@ class WorkspaceHubTasksTab extends ConsumerWidget {
 
   int _statusRank(TaskStatus status) {
     return switch (status) {
-      TaskStatus.inReview => 0,
-      TaskStatus.inProgress => 1,
-      TaskStatus.todo => 2,
-      TaskStatus.done => 3,
+      TaskStatus.inProgress => 0,
+      TaskStatus.started => 1,
+      TaskStatus.created => 2,
+      TaskStatus.completed => 3,
+      TaskStatus.closed => 3,
     };
   }
 }

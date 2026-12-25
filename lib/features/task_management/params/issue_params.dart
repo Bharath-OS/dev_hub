@@ -18,6 +18,9 @@ class CreateIssueParams {
   final String? actorDisplayName;
   final String? actorAvatarUrl;
 
+  /// When false, the task is stored in Firestore only and no GitHub issue is created.
+  final bool createGitHubIssue;
+
   CreateIssueParams({
     required this.title,
     required this.description,
@@ -25,7 +28,7 @@ class CreateIssueParams {
     required this.teamId,
     required this.owner,
     required this.repo,
-    this.state = 'open',
+    this.state = 'created',
     this.assignees = const [],
     this.milestone,
     this.milestoneId,
@@ -35,6 +38,7 @@ class CreateIssueParams {
     this.actorUid,
     this.actorDisplayName,
     this.actorAvatarUrl,
+    this.createGitHubIssue = true,
   });
 
   /// Body for `POST /repos/{owner}/{repo}/issues`.
@@ -94,11 +98,14 @@ class UpdateIssueParams {
 
   /// Body for `PATCH /repos/{owner}/{repo}/issues/{issue_number}`.
   Map<String, dynamic> toGitHubBody() {
+    final githubState = state == null
+        ? null
+        : ((state == 'completed' || state == 'closed') ? 'closed' : 'open');
     return {
       if (title != null) 'title': title,
       if (description != null) 'body': description,
       if (assignees != null) 'assignees': assignees,
-      if (state != null) 'state': state,
+      'state': ?githubState,
       if (stateReason != null) 'state_reason': stateReason,
     };
   }

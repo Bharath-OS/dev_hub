@@ -8,8 +8,8 @@ void main() {
       TaskStatusWorkflow.teamChatStatusMessage(
         actorName: 'Ada',
         taskTitle: 'Fix readme',
-        from: TaskStatus.todo,
-        to: TaskStatus.inProgress,
+        from: TaskStatus.created,
+        to: TaskStatus.started,
       ),
       'Ada started Fix readme',
     );
@@ -17,10 +17,10 @@ void main() {
       TaskStatusWorkflow.teamChatStatusMessage(
         actorName: 'Ada',
         taskTitle: 'Fix readme',
-        from: TaskStatus.inProgress,
-        to: TaskStatus.inReview,
+        from: TaskStatus.started,
+        to: TaskStatus.inProgress,
       ),
-      'Ada submitted Fix readme for review',
+      'Ada marked Fix readme in progress',
     );
   });
 }

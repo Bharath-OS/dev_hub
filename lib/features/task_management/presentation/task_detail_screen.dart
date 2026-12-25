@@ -455,12 +455,7 @@ class _HeaderCard extends StatelessWidget {
     );
   }
 
-  String _statusLabel(TaskStatus status) => switch (status) {
-    TaskStatus.todo => 'To Do',
-    TaskStatus.inProgress => 'In Progress',
-    TaskStatus.inReview => 'In Review',
-    TaskStatus.done => 'Done',
-  };
+  String _statusLabel(TaskStatus status) => TaskStatusWorkflow.label(status);
 }
 
 class _SectionCard extends StatelessWidget {

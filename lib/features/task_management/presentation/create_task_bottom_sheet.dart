@@ -38,11 +38,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   TaskPriority _selectedPriority = TaskPriority.high;
   String? _selectedMilestoneId;
   DateTime? _selectedDueDate;
+  bool _createGitHubIssue = true;
 
   @override
   void initState() {
     super.initState();
     final existing = widget.task;
+    final hasRepo = widget.team.resolvedOwner.isNotEmpty &&
+        widget.team.resolvedRepo.isNotEmpty;
+    _createGitHubIssue = hasRepo;
     if (existing != null) {
       _titleController.text = existing.title;
       _descriptionController.text = existing.description;
@@ -121,7 +125,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     final team = widget.team;
     final owner = team.resolvedOwner;
     final repo = team.resolvedRepo;
-    if (owner.isEmpty || repo.isEmpty) {
+    final needsGitHub = widget.isEditing
+        ? (widget.task?.hasGitHubIssue ?? false)
+        : _createGitHubIssue;
+    if (needsGitHub && (owner.isEmpty || repo.isEmpty)) {
       CustomSnackBar.show(
         context: context,
         message:
@@ -210,6 +217,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         actorUid: actorUid,
         actorDisplayName: actorDisplayName,
         actorAvatarUrl: actorAvatarUrl,
+        createGitHubIssue: _createGitHubIssue,
       );
       success = await ref.read(tasksProvider(key).notifier).createTask(params);
     }
@@ -264,6 +272,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           _buildMilestoneField(),
           const SizedBox(height: AppSpacing.md),
           _buildDueDateField(),
+          if (!widget.isEditing) ...[
+            const SizedBox(height: AppSpacing.md),
+            _buildGitHubIssueOption(),
+          ],
           const SizedBox(height: AppSpacing.xl),
           _buildCreateButton(),
         ],
@@ -299,8 +311,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         const SizedBox(height: AppSpacing.xs),
         Text(
           widget.isEditing
-              ? 'Update this task on GitHub and in the workspace.'
-              : 'Create a new task (GitHub issue) for the team.',
+              ? 'Update this task in the workspace.'
+              : 'Create a task for the team. GitHub issues are optional.',
           style: AppTextStyles.body.copyWith(
             color: AppColors.mutedOf(context),
             fontSize: 14,
@@ -716,6 +728,34 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildGitHubIssueOption() {
+    final hasRepo = widget.team.resolvedOwner.isNotEmpty &&
+        widget.team.resolvedRepo.isNotEmpty;
+    return CheckboxListTile(
+      value: hasRepo && _createGitHubIssue,
+      onChanged: hasRepo
+          ? (value) => setState(() => _createGitHubIssue = value ?? false)
+          : null,
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text(
+        'Create a GitHub issue',
+        style: AppTextStyles.bodyMedium.copyWith(
+          fontWeight: FontWeight.w700,
+          color: AppColors.headingOf(context),
+        ),
+      ),
+      subtitle: Text(
+        hasRepo
+            ? 'Leave this off for work that does not need a GitHub issue.'
+            : 'Link a repository to this team before creating a GitHub issue.',
+        style: AppTextStyles.caption.copyWith(
+          color: AppColors.mutedOf(context),
+        ),
+      ),
     );
   }
 

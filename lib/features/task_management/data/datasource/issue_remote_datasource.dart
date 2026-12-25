@@ -6,6 +6,8 @@ import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
 /// Firestore-backed task persistence under
 /// `Workspaces/{workspaceId}/Teams/{teamId}/Tasks`.
 abstract interface class IssueRemoteDatasource {
+  String newTaskId({required String workspaceId, required String teamId});
+
   Future<IssueModel> createIssue({
     required String workspaceId,
     required String teamId,
@@ -59,6 +61,11 @@ class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
 
   String _collectionPath(String workspaceId, String teamId) =>
       'Workspaces/$workspaceId/Teams/$teamId/Tasks';
+
+  @override
+  String newTaskId({required String workspaceId, required String teamId}) {
+    return _firestore.collection(_collectionPath(workspaceId, teamId)).doc().id;
+  }
 
   @override
   Future<IssueModel> createIssue({

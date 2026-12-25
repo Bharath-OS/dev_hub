@@ -31,9 +31,9 @@ void main() {
 
     test('computes done/total ratio without in-review weight', () {
       final tasks = [
-        _task(TaskStatus.done, id: 'a'),
-        _task(TaskStatus.done, id: 'b'),
-        _task(TaskStatus.todo, id: 'c'),
+        _task(TaskStatus.completed, id: 'a'),
+        _task(TaskStatus.completed, id: 'b'),
+        _task(TaskStatus.created, id: 'c'),
         _task(TaskStatus.inProgress, id: 'd'),
       ];
 
@@ -50,11 +50,11 @@ void main() {
       expect(result.summaryLabel, '2 of 4 tasks done');
     });
 
-    test('applies half credit for in-review tasks by default', () {
+    test('applies half credit for started and in-progress tasks by default', () {
       final tasks = [
-        _task(TaskStatus.done, id: 'a'),
-        _task(TaskStatus.inReview, id: 'b'),
-        _task(TaskStatus.todo, id: 'c'),
+        _task(TaskStatus.completed, id: 'a'),
+        _task(TaskStatus.started, id: 'b'),
+        _task(TaskStatus.created, id: 'c'),
       ];
 
       final result = WorkspaceTaskProgressCalculator.fromTasks(tasks);
@@ -68,7 +68,7 @@ void main() {
     test('clamps ratio to 1.0', () {
       final tasks = List.generate(
         3,
-        (i) => _task(TaskStatus.done, id: '$i'),
+        (i) => _task(TaskStatus.completed, id: '$i'),
       );
 
       final result = WorkspaceTaskProgressCalculator.fromTasks(tasks);

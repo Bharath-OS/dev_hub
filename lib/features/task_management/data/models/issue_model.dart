@@ -1,5 +1,6 @@
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 
 class IssueModel {
   final String issueId;
@@ -218,21 +219,24 @@ class IssueModel {
     };
   }
 
-  bool get isClosed => state == 'closed';
+  bool get isClosed =>
+      TaskStatusWorkflow.isTerminalFirestoreState(state);
+
+  bool get linkedToGitHub =>
+      githubIssueNumber != null ||
+      (int.tryParse(issueId) != null && (htmlUrl ?? '').isNotEmpty);
 
   TasksEntity toEntity() {
     final parsedPriority = TaskPriority.values.firstWhere(
       (p) => p.name == (priority ?? '').toLowerCase(),
       orElse: () => TaskPriority.medium,
     );
-    var parsedStatus = switch (state) {
-      'closed' => TaskStatus.done,
-      'in_progress' => TaskStatus.inProgress,
-      'in_review' => TaskStatus.inReview,
-      _ => TaskStatus.todo,
-    };
-    if (parsedStatus == TaskStatus.todo && linkedPr != null && linkedPr!.isOpen) {
-      parsedStatus = TaskStatus.inReview;
+    var parsedStatus = TaskStatusWorkflow.fromFirestoreState(state);
+    if ((parsedStatus == TaskStatus.created ||
+            parsedStatus == TaskStatus.started) &&
+        linkedPr != null &&
+        linkedPr!.isOpen) {
+      parsedStatus = TaskStatus.inProgress;
     }
 
     return TasksEntity(
@@ -259,6 +263,7 @@ class IssueModel {
       milestoneId: milestoneId,
       workspaceId: workspaceId,
       teamId: int.tryParse(teamId) ?? 0,
+      githubIssueNumber: githubIssueNumber,
       status: parsedStatus,
       createdAt: DateTime.tryParse(createdAt) ?? DateTime.now(),
       dueDate: _parseDate(dueDate),
