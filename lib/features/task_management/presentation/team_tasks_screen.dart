@@ -11,9 +11,11 @@ import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_kanban_board.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter_chips.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_view_toggle.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_repo_connection_banner.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -42,6 +44,7 @@ class TeamTasksScreen extends ConsumerStatefulWidget {
 
 class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   TaskListFilter _filter = TaskListFilter.all;
+  bool _boardView = false;
 
   String get _tasksKey => teamTasksKey(
     workspaceId: widget.team.workspaceId,
@@ -214,9 +217,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       tasks: tasksState.tasks,
       statusFilter: _filter,
     );
-    final openCount = tasksState.tasks
-        .where((t) => !t.isFinished)
-        .length;
+    final openCount = tasksState.tasks.where((t) => !t.isFinished).length;
 
     return Scaffold(
       backgroundColor: AppColors.pageOf(context),
@@ -300,10 +301,20 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                   AppSpacing.md,
                   AppSpacing.sm,
                 ),
-                child: TaskStatusFilterChips(
-                  selected: _filter,
-                  tasks: tasksState.tasks,
-                  onSelected: (f) => setState(() => _filter = f),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TaskViewToggle(
+                      board: _boardView,
+                      onChanged: (board) => setState(() => _boardView = board),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TaskStatusFilterChips(
+                      selected: _filter,
+                      tasks: tasksState.tasks,
+                      onSelected: (f) => setState(() => _filter = f),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -411,6 +422,39 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     final actor = _actor();
     final workspace = _workspace();
     final members = _members();
+
+    if (_boardView) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: constraints.maxHeight,
+              child: TaskKanbanBoard(
+                tasks: filtered,
+                canMove: (task) => AccessControl.canTransitionTaskStatus(
+                  task: task,
+                  team: widget.team,
+                  githubId: actor.githubId,
+                  githubUsername: widget.githubUsername,
+                  workspace: workspace,
+                  members: members,
+                ),
+                onOpen: _openDetail,
+                onMove: _transitionTask,
+                onRejected: (message) {
+                  CustomSnackBar.show(
+                    context: context,
+                    message: message,
+                    color: AppColors.error,
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      );
+    }
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(

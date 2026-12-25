@@ -26,10 +26,13 @@ void main() {
         TaskStatus.completed,
         TaskStatus.closed,
       ]);
-      expect(
-        KanbanBoard.columns.map(KanbanBoard.columnLabel).toList(),
-        ['Created', 'Started', 'In Progress', 'Completed', 'Closed'],
-      );
+      expect(KanbanBoard.columns.map(KanbanBoard.columnLabel).toList(), [
+        'Created',
+        'Started',
+        'In Progress',
+        'Completed',
+        'Closed',
+      ]);
     });
 
     test('groups tasks into their status columns', () {

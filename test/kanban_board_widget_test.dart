@@ -22,6 +22,9 @@ void main() {
   testWidgets('board shows the five current status columns and places cards', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -72,6 +75,9 @@ void main() {
 
   testWidgets('move menu offers only allowed workflow targets', (tester) async {
     TaskStatus? movedTo;
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

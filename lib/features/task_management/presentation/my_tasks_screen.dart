@@ -9,9 +9,11 @@ import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_kanban_board.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter_chips.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_view_toggle.dart';
 import 'package:dev_hub/features/task_management/providers/my_tasks_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -34,6 +36,7 @@ class MyTasksScreen extends ConsumerStatefulWidget {
 
 class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   TaskListFilter _filter = TaskListFilter.all;
+  bool _boardView = false;
   String? _workspaceFilterId;
   final Map<String, TeamEntity> _teamCache = {};
   bool _loadingTeams = false;
@@ -325,6 +328,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
+                  TaskViewToggle(
+                    board: _boardView,
+                    onChanged: (board) => setState(() => _boardView = board),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   TaskStatusFilterChips(
                     selected: _filter,
                     tasks: _workspaceFilterId == null
@@ -440,6 +448,42 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
 
     final username = _githubUsername ?? '';
     final githubId = _githubId ?? '';
+
+    if (_boardView) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: constraints.maxHeight,
+              child: TaskKanbanBoard(
+                tasks: filtered,
+                canMove: (task) {
+                  final team = _teamFor(task);
+                  if (team == null) return false;
+                  return AccessControl.canTransitionTaskStatus(
+                    task: task,
+                    team: team,
+                    githubId: githubId,
+                    githubUsername: username,
+                    workspace: _workspaceFor(task.workspaceId),
+                  );
+                },
+                onOpen: _openDetail,
+                onMove: _transitionTask,
+                onRejected: (message) {
+                  CustomSnackBar.show(
+                    context: context,
+                    message: message,
+                    color: AppColors.error,
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      );
+    }
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(
