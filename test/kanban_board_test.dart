@@ -1,0 +1,121 @@
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/kanban_board.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+TasksEntity _task(String id, TaskStatus status) {
+  return TasksEntity(
+    id: id,
+    title: 'Task $id',
+    description: '',
+    assignees: const [],
+    priority: TaskPriority.medium,
+    workspaceId: 'ws',
+    teamId: 1,
+    status: status,
+    createdAt: DateTime.utc(2026, 1, 1),
+  );
+}
+
+void main() {
+  group('KanbanBoard', () {
+    test('columns are the current task statuses only', () {
+      expect(KanbanBoard.columns, [
+        TaskStatus.created,
+        TaskStatus.started,
+        TaskStatus.inProgress,
+        TaskStatus.completed,
+        TaskStatus.closed,
+      ]);
+      expect(
+        KanbanBoard.columns.map(KanbanBoard.columnLabel).toList(),
+        ['Created', 'Started', 'In Progress', 'Completed', 'Closed'],
+      );
+    });
+
+    test('groups tasks into their status columns', () {
+      final grouped = KanbanBoard.group([
+        _task('a', TaskStatus.created),
+        _task('b', TaskStatus.inProgress),
+        _task('c', TaskStatus.closed),
+        _task('d', TaskStatus.created),
+      ]);
+
+      expect(grouped[TaskStatus.created]!.map((t) => t.id), ['a', 'd']);
+      expect(grouped[TaskStatus.started], isEmpty);
+      expect(grouped[TaskStatus.inProgress]!.single.id, 'b');
+      expect(grouped[TaskStatus.completed], isEmpty);
+      expect(grouped[TaskStatus.closed]!.single.id, 'c');
+    });
+
+    test('allows the same manual moves as the status workflow', () {
+      expect(
+        KanbanBoard.evaluateMove(
+          task: _task('a', TaskStatus.created),
+          target: TaskStatus.started,
+        ).isAllowed,
+        isTrue,
+      );
+      expect(
+        KanbanBoard.evaluateMove(
+          task: _task('a', TaskStatus.started),
+          target: TaskStatus.completed,
+        ).isAllowed,
+        isTrue,
+      );
+      expect(
+        KanbanBoard.evaluateMove(
+          task: _task('a', TaskStatus.completed),
+          target: TaskStatus.started,
+        ).isAllowed,
+        isTrue,
+      );
+    });
+
+    test('rejects skipping ahead and other illegal manual moves', () {
+      final skipped = KanbanBoard.evaluateMove(
+        task: _task('a', TaskStatus.created),
+        target: TaskStatus.completed,
+      );
+      expect(skipped.isAllowed, isFalse);
+      expect(skipped.message, contains('Created'));
+      expect(skipped.message, contains('Completed'));
+
+      final sameColumn = KanbanBoard.evaluateMove(
+        task: _task('a', TaskStatus.started),
+        target: TaskStatus.started,
+      );
+      expect(sameColumn.isAllowed, isFalse);
+      expect(sameColumn.ignored, isTrue);
+    });
+
+    test('does not let a drag set Closed; merge is the GitHub path', () {
+      for (final status in [
+        TaskStatus.created,
+        TaskStatus.started,
+        TaskStatus.inProgress,
+        TaskStatus.completed,
+      ]) {
+        final result = KanbanBoard.evaluateMove(
+          task: _task('a', status),
+          target: TaskStatus.closed,
+        );
+        expect(result.isAllowed, isFalse, reason: status.name);
+        expect(result.message, contains('pull request'));
+      }
+    });
+
+    test('reopens a merged task only back to In Progress', () {
+      final reopen = KanbanBoard.evaluateMove(
+        task: _task('a', TaskStatus.closed),
+        target: TaskStatus.inProgress,
+      );
+      expect(reopen.isAllowed, isTrue);
+
+      final toCompleted = KanbanBoard.evaluateMove(
+        task: _task('a', TaskStatus.closed),
+        target: TaskStatus.completed,
+      );
+      expect(toCompleted.isAllowed, isFalse);
+    });
+  });
+}
