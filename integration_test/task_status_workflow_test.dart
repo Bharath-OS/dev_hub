@@ -49,7 +49,7 @@ void main() {
       await notifier.transitionTaskStatus(
         TransitionTaskStatusParams(
           task: task,
-          targetStatus: TaskStatus.inProgress,
+          targetStatus: TaskStatus.started,
           owner: 'acme',
           repo: 'dev-hub',
           workspaceId: IntegrationFixtures.workspaceId,
@@ -59,12 +59,12 @@ void main() {
       await tester.pump();
 
       var state = container.read(tasksProvider(key));
-      expect(state.tasks.single.status, TaskStatus.inProgress);
+      expect(state.tasks.single.status, TaskStatus.started);
 
       await notifier.transitionTaskStatus(
         TransitionTaskStatusParams(
           task: state.tasks.single,
-          targetStatus: TaskStatus.inReview,
+          targetStatus: TaskStatus.completed,
           owner: 'acme',
           repo: 'dev-hub',
           workspaceId: IntegrationFixtures.workspaceId,
@@ -74,11 +74,11 @@ void main() {
       await tester.pump();
 
       state = container.read(tasksProvider(key));
-      expect(state.tasks.single.status, TaskStatus.inReview);
+      expect(state.tasks.single.status, TaskStatus.completed);
       expect(state.error, isNull);
     });
 
-    testWidgets('blocks illegal todo → done transitions', (tester) async {
+    testWidgets('blocks illegal created → completed transitions', (tester) async {
       final task = IntegrationFixtures.task();
       final repo = FakeIssueRepository([
         FakeIssueRepository.fromTask(task),
@@ -109,7 +109,7 @@ void main() {
       final ok = await container.read(tasksProvider(key).notifier).transitionTaskStatus(
             TransitionTaskStatusParams(
               task: task,
-              targetStatus: TaskStatus.done,
+              targetStatus: TaskStatus.completed,
               owner: 'acme',
               repo: 'dev-hub',
               workspaceId: IntegrationFixtures.workspaceId,
@@ -118,7 +118,7 @@ void main() {
           );
       expect(ok, isFalse);
       final state = container.read(tasksProvider(key));
-      expect(state.tasks.single.status, TaskStatus.todo);
+      expect(state.tasks.single.status, TaskStatus.created);
       expect(state.error, contains('Cannot move'));
     });
 
@@ -129,7 +129,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: TaskStatusActions(
-              status: TaskStatus.done,
+              status: TaskStatus.completed,
               enabled: true,
               onTransition: (_) {},
             ),
@@ -139,11 +139,17 @@ void main() {
       expect(find.byType(FilledButton), findsOneWidget);
       expect(find.text('Reopen'), findsOneWidget);
       expect(
-        TaskStatusWorkflow.canTransition(TaskStatus.todo, TaskStatus.done),
+        TaskStatusWorkflow.canTransition(
+          TaskStatus.created,
+          TaskStatus.completed,
+        ),
         isFalse,
       );
       expect(
-        TaskStatusWorkflow.canTransition(TaskStatus.done, TaskStatus.inProgress),
+        TaskStatusWorkflow.canTransition(
+          TaskStatus.completed,
+          TaskStatus.started,
+        ),
         isTrue,
       );
     });

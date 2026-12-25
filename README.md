@@ -40,19 +40,15 @@ Every development team runs on at least three separate tools. A chat app (Slack)
 
 ### 💬 Real-time Communication (Built with BLoC)
 - **Real-time team chat** : Powered by Firestore snapshots with live delivery
-- **Rich message types** : Text, images, voice messages, PR event cards, location pins
+- **Rich message types** : Text, images, voice messages, and PR event cards
 - **Voice message recording** : Hold-to-record with waveform visualization and playback
 - **Message interactions** : Threaded replies, emoji reactions, long-press options
 - **Push notifications** : Via Firebase Cloud Messaging with deep linking to the exact screen
-- **Direct messaging** : 1-on-1 private conversations between workspace members
 
 ### ✅ GitHub-Native Task Management (Built with Riverpod)
-- **Task creation → GitHub Issue** : Every task created in DevHub creates a real GitHub Issue in the linked repository with the assignee's GitHub account tagged
-- **Kanban board** : Four-column board (To Do / In Progress / In Review / Done) that updates automatically from GitHub events
-- **Bidirectional webhook sync** : Via Supabase Edge Functions:
-  - PR opened referencing an issue → task moves to **In Review**, team lead notified
-  - PR approved → task flagged as approved
-  - PR merged → task moves to **Done**, GitHub Issue closes automatically
+- **Task creation** : A task starts as **Created**. Creating a GitHub Issue is optional, so non-technical work can stay in the workspace only
+- **Manual status** : The assignee marks the task **Started** or **In Progress**, then **Completed**
+- **GitHub webhook status** : Opening a pull request moves the linked task to **In Progress**. Merging the pull request moves it to **Closed**
   - PR closed without merge → task returns to **In Progress**
 - **PR event cards** : Auto-posted in team chat when a PR is opened or merged
 - **In-app PR approve :** Team leads can approve a PR directly from the task detail screen via GitHub API
@@ -69,11 +65,6 @@ Every development team runs on at least three separate tools. A chat app (Slack)
 - Pro features: unlimited workspaces, video calls, priority support
 - Razorpay recurring subscription with in-app payment flow
 - Subscription state managed in Firestore and enforced at the feature level
-
-### 📍 Location Sharing (Google Maps)
-- Drop a meeting location pin in any team chat or DM
-- Google Maps widget for picking current or custom location
-- Location messages render as tappable map thumbnails in chat
 
 ---
 
@@ -97,7 +88,7 @@ DevHub is built with **Clean Architecture**, strictly separating concerns across
 ┌────────────────────▼────────────────────────┐
 │                Data Layer                   │
 │  Firestore  ·  GitHub API  ·  Supabase      │
-│  FCM  ·  Agora  ·  Razorpay  ·  Google Maps │
+│  FCM  ·  Agora  ·  Razorpay                 │
 └─────────────────────────────────────────────┘
 ```
 
@@ -317,7 +308,6 @@ Before you begin, ensure you have the following installed and configured:
 - A [GitHub OAuth App](https://github.com/settings/developers) for authentication
 - An [Agora account](https://www.agora.io/) for audio/video calling
 - A [Razorpay account](https://razorpay.com/) (test mode) for subscription payments
-- A [Google Cloud project](https://console.cloud.google.com/) with Maps SDK for Android enabled
 
 ---
 
@@ -399,7 +389,6 @@ All sensitive configuration is handled through environment variables. Create a `
 | `GITHUB_WEBHOOK_SECRET` | Secret for validating webhook payloads | Create any strong random string |
 | `AGORA_APP_ID` | Agora project App ID | [Agora Console](https://console.agora.io/) |
 | `RAZORPAY_KEY_ID` | Razorpay API key (use test key during development) | [Razorpay Dashboard](https://dashboard.razorpay.com/) → Settings → API Keys |
-| `GOOGLE_MAPS_API_KEY` | Google Maps API key | [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials |
 | `SUPABASE_URL` | Your Supabase project URL | Supabase Dashboard → Settings → API |
 | `SUPABASE_ANON_KEY` | Supabase anonymous key | Same as above |
 
@@ -490,7 +479,6 @@ service cloud.firestore {
 | **Image Picker** | image_picker | `^1.x` |
 | **Image Caching** | cached_network_image | `^3.x` |
 | **Payments** | razorpay_flutter | `^1.x` |
-| **Maps** | google_maps_flutter | `^2.x` |
 | **Secure Storage** | flutter_secure_storage | `^9.x` |
 | **OAuth** | flutter_web_auth_2 | `^4.x` |
 | **Call Notifications** | flutter_callkit_incoming | `^2.x` |
@@ -520,13 +508,11 @@ service cloud.firestore {
 | ✅ | Workspace and team creation with GitHub API sync |
 | ✅ | Real-time team chat (text, images, voice messages) |
 | ✅ | Push notifications with deep linking |
-| ✅ | Direct messaging |
-| ✅ | Task creation → GitHub Issues via API |
-| ✅ | Kanban board with automatic GitHub webhook status updates |
+| ✅ | Task creation with an optional GitHub Issue |
+| ✅ | Task status updates from the app and from GitHub webhooks |
 | ✅ | PR event cards in team chat |
 | ✅ | Audio and video calling via Agora |
 | ✅ | Razorpay subscription (Free / Pro) |
-| ✅ | Google Maps location sharing in chat |
 | 🔄 | Stakeholder web portal (Google-authenticated, shareable project report) |
 | 🔄 | Milestone-based progress tracking |
 | 🔄 | GitHub Actions CI/CD status display |

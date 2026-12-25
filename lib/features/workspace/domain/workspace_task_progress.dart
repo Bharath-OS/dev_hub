@@ -30,7 +30,7 @@ class WorkspaceTaskProgress {
       hasTasks ? '$doneCount of $totalCount tasks done' : 'No tasks yet';
 
   String get weightedDetailLabel => hasTasks
-      ? 'Includes ${(inReviewWeight * 100).round()}% credit for in-review'
+      ? 'Includes ${(inReviewWeight * 100).round()}% credit for started or in-progress tasks'
       : 'Add tasks to track workspace progress';
 }
 
@@ -57,32 +57,33 @@ class WorkspaceTaskProgressCalculator {
     }
 
     var done = 0;
-    var inReview = 0;
+    var active = 0;
     var inProgress = 0;
     var todo = 0;
 
     for (final task in tasks) {
       switch (task.status) {
-        case TaskStatus.done:
+        case TaskStatus.completed:
+        case TaskStatus.closed:
           done++;
-        case TaskStatus.inReview:
-          inReview++;
+        case TaskStatus.started:
+          active++;
         case TaskStatus.inProgress:
           inProgress++;
-        case TaskStatus.todo:
+          active++;
+        case TaskStatus.created:
           todo++;
       }
     }
 
     final total = tasks.length;
-    final weighted =
-        (done + (inReviewWeight * inReview)) / total;
+    final weighted = (done + (inReviewWeight * active)) / total;
     final ratio = weighted.clamp(0.0, 1.0);
 
     return WorkspaceTaskProgress(
       totalCount: total,
       doneCount: done,
-      inReviewCount: inReview,
+      inReviewCount: active,
       inProgressCount: inProgress,
       todoCount: todo,
       ratio: ratio,

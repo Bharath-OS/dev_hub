@@ -2,19 +2,36 @@ import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 
 /// Pure-Dart workflow rules for DevHub task status (Firestore `state` field).
+///
+/// Manual path: Created → Started or In Progress → Completed.
+/// GitHub path: a linked pull request moves the task to In Progress, and a
+/// merge moves it to Closed. Those webhook writes do not go through this class.
 class TaskStatusWorkflow {
   TaskStatusWorkflow._();
 
   static const Map<TaskStatus, Set<TaskStatus>> _allowed = {
-    TaskStatus.todo: {TaskStatus.inProgress},
-    TaskStatus.inProgress: {
-      TaskStatus.inReview,
-      TaskStatus.done,
-      TaskStatus.todo,
+    TaskStatus.created: {TaskStatus.started, TaskStatus.inProgress},
+    TaskStatus.started: {
+      TaskStatus.inProgress,
+      TaskStatus.completed,
+      TaskStatus.created,
     },
-    TaskStatus.inReview: {TaskStatus.done, TaskStatus.inProgress},
-    TaskStatus.done: {TaskStatus.inProgress},
+    TaskStatus.inProgress: {
+      TaskStatus.completed,
+      TaskStatus.started,
+      TaskStatus.created,
+    },
+    TaskStatus.completed: {TaskStatus.started},
+    TaskStatus.closed: {TaskStatus.inProgress},
   };
+
+  static bool isFinished(TaskStatus status) {
+    return status == TaskStatus.completed || status == TaskStatus.closed;
+  }
+
+  static bool isTerminalFirestoreState(String? state) {
+    return state == 'completed' || state == 'closed';
+  }
 
   static bool canTransition(TaskStatus from, TaskStatus to) {
     if (from == to) return false;
@@ -29,22 +46,36 @@ class TaskStatusWorkflow {
 
   static TaskStatus? primaryTransition(TaskStatus from) {
     return switch (from) {
-      TaskStatus.todo => TaskStatus.inProgress,
-      TaskStatus.inProgress => TaskStatus.inReview,
-      TaskStatus.inReview => TaskStatus.done,
-      TaskStatus.done => TaskStatus.inProgress,
+      TaskStatus.created => TaskStatus.started,
+      TaskStatus.started => TaskStatus.completed,
+      TaskStatus.inProgress => TaskStatus.completed,
+      TaskStatus.completed => TaskStatus.started,
+      TaskStatus.closed => TaskStatus.inProgress,
+    };
+  }
+
+  static String label(TaskStatus status) {
+    return switch (status) {
+      TaskStatus.created => 'Created',
+      TaskStatus.started => 'Started',
+      TaskStatus.inProgress => 'In Progress',
+      TaskStatus.completed => 'Completed',
+      TaskStatus.closed => 'Closed',
     };
   }
 
   static String actionLabel(TaskStatus from, TaskStatus to) {
     return switch ((from, to)) {
-      (TaskStatus.todo, TaskStatus.inProgress) => 'Start work',
-      (TaskStatus.inProgress, TaskStatus.inReview) => 'Submit for review',
-      (TaskStatus.inProgress, TaskStatus.done) => 'Mark done',
-      (TaskStatus.inReview, TaskStatus.done) => 'Mark done',
-      (TaskStatus.inReview, TaskStatus.inProgress) => 'Back to in progress',
-      (TaskStatus.inProgress, TaskStatus.todo) => 'Move to To Do',
-      (TaskStatus.done, TaskStatus.inProgress) => 'Reopen',
+      (TaskStatus.created, TaskStatus.started) => 'Start work',
+      (TaskStatus.created, TaskStatus.inProgress) => 'Mark in progress',
+      (TaskStatus.started, TaskStatus.inProgress) => 'Mark in progress',
+      (TaskStatus.started, TaskStatus.completed) => 'Mark completed',
+      (TaskStatus.inProgress, TaskStatus.completed) => 'Mark completed',
+      (TaskStatus.started, TaskStatus.created) => 'Move to Created',
+      (TaskStatus.inProgress, TaskStatus.created) => 'Move to Created',
+      (TaskStatus.inProgress, TaskStatus.started) => 'Mark started',
+      (TaskStatus.completed, TaskStatus.started) => 'Reopen',
+      (TaskStatus.closed, TaskStatus.inProgress) => 'Reopen',
       _ => 'Update status',
     };
   }
@@ -59,46 +90,57 @@ class TaskStatusWorkflow {
     final title = taskTitle.trim().isEmpty ? 'a task' : taskTitle.trim();
     final actor = actorName.trim().isEmpty ? 'Someone' : actorName.trim();
     return switch ((from, to)) {
-      (TaskStatus.todo, TaskStatus.inProgress) => '$actor started $title',
-      (_, TaskStatus.inReview) => '$actor submitted $title for review',
-      (_, TaskStatus.done) => '$actor completed $title',
-      (TaskStatus.done, _) => '$actor reopened $title',
-      (_, TaskStatus.todo) => '$actor moved $title to To Do',
-      (TaskStatus.inReview, TaskStatus.inProgress) =>
-        '$actor moved $title back to In Progress',
+      (TaskStatus.created, TaskStatus.started) => '$actor started $title',
+      (_, TaskStatus.inProgress) => '$actor marked $title in progress',
+      (_, TaskStatus.completed) => '$actor completed $title',
+      (TaskStatus.completed, _) => '$actor reopened $title',
+      (TaskStatus.closed, _) => '$actor reopened $title',
+      (_, TaskStatus.created) => '$actor moved $title to Created',
+      (_, TaskStatus.started) => '$actor marked $title started',
       _ => '$actor updated $title',
     };
   }
 
   static String activityMessage(TaskStatus from, TaskStatus to) {
     return switch ((from, to)) {
-      (TaskStatus.todo, TaskStatus.inProgress) => 'started work on this task',
-      (_, TaskStatus.inReview) => 'submitted this task for review',
-      (_, TaskStatus.done) => 'marked this task as complete',
-      (TaskStatus.done, _) => 'reopened this task',
-      (_, TaskStatus.todo) => 'moved this task to To Do',
-      (TaskStatus.inReview, TaskStatus.inProgress) =>
-        'moved this task back to In Progress',
+      (TaskStatus.created, TaskStatus.started) => 'started work on this task',
+      (_, TaskStatus.inProgress) => 'marked this task in progress',
+      (_, TaskStatus.completed) => 'marked this task as complete',
+      (TaskStatus.completed, _) => 'reopened this task',
+      (TaskStatus.closed, _) => 'reopened this task',
+      (_, TaskStatus.created) => 'moved this task to Created',
+      (_, TaskStatus.started) => 'marked this task as started',
       _ => 'updated task status',
     };
   }
 
   static String firestoreStateFor(TaskStatus status) {
     return switch (status) {
-      TaskStatus.todo => 'open',
+      TaskStatus.created => 'created',
+      TaskStatus.started => 'started',
       TaskStatus.inProgress => 'in_progress',
-      TaskStatus.inReview => 'in_review',
-      TaskStatus.done => 'closed',
+      TaskStatus.completed => 'completed',
+      TaskStatus.closed => 'closed',
     };
   }
 
+  /// Accepts the current states and the older `open` / `in_review` values.
   static TaskStatus fromFirestoreState(String state) {
     return switch (state) {
-      'closed' => TaskStatus.done,
+      'closed' => TaskStatus.closed,
+      'completed' => TaskStatus.completed,
       'in_progress' => TaskStatus.inProgress,
-      'in_review' => TaskStatus.inReview,
-      _ => TaskStatus.todo,
+      'started' => TaskStatus.started,
+      'in_review' => TaskStatus.inProgress,
+      _ => TaskStatus.created,
     };
+  }
+
+  /// GitHub Issues only accept `open` / `closed`.
+  static String? githubIssueStateFor(String? firestoreState) {
+    if (firestoreState == null) return null;
+    if (isTerminalFirestoreState(firestoreState)) return 'closed';
+    return 'open';
   }
 
   /// GitHub Issues only accept `open` / `closed`; intermediate workflow
@@ -107,8 +149,9 @@ class TaskStatusWorkflow {
     required String? previousFirestoreState,
     required String newFirestoreState,
   }) {
-    if (newFirestoreState == 'closed') return true;
-    return (previousFirestoreState == 'closed') && newFirestoreState != 'closed';
+    if (isTerminalFirestoreState(newFirestoreState)) return true;
+    return isTerminalFirestoreState(previousFirestoreState) &&
+        !isTerminalFirestoreState(newFirestoreState);
   }
 
   static UpdateIssueParams buildUpdateParams({
@@ -123,8 +166,7 @@ class TaskStatusWorkflow {
     String? actorDisplayName,
   }) {
     final state = firestoreStateFor(targetStatus);
-    final reopening =
-        task.status == TaskStatus.done && targetStatus != TaskStatus.done;
+    final reopening = isFinished(task.status) && !isFinished(targetStatus);
 
     return UpdateIssueParams(
       issueId: task.id,
@@ -133,7 +175,7 @@ class TaskStatusWorkflow {
       workspaceId: workspaceId,
       teamId: teamId,
       state: state,
-      stateReason: targetStatus == TaskStatus.done
+      stateReason: isFinished(targetStatus)
           ? 'completed'
           : (reopening ? 'reopened' : null),
       actorLogin: actorLogin,

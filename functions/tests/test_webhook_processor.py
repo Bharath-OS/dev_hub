@@ -39,7 +39,7 @@ def test_processor_updates_task_on_pr_opened():
     assert result["ok"] is True
     assert result["updated"] == 1
     task = store.get_task("ws1", "team1", "42")
-    assert task["state"] == "in_review"
+    assert task["state"] == "in_progress"
     assert task["linked_pr"]["number"] == 99
     assert len(store.activities("ws1", "team1", "42")) == 1
     assert len(chat.messages) == 1

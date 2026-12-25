@@ -10,11 +10,11 @@ This report lists product work that is still missing or only partly built. READM
 | Feature | Status | Notes |
 | :--- | :--- | :--- |
 | Kanban board | Missing | Tasks are list-based. There is no To Do / In Progress / In Review / Done board. |
-| Direct messages | Missing | Chat is team rooms only. README still advertises 1:1 DMs. |
+| Direct messages | Removed from product scope | Chat stays team rooms only. |
 | Calls tab | Placeholder | Bottom nav Calls screen only says to start calls from team chat. Call history lives in the team chat menu. |
 | In-app PR approve | Missing | Task detail can open GitHub. Team leads cannot approve a PR inside DevHub. |
 | Chat reactions, threads, replies | Missing | Messages are send/receive plus media, task cards, and PR cards. |
-| Location pins | Missing | README feature; no Maps integration. |
+| Location pins | Removed from product scope | Maps are not part of the app. |
 | Payments / Razorpay | Missing | Profile previously showed a fake Premium plan. That fake UI was replaced with a Free plan label. |
 | Stakeholder web portal in this repo | External | Invite emails point at `https://devhub-stakeholders.web.app`. The portal source is not in this Flutter repo. |
 | Link an already-installed GitHub App | Missing | Workspace status is read only from `Workspaces/{id}.githubAppInstallation`. Installing the app on GitHub without the in-app Connect flow does not write that field. |
@@ -39,8 +39,7 @@ This report lists product work that is still missing or only partly built. READM
 These add surface area without helping a recruiter demo of the current product:
 
 - Razorpay subscriptions
-- Google Maps location sharing
-- Direct messages, until team chat search, mute, and media feel finished
+Direct messages and Google Maps are no longer product features.
 
 ## Suggested completion order
 

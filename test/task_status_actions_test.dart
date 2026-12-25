@@ -11,7 +11,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: TaskStatusActions(
-              status: TaskStatus.todo,
+              status: TaskStatus.created,
               enabled: true,
               onTransition: (_) {},
             ),
@@ -20,10 +20,10 @@ void main() {
       );
 
       expect(find.text('Start work'), findsOneWidget);
-      expect(find.text('Mark as complete'), findsNothing);
+      expect(find.text('Mark completed'), findsNothing);
     });
 
-    testWidgets('shows submit for review and mark done when in progress', (
+    testWidgets('shows mark completed when in progress', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -38,8 +38,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Submit for review'), findsOneWidget);
-      expect(find.text('Mark done'), findsOneWidget);
+      expect(find.text('Submit for review'), findsNothing);
+      expect(find.text('Mark completed'), findsOneWidget);
     });
 
     testWidgets('invokes callback on primary action tap', (tester) async {
@@ -48,7 +48,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: TaskStatusActions(
-              status: TaskStatus.todo,
+              status: TaskStatus.created,
               enabled: true,
               onTransition: (s) => chosen = s,
             ),
@@ -58,7 +58,7 @@ void main() {
 
       await tester.tap(find.text('Start work'));
       await tester.pump();
-      expect(chosen, TaskStatus.inProgress);
+      expect(chosen, TaskStatus.started);
     });
 
     testWidgets('primary action label uses onPrimary for contrast', (
@@ -68,7 +68,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: TaskStatusActions(
-              status: TaskStatus.todo,
+              status: TaskStatus.created,
               enabled: true,
               onTransition: (_) {},
             ),
@@ -85,7 +85,7 @@ void main() {
         const MaterialApp(
           home: Scaffold(
             body: TaskStatusActions(
-              status: TaskStatus.todo,
+              status: TaskStatus.created,
               enabled: false,
               onTransition: _noop,
             ),

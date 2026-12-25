@@ -138,8 +138,8 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     if (!mounted) return;
 
     if (success) {
-      final doneMessage = target == TaskStatus.done
-          ? '$label — GitHub issue closed'
+      final doneMessage = TaskStatusWorkflow.isFinished(target)
+          ? '$label — task finished'
           : label;
       CustomSnackBar.show(
         context: context,
@@ -215,7 +215,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       statusFilter: _filter,
     );
     final openCount = tasksState.tasks
-        .where((t) => t.status != TaskStatus.done)
+        .where((t) => !t.isFinished)
         .length;
 
     return Scaffold(

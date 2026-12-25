@@ -15,9 +15,9 @@ extension TaskListFilterX on TaskListFilter {
       case TaskListFilter.all:
         return true;
       case TaskListFilter.open:
-        return task.status != TaskStatus.done;
+        return !task.isFinished;
       case TaskListFilter.completed:
-        return task.status == TaskStatus.done;
+        return task.isFinished;
       case TaskListFilter.overdue:
         return task.isOverdue;
     }

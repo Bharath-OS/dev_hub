@@ -43,6 +43,14 @@ class TaskStore(Protocol):
     ) -> None:
         ...
 
+    def get_task_state(
+        self,
+        workspace_id: str,
+        team_id: str,
+        issue_number: str,
+    ) -> str | None:
+        ...
+
     def get_task_title(
         self,
         workspace_id: str,

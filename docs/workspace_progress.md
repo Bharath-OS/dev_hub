@@ -6,8 +6,8 @@ The workspace hub shows **task progress** across every team in the workspace. Mi
 
 Let:
 
-- `done` = tasks in **Done** (`closed` in Firestore)
-- `review` = tasks in **In review** (`in_review`)
+- `done` = tasks in **Completed** or **Closed**
+- `review` = tasks in **Started** or **In Progress**
 - `total` = all tasks loaded for the workspace’s teams
 
 If `total == 0`, progress is **empty**: ratio `0`, UI copy **“No tasks yet”**, and no percentage bar fill.
@@ -20,12 +20,12 @@ ratio = clamp(weighted / total, 0, 1)
 percent = round(ratio × 100)
 ```
 
-Default **`w = 0.5`** (half credit for in-review). In-progress and to-do tasks contribute `0` to the weighted numerator but still count toward `total`.
+Default **`w = 0.5`** (half credit for started or in-progress). Created tasks contribute `0` to the weighted numerator but still count toward `total`.
 
 ## Display
 
 - Primary label: **`{done} of {total} tasks done`**
-- Secondary hint when tasks exist: notes that in-review counts at 50% toward the bar
+- Secondary hint when tasks exist: notes that started or in-progress tasks count at 50% toward the bar
 - Overall progress card and overview widgets use the same `WorkspaceTaskProgressCalculator` (Riverpod `workspaceTaskProgressProvider`)
 
 ## Data source

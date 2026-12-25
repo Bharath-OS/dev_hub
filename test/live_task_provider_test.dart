@@ -9,6 +9,10 @@ class _FakeIssueRemoteDatasource implements IssueRemoteDatasource {
   _FakeIssueRemoteDatasource(this.stream);
 
   @override
+  String newTaskId({required String workspaceId, required String teamId}) =>
+      'local-task';
+
+  @override
   Stream<IssueModel?> watchIssue({
     required String workspaceId,
     required String teamId,
@@ -82,7 +86,7 @@ void main() {
         .map((issue) => issue!.toEntity())
         .first;
 
-    expect(entity.status, TaskStatus.inReview);
+    expect(entity.status, TaskStatus.inProgress);
     expect(entity.title, 'Live');
   });
 }

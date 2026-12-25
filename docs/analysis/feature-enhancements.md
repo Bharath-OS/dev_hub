@@ -38,12 +38,12 @@ These raise the demo without overwhelming the current navigation.
 
 1. **Calls tab as history.** Replace the placeholder with recent team calls and a shortcut back to the team chat.
 2. **Kanban using existing statuses.** Four columns, same tasks, no new workflow. This matches the README promise and is easy to explain.
-3. **Task detail timeline.** Created → in progress → PR opened → merged. Most of this data already exists in activity and chat cards.
+3. **Task detail timeline.** Show the real lifecycle: Created, then Started or In Progress, then Completed for manual work. A linked pull request moves the task to In Progress, and a merge moves it to Closed. Do not add PR-opened or merged as task statuses.
 4. **Workspace setup checklist.** Invite members, connect GitHub App, create first milestone, create first task. Reduces first-run friction.
 5. **Notification inbox.** A simple list of task, PR, chat, and call events. Push already exists.
 6. **Empty and error states with the next action.** Example: permission denied should say whether rules, membership, or the signed-in GitHub account is the problem.
 
-Skip for now: DMs, Maps, payments, reactions, and a second task system beside GitHub Issues.
+Skip for now: payments, reactions, and a second task system beside GitHub Issues. Direct messages and Maps are out of the product.
 
 ## Stakeholder portal
 

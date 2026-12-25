@@ -17,7 +17,7 @@ void main() {
     tester,
   ) async {
     final team = IntegrationFixtures.team();
-    final done = IntegrationFixtures.task(id: 't-done', status: TaskStatus.done);
+    final done = IntegrationFixtures.task(id: 't-done', status: TaskStatus.completed);
     final inProgress = IntegrationFixtures.task(
       id: 't-ip',
       status: TaskStatus.inProgress,

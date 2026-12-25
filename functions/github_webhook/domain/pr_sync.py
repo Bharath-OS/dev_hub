@@ -42,7 +42,7 @@ def build_pr_task_patch(
     new_state: str | None = None
 
     if action in ("opened", "reopened"):
-        new_state = "in_review"
+        new_state = "in_progress"
         activity_type = "prOpened"
         message = f"opened pull request #{pr_number}"
     elif action == "closed" and merged:
