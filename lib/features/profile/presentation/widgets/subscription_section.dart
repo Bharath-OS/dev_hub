@@ -1,13 +1,39 @@
+import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan_catalog.dart';
+import 'package:dev_hub/features/subscription/domain/workspace_creation_policy.dart';
+import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 
-class SubscriptionSection extends StatelessWidget {
+class SubscriptionSection extends ConsumerWidget {
   const SubscriptionSection({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = context.watch<AuthBloc>().state;
+    final uid = auth is AuthenticatedState ? auth.user.id : '';
+    final billing = ref.watch(userBillingSnapshotProvider(uid));
+
+    final planLabel = billing.maybeWhen(
+      data: (s) => SubscriptionPlanCatalog.forPlan(s.plan).title,
+      orElse: () =>
+          SubscriptionPlanCatalog.forPlan(SubscriptionPlan.free).title,
+    );
+    final subtitle = billing.maybeWhen(
+      data: (s) => s.plan.isPro
+          ? 'Unlimited workspaces'
+          : 'Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces you create',
+      orElse: () =>
+          'Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces you create',
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -25,10 +51,11 @@ class SubscriptionSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.borderOf(context)),
           ),
-          child: const ProfileTileItem(
+          child: ProfileTileItem(
             icon: Icons.workspace_premium,
-            title: 'Free',
-            subtitle: 'All current DevHub features are included',
+            title: planLabel,
+            subtitle: subtitle,
+            onTap: () => context.push(AppRoutePaths.subscriptionManage),
           ),
         ),
       ],

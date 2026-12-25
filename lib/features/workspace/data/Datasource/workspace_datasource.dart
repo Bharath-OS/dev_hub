@@ -52,13 +52,23 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
       memberUids: params.memberUids,
     );
     try {
-      await _firestoreService.create(
-        FirestoreParams(
-          collectionPath: collectionPath,
-          id: workspace.id,
-          data: workspace.toMap(),
-        ),
-      );
+      final ownerUid = params.ownerFirebaseUid?.trim() ?? '';
+      if (ownerUid.isNotEmpty) {
+        await _firestoreService.createWorkspaceWithCreatedCount(
+          workspaceCollectionPath: collectionPath,
+          workspaceId: workspace.id,
+          workspaceData: workspace.toMap(),
+          ownerFirebaseUid: ownerUid,
+        );
+      } else {
+        await _firestoreService.create(
+          FirestoreParams(
+            collectionPath: collectionPath,
+            id: workspace.id,
+            data: workspace.toMap(),
+          ),
+        );
+      }
       return workspace;
     } catch (e) {
       throw Exception(e.toString());
