@@ -31,6 +31,7 @@ from github_app.callables import (  # noqa: E402,F401
     prepare_github_app_install,
     refresh_github_app_installation,
     sync_team_github,
+    add_repo_collaborator,
 )
 
 

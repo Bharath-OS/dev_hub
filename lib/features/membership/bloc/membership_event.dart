@@ -12,14 +12,19 @@ class InviteMembersEvent extends MembershipEvent {
   /// repository collaborators).
   final TeamEntity? team;
 
+  /// When true, also grant GitHub repository collaborator access after the
+  /// Firestore membership write succeeds.
+  final bool grantRepoAccess;
+
   const InviteMembersEvent({
     required this.invitees,
     required this.workspace,
     this.team,
+    this.grantRepoAccess = false,
   });
 
   @override
-  List<Object?> get props => [invitees, workspace, team];
+  List<Object?> get props => [invitees, workspace, team, grantRepoAccess];
 }
 
 class RemoveTeamMemberEvent extends MembershipEvent {
@@ -40,8 +45,14 @@ class RemoveTeamMemberEvent extends MembershipEvent {
   });
 
   @override
-  List<Object?> get props =>
-      [orgName, teamSlug, workspaceId, teamId, memberUid, username];
+  List<Object?> get props => [
+    orgName,
+    teamSlug,
+    workspaceId,
+    teamId,
+    memberUid,
+    username,
+  ];
 }
 
 class UpdateTeamMemberRoleEvent extends MembershipEvent {
@@ -69,16 +80,16 @@ class UpdateTeamMemberRoleEvent extends MembershipEvent {
 
   @override
   List<Object?> get props => [
-        orgName,
-        teamSlug,
-        workspaceId,
-        teamId,
-        memberUid,
-        username,
-        role,
-        owner,
-        repo,
-      ];
+    orgName,
+    teamSlug,
+    workspaceId,
+    teamId,
+    memberUid,
+    username,
+    role,
+    owner,
+    repo,
+  ];
 }
 
 /// Backfills the signed-in user into team Members when missing (e.g. creator).
@@ -107,14 +118,14 @@ class EnsureSelfOnTeamEvent extends MembershipEvent {
 
   @override
   List<Object?> get props => [
-        workspaceId,
-        teamId,
-        memberUid,
-        username,
-        displayName,
-        avatarUrl,
-        email,
-        role,
-        isTeamLead,
-      ];
+    workspaceId,
+    teamId,
+    memberUid,
+    username,
+    displayName,
+    avatarUrl,
+    email,
+    role,
+    isTeamLead,
+  ];
 }

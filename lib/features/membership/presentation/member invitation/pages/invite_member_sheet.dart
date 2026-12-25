@@ -20,11 +20,7 @@ class InviteMemberSheet extends StatefulWidget {
   final WorkspaceEntity workspace;
   final TeamEntity? team;
 
-  const InviteMemberSheet({
-    super.key,
-    required this.workspace,
-    this.team,
-  });
+  const InviteMemberSheet({super.key, required this.workspace, this.team});
 
   @override
   State<InviteMemberSheet> createState() => _InviteMemberSheetState();
@@ -36,6 +32,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
 
   // List of members added to the invitation
   final List<InvitedUserEntity> _selectedUsers = [];
+  bool _grantRepoAccess = false;
 
   /// Last organization member list loaded by [ProfileBloc] for this workspace's
   /// organization. Cached because invitation states replace [ProfileState] while
@@ -132,7 +129,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           if (state.failureCount == 0) {
             final successMessage = widget.team != null
                 ? 'Added ${state.successCount} member(s) to ${widget.team!.name}.'
-                : 'Repository access confirmed for ${state.successCount} member(s).';
+                : 'Added ${state.successCount} member(s) to this workspace.';
             CustomSnackBar.show(
               context: context,
               message: successMessage,
@@ -203,6 +200,29 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
               _buildMessageField(),
               const SizedBox(height: AppSpacing.xl),
 
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _grantRepoAccess,
+                onChanged: isInviting
+                    ? null
+                    : (value) =>
+                          setState(() => _grantRepoAccess = value ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  'Also grant GitHub repository access',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  'Leave this off to add the person in Dev Hub only.',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+
               // Send Invite Primary Button
               _buildSendInviteButton(isInviting),
             ],
@@ -243,11 +263,8 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         const SizedBox(height: AppSpacing.xs),
         Text(
           widget.team != null
-              ? 'Add ${widget.workspace.githubOrgLogin} members to '
-                  '${widget.team!.name}. They inherit the team\'s base repo '
-                  'access (${widget.team!.permission.isNotEmpty ? widget.team!.permission : 'push'}).'
-              : 'Give ${widget.workspace.githubOrgLogin} members access to '
-                  '${widget.workspace.repositoryName}.',
+              ? 'Choose people for ${widget.team!.name}. This adds them to this team in Dev Hub. GitHub repository access is separate.'
+              : 'Choose people to add to this workspace in Dev Hub. GitHub repository access is separate.',
           style: AppTextStyles.body.copyWith(
             color: AppColors.secondary,
             fontSize: 14,
@@ -528,6 +545,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                     invitees: _selectedUsers,
                     workspace: widget.workspace,
                     team: widget.team,
+                    grantRepoAccess: _grantRepoAccess,
                   ),
                 );
               },

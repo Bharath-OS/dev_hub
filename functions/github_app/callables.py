@@ -16,6 +16,7 @@ from github_app.installation_store import (
     write_workspace_installation,
 )
 from github_app.refresh_installation import resolve_installation_lookup
+from github_app.repo_collaborator import grant_repo_collaborator
 from github_app.state_token import sign_setup_state
 from github_app.sync_team import sync_team_repository
 
@@ -203,3 +204,49 @@ def sync_team_github(req: https_fn.CallableRequest) -> dict[str, Any]:
             code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
             message=str(exc),
         ) from exc
+
+
+@https_fn.on_call(
+    secrets=[
+        "GITHUB_APP_ID",
+        "GITHUB_APP_PRIVATE_KEY",
+    ]
+)
+def add_repo_collaborator(req: https_fn.CallableRequest) -> dict[str, Any]:
+    data = req.data if isinstance(req.data, dict) else {}
+    workspace_id = str(data.get("workspaceId") or "").strip()
+    owner = str(data.get("owner") or "").strip()
+    repo = str(data.get("repo") or "").strip()
+    username = str(data.get("username") or "").strip()
+    permission = str(data.get("permission") or "").strip()
+    github_id = _caller_github_id(req)
+    if not workspace_id or not github_id:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="workspaceId and authenticated user are required",
+        )
+    db = firestore.client()
+    if not _is_workspace_admin(db, workspace_id, github_id):
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+            message="Only workspace admins can grant repository access",
+        )
+    snap = db.collection("Workspaces").document(workspace_id).get()
+    workspace = snap.to_dict() or {}
+    if not owner:
+        owner = str(workspace.get("Organization Name") or "").strip()
+    result = grant_repo_collaborator(
+        workspace=workspace,
+        owner=owner,
+        repo=repo,
+        username=username,
+        permission=permission,
+        get_token=gh_client.get_installation_access_token,
+        put_collaborator=gh_client.put_repo_collaborator,
+    )
+    if not result.ok:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            message=result.error or "Could not grant repository access.",
+        )
+    return {"status": result.status, "username": username, "permission": permission}

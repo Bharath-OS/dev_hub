@@ -36,6 +36,12 @@ abstract interface class MembershipRepository {
     InvitationParams params,
   );
 
+  /// Adds [params.userName] to the workspace in Firestore only.
+  /// Repository access is a separate collaborator grant.
+  Future<Either<Failure, MemberAddedSuccess>> addWorkspaceMember(
+    InvitationParams params,
+  );
+
   /// Removes [username] from the GitHub team and drops [teamId] from their
   /// workspace Member doc (`team_ids` / `team_roles`). Deletes the workspace
   /// Member + `memberUids` entry when they have no remaining teams.

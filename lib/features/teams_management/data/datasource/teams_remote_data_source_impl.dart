@@ -6,6 +6,8 @@ import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
 abstract interface class TeamsRemoteDataSource {
   Future<TeamModel> createTeam(TeamModel team);
 
+  Future<List<TeamModel>> listTeams(String workspaceId);
+
   Future<void> deleteTeam({required String workspaceId, required int teamId});
 
   /// [memberGithubId] is the stable GitHub numeric id (string).
@@ -46,6 +48,19 @@ class TeamsRemoteDataSourceImpl implements TeamsRemoteDataSource {
   }
 
   @override
+  Future<List<TeamModel>> listTeams(String workspaceId) async {
+    final snapshot = await _remoteDatabaseService
+        .readAll(
+          FirestoreParams(
+            collectionPath: 'Workspaces/$workspaceId/$_teamCollectionName',
+            orderByField: null,
+          ),
+        )
+        .first;
+    return snapshot.docs.map((doc) => TeamModel.fromMap(doc.data())).toList();
+  }
+
+  @override
   Future<Stream<List<TeamEntity>>> getTeams(
     String workspaceId, {
     String? memberGithubId,
@@ -71,10 +86,8 @@ class TeamsRemoteDataSourceImpl implements TeamsRemoteDataSource {
 
           if (githubId.isNotEmpty || username.isNotEmpty) {
             teams = teams.where((team) {
-              final ids =
-                  team.membersIds.map((e) => e.toLowerCase()).toSet();
-              if (githubId.isNotEmpty &&
-                  ids.contains(githubId.toLowerCase())) {
+              final ids = team.membersIds.map((e) => e.toLowerCase()).toSet();
+              if (githubId.isNotEmpty && ids.contains(githubId.toLowerCase())) {
                 return true;
               }
               if (username.isNotEmpty && ids.contains(username)) {

@@ -1,7 +1,6 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
-import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_github_datasource.dart';
 import 'package:dev_hub/features/teams_management/data/datasource/teams_remote_data_source_impl.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
@@ -75,6 +74,7 @@ class _MemoryTeams implements TeamsRemoteDataSource {
     return team;
   }
 
+  @override
   Future<List<TeamModel>> listTeams(String workspaceId) async {
     return byWorkspace[workspaceId]?.values.toList() ?? const [];
   }
@@ -185,7 +185,6 @@ void main() {
     github = _RecordingGitHub();
     remote = _MemoryTeams();
     repo = TeamsRepositoryImpl(
-      gitHubDataSource: github,
       remoteDataSource: remote,
       workspaceDataSource: _MemoryWorkspace(),
       membershipFirestore: _MemoryMembers(),
