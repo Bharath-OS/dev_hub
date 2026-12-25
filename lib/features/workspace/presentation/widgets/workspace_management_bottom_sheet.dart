@@ -4,7 +4,9 @@ import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.da
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dev_hub/shared/presentation/widgets/entity_avatar_upload_field.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:dev_hub/features/subscription/presentation/workspace_creation_guard.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -43,7 +45,7 @@ class WorkspaceManagementBottomSheet extends StatelessWidget {
   }
 }
 
-class _WorkspaceManagementBottomSheetBody extends StatefulWidget {
+class _WorkspaceManagementBottomSheetBody extends ConsumerStatefulWidget {
   final String title;
   final String description;
   final bool isEditing;
@@ -57,12 +59,12 @@ class _WorkspaceManagementBottomSheetBody extends StatefulWidget {
   });
 
   @override
-  State<_WorkspaceManagementBottomSheetBody> createState() =>
+  ConsumerState<_WorkspaceManagementBottomSheetBody> createState() =>
       _WorkspaceManagementBottomSheetBodyState();
 }
 
 class _WorkspaceManagementBottomSheetBodyState
-    extends State<_WorkspaceManagementBottomSheetBody> {
+    extends ConsumerState<_WorkspaceManagementBottomSheetBody> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   late final TextEditingController _repoDisplayController;
@@ -441,7 +443,7 @@ class _WorkspaceManagementBottomSheetBodyState
                       return ElevatedButton(
                         onPressed: (isLoading || !isEnabled)
                             ? null
-                            : () {
+                            : () async {
                                 final name = _nameController.text.trim();
                                 final description = _descriptionController.text
                                     .trim();
@@ -538,6 +540,14 @@ class _WorkspaceManagementBottomSheetBodyState
                                     return;
                                   }
 
+                                  if (!await ensureCanCreateWorkspace(
+                                    context,
+                                    ref,
+                                  )) {
+                                    return;
+                                  }
+                                  if (!context.mounted) return;
+
                                   context.read<WorkspaceActionBloc>().add(
                                     CreateWorkspaceEvent(
                                       WorkspaceParams(
@@ -555,6 +565,7 @@ class _WorkspaceManagementBottomSheetBodyState
                                         avatarFile: avatarFile,
                                         createdAt: DateTime.now(),
                                         updatedAt: DateTime.now(),
+                                        ownerFirebaseUid: authState.user.id,
                                       ),
                                     ),
                                   );

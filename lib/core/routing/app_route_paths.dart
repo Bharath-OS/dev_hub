@@ -12,6 +12,8 @@ abstract final class AppRoutePaths {
   static const homeTasks = '/home/tasks';
   static const homeCalls = '/home/calls';
   static const homeProfile = '/home/profile';
+  static const subscriptionManage = '/home/profile/subscription';
+  static const subscriptionPlans = '/home/profile/subscription/plans';
 
   static const callOutgoing = '/call/outgoing';
   static const callIncoming = '/call/incoming';
@@ -36,27 +38,23 @@ abstract final class AppRoutePaths {
   static String teamChat({
     required String workspaceId,
     required String teamId,
-  }) =>
-      '/workspaces/$workspaceId/teams/$teamId/chat';
+  }) => '/workspaces/$workspaceId/teams/$teamId/chat';
 
   static String teamInfo({
     required String workspaceId,
     required String teamId,
-  }) =>
-      '/workspaces/$workspaceId/teams/$teamId/info';
+  }) => '/workspaces/$workspaceId/teams/$teamId/info';
 
   static String teamTasks({
     required String workspaceId,
     required String teamId,
-  }) =>
-      '/workspaces/$workspaceId/teams/$teamId/tasks';
+  }) => '/workspaces/$workspaceId/teams/$teamId/tasks';
 
   static String teamTaskDetail({
     required String workspaceId,
     required String teamId,
     required String taskId,
-  }) =>
-      '/workspaces/$workspaceId/teams/$teamId/tasks/$taskId';
+  }) => '/workspaces/$workspaceId/teams/$teamId/tasks/$taskId';
 
   static bool isAuthFlowPath(String path) {
     return path == splash ||
@@ -80,10 +78,10 @@ abstract final class AppRoutePaths {
   static String? locationForNotification(NotificationRouteIntent intent) {
     switch (intent) {
       case ChatNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-          :final taskId,
-        ):
+        :final workspaceId,
+        :final teamId,
+        :final taskId,
+      ):
         if (taskId != null && taskId.isNotEmpty) {
           return teamTaskDetail(
             workspaceId: workspaceId,
@@ -93,10 +91,10 @@ abstract final class AppRoutePaths {
         }
         return teamChat(workspaceId: workspaceId, teamId: teamId);
       case TaskNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-          :final taskId,
-        ):
+        :final workspaceId,
+        :final teamId,
+        :final taskId,
+      ):
         return teamTaskDetail(
           workspaceId: workspaceId,
           teamId: teamId,
@@ -104,16 +102,13 @@ abstract final class AppRoutePaths {
         );
       case WorkspaceInvitationNotificationIntent(:final workspaceId):
         return workspace(workspaceId);
-      case TeamInvitationNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-        ):
+      case TeamInvitationNotificationIntent(:final workspaceId, :final teamId):
         return teamChat(workspaceId: workspaceId, teamId: teamId);
       case IncomingCallNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-          :final callId,
-        ):
+        :final workspaceId,
+        :final teamId,
+        :final callId,
+      ):
         return '${teamChat(workspaceId: workspaceId, teamId: teamId)}'
             '?incomingCallId=$callId';
       case UnhandledNotificationIntent():

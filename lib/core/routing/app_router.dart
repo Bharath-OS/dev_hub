@@ -20,6 +20,9 @@ import 'package:dev_hub/features/calls/presentation/screens/incoming_call_screen
 import 'package:dev_hub/features/calls/presentation/screens/outgoing_call_screen.dart';
 import 'package:dev_hub/features/media/screens/image_viewer_screen.dart';
 import 'package:dev_hub/features/github_app/presentation/pages/github_app_connect_screen.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
+import 'package:dev_hub/features/subscription/presentation/screens/plan_comparison_screen.dart';
+import 'package:dev_hub/features/subscription/presentation/screens/subscription_settings_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace_detail_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -114,6 +117,21 @@ GoRouter createAppRouter({
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutePaths.subscriptionManage,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, _) => const SubscriptionSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutePaths.subscriptionPlans,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final plan = state.extra is SubscriptionPlan
+              ? state.extra! as SubscriptionPlan
+              : SubscriptionPlan.free;
+          return PlanComparisonScreen(currentPlan: plan);
+        },
       ),
       GoRoute(
         path: '/workspaces/:workspaceId',

@@ -57,10 +57,44 @@ service cloud.firestore {
           );
     }
 
+    function userPlanIsPro() {
+      return hasUserProfile()
+          && get(userDocPath()).data.get('subscription', {}).get('plan', 'free') == 'pro';
+    }
+
+    function userWorkspacesCreatedCount() {
+      return int(
+        get(userDocPath()).data.get('workspacesCreatedCount', 0)
+      );
+    }
+
+  function userMayCreateAnotherWorkspace() {
+      return userPlanIsPro() || userWorkspacesCreatedCount() < 3;
+    }
+
+    function subscriptionFieldUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscription']);
+    }
+
+    function workspacesCreatedCountValid() {
+      let prior = int(resource.data.get('workspacesCreatedCount', 0));
+      let next = int(request.resource.data.get('workspacesCreatedCount', 0));
+      return next == prior || next == prior + 1;
+    }
+
     // ----- Users -----
-    // Each user may only read/write their own doc.
+    // Clients may not write `subscription` (server / webhook only).
     match /Users/{uid} {
-      allow read, write: if isSignedIn() && request.auth.uid == uid;
+      allow read: if isSignedIn() && request.auth.uid == uid;
+
+      allow create: if isSignedIn() && request.auth.uid == uid
+          && !request.resource.data.keys().hasAny(['subscription']);
+
+      allow update: if isSignedIn() && request.auth.uid == uid
+          && subscriptionFieldUnchanged()
+          && workspacesCreatedCountValid();
+
+      allow delete: if isSignedIn() && request.auth.uid == uid;
     }
 
     // Collection-group reads for My Tasks.
@@ -120,7 +154,8 @@ service cloud.firestore {
           && request.resource.data.adminUids.size() == 1
           && request.resource.data.adminUids[0] == callerGithubId()
           && callerGithubId() in request.resource.data.memberUids
-          && request.resource.data.get('Admin Id', '') == callerGithubId();
+          && request.resource.data.get('Admin Id', '') == callerGithubId()
+          && userMayCreateAnotherWorkspace();
 
       // Update / delete: workspace admins only (not plain members).
       allow update, delete: if canWriteWorkspace();

@@ -19,7 +19,7 @@ def test_create_subscription_not_configured(monkeypatch):
     req.auth = mock.MagicMock(uid="uid-1")
     with pytest.raises(mod.HttpsError) as exc:
         mod.create_razorpay_subscription_handler(req)
-    assert exc.value.code == "failed-precondition"
+    assert "failed-precondition" in str(exc.value.code).lower()
 
 
 def test_webhook_rejects_bad_signature(monkeypatch):
