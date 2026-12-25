@@ -28,7 +28,7 @@ class WorkspaceEntity {
     required this.adminId,
     List<String>? adminUids,
     List<String>? memberUids,
-    this.members = const[],
+    this.members = const [],
     this.numberOfTeams = 0,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -53,6 +53,7 @@ class WorkspaceParams {
   final int? numberOfTeams;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final String? ownerFirebaseUid;
 
   WorkspaceParams({
     this.name,
@@ -69,5 +70,6 @@ class WorkspaceParams {
     this.numberOfTeams = 0,
     this.createdAt,
     this.updatedAt,
+    this.ownerFirebaseUid,
   });
 }

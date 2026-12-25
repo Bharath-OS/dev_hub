@@ -8,6 +8,24 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
 
   FirestoreService(FirebaseFirestore firestore) : _firestore = firestore;
 
+  /// Creates a workspace doc and increments the owner's `workspacesCreatedCount`.
+  Future<void> createWorkspaceWithCreatedCount({
+    required String workspaceCollectionPath,
+    required String workspaceId,
+    required Map<String, dynamic> workspaceData,
+    required String ownerFirebaseUid,
+  }) async {
+    final batch = _firestore.batch();
+    batch.set(
+      _firestore.collection(workspaceCollectionPath).doc(workspaceId),
+      workspaceData,
+    );
+    batch.set(_firestore.collection('Users').doc(ownerFirebaseUid), {
+      'workspacesCreatedCount': FieldValue.increment(1),
+    }, SetOptions(merge: true));
+    await batch.commit();
+  }
+
   @override
   Future<void> create(FirestoreParams params) async {
     try {

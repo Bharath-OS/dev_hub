@@ -33,6 +33,11 @@ from github_app.callables import (  # noqa: E402,F401
     sync_team_github,
 )
 
+from subscriptions.razorpay_subscription import (  # noqa: E402,F401
+    create_razorpay_subscription,
+    razorpay_webhook,
+)
+
 
 @https_fn.on_request(
     cors=options.CorsOptions(cors_origins="*", cors_methods=["post", "get"]),
