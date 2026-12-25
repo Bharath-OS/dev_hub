@@ -1,8 +1,7 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
-import 'package:dev_hub/features/calls/domain/call_types.dart';
-import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/call_history_list_tile.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -97,10 +96,10 @@ class CallHistorySheet extends ConsumerWidget {
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, index) {
                       final call = calls[index];
-                      return _HistoryTile(
+                      return CallHistoryListTile(
                         call: call,
                         selfUid: participantUid,
-                        format: format,
+                        timeFormat: format,
                       );
                     },
                   ),
@@ -108,54 +107,6 @@ class CallHistorySheet extends ConsumerWidget {
               },
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HistoryTile extends StatelessWidget {
-  final TeamCallEntity call;
-  final String selfUid;
-  final DateFormat format;
-
-  const _HistoryTile({
-    required this.call,
-    required this.selfUid,
-    required this.format,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final outgoing = call.callerUid == selfUid;
-    final peer =
-        outgoing ? call.calleeName : call.callerName;
-    final statusLabel = switch (call.status) {
-      TeamCallStatus.missed => 'Missed',
-      TeamCallStatus.declined => 'Declined',
-      TeamCallStatus.ended => call.durationSeconds != null
-          ? '${call.durationSeconds}s'
-          : 'Ended',
-      _ => call.status.name,
-    };
-
-    return ListTile(
-      leading: Icon(
-        call.mediaType == CallMediaType.video
-            ? Icons.videocam_outlined
-            : Icons.call_outlined,
-        color: theme.colorScheme.primary,
-      ),
-      title: Text(peer),
-      subtitle: Text(
-        '${outgoing ? 'Outgoing' : 'Incoming'} · $statusLabel',
-        style: AppTextStyles.caption,
-      ),
-      trailing: Text(
-        format.format(call.createdAt),
-        style: AppTextStyles.caption.copyWith(
-          color: theme.colorScheme.outline,
         ),
       ),
     );
