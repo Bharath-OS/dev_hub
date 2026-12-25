@@ -12,7 +12,6 @@ from requests import HTTPError
 
 from github_app import client as gh_client
 from github_app.installation_store import (
-    INSTALLATION_FIELD,
     installation_from_github,
     write_workspace_installation,
 )
