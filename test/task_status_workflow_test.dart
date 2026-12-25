@@ -4,77 +4,99 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('TaskStatusWorkflow', () {
-    test('maps TaskStatus to existing Firestore state strings', () {
+    test('maps TaskStatus to Firestore state strings', () {
       expect(
-        TaskStatusWorkflow.firestoreStateFor(TaskStatus.todo),
-        'open',
+        TaskStatusWorkflow.firestoreStateFor(TaskStatus.created),
+        'created',
+      );
+      expect(
+        TaskStatusWorkflow.firestoreStateFor(TaskStatus.started),
+        'started',
       );
       expect(
         TaskStatusWorkflow.firestoreStateFor(TaskStatus.inProgress),
         'in_progress',
       );
       expect(
-        TaskStatusWorkflow.firestoreStateFor(TaskStatus.inReview),
-        'in_review',
+        TaskStatusWorkflow.firestoreStateFor(TaskStatus.completed),
+        'completed',
       );
       expect(
-        TaskStatusWorkflow.firestoreStateFor(TaskStatus.done),
+        TaskStatusWorkflow.firestoreStateFor(TaskStatus.closed),
         'closed',
       );
     });
 
-    test('parses Firestore state strings into TaskStatus', () {
-      expect(TaskStatusWorkflow.fromFirestoreState('open'), TaskStatus.todo);
+    test('parses current and legacy Firestore state strings', () {
+      expect(
+        TaskStatusWorkflow.fromFirestoreState('open'),
+        TaskStatus.created,
+      );
+      expect(
+        TaskStatusWorkflow.fromFirestoreState('created'),
+        TaskStatus.created,
+      );
+      expect(
+        TaskStatusWorkflow.fromFirestoreState('started'),
+        TaskStatus.started,
+      );
       expect(
         TaskStatusWorkflow.fromFirestoreState('in_progress'),
         TaskStatus.inProgress,
       );
       expect(
         TaskStatusWorkflow.fromFirestoreState('in_review'),
-        TaskStatus.inReview,
+        TaskStatus.inProgress,
       );
-      expect(TaskStatusWorkflow.fromFirestoreState('closed'), TaskStatus.done);
+      expect(
+        TaskStatusWorkflow.fromFirestoreState('completed'),
+        TaskStatus.completed,
+      );
+      expect(
+        TaskStatusWorkflow.fromFirestoreState('closed'),
+        TaskStatus.closed,
+      );
     });
 
-    test('allows forward workflow and reopen transitions', () {
+    test('allows the manual lifecycle and reopen transitions', () {
       expect(
         TaskStatusWorkflow.canTransition(
-          TaskStatus.todo,
+          TaskStatus.created,
+          TaskStatus.started,
+        ),
+        isTrue,
+      );
+      expect(
+        TaskStatusWorkflow.canTransition(
+          TaskStatus.created,
           TaskStatus.inProgress,
         ),
         isTrue,
       );
       expect(
         TaskStatusWorkflow.canTransition(
-          TaskStatus.inProgress,
-          TaskStatus.inReview,
+          TaskStatus.started,
+          TaskStatus.completed,
         ),
         isTrue,
       );
       expect(
         TaskStatusWorkflow.canTransition(
           TaskStatus.inProgress,
-          TaskStatus.done,
+          TaskStatus.completed,
         ),
         isTrue,
       );
       expect(
         TaskStatusWorkflow.canTransition(
-          TaskStatus.inReview,
-          TaskStatus.done,
+          TaskStatus.completed,
+          TaskStatus.started,
         ),
         isTrue,
       );
       expect(
         TaskStatusWorkflow.canTransition(
-          TaskStatus.inReview,
-          TaskStatus.inProgress,
-        ),
-        isTrue,
-      );
-      expect(
-        TaskStatusWorkflow.canTransition(
-          TaskStatus.done,
+          TaskStatus.closed,
           TaskStatus.inProgress,
         ),
         isTrue,
@@ -83,20 +105,16 @@ void main() {
 
     test('blocks invalid transitions', () {
       expect(
-        TaskStatusWorkflow.canTransition(TaskStatus.todo, TaskStatus.done),
-        isFalse,
-      );
-      expect(
         TaskStatusWorkflow.canTransition(
-          TaskStatus.todo,
-          TaskStatus.inReview,
+          TaskStatus.created,
+          TaskStatus.completed,
         ),
         isFalse,
       );
       expect(
         TaskStatusWorkflow.canTransition(
-          TaskStatus.done,
-          TaskStatus.inReview,
+          TaskStatus.completed,
+          TaskStatus.closed,
         ),
         isFalse,
       );
@@ -109,25 +127,25 @@ void main() {
       );
     });
 
-    test('shouldSyncStatusToGitHub only for close and reopen', () {
+    test('shouldSyncStatusToGitHub only for finish and reopen', () {
       expect(
         TaskStatusWorkflow.shouldSyncStatusToGitHub(
-          previousFirestoreState: 'open',
-          newFirestoreState: 'in_progress',
+          previousFirestoreState: 'created',
+          newFirestoreState: 'started',
         ),
         isFalse,
       );
       expect(
         TaskStatusWorkflow.shouldSyncStatusToGitHub(
-          previousFirestoreState: 'in_review',
-          newFirestoreState: 'closed',
+          previousFirestoreState: 'in_progress',
+          newFirestoreState: 'completed',
         ),
         isTrue,
       );
       expect(
         TaskStatusWorkflow.shouldSyncStatusToGitHub(
-          previousFirestoreState: 'closed',
-          newFirestoreState: 'open',
+          previousFirestoreState: 'completed',
+          newFirestoreState: 'started',
         ),
         isTrue,
       );
@@ -138,6 +156,12 @@ void main() {
         ),
         isTrue,
       );
+    });
+
+    test('GitHub issue body maps completed and closed to closed', () {
+      expect(TaskStatusWorkflow.githubIssueStateFor('completed'), 'closed');
+      expect(TaskStatusWorkflow.githubIssueStateFor('closed'), 'closed');
+      expect(TaskStatusWorkflow.githubIssueStateFor('started'), 'open');
     });
 
     test('buildUpdateParams keeps mark-complete GitHub shape', () {
@@ -150,19 +174,21 @@ void main() {
         workspaceId: 'ws',
         teamId: 1,
         createdAt: DateTime(2026, 1, 1),
-        status: TaskStatus.inReview,
+        status: TaskStatus.inProgress,
+        githubIssueNumber: 42,
       );
       final params = TaskStatusWorkflow.buildUpdateParams(
         task: task,
-        targetStatus: TaskStatus.done,
+        targetStatus: TaskStatus.completed,
         owner: 'org',
         repo: 'repo',
         workspaceId: 'ws',
         teamId: '1',
         actorLogin: 'dev',
       );
-      expect(params.state, 'closed');
+      expect(params.state, 'completed');
       expect(params.stateReason, 'completed');
+      expect(params.toGitHubBody()['state'], 'closed');
     });
   });
 }

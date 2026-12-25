@@ -16,10 +16,11 @@ void main() {
         );
 
     test('maps workflow state strings to TaskStatus', () {
-      expect(model('open').toEntity().status, TaskStatus.todo);
+      expect(model('open').toEntity().status, TaskStatus.created);
       expect(model('in_progress').toEntity().status, TaskStatus.inProgress);
-      expect(model('in_review').toEntity().status, TaskStatus.inReview);
-      expect(model('closed').toEntity().status, TaskStatus.done);
+      expect(model('in_review').toEntity().status, TaskStatus.inProgress);
+      expect(model('completed').toEntity().status, TaskStatus.completed);
+      expect(model('closed').toEntity().status, TaskStatus.closed);
     });
 
     test('fromFirestore reads legacy state field', () {
@@ -32,7 +33,7 @@ void main() {
         'updated_at': '2026-01-01',
         'state': 'in_review',
       });
-      expect(fromFs.toEntity().status, TaskStatus.inReview);
+      expect(fromFs.toEntity().status, TaskStatus.inProgress);
     });
   });
 }

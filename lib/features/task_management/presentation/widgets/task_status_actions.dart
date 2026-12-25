@@ -68,10 +68,11 @@ class TaskStatusActions extends StatelessWidget {
 
   IconData _iconFor(TaskStatus target) {
     return switch (target) {
-      TaskStatus.inProgress => Icons.play_arrow_rounded,
-      TaskStatus.inReview => Icons.rate_review_outlined,
-      TaskStatus.done => Icons.check_circle_outline,
-      TaskStatus.todo => Icons.inbox_outlined,
+      TaskStatus.started => Icons.play_arrow_rounded,
+      TaskStatus.inProgress => Icons.timelapse_rounded,
+      TaskStatus.completed => Icons.check_circle_outline,
+      TaskStatus.closed => Icons.lock_outline,
+      TaskStatus.created => Icons.inbox_outlined,
     };
   }
 }

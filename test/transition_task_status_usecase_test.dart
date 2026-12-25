@@ -68,7 +68,7 @@ void main() {
       workspaceId: 'ws',
       teamId: 1,
       createdAt: DateTime(2026),
-      status: TaskStatus.todo,
+      status: TaskStatus.created,
     );
 
     setUp(() {
@@ -80,7 +80,7 @@ void main() {
       final result = await useCase(
         TransitionTaskStatusParams(
           task: task,
-          targetStatus: TaskStatus.done,
+          targetStatus: TaskStatus.completed,
           owner: 'o',
           repo: 'r',
           workspaceId: 'ws',
@@ -95,7 +95,7 @@ void main() {
       final result = await useCase(
         TransitionTaskStatusParams(
           task: task,
-          targetStatus: TaskStatus.inProgress,
+          targetStatus: TaskStatus.started,
           owner: 'o',
           repo: 'r',
           workspaceId: 'ws',
@@ -103,7 +103,7 @@ void main() {
         ),
       );
       expect(result.isRight(), isTrue);
-      expect(repo.lastUpdate?.state, 'in_progress');
+      expect(repo.lastUpdate?.state, 'started');
     });
   });
 }

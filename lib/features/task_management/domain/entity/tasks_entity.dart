@@ -8,10 +8,11 @@ enum TaskPriority {
 }
 
 enum TaskStatus {
-  todo,
+  created,
+  started,
   inProgress,
-  inReview,
-  done,
+  completed,
+  closed,
 }
 
 /// Denormalized GitHub PR snapshot stored on the task document.
@@ -47,6 +48,7 @@ class TasksEntity {
   final String? milestoneId;
   final String workspaceId;
   final int teamId;
+  final int? githubIssueNumber;
   final TaskStatus status;
   final DateTime createdAt;
   final DateTime? dueDate;
@@ -69,7 +71,8 @@ class TasksEntity {
     required this.createdAt,
     this.milestone,
     this.milestoneId,
-    this.status = TaskStatus.todo,
+    this.status = TaskStatus.created,
+    this.githubIssueNumber,
     this.dueDate,
     this.htmlUrl,
     this.linkedPr,
@@ -82,9 +85,17 @@ class TasksEntity {
 
   bool get hasPullRequest => linkedPr != null;
 
+  /// GitHub-backed tasks store the issue number. Workspace-only tasks do not.
+  bool get hasGitHubIssue =>
+      githubIssueNumber != null ||
+      (int.tryParse(id) != null && (htmlUrl ?? '').isNotEmpty);
+
+  bool get isFinished =>
+      status == TaskStatus.completed || status == TaskStatus.closed;
+
   /// Open task past its own [dueDate].
   bool get isOverdue {
-    if (status == TaskStatus.done || dueDate == null) return false;
+    if (isFinished || dueDate == null) return false;
     final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);

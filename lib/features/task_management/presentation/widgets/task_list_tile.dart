@@ -108,7 +108,7 @@ class TaskListTile extends StatelessWidget {
                                 icon: Icon(
                                   _transitionIcon(primaryTarget),
                                   size: 22,
-                                  color: primaryTarget == TaskStatus.done
+                                  color: TaskStatusWorkflow.isFinished(primaryTarget)
                                       ? AppColors.success
                                       : AppColors.primary,
                                 ),
@@ -169,7 +169,7 @@ class TaskListTile extends StatelessWidget {
                                             Icon(
                                               _transitionIcon(target),
                                               size: 18,
-                                              color: target == TaskStatus.done
+                                              color: TaskStatusWorkflow.isFinished(target)
                                                   ? AppColors.success
                                                   : AppColors.primary,
                                             ),
@@ -295,25 +295,15 @@ class TaskListTile extends StatelessWidget {
 
   IconData _transitionIcon(TaskStatus target) {
     return switch (target) {
-      TaskStatus.inProgress => Icons.play_arrow_rounded,
-      TaskStatus.inReview => Icons.rate_review_outlined,
-      TaskStatus.done => Icons.check_circle_outline,
-      TaskStatus.todo => Icons.inbox_outlined,
+      TaskStatus.started => Icons.play_arrow_rounded,
+      TaskStatus.inProgress => Icons.timelapse_rounded,
+      TaskStatus.completed => Icons.check_circle_outline,
+      TaskStatus.closed => Icons.lock_outline,
+      TaskStatus.created => Icons.inbox_outlined,
     };
   }
 
-  String _statusLabel(TaskStatus status) {
-    switch (status) {
-      case TaskStatus.todo:
-        return 'To Do';
-      case TaskStatus.inProgress:
-        return 'In Progress';
-      case TaskStatus.inReview:
-        return 'In Review';
-      case TaskStatus.done:
-        return 'Done';
-    }
-  }
+  String _statusLabel(TaskStatus status) => TaskStatusWorkflow.label(status);
 
   _PriorityChipStyle _priorityStyle(TaskPriority priority) {
     switch (priority) {

@@ -3,7 +3,7 @@ import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('open state with linked open PR maps to in review', () {
+  test('open state with linked open PR maps to in progress', () {
     final model = IssueModel.fromFirestore({
       'issueId': '15',
       'title': 'Fix readme',
@@ -23,6 +23,6 @@ void main() {
       },
     });
 
-    expect(model.toEntity().status, TaskStatus.inReview);
+    expect(model.toEntity().status, TaskStatus.inProgress);
   });
 }

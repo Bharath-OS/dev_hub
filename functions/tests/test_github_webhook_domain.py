@@ -32,10 +32,10 @@ def test_verify_signature_rejects_invalid():
     assert not verify_github_signature(b"{}", None, "secret")
 
 
-def test_pr_opened_sets_in_review():
+def test_pr_opened_sets_in_progress():
     payload = load_fixture("pr_opened.json")
     patch, activity = build_pr_task_patch(action="opened", pr=payload["pull_request"])
-    assert patch["state"] == "in_review"
+    assert patch["state"] == "in_progress"
     assert activity["type"] == "prOpened"
     assert patch["linked_pr"]["number"] == 99
 

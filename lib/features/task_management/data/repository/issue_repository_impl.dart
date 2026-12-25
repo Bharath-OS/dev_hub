@@ -31,12 +31,14 @@ class IssueRepositoryImpl implements IssueRepository {
     this.chatRepository,
   });
 
-  bool _isClosed(String? state) => state == 'closed';
+  bool _isClosed(String? state) =>
+      TaskStatusWorkflow.isTerminalFirestoreState(state);
 
   bool _shouldCallGitHubForUpdate(
     UpdateIssueParams params,
     IssueModel? before,
   ) {
+    if (before != null && !before.linkedToGitHub) return false;
     if (params.title != null ||
         params.description != null ||
         params.assignees != null) {
@@ -237,6 +239,9 @@ class IssueRepositoryImpl implements IssueRepository {
   Future<Either<Failure, IssueModel>> createIssue(
     CreateIssueParams params,
   ) async {
+    if (!params.createGitHubIssue) {
+      return _createWorkspaceTask(params);
+    }
     try {
       final response = await issueGithubDatasource.createIssue(params);
       final validated = ApiResponseValidator.validate(response);
@@ -293,6 +298,65 @@ class IssueRepositoryImpl implements IssueRepository {
     }
   }
 
+  Future<Either<Failure, IssueModel>> _createWorkspaceTask(
+    CreateIssueParams params,
+  ) async {
+    try {
+      final now = DateTime.now().toIso8601String();
+      final issue = IssueModel(
+        issueId: issueRemoteDatasource.newTaskId(
+          workspaceId: params.workspaceId,
+          teamId: params.teamId,
+        ),
+        title: params.title,
+        description: params.description,
+        assignees: params.assignees,
+        workspaceId: params.workspaceId,
+        teamId: params.teamId,
+        state: 'created',
+        milestone: params.milestone,
+        milestoneId: params.milestoneId,
+        priority: params.priority,
+        dueDate: params.dueDate,
+        createdAt: now,
+        updatedAt: now,
+        createdByLogin: params.actorLogin,
+        createdByUid: params.actorUid,
+        createdByDisplayName: params.actorDisplayName,
+      );
+      final saved = await issueRemoteDatasource.createIssue(
+        workspaceId: params.workspaceId,
+        teamId: params.teamId,
+        issue: issue,
+      );
+      await _syncMilestoneCounters(
+        workspaceId: params.workspaceId,
+        oldMilestoneId: null,
+        oldClosed: false,
+        newMilestoneId: params.milestoneId,
+        newClosed: false,
+      );
+      await _appendActivity(
+        workspaceId: params.workspaceId,
+        teamId: params.teamId,
+        issueId: saved.issueId,
+        type: TaskActivityType.created,
+        message: 'created this task',
+        actorLogin: params.actorLogin,
+        actorUid: params.actorUid,
+      );
+      await _postTaskCreatedChatMessage(
+        params: params,
+        issueId: saved.issueId,
+        title: saved.title,
+        assignees: saved.assignees,
+      );
+      return right(saved);
+    } catch (error) {
+      return left(Failure(error.toString()));
+    }
+  }
+
   @override
   Future<Either<Failure, IssueModel>> updateIssue(
     UpdateIssueParams params,
@@ -309,15 +373,34 @@ class IssueRepositoryImpl implements IssueRepository {
         before = null;
       }
 
-      if (before != null && !_shouldCallGitHubForUpdate(params, before)) {
+      if (before != null &&
+          (!before.linkedToGitHub ||
+              !_shouldCallGitHubForUpdate(params, before))) {
+        final statusChanged =
+            params.state != null && params.state != before.state;
         final previousStatus = TaskStatusWorkflow.fromFirestoreState(
           before.state,
         );
-        final nextStatus = TaskStatusWorkflow.fromFirestoreState(
-          params.state!,
-        );
+        final nextStatus = params.state == null
+            ? previousStatus
+            : TaskStatusWorkflow.fromFirestoreState(params.state!);
         final firestoreData = <String, dynamic>{
-          'state': params.state,
+          if (params.title != null) 'title': params.title,
+          if (params.description != null) 'description': params.description,
+          if (params.assignees != null) 'assignees': params.assignees,
+          if (params.clearMilestone) ...{
+            'milestone': null,
+            'milestoneId': null,
+          } else ...{
+            if (params.milestone != null) 'milestone': params.milestone,
+            if (params.milestoneId != null) 'milestoneId': params.milestoneId,
+          },
+          if (params.clearDueDate)
+            'dueDate': null
+          else if (params.dueDate != null)
+            'dueDate': params.dueDate,
+          if (params.priority != null) 'priority': params.priority,
+          if (params.state != null) 'state': params.state,
           'updated_at': DateTime.now().toIso8601String(),
         };
         final updated = await issueRemoteDatasource.updateIssue(
@@ -326,29 +409,47 @@ class IssueRepositoryImpl implements IssueRepository {
           issueId: params.issueId,
           data: firestoreData,
         );
+        if (!before.linkedToGitHub) {
+          final newMilestoneId = params.clearMilestone
+              ? null
+              : (params.milestoneId ?? before.milestoneId);
+          await _syncMilestoneCounters(
+            workspaceId: params.workspaceId,
+            oldMilestoneId: before.milestoneId,
+            oldClosed: _isClosed(before.state),
+            newMilestoneId: newMilestoneId,
+            newClosed: _isClosed(params.state ?? updated.state),
+          );
+        }
         await _appendActivity(
           workspaceId: params.workspaceId,
           teamId: params.teamId,
           issueId: params.issueId,
-          type: TaskActivityType.statusChanged,
-          message: TaskStatusWorkflow.activityMessage(
-            previousStatus,
-            nextStatus,
-          ),
+          type: statusChanged
+              ? TaskActivityType.statusChanged
+              : TaskActivityType.updated,
+          message: statusChanged
+              ? TaskStatusWorkflow.activityMessage(
+                  previousStatus,
+                  nextStatus,
+                )
+              : 'updated this task',
           actorLogin: params.actorLogin,
           actorUid: params.actorUid,
           metadata: {
-            'fromStatus': previousStatus.name,
-            'toStatus': nextStatus.name,
-            'state': params.state,
+            if (statusChanged) 'fromStatus': previousStatus.name,
+            if (statusChanged) 'toStatus': nextStatus.name,
+            if (params.state != null) 'state': params.state,
           },
         );
-        await _postTaskStatusChatMessage(
-          params: params,
-          from: previousStatus,
-          to: nextStatus,
-          taskTitle: updated.title,
-        );
+        if (statusChanged) {
+          await _postTaskStatusChatMessage(
+            params: params,
+            from: previousStatus,
+            to: nextStatus,
+            taskTitle: updated.title,
+          );
+        }
         return right(updated);
       }
 
@@ -464,6 +565,31 @@ class IssueRepositoryImpl implements IssueRepository {
         );
       } catch (_) {
         before = null;
+      }
+
+      if (before != null && !before.linkedToGitHub) {
+        await _appendActivity(
+          workspaceId: params.workspaceId,
+          teamId: params.teamId,
+          issueId: params.issueId,
+          type: TaskActivityType.deleted,
+          message: 'deleted this task',
+          actorLogin: params.actorLogin,
+          actorUid: params.actorUid,
+        );
+        await issueRemoteDatasource.deleteIssue(
+          workspaceId: params.workspaceId,
+          teamId: params.teamId,
+          issueId: params.issueId,
+        );
+        await _syncMilestoneCounters(
+          workspaceId: params.workspaceId,
+          oldMilestoneId: before.milestoneId,
+          oldClosed: _isClosed(before.state),
+          newMilestoneId: null,
+          newClosed: false,
+        );
+        return right(null);
       }
 
       // GitHub cannot delete issues — close as not planned, then drop Firestore.
