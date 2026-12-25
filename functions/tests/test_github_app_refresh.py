@@ -87,6 +87,19 @@ def test_blank_stored_id_still_looks_up_org():
     assert result.installation_id == 3
 
 
+def test_ignore_stored_id_rediscovers_org_install():
+    result = resolve_installation_lookup(
+        {
+            "githubAppInstallation": {"installationId": 12},
+            "Organization Name": "acme",
+        },
+        lookup_org=lambda login: {"id": 90},
+        lookup_user=lambda login: None,
+        ignore_stored_id=True,
+    )
+    assert result.installation_id == 90
+
+
 def test_invalid_stored_id_falls_back_to_lookup():
     result = resolve_installation_lookup(
         {

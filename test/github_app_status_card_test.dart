@@ -22,15 +22,13 @@ class _FakeRepo implements GitHubAppRepository {
   @override
   Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
     String workspaceId,
-  ) async =>
-      right(const GitHubAppInstallationModel());
+  ) async => right(const GitHubAppInstallationModel());
 
   @override
   Future<Either<Failure, int>> syncTeam({
     required String workspaceId,
     required String teamId,
-  }) async =>
-      right(0);
+  }) async => right(0);
 }
 
 void main() {
@@ -60,7 +58,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('GitHub App not linked to this workspace'), findsOneWidget);
+    expect(
+      find.text('GitHub App not linked to this workspace'),
+      findsOneWidget,
+    );
     expect(find.text('Connect GitHub App'), findsOneWidget);
     expect(find.text('Refresh status'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -95,7 +96,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Dev Hub GitHub App is not installed on this organization yet.'),
+      find.text(
+        'Dev Hub GitHub App is not installed on this organization yet.',
+      ),
       findsOneWidget,
     );
   });
@@ -105,10 +108,7 @@ class _FailingRefreshRepo extends _FakeRepo {
   @override
   Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
     String workspaceId,
-  ) async =>
-      left(
-        Failure(
-          'Dev Hub GitHub App is not installed on this organization yet.',
-        ),
-      );
+  ) async => left(
+    Failure('Dev Hub GitHub App is not installed on this organization yet.'),
+  );
 }

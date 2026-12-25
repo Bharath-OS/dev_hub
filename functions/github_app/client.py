@@ -52,6 +52,36 @@ def get_installation(installation_id: int) -> dict[str, Any]:
     return resp.json()
 
 
+def _get_account_installation(path: str) -> dict[str, Any] | None:
+    """Return installation JSON, or None when GitHub reports 404."""
+    app_jwt = create_app_jwt()
+    url = f"{_GITHUB_API}{path}"
+    resp = requests.get(url, headers=_auth_headers(app_jwt), timeout=30)
+    if resp.status_code == 404:
+        return None
+    resp.raise_for_status()
+    data = resp.json()
+    return data if isinstance(data, dict) else None
+
+
+def get_org_installation(org: str) -> dict[str, Any] | None:
+    from urllib.parse import quote
+
+    login = (org or "").strip()
+    if not login:
+        return None
+    return _get_account_installation(f"/orgs/{quote(login, safe='')}/installation")
+
+
+def get_user_installation(username: str) -> dict[str, Any] | None:
+    from urllib.parse import quote
+
+    login = (username or "").strip()
+    if not login:
+        return None
+    return _get_account_installation(f"/users/{quote(login, safe='')}/installation")
+
+
 def get_installation_access_token(installation_id: int) -> str:
     app_jwt = create_app_jwt()
     url = f"{_GITHUB_API}/app/installations/{installation_id}/access_tokens"
