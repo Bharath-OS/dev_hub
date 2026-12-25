@@ -49,10 +49,7 @@ GoRouter createAppRouter({
         path: AppRoutePaths.splash,
         builder: (_, _) => const SplashScreen(),
       ),
-      GoRoute(
-        path: AppRoutePaths.auth,
-        builder: (_, _) => const AuthScreen(),
-      ),
+      GoRoute(path: AppRoutePaths.auth, builder: (_, _) => const AuthScreen()),
       GoRoute(
         path: AppRoutePaths.chooseOrg,
         builder: (context, state) {
@@ -104,7 +101,7 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutePaths.homeCalls,
-                builder: (_, _) => const CallsTabPlaceholder(),
+                builder: (_, _) => const HomeCallsTab(),
               ),
             ],
           ),
@@ -250,10 +247,7 @@ GoRouter createAppRouter({
         builder: (context, state) {
           final extra = _extraAs<ImageViewerRouteExtra>(state);
           final url = extra?.imageUrl ?? '';
-          return ImageViewerScreen(
-            imageUrl: url,
-            heroTag: url,
-          );
+          return ImageViewerScreen(imageUrl: url, heroTag: url);
         },
       ),
     ],
