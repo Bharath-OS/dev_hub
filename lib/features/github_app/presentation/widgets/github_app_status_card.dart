@@ -38,7 +38,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
   String _body(GitHubAppInstallationEntity installation) {
     switch (installation.status) {
       case GitHubAppInstallationStatus.notConnected:
-        return 'Installing the app on GitHub is not enough by itself. Tap Connect GitHub App so Dev Hub can finish setup and receive issue and pull request updates for this workspace.';
+        return 'If Dev Hub is already installed on GitHub for this organization, tap Refresh status to link it. Otherwise tap Connect GitHub App.';
       case GitHubAppInstallationStatus.pendingApproval:
         return 'An organization admin must approve Dev Hub before webhooks and task sync can run.';
       case GitHubAppInstallationStatus.suspended:
@@ -79,8 +79,12 @@ class GitHubAppStatusCard extends ConsumerWidget {
     }
   }
 
-  Future<void> _refresh(WidgetRef ref) async {
-    await ref.read(githubAppActionsProvider.notifier).refresh(workspaceId);
+  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    final error = await ref
+        .read(githubAppActionsProvider.notifier)
+        .refresh(workspaceId);
+    if (!context.mounted || error == null || error.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
   Future<void> _openInstallationSettings(
@@ -106,8 +110,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
     final showConnect =
         installation.status == GitHubAppInstallationStatus.notConnected ||
         installation.status == GitHubAppInstallationStatus.disconnected;
-    final showRefresh =
-        installation.status != GitHubAppInstallationStatus.notConnected;
+    final showRefresh = true;
     final showGrantAccess =
         installation.installationId != null &&
         installation.repositorySelection == 'selected';
@@ -154,7 +157,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
                   ),
                 if (showRefresh)
                   OutlinedButton(
-                    onPressed: isLoading ? null : () => _refresh(ref),
+                    onPressed: isLoading ? null : () => _refresh(context, ref),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       side: const BorderSide(color: AppColors.primary),

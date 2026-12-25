@@ -132,7 +132,7 @@ Teams are resolved via collection-group query on `linked repo full name` and `li
 |----------|------|------|
 | `github_app_setup_callback` | HTTP GET | Setup URL callback — validates `state`, writes `Workspaces/{id}.githubAppInstallation`, redirects to the app |
 | `prepare_github_app_install` | Callable | Returns signed `state` + install URL for workspace admins |
-| `refresh_github_app_installation` | Callable | Refreshes installation metadata + accessible repos from GitHub |
+| `refresh_github_app_installation` | Callable | Refreshes installation metadata, and discovers a GitHub-side install when `installationId` is missing |
 | `sync_team_github` | Callable | Reconciles Firestore tasks with GitHub issues/PRs for a team's linked repo |
 
 Webhook events handled on **`github_webhook`**: `installation` (created/deleted/suspend/unsuspend/new_permissions_accepted), `installation_repositories` (added/removed).

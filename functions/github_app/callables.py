@@ -8,12 +8,14 @@ from typing import Any
 from firebase_admin import firestore
 from firebase_functions import https_fn
 
+from requests import HTTPError
+
 from github_app import client as gh_client
 from github_app.installation_store import (
-    INSTALLATION_FIELD,
     installation_from_github,
     write_workspace_installation,
 )
+from github_app.refresh_installation import resolve_installation_lookup
 from github_app.state_token import sign_setup_state
 from github_app.sync_team import sync_team_repository
 
@@ -105,14 +107,68 @@ def refresh_github_app_installation(req: https_fn.CallableRequest) -> dict[str, 
             message="Not a workspace member",
         )
     snap = db.collection("Workspaces").document(workspace_id).get()
-    installation = (snap.to_dict() or {}).get(INSTALLATION_FIELD) or {}
-    installation_id = installation.get("installationId")
-    if not installation_id:
-        return {"installation": installation, "refreshed": False}
+    workspace = snap.to_dict() or {}
 
-    installation_id = int(installation_id)
-    gh_installation = gh_client.get_installation(installation_id)
-    repos = gh_client.list_installation_repositories(installation_id)
+    lookup = resolve_installation_lookup(
+        workspace,
+        lookup_org=gh_client.get_org_installation,
+        lookup_user=gh_client.get_user_installation,
+    )
+    if lookup.error or lookup.installation_id is None:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            message=lookup.error
+            or (
+                "Dev Hub GitHub App is not installed on this organization yet. "
+                "Install it on GitHub, then tap Refresh status."
+            ),
+        )
+
+    installation_id = lookup.installation_id
+    try:
+        gh_installation = gh_client.get_installation(installation_id)
+    except HTTPError as exc:
+        status = getattr(exc.response, "status_code", None)
+        if status != 404:
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.UNAVAILABLE,
+                message="Could not refresh the GitHub App installation. Try again.",
+            ) from exc
+        rediscovered = resolve_installation_lookup(
+            workspace,
+            lookup_org=gh_client.get_org_installation,
+            lookup_user=gh_client.get_user_installation,
+            ignore_stored_id=True,
+        )
+        if rediscovered.error or rediscovered.installation_id is None:
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                message=rediscovered.error
+                or (
+                    "Dev Hub GitHub App is no longer installed on this "
+                    "organization. Install it again, then tap Refresh status."
+                ),
+            ) from exc
+        installation_id = rediscovered.installation_id
+        try:
+            gh_installation = gh_client.get_installation(installation_id)
+        except HTTPError as retry_exc:
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                message=(
+                    "Dev Hub GitHub App is no longer installed on this "
+                    "organization. Install it again, then tap Refresh status."
+                ),
+            ) from retry_exc
+
+    try:
+        repos = gh_client.list_installation_repositories(installation_id)
+    except Exception as exc:
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.UNAVAILABLE,
+            message="Could not read repositories for this GitHub App installation.",
+        ) from exc
+
     doc = installation_from_github(gh_installation, accessible_repos=repos)
     write_workspace_installation(db, workspace_id, doc)
     return {"installation": doc, "refreshed": True}
