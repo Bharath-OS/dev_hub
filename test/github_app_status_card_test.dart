@@ -62,6 +62,53 @@ void main() {
 
     expect(find.text('GitHub App not linked to this workspace'), findsOneWidget);
     expect(find.text('Connect GitHub App'), findsOneWidget);
+    expect(find.text('Refresh status'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('refresh failure shows a plain error', (tester) async {
+    final repo = _FailingRefreshRepo();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
+            WatchGitHubAppInstallationUseCase(repo),
+          ),
+          prepareGitHubAppInstallUseCaseProvider.overrideWithValue(
+            PrepareGitHubAppInstallUseCase(repo),
+          ),
+          refreshGitHubAppInstallationUseCaseProvider.overrideWithValue(
+            RefreshGitHubAppInstallationUseCase(repo),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: GitHubAppStatusCard(workspaceId: 'ws'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Refresh status'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Dev Hub GitHub App is not installed on this organization yet.'),
+      findsOneWidget,
+    );
+  });
+}
+
+class _FailingRefreshRepo extends _FakeRepo {
+  @override
+  Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
+    String workspaceId,
+  ) async =>
+      left(
+        Failure(
+          'Dev Hub GitHub App is not installed on this organization yet.',
+        ),
+      );
 }
