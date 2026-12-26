@@ -78,7 +78,8 @@ void main() {
       billing: UserBillingSnapshot.free(workspacesCreatedCount: 1),
     );
 
-    expect(find.text('Plan & billing'), findsOneWidget);
+    expect(find.text('Plan & billing'), findsWidgets);
+    expect(find.byKey(const ValueKey('profile-entry-plan')), findsOneWidget);
     expect(find.byIcon(Icons.workspace_premium), findsOneWidget);
     expect(find.textContaining('Free'), findsWidgets);
     expect(find.textContaining('Manage plan'), findsOneWidget);
@@ -108,7 +109,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Plan & billing'), findsOneWidget);
+    expect(find.text('Plan & billing'), findsWidgets);
+    expect(find.byKey(const ValueKey('profile-entry-plan')), findsOneWidget);
     expect(find.textContaining('Pro'), findsWidgets);
     expect(find.textContaining('Active'), findsOneWidget);
 

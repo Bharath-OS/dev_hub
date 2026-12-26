@@ -22,7 +22,7 @@ class SubscriptionSection extends ConsumerWidget {
     final uid = auth is AuthenticatedState ? auth.user.id : '';
     final billing = ref.watch(userBillingSnapshotProvider(uid));
 
-    final planTitle = billing.maybeWhen(
+    final planLabel = billing.maybeWhen(
       data: (s) => SubscriptionPlanCatalog.forPlan(s.plan).title,
       orElse: () =>
           SubscriptionPlanCatalog.forPlan(SubscriptionPlan.free).title,
@@ -41,15 +41,18 @@ class SubscriptionSection extends ConsumerWidget {
       data: (s) => s.plan.isPro,
       orElse: () => false,
     );
+    final workspaceCopy = isPro
+        ? 'Unlimited workspaces'
+        : 'Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces you create';
     final subtitle = isPro
-        ? '$planTitle · $statusWord · Manage plan'
-        : '$planTitle · Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces · Manage plan';
+        ? '$planLabel · $statusWord · $workspaceCopy · Manage plan'
+        : '$planLabel · $workspaceCopy · Manage plan';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Subscription',
+          'Plan & billing',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
             color: AppColors.headingOf(context),
@@ -57,6 +60,7 @@ class SubscriptionSection extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         Container(
+          key: const ValueKey('profile-entry-plan'),
           decoration: BoxDecoration(
             color: AppColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),
