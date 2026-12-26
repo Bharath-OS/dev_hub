@@ -9,17 +9,9 @@ void main() {
   });
 
   test('detects muted team chat key', () {
-    const prefs = NotificationPreferences(
-      mutedTeamChatKeys: {'ws1|teamA'},
-    );
-    expect(
-      prefs.isTeamChatMuted(workspaceId: 'ws1', teamId: 'teamA'),
-      isTrue,
-    );
-    expect(
-      prefs.isTeamChatMuted(workspaceId: 'ws1', teamId: 'teamB'),
-      isFalse,
-    );
+    const prefs = NotificationPreferences(mutedTeamChatKeys: {'ws1|teamA'});
+    expect(prefs.isTeamChatMuted(workspaceId: 'ws1', teamId: 'teamA'), isTrue);
+    expect(prefs.isTeamChatMuted(workspaceId: 'ws1', teamId: 'teamB'), isFalse);
   });
 
   test('toUserFields round trips muted keys', () {
@@ -27,8 +19,44 @@ void main() {
       pushEnabled: false,
       mutedTeamChatKeys: {'ws|1'},
     );
-    final restored = NotificationPreferences.fromUserFields(prefs.toUserFields());
+    final restored = NotificationPreferences.fromUserFields(
+      prefs.toUserFields(),
+    );
     expect(restored.pushEnabled, isFalse);
     expect(restored.mutedTeamChatKeys, {'ws|1'});
+  });
+
+  test('allowsPayload blocks when push disabled', () {
+    const prefs = NotificationPreferences(pushEnabled: false);
+    expect(
+      prefs.allowsPayload({
+        'type': 'task_completed',
+        'workspaceId': 'w',
+        'teamId': '1',
+        'taskId': '2',
+      }),
+      isFalse,
+    );
+  });
+
+  test('allowsPayload suppresses muted team chat only', () {
+    const prefs = NotificationPreferences(mutedTeamChatKeys: {'ws1|teamA'});
+    expect(
+      prefs.allowsPayload({
+        'type': 'chat_message',
+        'workspaceId': 'ws1',
+        'teamId': 'teamA',
+      }),
+      isFalse,
+    );
+    expect(
+      prefs.allowsPayload({
+        'type': 'incoming_call',
+        'workspaceId': 'ws1',
+        'teamId': 'teamA',
+        'callId': 'c',
+      }),
+      isTrue,
+    );
   });
 }
