@@ -373,33 +373,21 @@ flutter run
 flutter run -d ios
 ```
 
-### Run on web
+### Run on web (QA only)
 
-DevHub supports Flutter web for browser QA (phone, tablet, and desktop widths). GitHub sign-in uses a Firebase Auth popup on web; live voice/video calls and background push require the Android app.
+Web is for **local browser QA**, not production. GitHub sign-in uses a Firebase Auth popup; calls and push are stubbed on web.
 
 ```bash
-# Build
-flutter build web --release \
+flutter run -d web-server --web-port=8080 \
   --dart-define=AGORA_APP_ID=your_agora_app_id \
   --dart-define=RAZORPAY_KEY_ID=your_razorpay_test_key
 
-# Serve locally (default http://localhost:8080)
-flutter run -d web-server --web-port=8080 \
+flutter build web --release \
   --dart-define=AGORA_APP_ID=your_agora_app_id \
   --dart-define=RAZORPAY_KEY_ID=your_razorpay_test_key
 ```
 
-Optional Firebase web overrides (defaults are in `lib/firebase_options.dart` for project `devhub-d1367`):
-
-| Dart define | Purpose |
-|---|---|
-| `FIREBASE_WEB_API_KEY` | Web API key |
-| `FIREBASE_WEB_APP_ID` | Firebase web app ID |
-| `FIREBASE_AUTH_DOMAIN` | Auth domain (e.g. `devhub-d1367.firebaseapp.com`) |
-| `FIREBASE_VAPID_KEY` | Web push VAPID key; omit to skip FCM token on web |
-
-**GitHub App setup on web:** after installing the GitHub App, configure your Firebase Function callback to redirect to  
-`/workspaces/<workspaceId>/github-app?setupAction=install` on your hosted web origin (Android continues to use `devhub://github-app`). Add that origin under Firebase Authentication → Authorized domains.
+Add `localhost` (and your LAN origin if needed) under Firebase **Authentication → Authorized domains**. Optional: `FIREBASE_VAPID_KEY` for web push testing; omit to no-op FCM on web.
 
 ---
 

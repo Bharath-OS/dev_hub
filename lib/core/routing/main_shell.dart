@@ -1,7 +1,8 @@
 import 'package:dev_hub/features/calls/presentation/screens/calls_tab_host.dart';
 import 'package:dev_hub/features/task_management/presentation/my_tasks_screen.dart';
-import 'package:dev_hub/core/layout/responsive_shell_layout.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_app_bar.dart';
+import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
+import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/profile/presentation/profile_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,11 +22,14 @@ class MainShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveShellScaffold(
+    return Scaffold(
+      backgroundColor: AppColors.pageOf(context),
       appBar: CustomAppBar(onMenuPressed: () {}, onSearchPressed: () {}),
       body: navigationShell,
-      currentIndex: navigationShell.currentIndex,
-      onNavTap: _onNavTap,
+      bottomNavigationBar: CustomNavBar(
+        currentIndex: navigationShell.currentIndex,
+        onTap: _onNavTap,
+      ),
     );
   }
 }

@@ -1,11 +1,11 @@
 {
-    "name": "DevHub",
-    "short_name": "DevHub",
+    "name": "dev_hub",
+    "short_name": "dev_hub",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "DevHub — team collaboration with GitHub-native tasks.",
+    "description": "A new Flutter project.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
