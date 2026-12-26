@@ -1,3 +1,4 @@
+import 'package:dev_hub/features/notifications/domain/notification_preferences.dart';
 import 'package:dev_hub/features/notifications/domain/notification_payload_parser.dart';
 import 'package:dev_hub/features/notifications/domain/notification_route_dispatcher.dart';
 import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart';
@@ -17,8 +18,17 @@ class PushNotificationCoordinator {
   NotificationRouteDispatcher? _dispatcher;
   NotificationRouteIntent? _pendingIntent;
   bool _started = false;
+  NotificationPreferences _foregroundPreferences =
+      const NotificationPreferences();
+
+  /// Optional hook for tests to observe foreground payloads that pass [allowsPayload].
+  void Function(Map<String, dynamic> data)? onForegroundPayload;
 
   NotificationRouteIntent? get pendingIntent => _pendingIntent;
+
+  void updateForegroundPreferences(NotificationPreferences preferences) {
+    _foregroundPreferences = preferences;
+  }
 
   void bindDispatcher(NotificationRouteDispatcher dispatcher) {
     _dispatcher = dispatcher;
@@ -40,6 +50,10 @@ class PushNotificationCoordinator {
 
     gateway.onMessageOpenedApp.listen(_handleOpenedMessage);
     gateway.onForegroundMessage.listen((message) {
+      if (!_foregroundPreferences.allowsPayload(message.data)) {
+        return;
+      }
+      onForegroundPayload?.call(message.data);
       debugPrint(
         'FCM foreground message: ${message.notification?.title ?? message.data['type']}',
       );

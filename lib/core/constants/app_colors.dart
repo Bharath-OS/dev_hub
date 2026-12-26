@@ -89,6 +89,15 @@ class AppColors {
   static const Color transparent = Colors.transparent;
   static const Color white = Color(0xFFFFFFFF);
   static const Color black = Color(0xFF111111);
+
+  /// Immersive in-call backdrop and surfaces (always dark UI).
+  static const Color callBackdrop = Color(0xFF101010);
+  static const Color callSurface = Color(0xFF1A1A1A);
+  static const Color callOnBackdrop = white;
+  static const Color callOnBackdropMuted = Color(0xB3FFFFFF);
+  static const Color callOnBackdropDim = Color(0x8AFFFFFF);
+  static const Color callControlIdle = Color(0x3DFFFFFF);
+  static const Color callControlOverlay = Color(0x1FFFFFFF);
   static const Color neutral = Color(0xFF777587);
   static const Color headingTextColor = Color(0xFF1B1B24);
   static const Color mutedTextColor = Color(0xFF464555);

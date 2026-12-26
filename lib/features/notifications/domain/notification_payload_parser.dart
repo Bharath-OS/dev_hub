@@ -10,17 +10,15 @@ class NotificationPayloadParser {
     final workspaceId = (data['workspaceId'] ?? data['workspace_id'] ?? '')
         .toString()
         .trim();
-    final teamId =
-        (data['teamId'] ?? data['team_id'] ?? '').toString().trim();
-    final taskId =
-        (data['taskId'] ?? data['task_id'] ?? '').toString().trim();
-    final callId =
-        (data['callId'] ?? data['call_id'] ?? '').toString().trim();
+    final teamId = (data['teamId'] ?? data['team_id'] ?? '').toString().trim();
+    final taskId = (data['taskId'] ?? data['task_id'] ?? '').toString().trim();
+    final callId = (data['callId'] ?? data['call_id'] ?? '').toString().trim();
 
     return switch (type) {
-      'incoming_call' when workspaceId.isNotEmpty &&
-          teamId.isNotEmpty &&
-          callId.isNotEmpty =>
+      'incoming_call'
+          when workspaceId.isNotEmpty &&
+              teamId.isNotEmpty &&
+              callId.isNotEmpty =>
         IncomingCallNotificationIntent(
           workspaceId: workspaceId,
           teamId: teamId,
@@ -32,7 +30,7 @@ class NotificationPayloadParser {
           teamId: teamId,
           taskId: taskId.isEmpty ? null : taskId,
         ),
-      'task_assigned' || 'task_completed'
+      'task_assigned' || 'task_completed' || 'issue_reopened'
           when workspaceId.isNotEmpty &&
               teamId.isNotEmpty &&
               taskId.isNotEmpty =>
@@ -46,11 +44,14 @@ class NotificationPayloadParser {
           workspaceId: workspaceId,
           invitationId: (data['invitationId'] ?? '').toString(),
         ),
-      'team_invitation' when workspaceId.isNotEmpty && teamId.isNotEmpty =>
+      'team_invitation' || 'member_added'
+          when workspaceId.isNotEmpty && teamId.isNotEmpty =>
         TeamInvitationNotificationIntent(
           workspaceId: workspaceId,
           teamId: teamId,
         ),
+      'stakeholder_invitation' when workspaceId.isNotEmpty =>
+        StakeholderInvitationNotificationIntent(workspaceId: workspaceId),
       _ => UnhandledNotificationIntent(type),
     };
   }

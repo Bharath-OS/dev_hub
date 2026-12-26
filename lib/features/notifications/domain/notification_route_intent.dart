@@ -64,6 +64,15 @@ class TeamInvitationNotificationIntent extends NotificationRouteIntent {
   String get analyticsType => 'team_invitation';
 }
 
+class StakeholderInvitationNotificationIntent extends NotificationRouteIntent {
+  final String workspaceId;
+
+  const StakeholderInvitationNotificationIntent({required this.workspaceId});
+
+  @override
+  String get analyticsType => 'stakeholder_invitation';
+}
+
 class IncomingCallNotificationIntent extends NotificationRouteIntent {
   final String workspaceId;
   final String teamId;
