@@ -11,6 +11,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
   final WorkspaceEntity workspace;
   final VoidCallback? onCreateTeam;
   final VoidCallback? onCreateTask;
+  final VoidCallback? onMilestones;
   final VoidCallback? onSettings;
 
   const WorkspaceQuickActionsGrid({
@@ -18,6 +19,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
     required this.workspace,
     this.onCreateTeam,
     this.onCreateTask,
+    this.onMilestones,
     this.onSettings,
   });
 
@@ -48,7 +50,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       ),
       _QuickActionItem(
         icon: Icons.person_add_outlined,
-        iconColor: const Color(0xFFE05300),
+        iconColor: AppColors.warning,
         bgColor: AppColors.quickActionOrange,
         label: 'Invite Member',
         onTap: () {
@@ -60,7 +62,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       ),
       _QuickActionItem(
         icon: Icons.assignment_turned_in_outlined,
-        iconColor: const Color(0xFF2563EB),
+        iconColor: AppColors.info,
         bgColor: AppColors.quickActionSky,
         label: 'Create Task',
         onTap:
@@ -72,6 +74,14 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
                 ),
               );
             },
+      ),
+      _QuickActionItem(
+        key: const Key('entry-quick-milestones'),
+        icon: Icons.flag_outlined,
+        iconColor: AppColors.primary,
+        bgColor: AppColors.pillBackground,
+        label: 'Milestones',
+        onTap: onMilestones ?? () {},
       ),
       _QuickActionItem(
         icon: Icons.settings_outlined,
@@ -113,6 +123,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
 }
 
 class _QuickActionItem {
+  final Key? key;
   final IconData icon;
   final Color iconColor;
   final Color bgColor;
@@ -120,6 +131,7 @@ class _QuickActionItem {
   final VoidCallback onTap;
 
   const _QuickActionItem({
+    this.key,
     required this.icon,
     required this.iconColor,
     required this.bgColor,
@@ -139,6 +151,7 @@ class _QuickActionTile extends StatelessWidget {
       button: true,
       label: item.label,
       child: GestureDetector(
+        key: item.key,
         onTap: item.onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(

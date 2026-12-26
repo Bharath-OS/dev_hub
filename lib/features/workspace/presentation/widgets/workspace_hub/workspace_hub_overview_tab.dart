@@ -97,6 +97,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
           workspace: workspace,
           onCreateTeam: onCreateTeam,
           onCreateTask: () => _openCreateTask(context),
+          onMilestones: onViewMilestones,
           onSettings: () => _openSettings(context),
         ),
         const SizedBox(height: AppSpacing.lg),

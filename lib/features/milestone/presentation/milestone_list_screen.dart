@@ -45,15 +45,15 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
     }
 
     context.read<WatchMilestonesBloc>().add(
-          WatchAllMilestonesEvent(widget.workspace.id),
-        );
+      WatchAllMilestonesEvent(widget.workspace.id),
+    );
 
     final membersState = context.read<WatchMembersBloc>().state;
     if (membersState is! MembersLoaded &&
         membersState is! MembersLoadingState) {
       context.read<WatchMembersBloc>().add(
-            WatchAllMembersEvent(widget.workspace.id),
-          );
+        WatchAllMembersEvent(widget.workspace.id),
+      );
     }
   }
 
@@ -75,10 +75,7 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
     );
   }
 
-  void _openCreateEdit({
-    required bool canManage,
-    MilestoneEntity? milestone,
-  }) {
+  void _openCreateEdit({required bool canManage, MilestoneEntity? milestone}) {
     if (!canManage) return;
     final (owner, repo) = _ownerRepo;
     CustomBottomSheet.show(
@@ -139,8 +136,8 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
 
   void _retryWatch() {
     context.read<WatchMilestonesBloc>().add(
-          WatchAllMilestonesEvent(widget.workspace.id),
-        );
+      WatchAllMilestonesEvent(widget.workspace.id),
+    );
   }
 
   @override
@@ -158,7 +155,7 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
             backgroundColor: AppColors.white,
             elevation: 0,
             scrolledUnderElevation: 0,
-            surfaceTintColor: Colors.transparent,
+            surfaceTintColor: AppColors.transparent,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back, color: AppColors.black),
               onPressed: () => context.pop(),

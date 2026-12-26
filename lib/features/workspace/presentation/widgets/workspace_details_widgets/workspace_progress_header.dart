@@ -65,21 +65,21 @@ class WorkspaceProgressHeader extends StatelessWidget {
                   ),
                 ),
                 if (onViewAll != null)
-                  GestureDetector(
-                    onTap: onViewAll,
-                    behavior: HitTestBehavior.opaque,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        'View all',
-                        style: AppTextStyles.caption.copyWith(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryContainer,
-                        ),
+                  TextButton.icon(
+                    key: const Key('entry-workspace-milestones'),
+                    onPressed: onViewAll,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.flag_outlined, size: 16),
+                    label: Text(
+                      'Milestones',
+                      style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
                       ),
                     ),
                   ),

@@ -50,12 +50,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         children: [
           Icon(icon, size: 18),
           const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
         ],
       ),
     );
