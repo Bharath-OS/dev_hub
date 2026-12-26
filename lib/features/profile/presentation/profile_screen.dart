@@ -12,6 +12,7 @@ import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/layout/main_shell_scroll_padding.dart';
 import '../../auth/domain/entities/user_entity.dart';
 import '../../auth/presentation/bloc/auth_bloc.dart';
 
@@ -78,9 +79,11 @@ class ProfileScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 600),
               child: DragToRefresh.scrollView(
                 onRefresh: () => _onRefresh(context),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 20.0,
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  20,
+                  16,
+                  20 + mainShellScrollBottomPadding(context),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
