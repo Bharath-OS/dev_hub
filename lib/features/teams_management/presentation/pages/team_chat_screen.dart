@@ -561,6 +561,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
             return Scaffold(
               backgroundColor: AppColors.surfaceContainerLow,
+              resizeToAvoidBottomInset: true,
               appBar: ChatAppBar(
                 team: widget.team,
                 teamTitle: teamName,
@@ -640,17 +641,35 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.all(AppSpacing.lg),
                                 child: Column(
+                                  key: const Key('chat_stream_error'),
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    const Icon(
+                                      Icons.wifi_off_rounded,
+                                      color: AppColors.error,
+                                      size: 36,
+                                    ),
+                                    const SizedBox(height: 12),
                                     Text(
                                       chatState.message,
                                       textAlign: TextAlign.center,
+                                      softWrap: true,
                                       style: AppTextStyles.body.copyWith(
                                         color: AppColors.error,
                                       ),
                                     ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Could not load messages. Check your connection and try again.',
+                                      textAlign: TextAlign.center,
+                                      softWrap: true,
+                                      style: AppTextStyles.caption.copyWith(
+                                        color: AppColors.mutedOf(context),
+                                      ),
+                                    ),
                                     const SizedBox(height: 12),
                                     FilledButton(
+                                      key: const Key('chat_stream_retry'),
                                       onPressed: () {
                                         context.read<ChatBloc>().add(
                                           ChatWatchStarted(
@@ -701,37 +720,40 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                       ),
                     ),
                   ),
-                  BlocConsumer<MediaBloc, MediaState>(
-                    listener: _handleMediaState,
-                    builder: (context, mediaState) {
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (mediaState is MediaUploading)
-                            MediaUploadBanner(kind: mediaState.kind),
-                          const ChatSendFailureBanner(),
-                          ChatInputBar(
-                            teamName: teamName,
-                            onSendMessage: _handleSendMessage,
-                            onCreateTask: canCreateTask
-                                ? _openCreateTaskSheet
-                                : null,
-                            onPickMedia: _pickImage,
-                            onPickDocument: _pickDocument,
-                            onVoiceRecord: _startRecording,
-                            recordingBar: mediaState is MediaRecording
-                                ? VoiceRecordingBar(
-                                    startedAt: mediaState.startedAt,
-                                    onCancel: () => _mediaBloc.add(
-                                      const MediaRecordingCancelled(),
-                                    ),
-                                    onSend: _sendRecording,
-                                  )
-                                : null,
-                          ),
-                        ],
-                      );
-                    },
+                  SafeArea(
+                    top: false,
+                    child: BlocConsumer<MediaBloc, MediaState>(
+                      listener: _handleMediaState,
+                      builder: (context, mediaState) {
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (mediaState is MediaUploading)
+                              MediaUploadBanner(kind: mediaState.kind),
+                            const ChatSendFailureBanner(),
+                            ChatInputBar(
+                              teamName: teamName,
+                              onSendMessage: _handleSendMessage,
+                              onCreateTask: canCreateTask
+                                  ? _openCreateTaskSheet
+                                  : null,
+                              onPickMedia: _pickImage,
+                              onPickDocument: _pickDocument,
+                              onVoiceRecord: _startRecording,
+                              recordingBar: mediaState is MediaRecording
+                                  ? VoiceRecordingBar(
+                                      startedAt: mediaState.startedAt,
+                                      onCancel: () => _mediaBloc.add(
+                                        const MediaRecordingCancelled(),
+                                      ),
+                                      onSend: _sendRecording,
+                                    )
+                                  : null,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),

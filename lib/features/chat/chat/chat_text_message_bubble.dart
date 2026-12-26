@@ -23,15 +23,18 @@ class ChatTextMessageBubble extends StatelessWidget {
   }
 
   Widget _buildOutgoingBubble(BuildContext context) {
-    final maxWidth = ChatBubbleLayout.maxContentWidth(context);
     final sideInset = ChatBubbleLayout.outgoingSideInset(context);
+    final maxWidth = ChatBubbleLayout.maxContentWidth(
+      context,
+      extraHorizontalInset: sideInset,
+    );
 
     return Align(
       alignment: Alignment.centerRight,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Container(
-          margin: EdgeInsets.only(bottom: 16, left: sideInset),
+          margin: const EdgeInsets.only(bottom: 16),
           padding: const EdgeInsets.only(
             left: 14,
             right: 14,
@@ -55,6 +58,8 @@ class ChatTextMessageBubble extends StatelessWidget {
             children: [
               Text(
                 message.text ?? '',
+                softWrap: true,
+                overflow: TextOverflow.visible,
                 style: AppTextStyles.body.copyWith(
                   color: AppColors.onPrimary,
                   fontSize: 14,
@@ -138,6 +143,8 @@ class ChatTextMessageBubble extends StatelessWidget {
                       children: [
                         Text(
                           message.text ?? '',
+                          softWrap: true,
+                          overflow: TextOverflow.visible,
                           style: AppTextStyles.body.copyWith(
                             color: AppColors.headingOf(context),
                             fontSize: 14,

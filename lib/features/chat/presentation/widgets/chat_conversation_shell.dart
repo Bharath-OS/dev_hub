@@ -120,15 +120,30 @@ class _ChatConversationShellState extends State<ChatConversationShell> {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(
+                          key: const Key('chat_stream_error'),
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            const Icon(
+                              Icons.wifi_off_rounded,
+                              color: AppColors.error,
+                              size: 36,
+                            ),
+                            const SizedBox(height: 12),
                             Text(
                               state.message,
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.error),
+                              softWrap: true,
+                              style: const TextStyle(color: AppColors.error),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Could not load messages. Check your connection and try again.',
+                              textAlign: TextAlign.center,
+                              softWrap: true,
                             ),
                             const SizedBox(height: 12),
                             FilledButton(
+                              key: const Key('chat_stream_retry'),
                               onPressed: () {
                                 context.read<ChatBloc>().add(
                                       ChatWatchStarted(
@@ -154,13 +169,21 @@ class _ChatConversationShellState extends State<ChatConversationShell> {
               ),
             ),
           ),
-          const ChatSendFailureBanner(),
-          ChatInputBar(
-            teamName: widget.teamName,
-            onSendMessage: _sendText,
-            onPickMedia: widget.onPickMedia,
-            onPickDocument: widget.onPickDocument,
-            onVoiceRecord: widget.onVoiceRecord,
+          SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ChatSendFailureBanner(),
+                ChatInputBar(
+                  teamName: widget.teamName,
+                  onSendMessage: _sendText,
+                  onPickMedia: widget.onPickMedia,
+                  onPickDocument: widget.onPickDocument,
+                  onVoiceRecord: widget.onVoiceRecord,
+                ),
+              ],
+            ),
           ),
         ],
       ),
