@@ -4,6 +4,8 @@ import 'package:dev_hub/features/calls/presentation/screens/calls_tab_screen.dar
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/calls_mobile_only_placeholder.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,6 +103,9 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return const CallsMobileOnlyPlaceholder();
+    }
     return BlocListener<WorkspaceBloc, WorkspaceState>(
       listenWhen: (prev, next) => next is WorkspaceDisplayState,
       listener: (_, _) => _reloadTeams(),

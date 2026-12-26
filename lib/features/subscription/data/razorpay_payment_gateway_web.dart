@@ -1,0 +1,70 @@
+import 'dart:async';
+
+import 'package:dev_hub/features/subscription/data/datasource/subscription_callable_datasource.dart';
+import 'package:dev_hub/features/subscription/data/razorpay_checkout_prepare.dart';
+import 'package:dev_hub/features/subscription/data/razorpay_web_js_checkout.dart';
+import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
+import 'package:fpdart/fpdart.dart';
+
+export 'razorpay_payment_gateway_noop.dart' show NoOpRazorpayPaymentGateway;
+
+class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
+  final SubscriptionCallableDatasource _callable;
+  final RazorpayWebJsCheckout _checkoutJs;
+  Completer<RazorpayCheckoutResult>? _checkoutCompleter;
+
+  RazorpayPaymentGatewayImpl({
+    SubscriptionCallableDatasource? callable,
+    RazorpayWebJsCheckout? checkoutJs,
+  }) : _callable = callable ?? SubscriptionCallableDatasource(),
+       _checkoutJs = checkoutJs ?? RazorpayWebJsCheckout();
+
+  void dispose() {}
+
+  @override
+  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
+    required String planId,
+    required String customerContact,
+  }) {
+    return prepareRazorpayCheckout(
+      _callable,
+      planId: planId,
+      customerContact: customerContact,
+    );
+  }
+
+  @override
+  Future<RazorpayCheckoutResult> openCheckout(
+    RazorpayCheckoutRequest request,
+  ) async {
+    _checkoutCompleter = Completer<RazorpayCheckoutResult>();
+    _checkoutJs.open(
+      request: request,
+      onSuccess: () => _complete(
+        const RazorpayCheckoutResult(
+          outcome: RazorpayCheckoutOutcome.success,
+          message: 'Payment received. Your plan will update shortly.',
+        ),
+      ),
+      onError: (message) => _complete(
+        RazorpayCheckoutResult(
+          outcome: RazorpayCheckoutOutcome.failure,
+          message: message ?? 'Payment failed',
+        ),
+      ),
+      onExternal: () => _complete(
+        const RazorpayCheckoutResult(
+          outcome: RazorpayCheckoutOutcome.pending,
+          message: 'Complete payment in your wallet app.',
+        ),
+      ),
+    );
+    return _checkoutCompleter!.future;
+  }
+
+  void _complete(RazorpayCheckoutResult result) {
+    if (_checkoutCompleter != null && !_checkoutCompleter!.isCompleted) {
+      _checkoutCompleter!.complete(result);
+    }
+  }
+}

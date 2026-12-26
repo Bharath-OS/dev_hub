@@ -40,14 +40,38 @@ class DefaultFirebaseOptions {
     }
   }
 
+  /// Web defaults match Firebase project `devhub-d1367`. Override at compile
+  /// time with `--dart-define=FIREBASE_WEB_API_KEY=...` etc. (names must be
+  /// string literals for `String.fromEnvironment`).
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDDEYscx7uga1xXHIJFn0Q0vscu1msiE1k',
-    appId: '1:6261305612:web:091a3d6fd60b363fac9929',
-    messagingSenderId: '6261305612',
-    projectId: 'devhub-d1367',
-    authDomain: 'devhub-d1367.firebaseapp.com',
-    storageBucket: 'devhub-d1367.firebasestorage.app',
-    measurementId: 'G-BJYZ3HT6SL',
+    apiKey: String.fromEnvironment(
+      'FIREBASE_WEB_API_KEY',
+      defaultValue: 'AIzaSyDDEYscx7uga1xXHIJFn0Q0vscu1msiE1k',
+    ),
+    appId: String.fromEnvironment(
+      'FIREBASE_WEB_APP_ID',
+      defaultValue: '1:6261305612:web:091a3d6fd60b363fac9929',
+    ),
+    messagingSenderId: String.fromEnvironment(
+      'FIREBASE_MESSAGING_SENDER_ID',
+      defaultValue: '6261305612',
+    ),
+    projectId: String.fromEnvironment(
+      'FIREBASE_PROJECT_ID',
+      defaultValue: 'devhub-d1367',
+    ),
+    authDomain: String.fromEnvironment(
+      'FIREBASE_AUTH_DOMAIN',
+      defaultValue: 'devhub-d1367.firebaseapp.com',
+    ),
+    storageBucket: String.fromEnvironment(
+      'FIREBASE_STORAGE_BUCKET',
+      defaultValue: 'devhub-d1367.firebasestorage.app',
+    ),
+    measurementId: String.fromEnvironment(
+      'FIREBASE_WEB_MEASUREMENT_ID',
+      defaultValue: 'G-BJYZ3HT6SL',
+    ),
   );
 
   static const FirebaseOptions android = FirebaseOptions(

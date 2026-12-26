@@ -69,6 +69,15 @@ jobs:
       - name: Flutter test (unit & widget)
         run: flutter test
 
+      - name: Build web
+        env:
+          AGORA_APP_ID: ${{ secrets.AGORA_APP_ID }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+        run: |
+          flutter build web --release \
+            --dart-define=AGORA_APP_ID="${AGORA_APP_ID:-}" \
+            --dart-define=RAZORPAY_KEY_ID="${RAZORPAY_KEY_ID:-}"
+
       - name: Constrain Gradle JVM for CI runner
         run: |
           mkdir -p ~/.gradle

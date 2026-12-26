@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:dev_hub/core/platform/local_x_file_image.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
@@ -73,8 +73,8 @@ class ImagePreviewSheet extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Image.file(
-            File(image.path),
+          child: LocalXFileImage(
+            file: image,
             height: 280,
             width: double.infinity,
             fit: BoxFit.cover,

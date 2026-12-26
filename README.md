@@ -371,10 +371,23 @@ flutter run
 
 # iOS
 flutter run -d ios
-
-# Web
-flutter run -d chrome
 ```
+
+### Run on web (QA only)
+
+Web is for **local browser QA**, not production. GitHub sign-in uses a Firebase Auth popup; calls and push are stubbed on web.
+
+```bash
+flutter run -d web-server --web-port=8080 \
+  --dart-define=AGORA_APP_ID=your_agora_app_id \
+  --dart-define=RAZORPAY_KEY_ID=your_razorpay_test_key
+
+flutter build web --release \
+  --dart-define=AGORA_APP_ID=your_agora_app_id \
+  --dart-define=RAZORPAY_KEY_ID=your_razorpay_test_key
+```
+
+Add `localhost` (and your LAN origin if needed) under Firebase **Authentication → Authorized domains**. Optional: `FIREBASE_VAPID_KEY` for web push testing; omit to no-op FCM on web.
 
 ---
 
