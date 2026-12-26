@@ -67,7 +67,7 @@ class MilestoneListTile extends StatelessWidget {
       color: AppColors.white,
       borderRadius: AppRadius.lgBorderRadius,
       elevation: 0,
-      shadowColor: Colors.transparent,
+      shadowColor: AppColors.transparent,
       child: InkWell(
         onTap: onTap ?? (canManage ? onEdit : null),
         borderRadius: AppRadius.lgBorderRadius,
@@ -78,7 +78,7 @@ class MilestoneListTile extends StatelessWidget {
             border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.035),
+                color: AppColors.cardShadow,
                 blurRadius: 12,
                 offset: const Offset(0, 3),
               ),
@@ -180,7 +180,10 @@ class MilestoneListTile extends StatelessWidget {
                               child: ListTile(
                                 dense: true,
                                 contentPadding: EdgeInsets.zero,
-                                leading: Icon(Icons.lock_open_outlined, size: 20),
+                                leading: Icon(
+                                  Icons.lock_open_outlined,
+                                  size: 20,
+                                ),
                                 title: Text('Reopen'),
                               ),
                             )
@@ -190,7 +193,10 @@ class MilestoneListTile extends StatelessWidget {
                               child: ListTile(
                                 dense: true,
                                 contentPadding: EdgeInsets.zero,
-                                leading: Icon(Icons.check_circle_outline, size: 20),
+                                leading: Icon(
+                                  Icons.check_circle_outline,
+                                  size: 20,
+                                ),
                                 title: Text('Close'),
                               ),
                             ),
@@ -262,8 +268,9 @@ class MilestoneListTile extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: milestone.progress.clamp(0.0, 1.0),
                     minHeight: 8,
-                    backgroundColor:
-                        AppColors.outlineVariant.withValues(alpha: 0.45),
+                    backgroundColor: AppColors.outlineVariant.withValues(
+                      alpha: 0.45,
+                    ),
                     valueColor: AlwaysStoppedAnimation<Color>(_accentColor),
                   ),
                 ),
@@ -278,9 +285,7 @@ class MilestoneListTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     _StatChip(
                       icon: Icons.pending_actions_outlined,
-                      label: remaining == 1
-                          ? '1 open'
-                          : '$remaining open',
+                      label: remaining == 1 ? '1 open' : '$remaining open',
                     ),
                   ],
                 ),

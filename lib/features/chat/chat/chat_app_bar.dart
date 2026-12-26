@@ -12,6 +12,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onVideoTap;
   final VoidCallback? onInfoTap;
   final VoidCallback? onTasksTap;
+  final VoidCallback? onKanbanTap;
   final bool chatNotificationsMuted;
   final VoidCallback? onToggleChatMute;
   final VoidCallback? onCallHistoryTap;
@@ -26,6 +27,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onVideoTap,
     this.onInfoTap,
     this.onTasksTap,
+    this.onKanbanTap,
     this.chatNotificationsMuted = false,
     this.onToggleChatMute,
     this.onCallHistoryTap,
@@ -127,6 +129,44 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
+        if (onTasksTap != null)
+          TextButton.icon(
+            key: const Key('entry-team-tasks'),
+            onPressed: onTasksTap,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.assignment_outlined, size: 18),
+            label: Text(
+              'Tasks',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        if (onKanbanTap != null)
+          TextButton.icon(
+            key: const Key('entry-team-kanban'),
+            onPressed: onKanbanTap,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.view_kanban_rounded, size: 18),
+            label: Text(
+              'Kanban',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         // Phone Call Button
         IconButton(
           icon: Icon(Icons.call_outlined, color: heading, size: 22),
@@ -168,6 +208,8 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               onInfoTap?.call();
             } else if (value == 'tasks') {
               onTasksTap?.call();
+            } else if (value == 'kanban') {
+              onKanbanTap?.call();
             } else if (value == 'search') {
               onSearchTap?.call();
             } else if (value == 'mute') {
@@ -195,6 +237,17 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                     Icon(Icons.assignment_outlined, size: 18),
                     SizedBox(width: 8),
                     Text('View Tasks'),
+                  ],
+                ),
+              ),
+            if (onKanbanTap != null)
+              const PopupMenuItem(
+                value: 'kanban',
+                child: Row(
+                  children: [
+                    Icon(Icons.view_kanban_rounded, size: 18),
+                    SizedBox(width: 8),
+                    Text('Kanban board'),
                   ],
                 ),
               ),

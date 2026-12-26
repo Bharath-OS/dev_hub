@@ -361,13 +361,14 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     );
   }
 
-  void _openTasksScreen() {
+  void _openTasksScreen({bool board = false}) {
     final user = _authUser();
     if (user == null) return;
     context.openTeamTasks(
       team: widget.team,
       workspace: _resolveWorkspace(),
       githubUsername: user.githubUsername,
+      initialBoardView: board,
     );
   }
 
@@ -573,7 +574,8 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                 team: widget.team,
                 teamTitle: teamName,
                 memberCount: memberCount,
-                onTasksTap: _openTasksScreen,
+                onTasksTap: () => _openTasksScreen(),
+                onKanbanTap: () => _openTasksScreen(board: true),
                 onInfoTap: _openTeamInfo,
                 chatNotificationsMuted: _chatMuted,
                 onToggleChatMute: _toggleChatMute,

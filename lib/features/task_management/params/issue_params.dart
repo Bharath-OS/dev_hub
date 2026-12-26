@@ -38,7 +38,7 @@ class CreateIssueParams {
     this.actorUid,
     this.actorDisplayName,
     this.actorAvatarUrl,
-    this.createGitHubIssue = true,
+    this.createGitHubIssue = false,
   });
 
   /// Body for `POST /repos/{owner}/{repo}/issues`.
