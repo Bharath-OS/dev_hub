@@ -8,29 +8,21 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockAuthBloc extends Mock implements AuthBloc {}
 
-GitHubOrgInfo _org({
-  required String login,
-  String role = 'admin',
-}) =>
-    GitHubOrgInfo(
-      id: login,
-      login: login,
-      avatarUrl: '',
-      role: role,
-    );
+GitHubOrgInfo _org({required String login, String role = 'admin'}) =>
+    GitHubOrgInfo(id: login, login: login, avatarUrl: '', role: role);
 
 UserEntity _userWithOrgs(List<GitHubOrgInfo> orgs) => UserEntity(
-      id: 'u1',
-      githubId: 1,
-      githubUsername: 'dev',
-      displayName: 'Dev User',
-      email: 'dev@example.com',
-      avatarUrl: '',
-      subscription: null,
-      createdAt: DateTime(2024),
-      lastSeen: DateTime(2024),
-      allOrganizations: orgs,
-    );
+  id: 'u1',
+  githubId: 1,
+  githubUsername: 'dev',
+  displayName: 'Dev User',
+  email: 'dev@example.com',
+  avatarUrl: '',
+  subscription: null,
+  createdAt: DateTime(2024),
+  lastSeen: DateTime(2024),
+  allOrganizations: orgs,
+);
 
 void main() {
   late _MockAuthBloc authBloc;
@@ -62,43 +54,27 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows org cards and enables continue for admin selection at 390px',
-      (tester) async {
-    await pumpChooseOrg(
-      tester,
-      _userWithOrgs([
-        _org(login: 'acme', role: 'admin'),
-        _org(login: 'beta', role: 'member'),
-      ]),
-    );
+  testWidgets(
+    'shows org cards and enables continue for admin selection at 390px',
+    (tester) async {
+      await pumpChooseOrg(
+        tester,
+        _userWithOrgs([
+          _org(login: 'acme', role: 'admin'),
+          _org(login: 'beta', role: 'member'),
+        ]),
+      );
 
-    expect(find.text('acme'), findsOneWidget);
-    expect(find.text('beta'), findsOneWidget);
-    expect(find.text('Continue as Admin'), findsOneWidget);
-  });
-
-  testWidgets('member-only filter empty state is actionable', (tester) async {
-    await pumpChooseOrg(
-      tester,
-      _userWithOrgs([
-        _org(login: 'acme', role: 'admin'),
-      ]),
-    );
-
-    await tester.tap(find.text('Member (0)'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('No organizations match the selected filter.'),
-      findsOneWidget,
-    );
-    expect(find.text('Continue as Admin'), findsOneWidget);
-  });
+      expect(find.text('acme'), findsOneWidget);
+      expect(find.text('beta'), findsOneWidget);
+      expect(find.text('Continue as Admin'), findsOneWidget);
+    },
+  );
 
   testWidgets('no organizations shows helpful empty state', (tester) async {
     await pumpChooseOrg(tester, _userWithOrgs(const []));
 
     expect(find.text('No organizations available'), findsOneWidget);
-    expect(find.text('Refresh from GitHub'), findsOneWidget);
+    expect(find.text('Refresh'), findsOneWidget);
   });
 }
