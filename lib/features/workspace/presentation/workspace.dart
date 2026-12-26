@@ -6,6 +6,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
+import 'package:dev_hub/features/subscription/presentation/widgets/upgrade_to_pro_banner.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_card.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_filter_chips.dart';
@@ -203,6 +204,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                           ),
                         ),
                       ),
+                      const SliverToBoxAdapter(child: UpgradeToProBanner()),
                       const SliverToBoxAdapter(
                         child: SizedBox(height: AppSpacing.sm),
                       ),

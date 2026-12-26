@@ -1,6 +1,7 @@
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
+import 'package:dev_hub/features/subscription/domain/razorpay_checkout_options.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 
 typedef RazorpayWebHandler = void Function();
@@ -12,7 +13,7 @@ extension type RazorpayJs._(JSObject _) implements JSObject {
   external void on(JSString event, JSFunction handler);
 }
 
-/// Opens Razorpay Checkout.js with the same payload shape as the mobile SDK.
+/// Opens Razorpay Checkout.js using the same options contract as mobile.
 class RazorpayWebJsCheckout {
   void open({
     required RazorpayCheckoutRequest request,
@@ -20,18 +21,14 @@ class RazorpayWebJsCheckout {
     required void Function(String? message) onError,
     required RazorpayWebHandler onExternal,
   }) {
-    final options =
-        <String, Object?>{
-              'key': request.keyId,
-              'subscription_id': request.subscriptionId,
-              'name': 'DevHub Pro',
-              'description': 'Unlimited workspaces',
-              'prefill': {
-                'name': request.customerName,
-                'email': request.customerEmail,
-              },
-            }.jsify()!
-            as JSObject;
+    final options = RazorpayCheckoutOptions.forSubscription(
+      keyId: request.keyId,
+      subscriptionId: request.subscriptionId,
+      customerName: request.customerName,
+      customerEmail: request.customerEmail,
+      customerContact: request.customerContact,
+      description: request.planDescription,
+    ).jsify()! as JSObject;
 
     final instance = RazorpayJs(options);
 
@@ -44,8 +41,7 @@ class RazorpayWebJsCheckout {
     instance.on(
       'payment.failed'.toJS,
       (JSAny? response) {
-        final message = _failureMessage(response);
-        onError(message);
+        onError(_failureMessage(response));
       }.toJS,
     );
     instance.on(

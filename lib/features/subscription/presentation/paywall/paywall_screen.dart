@@ -1,0 +1,264 @@
+import 'dart:async';
+
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/subscription/data/customer_contact_local_store.dart';
+import 'package:dev_hub/features/subscription/domain/customer_contact_normalizer.dart';
+import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
+import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
+import 'package:dev_hub/features/subscription/presentation/paywall/paywall_content.dart';
+import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class PaywallScreen extends ConsumerStatefulWidget {
+  const PaywallScreen({super.key});
+
+  @override
+  ConsumerState<PaywallScreen> createState() => _PaywallScreenState();
+}
+
+class _PaywallScreenState extends ConsumerState<PaywallScreen> {
+  final _phoneController = TextEditingController();
+  final _contactStore = CustomerContactLocalStore();
+
+  List<RazorpayCatalogPlan> _plans = [];
+  String? _selectedPlanId;
+  PaywallUiPhase _phase = PaywallUiPhase.ready;
+  String? _statusMessage;
+  String? _errorMessage;
+  String? _storedContact;
+  StreamSubscription? _activationSub;
+  Timer? _activationTimeout;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPlans();
+    _hydrateContact();
+  }
+
+  Future<void> _hydrateContact() async {
+    final saved = await _contactStore.read();
+    if (!mounted) return;
+    setState(() => _storedContact = saved);
+    if (saved != null && saved.startsWith('+91') && saved.length > 3) {
+      _phoneController.text = saved.substring(3);
+    }
+  }
+
+  @override
+  void dispose() {
+    _activationSub?.cancel();
+    _activationTimeout?.cancel();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  String? get _firebaseUid {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) return auth.user.id;
+    return null;
+  }
+
+  Future<void> _loadPlans() async {
+    setState(() {
+      _phase = PaywallUiPhase.ready;
+      _errorMessage = null;
+      _statusMessage = null;
+    });
+    final result = await ref.read(subscriptionPlansRepositoryProvider).fetchPlans();
+    if (!mounted) return;
+    result.fold(
+      (message) {
+        setState(() {
+          _plans = [];
+          _errorMessage = message;
+        });
+      },
+      (plans) {
+        final yearly = plans.where((p) => p.isYearly).toList();
+        final monthly = plans.where((p) => p.isMonthly).toList();
+        final sorted = [...yearly, ...monthly, ...plans.where((p) => !p.isYearly && !p.isMonthly)];
+        final defaultId = yearly.isNotEmpty
+            ? yearly.first.id
+            : (monthly.isNotEmpty ? monthly.first.id : sorted.first.id);
+        setState(() {
+          _plans = sorted;
+          _selectedPlanId = defaultId;
+        });
+      },
+    );
+  }
+
+  bool get _needsPhoneField {
+    final normalized = CustomerContactNormalizer.normalize(_phoneController.text);
+    if (CustomerContactNormalizer.isValid(normalized)) return false;
+    return !CustomerContactNormalizer.isValid(_storedContact);
+  }
+
+  Future<String?> _resolveContact() async {
+    final fromField = CustomerContactNormalizer.normalize(_phoneController.text);
+    if (CustomerContactNormalizer.isValid(fromField)) {
+      await _contactStore.write(fromField!);
+      _storedContact = fromField;
+      return fromField;
+    }
+    if (CustomerContactNormalizer.isValid(_storedContact)) {
+      return _storedContact;
+    }
+    return null;
+  }
+
+  Future<void> _subscribe() async {
+    if (_phase == PaywallUiPhase.success) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+
+    final planId = _selectedPlanId;
+    if (planId == null) return;
+
+    final contact = await _resolveContact();
+    if (contact == null) {
+      setState(() {
+        _statusMessage = 'Enter a valid mobile number to continue.';
+      });
+      return;
+    }
+
+    setState(() {
+      _phase = PaywallUiPhase.paying;
+      _statusMessage = null;
+      _errorMessage = null;
+    });
+
+    final gateway = ref.read(razorpayPaymentGatewayProvider);
+    final prepared = await gateway.prepareCheckout(
+      planId: planId,
+      customerContact: contact,
+    );
+
+    if (!mounted) return;
+
+    await prepared.fold(
+      (message) async {
+        setState(() {
+          _phase = PaywallUiPhase.error;
+          _statusMessage = message;
+        });
+      },
+      (request) async {
+        final result = await gateway.openCheckout(request);
+        if (!mounted) return;
+        switch (result.outcome) {
+          case RazorpayCheckoutOutcome.success:
+          case RazorpayCheckoutOutcome.pending:
+            _beginActivationWait(
+              result.message ?? 'Activating your Pro plan…',
+            );
+          case RazorpayCheckoutOutcome.cancelled:
+            setState(() {
+              _phase = PaywallUiPhase.ready;
+              _statusMessage = result.message ?? 'Payment cancelled';
+            });
+          case RazorpayCheckoutOutcome.failure:
+            setState(() {
+              _phase = PaywallUiPhase.ready;
+              _statusMessage = result.message ?? 'Payment failed';
+            });
+          case RazorpayCheckoutOutcome.notConfigured:
+            setState(() {
+              _phase = PaywallUiPhase.error;
+              _statusMessage = result.message ?? 'Payments not configured yet';
+            });
+        }
+      },
+    );
+  }
+
+  void _beginActivationWait(String message) {
+    final uid = _firebaseUid;
+    setState(() {
+      _phase = PaywallUiPhase.activating;
+      _statusMessage = message;
+    });
+    _activationSub?.cancel();
+    _activationTimeout?.cancel();
+    if (uid == null || uid.isEmpty) {
+      setState(() {
+        _phase = PaywallUiPhase.ready;
+        _statusMessage =
+            'Payment received. Sign in again if your plan does not update.';
+      });
+      return;
+    }
+
+    _activationTimeout = Timer(const Duration(seconds: 90), () {
+      if (!mounted || _phase != PaywallUiPhase.activating) return;
+      setState(() {
+        _phase = PaywallUiPhase.ready;
+        _statusMessage =
+            'Still activating. Tap Restore / refresh status in a minute.';
+      });
+    });
+
+    _activationSub = ref.read(userBillingDatasourceProvider).watchBilling(uid).listen(
+      (snapshot) {
+        if (!mounted || _phase != PaywallUiPhase.activating) return;
+        if (snapshot.plan == SubscriptionPlan.pro) {
+          _activationTimeout?.cancel();
+          setState(() {
+            _phase = PaywallUiPhase.success;
+            _statusMessage = 'You are on Pro. Enjoy unlimited workspaces.';
+          });
+        }
+      },
+    );
+  }
+
+  Future<void> _restoreStatus() async {
+    final uid = _firebaseUid;
+    if (uid == null) return;
+    ref.invalidate(userBillingSnapshotProvider(uid));
+    await _loadPlans();
+    if (!mounted) return;
+    final billing = ref.read(userBillingSnapshotProvider(uid));
+    billing.whenData((snapshot) {
+      if (snapshot.plan == SubscriptionPlan.pro) {
+        setState(() {
+          _phase = PaywallUiPhase.success;
+          _statusMessage = 'Your Pro plan is active.';
+        });
+      } else {
+        setState(() {
+          _statusMessage =
+              'Plan status refreshed. You are on ${snapshot.plan == SubscriptionPlan.pro ? 'Pro' : 'Free'}.';
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.pageOf(context),
+      body: PaywallContent(
+        plans: _plans,
+        selectedPlanId: _selectedPlanId,
+        phase: _phase,
+        statusMessage: _statusMessage,
+        errorMessage: _errorMessage,
+        showPhoneField: _needsPhoneField,
+        phoneController: _phoneController,
+        onClose: () => Navigator.of(context).maybePop(),
+        onRetryLoad: _loadPlans,
+        onRestoreStatus: _restoreStatus,
+        onPlanSelected: (id) => setState(() => _selectedPlanId = id),
+        onSubscribe: _subscribe,
+      ),
+    );
+  }
+}

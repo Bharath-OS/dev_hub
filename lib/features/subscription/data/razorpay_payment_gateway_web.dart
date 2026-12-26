@@ -22,8 +22,15 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   void dispose() {}
 
   @override
-  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout() {
-    return prepareRazorpayCheckout(_callable);
+  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
+    required String planId,
+    required String customerContact,
+  }) {
+    return prepareRazorpayCheckout(
+      _callable,
+      planId: planId,
+      customerContact: customerContact,
+    );
   }
 
   @override

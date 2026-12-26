@@ -1,0 +1,72 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
+import 'package:dev_hub/features/subscription/domain/workspace_creation_policy.dart';
+import 'package:dev_hub/features/subscription/presentation/paywall/paywall_launcher.dart';
+import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class UpgradeToProBanner extends ConsumerWidget {
+  const UpgradeToProBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = context.watch<AuthBloc>().state;
+    final uid = auth is AuthenticatedState ? auth.user.id : '';
+    final billing = ref.watch(userBillingSnapshotProvider(uid));
+
+    final show = billing.maybeWhen(
+      data: (s) => s.plan != SubscriptionPlan.pro,
+      orElse: () => true,
+    );
+    if (!show) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Material(
+        color: AppColors.primaryContainer,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: () => PaywallLauncher.show(context),
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                const Icon(Icons.workspace_premium, color: AppColors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Upgrade to Pro',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.white,
+                        ),
+                      ),
+                      Text(
+                        'Free includes ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces · Pro is unlimited',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.white.withValues(alpha: 0.92),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  color: AppColors.white.withValues(alpha: 0.92),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

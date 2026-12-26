@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dev_hub/features/subscription/data/datasource/subscription_callable_datasource.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_checkout_prepare.dart';
+import 'package:dev_hub/features/subscription/domain/razorpay_checkout_options.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -28,8 +29,15 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   }
 
   @override
-  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout() {
-    return prepareRazorpayCheckout(_callable);
+  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
+    required String planId,
+    required String customerContact,
+  }) {
+    return prepareRazorpayCheckout(
+      _callable,
+      planId: planId,
+      customerContact: customerContact,
+    );
   }
 
   @override
@@ -37,13 +45,15 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
     RazorpayCheckoutRequest request,
   ) async {
     _checkoutCompleter = Completer<RazorpayCheckoutResult>();
-    _razorpay.open({
-      'key': request.keyId,
-      'subscription_id': request.subscriptionId,
-      'name': 'DevHub Pro',
-      'description': 'Unlimited workspaces',
-      'prefill': {'name': request.customerName, 'email': request.customerEmail},
-    });
+    final options = RazorpayCheckoutOptions.forSubscription(
+      keyId: request.keyId,
+      subscriptionId: request.subscriptionId,
+      customerName: request.customerName,
+      customerEmail: request.customerEmail,
+      customerContact: request.customerContact,
+      description: request.planDescription,
+    );
+    _razorpay.open(options);
     return _checkoutCompleter!.future;
   }
 
@@ -63,13 +73,29 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   }
 
   void _onError(dynamic response) {
-    final message = response is PaymentFailureResponse
-        ? response.message
-        : 'Payment failed';
+    if (response is PaymentFailureResponse) {
+      final code = response.code;
+      if (code == 2) {
+        _complete(
+          const RazorpayCheckoutResult(
+            outcome: RazorpayCheckoutOutcome.cancelled,
+            message: 'Payment cancelled',
+          ),
+        );
+        return;
+      }
+      _complete(
+        RazorpayCheckoutResult(
+          outcome: RazorpayCheckoutOutcome.failure,
+          message: response.message ?? 'Payment failed',
+        ),
+      );
+      return;
+    }
     _complete(
-      RazorpayCheckoutResult(
+      const RazorpayCheckoutResult(
         outcome: RazorpayCheckoutOutcome.failure,
-        message: message ?? 'Payment failed',
+        message: 'Payment failed',
       ),
     );
   }

@@ -120,6 +120,8 @@ class GitHubOrgInfo {
 class SubscriptionInfo {
   final String plan; // free/pro
   final String? razorpaySubscriptionId;
+  final String? razorpayPlanId;
+  final String? period;
   final String? razorpayCustomerId;
   final String status; // active/cancelled/expired
   final DateTime? renewsAt;
@@ -128,6 +130,8 @@ class SubscriptionInfo {
   SubscriptionInfo({
     required this.plan,
     this.razorpaySubscriptionId,
+    this.razorpayPlanId,
+    this.period,
     this.razorpayCustomerId,
     required this.status,
     this.renewsAt,
@@ -138,6 +142,8 @@ class SubscriptionInfo {
     return {
       'plan': plan,
       'razorpaySubscriptionId': razorpaySubscriptionId,
+      'razorpayPlanId': razorpayPlanId,
+      'period': period,
       'razorpayCustomerId': razorpayCustomerId,
       'status': status,
       'renewsAt': renewsAt?.toIso8601String(),
@@ -149,6 +155,8 @@ class SubscriptionInfo {
     return SubscriptionInfo(
       plan: map['plan'] as String,
       razorpaySubscriptionId: map['razorpaySubscriptionId'] as String?,
+      razorpayPlanId: map['razorpayPlanId'] as String?,
+      period: map['period'] as String?,
       razorpayCustomerId: map['razorpayCustomerId'] as String?,
       status: map['status'] as String,
       renewsAt: map['renewsAt'] != null

@@ -3,7 +3,10 @@ import 'package:fpdart/fpdart.dart';
 
 class NoOpRazorpayPaymentGateway implements RazorpayPaymentGateway {
   @override
-  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout() async {
+  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
+    required String planId,
+    required String customerContact,
+  }) async {
     return left('Payments not configured yet');
   }
 
