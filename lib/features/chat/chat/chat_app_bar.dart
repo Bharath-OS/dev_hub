@@ -127,6 +127,25 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
+        if (onTasksTap != null)
+          TextButton.icon(
+            key: const Key('entry-team-tasks'),
+            onPressed: onTasksTap,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.assignment_outlined, size: 18),
+            label: Text(
+              'Tasks',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         // Phone Call Button
         IconButton(
           icon: Icon(Icons.call_outlined, color: heading, size: 22),

@@ -182,8 +182,8 @@ void main() {
     );
 
     expect(find.text('List'), findsOneWidget);
-    expect(find.text('Board'), findsOneWidget);
-    await tester.tap(find.text('Board'));
+    expect(find.text('Kanban'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('task-view-kanban')));
     await tester.pump();
     expect(board, isTrue);
   });

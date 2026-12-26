@@ -16,6 +16,7 @@ import 'package:dev_hub/features/task_management/presentation/widgets/task_list_
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter_chips.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_view_toggle.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/tasks_feature_entry_bar.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_repo_connection_banner.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -103,6 +104,20 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       context: context,
       child: CreateTaskBottomSheet(team: widget.team),
     );
+  }
+
+  void _openMilestones() {
+    final workspace = _workspace();
+    if (workspace == null) {
+      CustomSnackBar.show(
+        context: context,
+        message:
+            'Workspace unavailable. Open milestones from the workspace hub.',
+        color: AppColors.error,
+      );
+      return;
+    }
+    context.openWorkspaceMilestones(workspace);
   }
 
   void _openEditTaskSheet(TasksEntity task) {
@@ -249,9 +264,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           ],
         ),
         actions: [
+          TasksFeatureEntryBar(onMilestonesTap: _openMilestones),
           if (tasksState.tasks.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.md),
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
