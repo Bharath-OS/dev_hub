@@ -175,12 +175,25 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: WorkspaceDetailAppBar(
-            workspace: _workspace(),
-            canManageWorkspace: true,
-            canLeaveWorkspace: false,
+      ProviderScope(
+        overrides: [
+          githubAppInstallationProvider('ws-1').overrideWith(
+            (ref) => Stream.value(
+              const GitHubAppInstallationEntity(
+                installationId: 1,
+                status: GitHubAppInstallationStatus.active,
+                repositorySelection: 'all',
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: WorkspaceDetailAppBar(
+              workspace: _workspace(),
+              canManageWorkspace: true,
+              canLeaveWorkspace: false,
+            ),
           ),
         ),
       ),
@@ -202,17 +215,30 @@ void main() {
     when(() => actions.stream).thenAnswer((_) => const Stream.empty());
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: BlocProvider<WorkspaceActionBloc>.value(
-          value: actions,
-          child: Scaffold(
-            appBar: WorkspaceDetailAppBar(
-              workspace: _workspace(adminId: '1'),
-              canManageWorkspace: false,
-              canLeaveWorkspace: true,
-              leaveUserId: '99',
-              leaveUserRole: 'member',
-              leaveGithubUsername: 'member',
+      ProviderScope(
+        overrides: [
+          githubAppInstallationProvider('ws-1').overrideWith(
+            (ref) => Stream.value(
+              const GitHubAppInstallationEntity(
+                installationId: 1,
+                status: GitHubAppInstallationStatus.active,
+                repositorySelection: 'all',
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          home: BlocProvider<WorkspaceActionBloc>.value(
+            value: actions,
+            child: Scaffold(
+              appBar: WorkspaceDetailAppBar(
+                workspace: _workspace(adminId: '1'),
+                canManageWorkspace: false,
+                canLeaveWorkspace: true,
+                leaveUserId: '99',
+                leaveUserRole: 'member',
+                leaveGithubUsername: 'member',
+              ),
             ),
           ),
         ),
