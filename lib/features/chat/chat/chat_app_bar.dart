@@ -14,6 +14,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onVideoTap;
   final VoidCallback? onInfoTap;
   final VoidCallback? onTasksTap;
+  final VoidCallback? onKanbanTap;
   final bool chatNotificationsMuted;
   final VoidCallback? onToggleChatMute;
   final VoidCallback? onCallHistoryTap;
@@ -28,6 +29,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onVideoTap,
     this.onInfoTap,
     this.onTasksTap,
+    this.onKanbanTap,
     this.chatNotificationsMuted = false,
     this.onToggleChatMute,
     this.onCallHistoryTap,
@@ -36,6 +38,28 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
+
+  static PopupMenuItem<String> _menuItem({
+    required String value,
+    required IconData icon,
+    required String label,
+  }) {
+    return PopupMenuItem(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   String _getAcronym(String name) {
     if (name.isEmpty) return '';
@@ -129,19 +153,53 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
+        if (onTasksTap != null)
+          TextButton.icon(
+            key: const Key('entry-team-tasks'),
+            onPressed: onTasksTap,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.assignment_outlined, size: 18),
+            label: Text(
+              'Tasks',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        if (onKanbanTap != null)
+          TextButton.icon(
+            key: const Key('entry-team-kanban'),
+            onPressed: onKanbanTap,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.view_kanban_rounded, size: 18),
+            label: Text(
+              'Kanban',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         TeamCallEntryActions(
           iconColor: heading,
           onVoiceCall: onCallTap,
           onVideoCall: onVideoTap,
         ),
-        TeamNotificationsEntryButton(
-          iconColor: heading,
-          muted: chatNotificationsMuted,
-          onToggleMute: onToggleChatMute,
-        ),
         PopupMenuButton<String>(
           icon: Icon(Icons.more_vert, color: heading, size: 22),
           tooltip: 'More team options',
+          constraints: const BoxConstraints(minWidth: 220),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -150,6 +208,8 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               onInfoTap?.call();
             } else if (value == 'tasks') {
               onTasksTap?.call();
+            } else if (value == 'kanban') {
+              onKanbanTap?.call();
             } else if (value == 'search') {
               onSearchTap?.call();
             } else if (value == 'mute') {
@@ -159,67 +219,44 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
             }
           },
           itemBuilder: (context) => [
-            const PopupMenuItem(
+            _menuItem(
               value: 'info',
-              child: Row(
-                children: [
-                  Icon(Icons.info_outline, size: 18),
-                  SizedBox(width: 8),
-                  Text('Team Details'),
-                ],
-              ),
+              icon: Icons.info_outline,
+              label: 'Team Details',
             ),
             if (onTasksTap != null)
-              const PopupMenuItem(
+              _menuItem(
                 value: 'tasks',
-                child: Row(
-                  children: [
-                    Icon(Icons.assignment_outlined, size: 18),
-                    SizedBox(width: 8),
-                    Text('View Tasks'),
-                  ],
-                ),
+                icon: Icons.assignment_outlined,
+                label: 'View Tasks',
               ),
-            const PopupMenuItem(
+            if (onKanbanTap != null)
+              _menuItem(
+                value: 'kanban',
+                icon: Icons.view_kanban_rounded,
+                label: 'Kanban board',
+              ),
+            _menuItem(
               value: 'search',
-              child: Row(
-                children: [
-                  Icon(Icons.search, size: 18),
-                  SizedBox(width: 8),
-                  Text('Search in Chat'),
-                ],
-              ),
+              icon: Icons.search,
+              label: 'Search in Chat',
             ),
             if (onCallHistoryTap != null)
-              const PopupMenuItem(
+              _menuItem(
                 value: 'call_history',
-                child: Row(
-                  children: [
-                    Icon(Icons.history, size: 18),
-                    SizedBox(width: 8),
-                    Text('Call history'),
-                  ],
-                ),
+                icon: Icons.history,
+                label: 'Call history',
               ),
-            PopupMenuItem(
-              value: 'mute',
-              child: Row(
-                children: [
-                  Icon(
-                    chatNotificationsMuted
-                        ? Icons.notifications_active_outlined
-                        : Icons.notifications_off_outlined,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    chatNotificationsMuted
-                        ? TeamNotificationsEntryButton.unmuteTooltip
-                        : TeamNotificationsEntryButton.muteTooltip,
-                  ),
-                ],
+            if (onToggleChatMute != null)
+              _menuItem(
+                value: 'mute',
+                icon: chatNotificationsMuted
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+                label: chatNotificationsMuted
+                    ? TeamNotificationsEntryButton.unmuteTooltip
+                    : TeamNotificationsEntryButton.muteTooltip,
               ),
-            ),
           ],
         ),
         const SizedBox(width: 4),

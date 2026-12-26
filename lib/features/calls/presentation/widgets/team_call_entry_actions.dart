@@ -24,19 +24,28 @@ class TeamCallEntryActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = iconColor ?? AppColors.headingOf(context);
+    final style = IconButton.styleFrom(
+      foregroundColor: color,
+      padding: const EdgeInsets.all(8),
+      minimumSize: const Size(40, 40),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
           key: voiceKey,
           tooltip: voiceTooltip,
+          style: style,
           icon: Icon(Icons.call_outlined, color: color, size: 22),
           onPressed: onVoiceCall,
         ),
         IconButton(
           key: videoKey,
           tooltip: videoTooltip,
-          icon: Icon(Icons.videocam_outlined, color: color, size: 24),
+          style: style,
+          icon: Icon(Icons.videocam_outlined, color: color, size: 22),
           onPressed: onVideoCall,
         ),
       ],
