@@ -6,7 +6,10 @@ import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_member
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
+import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/task_management/domain/create_task_form_rules.dart';
+import 'package:dev_hub/features/task_management/domain/create_task_github_option.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_priority_styles.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
@@ -40,18 +43,30 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   TaskPriority _selectedPriority = TaskPriority.high;
   String? _selectedMilestoneId;
   DateTime? _selectedDueDate;
-  bool _createGitHubIssue = true;
+  bool _createGitHubIssue = false;
   String? _titleError;
   String? _assigneeError;
+
+  bool get _hasLinkedRepo =>
+      widget.team.resolvedOwner.isNotEmpty &&
+      widget.team.resolvedRepo.isNotEmpty;
+
+  bool _isGitHubAppReady({required bool watch}) {
+    final async = watch
+        ? ref.watch(githubAppInstallationProvider(widget.team.workspaceId))
+        : ref.read(githubAppInstallationProvider(widget.team.workspaceId));
+    final installation = async.value ?? const GitHubAppInstallationEntity();
+    return installation.isConnectedForSync;
+  }
 
   @override
   void initState() {
     super.initState();
     final existing = widget.task;
-    final hasRepo =
-        widget.team.resolvedOwner.isNotEmpty &&
-        widget.team.resolvedRepo.isNotEmpty;
-    _createGitHubIssue = hasRepo;
+    _createGitHubIssue = CreateTaskGitHubOption.defaultChecked(
+      hasLinkedRepo: _hasLinkedRepo,
+      githubAppReady: false,
+    );
     if (existing != null) {
       _titleController.text = existing.title;
       _descriptionController.text = existing.description;
@@ -138,10 +153,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     final team = widget.team;
     final owner = team.resolvedOwner;
     final repo = team.resolvedRepo;
-    final needsGitHub = widget.isEditing
+    final appReady = _isGitHubAppReady(watch: false);
+    final createGitHubIssue = widget.isEditing
         ? (widget.task?.hasGitHubIssue ?? false)
-        : _createGitHubIssue;
-    if (needsGitHub && (owner.isEmpty || repo.isEmpty)) {
+        : CreateTaskGitHubOption.resolveCreateGitHubIssue(
+            userWantsGitHubIssue: _createGitHubIssue,
+            hasLinkedRepo: _hasLinkedRepo,
+            githubAppReady: appReady,
+          );
+    if (createGitHubIssue && (owner.isEmpty || repo.isEmpty)) {
       CustomSnackBar.show(
         context: context,
         message:
@@ -230,7 +250,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         actorUid: actorUid,
         actorDisplayName: actorDisplayName,
         actorAvatarUrl: actorAvatarUrl,
-        createGitHubIssue: _createGitHubIssue,
+        createGitHubIssue: createGitHubIssue,
       );
       success = await ref.read(tasksProvider(key).notifier).createTask(params);
     }
@@ -775,12 +795,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   }
 
   Widget _buildGitHubIssueOption() {
-    final hasRepo =
-        widget.team.resolvedOwner.isNotEmpty &&
-        widget.team.resolvedRepo.isNotEmpty;
+    final appReady = _isGitHubAppReady(watch: true);
+    final canOffer = CreateTaskGitHubOption.canOffer(
+      hasLinkedRepo: _hasLinkedRepo,
+      githubAppReady: appReady,
+    );
     return CheckboxListTile(
-      value: hasRepo && _createGitHubIssue,
-      onChanged: hasRepo
+      key: const Key('create-github-issue-option'),
+      value: canOffer && _createGitHubIssue,
+      onChanged: canOffer
           ? (value) => setState(() => _createGitHubIssue = value ?? false)
           : null,
       contentPadding: EdgeInsets.zero,
@@ -793,9 +816,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         ),
       ),
       subtitle: Text(
-        hasRepo
-            ? 'Leave this off for work that does not need a GitHub issue.'
-            : 'Link a repository to this team before creating a GitHub issue.',
+        CreateTaskGitHubOption.subtitle(
+          hasLinkedRepo: _hasLinkedRepo,
+          githubAppReady: appReady,
+        ),
         style: AppTextStyles.caption.copyWith(
           color: AppColors.mutedOf(context),
         ),

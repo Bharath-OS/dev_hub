@@ -32,11 +32,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class TeamTasksScreen extends ConsumerStatefulWidget {
   final TeamEntity team;
   final String githubUsername;
+  final bool initialBoardView;
 
   const TeamTasksScreen({
     super.key,
     required this.team,
     required this.githubUsername,
+    this.initialBoardView = false,
   });
 
   @override
@@ -45,7 +47,7 @@ class TeamTasksScreen extends ConsumerStatefulWidget {
 
 class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   TaskListFilter _filter = TaskListFilter.all;
-  bool _boardView = false;
+  late bool _boardView = widget.initialBoardView;
 
   String get _tasksKey => teamTasksKey(
     workspaceId: widget.team.workspaceId,
@@ -291,8 +293,27 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
+          preferredSize: const Size.fromHeight(49),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TaskViewToggle(
+                    board: _boardView,
+                    onChanged: (board) => setState(() => _boardView = board),
+                  ),
+                ),
+              ),
+              Container(height: 1, color: AppColors.border),
+            ],
+          ),
         ),
       ),
       floatingActionButton: _canCreateTask
@@ -317,20 +338,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                   AppSpacing.md,
                   AppSpacing.sm,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TaskViewToggle(
-                      board: _boardView,
-                      onChanged: (board) => setState(() => _boardView = board),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    TaskStatusFilterChips(
-                      selected: _filter,
-                      tasks: tasksState.tasks,
-                      onSelected: (f) => setState(() => _filter = f),
-                    ),
-                  ],
+                child: TaskStatusFilterChips(
+                  selected: _filter,
+                  tasks: tasksState.tasks,
+                  onSelected: (f) => setState(() => _filter = f),
                 ),
               ),
               Expanded(
