@@ -62,11 +62,9 @@ def github_webhook(req: https_fn.Request) -> https_fn.Response:
     cors=options.CorsOptions(cors_origins="*", cors_methods=["get"]),
     memory=options.MemoryOption.MB_256,
     secrets=[
-        "GITHUB_APP_STATE_SECRET",
         "GITHUB_WEBHOOK_SECRET",
         "GITHUB_APP_ID",
         "GITHUB_APP_PRIVATE_KEY",
-        "GITHUB_APP_SETUP_REDIRECT_URL",
     ],
 )
 def github_app_setup_callback(req: https_fn.Request) -> https_fn.Response:

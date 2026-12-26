@@ -144,11 +144,14 @@ Webhook events handled on **`github_webhook`**: `installation` (created/deleted/
 
 ### Secrets / env (server only)
 
-- `GITHUB_APP_ID`
-- `GITHUB_APP_PRIVATE_KEY` (PEM; use `\n` escapes in Secret Manager if single-line)
-- `GITHUB_WEBHOOK_SECRET` (repo + app webhooks)
-- `GITHUB_APP_STATE_SECRET` (optional; falls back to webhook secret for `state` HMAC)
-- `GITHUB_APP_SETUP_REDIRECT_URL` (optional; default `devhub://github-app`)
+- `GITHUB_APP_ID` (Secret Manager)
+- `GITHUB_APP_PRIVATE_KEY` (Secret Manager; PEM; use `\n` escapes if single-line)
+- `GITHUB_WEBHOOK_SECRET` (Secret Manager; repo + app webhooks)
+
+Optional plain env vars (set in `functions/.env` for local deploy/emulator — **not** Secret Manager; omit them to use defaults):
+
+- `GITHUB_APP_STATE_SECRET` — optional HMAC key for setup `state`; falls back to `GITHUB_WEBHOOK_SECRET`
+- `GITHUB_APP_SETUP_REDIRECT_URL` — optional deep-link base after setup callback; default `devhub://github-app`
 
 ### GitHub App settings (owner)
 
