@@ -57,7 +57,10 @@ class GitHubAppStatusCard extends ConsumerWidget {
     }
   }
 
-  Color _accentForStatus(GitHubAppInstallationStatus status) {
+  Color _accentForStatus(
+    BuildContext context,
+    GitHubAppInstallationStatus status,
+  ) {
     switch (status) {
       case GitHubAppInstallationStatus.active:
         return AppColors.success;
@@ -68,7 +71,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
       case GitHubAppInstallationStatus.disconnected:
         return AppColors.warning;
       case GitHubAppInstallationStatus.notConnected:
-        return AppColors.mutedTextColor;
+        return AppColors.mutedOf(context);
     }
   }
 
@@ -165,7 +168,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
         installation.installationId != null;
 
     final padding = compact ? AppSpacing.md : AppSpacing.lg;
-    final accent = _accentForStatus(installation.status);
+    final accent = _accentForStatus(context, installation.status);
 
     return Card(
       color: AppColors.cardOf(context),

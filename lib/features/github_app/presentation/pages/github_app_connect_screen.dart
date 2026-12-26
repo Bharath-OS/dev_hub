@@ -47,14 +47,14 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.onSurface,
+        backgroundColor: AppColors.cardOf(context),
+        foregroundColor: AppColors.headingOf(context),
         title: Text(
           'GitHub App',
           style: AppTextStyles.title.copyWith(
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
           ),
         ),
       ),
@@ -105,7 +105,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
             Text(
               'Partial repository access',
               style: AppTextStyles.title.copyWith(
-                color: AppColors.headingTextColor,
+                color: AppColors.headingOf(context),
                 fontSize: 16,
               ),
             ),
@@ -113,7 +113,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
             Text(
               'If you chose “Only select repositories” on GitHub, link teams only to repos listed after you refresh. Use “Grant access” to add repos in GitHub settings.',
               style: AppTextStyles.body.copyWith(
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
             ),
           ],
