@@ -60,6 +60,24 @@ void main() {
       expect(enriched.githubUsername, 'x');
     });
 
+    test('replaces Guest placeholder displayName with GitHub login', () {
+      final user = UserModel(
+        id: 'uid',
+        githubId: 1,
+        githubUsername: 'octocat',
+        displayName: 'Guest',
+        email: 'e@github.com',
+        avatarUrl: null,
+        createdAt: DateTime(2024),
+        lastSeen: DateTime(2024),
+      );
+      final enriched = SessionUserResolver.enrichWithGitHubProvider(
+        user,
+        const GitHubProviderSnapshot(uid: '1', displayName: 'octocat'),
+      );
+      expect(enriched.displayName, 'octocat');
+    });
+
     test('fills displayName and email only when missing on stored user', () {
       final user = UserModel(
         id: 'uid',
