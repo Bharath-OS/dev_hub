@@ -15,6 +15,7 @@ import 'package:dev_hub/features/membership/presentation/member%20invitation/pag
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/widgets/github_app_feature_entries.dart';
 import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
@@ -565,52 +566,13 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                       ),
                       const SizedBox(height: AppSpacing.sm),
                     ],
-                    _InfoCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Linked repository',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.mutedTextColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceContainerLow,
-                                  borderRadius: AppRadius.smBorderRadius,
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: Icon(
-                                  Icons.code,
-                                  size: 18,
-                                  color: AppColors.headingOf(context),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm + 4),
-                              Expanded(
-                                child: Text(
-                                  _team.githubRepoFullName.isNotEmpty
-                                      ? _team.githubRepoFullName
-                                      : widget.workspace.repositoryName,
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.headingOf(context),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                      ),
+                      child: GitHubTeamFeatureShortcuts(
+                        team: _team,
+                        githubUsername: _myUsername ?? '',
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),

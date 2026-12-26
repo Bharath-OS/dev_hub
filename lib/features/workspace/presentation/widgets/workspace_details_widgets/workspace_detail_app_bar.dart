@@ -129,6 +129,8 @@ class WorkspaceDetailAppBar extends StatelessWidget
           onSelected: (option) async {
             if (option == 'details') {
               context.openWorkspaceInfo(workspace);
+            } else if (option == 'github_app') {
+              context.openGitHubAppSettings(workspace.id);
             } else if (option == 'stakeholders') {
               context.openWorkspaceStakeholders(workspace);
             } else if (option == 'edit') {
@@ -180,6 +182,15 @@ class WorkspaceDetailAppBar extends StatelessWidget
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.info_outline_rounded, size: 22),
                 title: Text('Members & details'),
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'github_app',
+              child: ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.hub_outlined, size: 22),
+                title: Text('GitHub App'),
               ),
             ),
             if (canManageWorkspace) ...[

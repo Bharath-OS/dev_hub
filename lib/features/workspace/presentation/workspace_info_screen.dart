@@ -11,6 +11,7 @@ import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/invite_member_sheet.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/widgets/github_app_feature_entries.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
@@ -203,18 +204,11 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       workspaceId: workspace.id,
                       compact: true,
                     ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () =>
-                            context.openGitHubAppSettings(workspace.id),
-                        child: Text(
-                          'Manage GitHub App',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Material(
+                      color: AppColors.cardOf(context),
+                      borderRadius: AppRadius.mdBorderRadius,
+                      child: GitHubAppConnectEntry(workspaceId: workspace.id),
                     ),
                   ],
                 ),

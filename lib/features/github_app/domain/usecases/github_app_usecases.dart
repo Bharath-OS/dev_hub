@@ -14,8 +14,7 @@ class WatchGitHubAppInstallationUseCase {
   }
 }
 
-class PrepareGitHubAppInstallUseCase
-    implements UseCase<String, String> {
+class PrepareGitHubAppInstallUseCase implements UseCase<String, String> {
   final GitHubAppRepository _repository;
 
   PrepareGitHubAppInstallUseCase(this._repository);
@@ -33,7 +32,9 @@ class RefreshGitHubAppInstallationUseCase
   RefreshGitHubAppInstallationUseCase(this._repository);
 
   @override
-  Future<Either<Failure, GitHubAppInstallationEntity>> call(String workspaceId) {
+  Future<Either<Failure, GitHubAppInstallationEntity>> call(
+    String workspaceId,
+  ) {
     return _repository.refreshInstallation(workspaceId);
   }
 }
@@ -56,8 +57,5 @@ class SyncTeamGitHubParams {
   final String workspaceId;
   final String teamId;
 
-  const SyncTeamGitHubParams({
-    required this.workspaceId,
-    required this.teamId,
-  });
+  const SyncTeamGitHubParams({required this.workspaceId, required this.teamId});
 }

@@ -1,11 +1,13 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class GitHubAppConnectScreen extends ConsumerWidget {
+class GitHubAppConnectScreen extends ConsumerStatefulWidget {
   final String workspaceId;
   final String? setupAction;
   final String? errorMessage;
@@ -18,22 +20,67 @@ class GitHubAppConnectScreen extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GitHubAppConnectScreen> createState() =>
+      _GitHubAppConnectScreenState();
+}
+
+class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!kIsWeb || state != AppLifecycleState.resumed) return;
+    ref.read(githubAppActionsProvider.notifier).refresh(widget.workspaceId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.onSurface,
+        backgroundColor: AppColors.cardOf(context),
+        foregroundColor: AppColors.headingOf(context),
         title: Text(
           'GitHub App',
-          style: AppTextStyles.title.copyWith(color: AppColors.headingTextColor),
+          style: AppTextStyles.title.copyWith(
+            color: AppColors.headingOf(context),
+          ),
         ),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            if (setupAction == 'request')
+            if (kIsWeb)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: Material(
+                  color: AppColors.infoContainer,
+                  borderRadius: AppRadius.mdBorderRadius,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Text(
+                      'On web, GitHub cannot return to the app automatically after install. '
+                      'When you are done on GitHub, come back to this tab and tap Refresh status.',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.onInfoContainer,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.setupAction == 'request')
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
                 child: Text(
@@ -43,29 +90,31 @@ class GitHubAppConnectScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-            if (errorMessage != null && errorMessage!.isNotEmpty)
+            if (widget.errorMessage != null && widget.errorMessage!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
                 child: Text(
-                  errorMessage!,
+                  widget.errorMessage!,
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.onErrorContainer,
                   ),
                 ),
               ),
-            GitHubAppStatusCard(workspaceId: workspaceId),
+            GitHubAppStatusCard(workspaceId: widget.workspaceId),
             const SizedBox(height: AppSpacing.lg),
             Text(
               'Partial repository access',
               style: AppTextStyles.title.copyWith(
-                color: AppColors.headingTextColor,
+                color: AppColors.headingOf(context),
                 fontSize: 16,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'If you chose “Only select repositories” on GitHub, link teams only to repos listed after you refresh. Use “Grant access” to add repos in GitHub settings.',
-              style: AppTextStyles.body.copyWith(color: AppColors.mutedTextColor),
+              style: AppTextStyles.body.copyWith(
+                color: AppColors.mutedOf(context),
+              ),
             ),
           ],
         ),

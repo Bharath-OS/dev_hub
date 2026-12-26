@@ -9,7 +9,7 @@ class GitHubAppFirestoreDatasourceImpl implements GitHubAppFirestoreDatasource {
   final FirebaseFirestore _firestore;
 
   GitHubAppFirestoreDatasourceImpl({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
   Stream<GitHubAppInstallationModel> watchInstallation(String workspaceId) {

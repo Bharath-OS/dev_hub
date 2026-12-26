@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -815,14 +816,32 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           color: AppColors.headingOf(context),
         ),
       ),
-      subtitle: Text(
-        CreateTaskGitHubOption.subtitle(
-          hasLinkedRepo: _hasLinkedRepo,
-          githubAppReady: appReady,
-        ),
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.mutedOf(context),
-        ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            CreateTaskGitHubOption.subtitle(
+              hasLinkedRepo: _hasLinkedRepo,
+              githubAppReady: appReady,
+            ),
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedOf(context),
+            ),
+          ),
+          if (!canOffer)
+            TextButton.icon(
+              key: const Key('create-github-issue-open-app'),
+              onPressed: () =>
+                  context.openGitHubAppSettings(widget.team.workspaceId),
+              icon: const Icon(Icons.hub_outlined, color: AppColors.primary),
+              label: Text(
+                'Open GitHub App',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
