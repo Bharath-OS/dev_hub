@@ -377,6 +377,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                                         _openMilestones(workspace),
                                     onCreateTeam: () =>
                                         _showCreateTeamSheet(workspace),
+                                    onOpenTeams: () =>
+                                        _tabController.animateTo(1),
                                   ),
                                   _WorkspaceTeamsTab(
                                     teams: teams,

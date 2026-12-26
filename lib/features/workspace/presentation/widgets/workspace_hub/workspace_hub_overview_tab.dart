@@ -25,6 +25,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
   final int remainingOpen;
   final VoidCallback onViewMilestones;
   final VoidCallback onCreateTeam;
+  final VoidCallback? onOpenTeams;
 
   const WorkspaceHubOverviewTab({
     super.key,
@@ -36,6 +37,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
     required this.remainingOpen,
     required this.onViewMilestones,
     required this.onCreateTeam,
+    this.onOpenTeams,
   });
 
   WorkspaceHubContext get _ctx =>
@@ -96,8 +98,14 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
         WorkspaceQuickActionsGrid(
           workspace: workspace,
           onCreateTeam: onCreateTeam,
+          onOpenTeams: onOpenTeams,
           onCreateTask: () => _openCreateTask(context),
           onSettings: () => _openSettings(context),
+          onOpenMembers: () => _openSettings(context),
+          onViewMilestones: onViewMilestones,
+          onOpenStakeholders: () =>
+              context.openWorkspaceStakeholders(workspace),
+          onOpenRepository: () => _openSettings(context),
         ),
         const SizedBox(height: AppSpacing.lg),
         WorkspaceStakeholdersQuickEntry(workspace: workspace),

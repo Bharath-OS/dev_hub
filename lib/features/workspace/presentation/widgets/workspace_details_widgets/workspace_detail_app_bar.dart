@@ -45,6 +45,14 @@ class WorkspaceDetailAppBar extends StatelessWidget
     return name.toUpperCase();
   }
 
+  String get _repoLabel {
+    if (workspace.repositoryName.isEmpty) return 'No repository linked';
+    if (workspace.repositoryName.startsWith('http')) {
+      return workspace.repositoryName;
+    }
+    return 'github.com/${workspace.repositoryName}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasAvatar =
@@ -55,9 +63,67 @@ class WorkspaceDetailAppBar extends StatelessWidget
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: AppColors.transparent,
+      // Keep title between leading and actions so it flexes/ellipsizes on
+      // narrow phones (390px) instead of overflowing past the menu.
+      titleSpacing: AppSpacing.sm,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => context.pop(),
+      ),
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primaryContainer,
+              borderRadius: AppRadius.smBorderRadius,
+            ),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            child: hasAvatar
+                ? CachedNetworkImage(
+                    imageUrl: workspace.avatarUrl!,
+                    fit: BoxFit.cover,
+                    width: 36,
+                    height: 36,
+                    placeholder: (context, url) =>
+                        _Initials(text: _getInitials(workspace.name)),
+                    errorWidget: (context, url, error) =>
+                        _Initials(text: _getInitials(workspace.name)),
+                  )
+                : _Initials(text: _getInitials(workspace.name)),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  workspace.name,
+                  style: AppTextStyles.heading.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.headingOf(context),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  _repoLabel,
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.mutedOf(context),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       actions: [
         PopupMenuButton<String>(
@@ -168,99 +234,11 @@ class WorkspaceDetailAppBar extends StatelessWidget
           ],
         ),
       ],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(72),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            0,
-            AppSpacing.md,
-            12,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: AppRadius.mdBorderRadius,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryContainer.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                alignment: Alignment.center,
-                child: hasAvatar
-                    ? CachedNetworkImage(
-                        imageUrl: workspace.avatarUrl!,
-                        fit: BoxFit.cover,
-                        width: 52,
-                        height: 52,
-                        placeholder: (context, url) =>
-                            _Initials(text: _getInitials(workspace.name)),
-                        errorWidget: (context, url, error) =>
-                            _Initials(text: _getInitials(workspace.name)),
-                      )
-                    : _Initials(text: _getInitials(workspace.name)),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      workspace.name,
-                      style: AppTextStyles.heading.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.headingOf(context),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.code_rounded,
-                          size: 14,
-                          color: AppColors.mutedOf(context),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            workspace.repositoryName.startsWith('http')
-                                ? workspace.repositoryName
-                                : 'github.com/${workspace.repositoryName}',
-                            style: AppTextStyles.caption.copyWith(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.mutedOf(context),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 72);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }
 
 class _Initials extends StatelessWidget {
@@ -278,7 +256,7 @@ class _Initials extends StatelessWidget {
           style: AppTextStyles.title.copyWith(
             color: AppColors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 18,
+            fontSize: 12,
           ),
         ),
       ),

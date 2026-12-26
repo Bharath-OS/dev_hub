@@ -75,13 +75,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Create Team'));
+      await tester.tap(find.text('Teams'));
       await tester.pumpAndSettle();
       expect(find.byType(TeamManagementBottomSheet), findsOneWidget);
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Invite Member'));
+      await tester.tap(find.text('Invite'));
       await tester.pumpAndSettle();
       expect(find.text('Send Invite'), findsOneWidget);
 

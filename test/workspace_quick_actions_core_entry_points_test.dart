@@ -4,13 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 WorkspaceEntity _workspace() => WorkspaceEntity(
-      id: 'ws-1',
-      name: 'Alpha Hub',
-      orgId: '1',
-      githubOrgLogin: 'acme',
-      repositoryName: 'acme/app',
-      adminId: '42',
-    );
+  id: 'ws-1',
+  name: 'Alpha Hub',
+  orgId: '1',
+  githubOrgLogin: 'acme',
+  repositoryName: 'acme/app',
+  adminId: '42',
+);
 
 void main() {
   testWidgets(

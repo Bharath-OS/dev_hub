@@ -48,8 +48,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Invite Member'), findsOneWidget);
-    expect(find.text('Create Team'), findsOneWidget);
+    expect(find.text('Invite'), findsOneWidget);
+    expect(find.text('Teams'), findsOneWidget);
   });
 
   testWidgets('invite member opens sheet with send action', (tester) async {

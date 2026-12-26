@@ -110,40 +110,41 @@ MemberModel _member({
 );
 
 void main() {
-  testWidgets(
-    'hub quick actions expose Create Team, Invite Member, Members & info',
-    (tester) async {
-      var openedMembers = false;
-      tester.view.physicalSize = const Size(390, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('hub quick actions expose Teams, Invite, Members with icons', (
+    tester,
+  ) async {
+    var openedMembers = false;
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: WorkspaceQuickActionsGrid(
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: WorkspaceQuickActionsGrid(
               workspace: _workspace(),
               onCreateTeam: () {},
-              onSettings: () => openedMembers = true,
+              onOpenMembers: () => openedMembers = true,
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Create Team'), findsOneWidget);
-      expect(find.text('Invite Member'), findsOneWidget);
-      expect(find.text('Members & info'), findsOneWidget);
-      expect(find.byIcon(Icons.group_add_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.person_add_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.people_outline), findsOneWidget);
+    expect(find.text('Teams'), findsOneWidget);
+    expect(find.text('Invite'), findsOneWidget);
+    expect(find.text('Members'), findsOneWidget);
+    expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.person_add_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.people_outline), findsOneWidget);
 
-      await tester.tap(find.text('Members & info'));
-      await tester.pump();
-      expect(openedMembers, isTrue);
-    },
-  );
+    await tester.tap(find.text('Members'));
+    await tester.pump();
+    expect(openedMembers, isTrue);
+  });
 
   testWidgets(
     'workspace card leave entry uses icon and Leave workspace label',
