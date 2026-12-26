@@ -40,57 +40,47 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(ChatLoading());
 
     final result = await watchMessagesUseCase(
-      WatchMessagesParams(
-        workspaceId: event.workspaceId,
-        teamId: event.teamId,
-      ),
+      WatchMessagesParams(workspaceId: event.workspaceId, teamId: event.teamId),
     );
 
-    result.fold(
-      (failure) => emit(ChatFailure(failure.message)),
-      (stream) {
-        _messagesSub = stream.listen(
-          (messages) {
-            if (!isClosed) {
-              add(
-                _ChatMessagesUpdated(
-                  messages: messages,
-                  workspaceId: event.workspaceId,
-                  teamId: event.teamId,
-                ),
-              );
-            }
-          },
-          onError: (Object error) {
-            if (!isClosed) {
-              add(_ChatStreamFailed(error.toString()));
-            }
-          },
-        );
-      },
-    );
+    result.fold((failure) => emit(ChatFailure(failure.message)), (stream) {
+      _messagesSub = stream.listen(
+        (messages) {
+          if (!isClosed) {
+            add(
+              _ChatMessagesUpdated(
+                messages: messages,
+                workspaceId: event.workspaceId,
+                teamId: event.teamId,
+              ),
+            );
+          }
+        },
+        onError: (Object error) {
+          if (!isClosed) {
+            add(_ChatStreamFailed(error.toString()));
+          }
+        },
+      );
+    });
   }
 
-  void _onMessagesUpdated(
-    _ChatMessagesUpdated event,
-    Emitter<ChatState> emit,
-  ) {
+  void _onMessagesUpdated(_ChatMessagesUpdated event, Emitter<ChatState> emit) {
     final current = state;
-    final sending = current is ChatLoaded ? current.isSending : false;
+    final loaded = current is ChatLoaded ? current : null;
     emit(
       ChatLoaded(
         messages: event.messages,
         workspaceId: event.workspaceId,
         teamId: event.teamId,
-        isSending: sending,
+        isSending: loaded?.isSending ?? false,
+        sendError: loaded?.sendError,
+        pendingRetry: loaded?.pendingRetry,
       ),
     );
   }
 
-  void _onStreamFailed(
-    _ChatStreamFailed event,
-    Emitter<ChatState> emit,
-  ) {
+  void _onStreamFailed(_ChatStreamFailed event, Emitter<ChatState> emit) {
     emit(ChatFailure(event.message));
   }
 
@@ -262,12 +252,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   ) {
     final loaded = state;
     if (loaded is ChatLoaded) {
-      emit(
-        loaded.copyWith(
-          clearSendError: true,
-          clearPendingRetry: true,
-        ),
-      );
+      emit(loaded.copyWith(clearSendError: true, clearPendingRetry: true));
     }
   }
 

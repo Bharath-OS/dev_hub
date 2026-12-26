@@ -38,6 +38,7 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextField), '  hello  ');
+    await tester.pump();
     expect(find.byIcon(Icons.send_rounded), findsOneWidget);
     await tester.tap(find.byIcon(Icons.send_rounded));
     await tester.pump();

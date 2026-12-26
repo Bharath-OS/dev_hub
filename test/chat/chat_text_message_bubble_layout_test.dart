@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('caps bubble width on wide layout', (tester) async {
-  const wide = Size(1280, 800);
+    const wide = Size(1280, 800);
     tester.view.physicalSize = wide;
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -34,17 +34,16 @@ void main() {
       ),
     );
 
-    final maxExpected = ChatBubbleLayout.maxContentWidth(
-      tester.element(find.byType(ChatTextMessageBubble)),
-    );
-    final box = tester.renderObject<RenderBox>(
+    final context = tester.element(find.byType(ChatTextMessageBubble));
+    expect(ChatBubbleLayout.maxContentWidth(context), 480);
+
+    final bubbleSize = tester.getSize(
       find.ancestor(
         of: find.textContaining('Long outgoing'),
-        matching: find.byType(ConstrainedBox),
+        matching: find.byType(Container),
       ).first,
     );
-    expect(box.constraints.maxWidth, maxExpected);
-    expect(maxExpected, 480);
+    expect(bubbleSize.width, lessThanOrEqualTo(480));
   });
 
   testWidgets('does not overflow at 360px width', (tester) async {

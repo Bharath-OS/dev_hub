@@ -8,29 +8,37 @@ import 'package:fpdart/fpdart.dart';
 
 class FakeChatRepository implements ChatRepository {
   FakeChatRepository({List<MessageEntity>? seed})
-      : _messages = List<MessageEntity>.from(seed ?? []);
+    : _messages = List<MessageEntity>.from(seed ?? []);
 
   final List<MessageEntity> _messages;
-  final StreamController<List<MessageEntity>> _controller =
-      StreamController<List<MessageEntity>>.broadcast();
+  StreamController<List<MessageEntity>>? _watchController;
 
   bool failNextTextSend = false;
   bool failNextMediaSend = false;
   int textSendAttempts = 0;
   int mediaSendAttempts = 0;
 
+  Stream<List<MessageEntity>> _watchStream() {
+    _watchController ??= StreamController<List<MessageEntity>>.broadcast(
+      onListen: () {
+        if (!(_watchController?.isClosed ?? true)) {
+          _watchController!.add(List<MessageEntity>.unmodifiable(_messages));
+        }
+      },
+    );
+    return _watchController!.stream;
+  }
+
   void emitMessages() {
-    if (!_controller.isClosed) {
-      _controller.add(List<MessageEntity>.unmodifiable(_messages));
-    }
+    if (_watchController == null || _watchController!.isClosed) return;
+    _watchController!.add(List<MessageEntity>.unmodifiable(_messages));
   }
 
   @override
   Future<Either<Failure, Stream<List<MessageEntity>>>> watchMessages(
     WatchMessagesParams params,
   ) async {
-    emitMessages();
-    return right(_controller.stream);
+    return right(_watchStream());
   }
 
   @override
@@ -114,6 +122,7 @@ class FakeChatRepository implements ChatRepository {
   }
 
   void dispose() {
-    _controller.close();
+    _watchController?.close();
+    _watchController = null;
   }
 }

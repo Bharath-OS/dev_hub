@@ -13,6 +13,7 @@ class ChatInputBar extends StatefulWidget {
   final VoidCallback? onCreateTask;
   final VoidCallback? onPickMedia;
   final VoidCallback? onPickDocument;
+
   /// Replaces the input row while a voice message is being recorded.
   final Widget? recordingBar;
 
@@ -92,127 +93,138 @@ class _ChatInputBarState extends State<ChatInputBar> {
           ),
         ),
       ),
-      child: widget.recordingBar ?? Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          InkWell(
-            onTap:
-                widget.onAttachmentTap ?? () => _showAttachmentBottomSheet(context),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+      child:
+          widget.recordingBar ??
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              InkWell(
+                onTap:
+                    widget.onAttachmentTap ??
+                    () => _showAttachmentBottomSheet(context),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: const Icon(
-                Icons.attach_file_rounded,
-                color: AppColors.onSurfaceVariant,
-                size: 22,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: 44,
-                maxHeight: 140,
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.borderOf(context)),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Icon(
+                    Icons.attach_file_rounded,
+                    color: AppColors.onSurfaceVariant,
+                    size: 22,
+                  ),
                 ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: 44,
+                    maxHeight: 140,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.borderOf(context)),
+                    ),
                 child: TextField(
-                  controller: _controller,
-                  minLines: 1,
-                  maxLines: 5,
-                  keyboardType: TextInputType.multiline,
-                  textInputAction: TextInputAction.newline,
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.headingOf(context),
-                    fontSize: 14,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Message ${widget.teamName}',
-                    hintStyle: AppTextStyles.body.copyWith(
-                      color: AppColors.mutedOf(context),
-                      fontSize: 14,
+                key: const Key('chat_compose_field'),
+                controller: _controller,
+                      minLines: 1,
+                      maxLines: 5,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.headingOf(context),
+                        fontSize: 14,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Message ${widget.teamName}',
+                        hintStyle: AppTextStyles.body.copyWith(
+                          color: AppColors.mutedOf(context),
+                          fontSize: 14,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    border: InputBorder.none,
-                    isDense: true,
                   ),
                 ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Semantics(
+                label: _hasText ? 'Send message' : 'Record voice message',
+                button: true,
+                child: GestureDetector(
+                  key: const Key('chat_compose_action'),
+                  onTap: () {
+                    if (_hasText) {
+                      _handleSend();
+                    } else if (kIsWeb) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Voice messages are not available on web. Use the mobile app.',
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                          duration: Duration(seconds: 3),
+                        ),
+                      );
+                    } else if (widget.onVoiceRecord != null) {
+                      widget.onVoiceRecord!();
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Hold to record voice note...'),
+                          behavior: SnackBarBehavior.floating,
+                          backgroundColor: AppColors.primaryContainer,
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primaryContainer.withValues(
+                            alpha: 0.28,
+                          ),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      transitionBuilder: (child, animation) =>
+                          ScaleTransition(scale: animation, child: child),
+                      child: Icon(
+                        _hasText ? Icons.send_rounded : Icons.mic_rounded,
+                        key: ValueKey<bool>(_hasText),
+                        color: AppColors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          GestureDetector(
-            onTap: () {
-              if (_hasText) {
-                _handleSend();
-              } else if (kIsWeb) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Voice messages are not available on web. Use the mobile app.',
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                    duration: Duration(seconds: 3),
-                  ),
-                );
-              } else if (widget.onVoiceRecord != null) {
-                widget.onVoiceRecord!();
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Hold to record voice note...'),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: AppColors.primaryContainer,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              }
-            },
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryContainer.withValues(alpha: 0.28),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                transitionBuilder: (child, animation) => ScaleTransition(
-                  scale: animation,
-                  child: child,
-                ),
-                child: Icon(
-                  _hasText ? Icons.send_rounded : Icons.mic_rounded,
-                  key: ValueKey<bool>(_hasText),
-                  color: AppColors.white,
-                  size: 22,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
