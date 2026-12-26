@@ -12,9 +12,7 @@ import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Embed on the workspace hub/overview for ≤2-tap invite (Invite → sheet).
-///
-/// Wire from `workspace/` by placing this card in the stakeholders section.
+/// Workspace overview entry: labeled invite + list/status actions for admins.
 class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
   final WorkspaceEntity workspace;
 
@@ -59,9 +57,9 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
       workspaceStakeholdersProvider(workspace.id),
     );
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+    return Material(
       color: AppColors.white,
+      borderRadius: AppRadius.mdBorderRadius,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: LayoutBuilder(
@@ -74,30 +72,51 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
               orElse: () => null,
             );
             final subtitle = pendingCount == null
-                ? 'Email read-only report access to external stakeholders.'
+                ? 'Invite external people by email, or open the list to see pending, accepted, and rejected status.'
                 : pendingCount == 0
-                ? 'No pending invites — add stakeholders by email.'
-                : '$pendingCount pending invite${pendingCount == 1 ? '' : 's'}';
+                ? 'No pending invites. Invite someone, or open the list to review stakeholder status.'
+                : '$pendingCount pending invite${pendingCount == 1 ? '' : 's'} — open the list to review status.';
 
             final inviteButton = FilledButton.tonalIcon(
+              key: const Key('stakeholder-entry-invite'),
               onPressed: () => _openInvite(context, ref),
-              icon: const Icon(Icons.mail_outline_rounded, size: 20),
-              label: const Text('Invite'),
+              icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+              label: Text(
+                'Invite stakeholder',
+                style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+              ),
             );
-            final manageButton = TextButton(
+            final listButton = OutlinedButton.icon(
+              key: const Key('stakeholder-entry-list'),
               onPressed: () => context.openWorkspaceStakeholders(workspace),
-              child: const Text('View all'),
+              icon: const Icon(Icons.people_outline_rounded, size: 20),
+              label: Text(
+                'Stakeholder list & status',
+                style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+              ),
             );
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Stakeholders',
-                  style: AppTextStyles.heading.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.handshake_outlined,
+                      color: AppColors.primaryContainer,
+                      size: 22,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Stakeholders',
+                        style: AppTextStyles.heading.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -110,14 +129,18 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
                 if (stacked)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [inviteButton, manageButton],
+                    children: [
+                      inviteButton,
+                      const SizedBox(height: AppSpacing.sm),
+                      listButton,
+                    ],
                   )
                 else
                   Row(
                     children: [
-                      inviteButton,
+                      Expanded(child: inviteButton),
                       const SizedBox(width: AppSpacing.sm),
-                      manageButton,
+                      Expanded(child: listButton),
                     ],
                   ),
               ],

@@ -50,8 +50,7 @@ class _FakeStakeholderRepository implements StakeholderRepository {
   @override
   Stream<List<StakeholderEntity>> watchStakeholders({
     required String workspaceId,
-  }) =>
-      Stream.value(const []);
+  }) => Stream.value(const []);
 }
 
 UserEntity _adminUser() {
@@ -80,6 +79,34 @@ WorkspaceEntity _workspace() {
   );
 }
 
+Widget _host({
+  required Widget child,
+  required StakeholderRepository repo,
+  required AuthBloc auth,
+  GoRouter? router,
+}) {
+  final scope = ProviderScope(
+    overrides: [
+      watchStakeholdersUseCaseProvider.overrideWithValue(
+        WatchStakeholdersUseCase(repo),
+      ),
+      inviteStakeholdersUseCaseProvider.overrideWithValue(
+        InviteStakeholdersUseCase(repo),
+      ),
+      reinviteStakeholderUseCaseProvider.overrideWithValue(
+        ReinviteStakeholderUseCase(repo),
+      ),
+    ],
+    child: BlocProvider<AuthBloc>.value(
+      value: auth,
+      child: router == null
+          ? MaterialApp(home: Scaffold(body: child))
+          : MaterialApp.router(routerConfig: router),
+    ),
+  );
+  return scope;
+}
+
 void main() {
   late _MockAuthBloc auth;
   late _FakeStakeholderRepository repo;
@@ -91,18 +118,6 @@ void main() {
     when(() => auth.stream).thenAnswer((_) => const Stream.empty());
   });
 
-  List<Override> _overrides() => [
-        watchStakeholdersUseCaseProvider.overrideWithValue(
-          WatchStakeholdersUseCase(repo),
-        ),
-        inviteStakeholdersUseCaseProvider.overrideWithValue(
-          InviteStakeholdersUseCase(repo),
-        ),
-        reinviteStakeholderUseCaseProvider.overrideWithValue(
-          ReinviteStakeholderUseCase(repo),
-        ),
-      ];
-
   testWidgets(
     'workspace entry shows labeled Invite stakeholder and Stakeholder list & status actions',
     (tester) async {
@@ -112,16 +127,10 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: _overrides(),
-          child: BlocProvider<AuthBloc>.value(
-            value: auth,
-            child: MaterialApp(
-              home: Scaffold(
-                body: WorkspaceStakeholdersQuickEntry(workspace: _workspace()),
-              ),
-            ),
-          ),
+        _host(
+          auth: auth,
+          repo: repo,
+          child: WorkspaceStakeholdersQuickEntry(workspace: _workspace()),
         ),
       );
       await tester.pumpAndSettle();
@@ -138,16 +147,10 @@ void main() {
 
   testWidgets('Invite stakeholder opens the invite sheet', (tester) async {
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: _overrides(),
-        child: BlocProvider<AuthBloc>.value(
-          value: auth,
-          child: MaterialApp(
-            home: Scaffold(
-              body: WorkspaceStakeholdersQuickEntry(workspace: _workspace()),
-            ),
-          ),
-        ),
+      _host(
+        auth: auth,
+        repo: repo,
+        child: WorkspaceStakeholdersQuickEntry(workspace: _workspace()),
       ),
     );
     await tester.pumpAndSettle();
@@ -159,48 +162,46 @@ void main() {
     expect(find.text('Invite stakeholders'), findsOneWidget);
   });
 
-  testWidgets(
-    'Stakeholder list & status navigates to the stakeholders route',
-    (tester) async {
-      final workspace = _workspace();
-      final router = GoRouter(
-        initialLocation: '/workspace-home',
-        routes: [
-          GoRoute(
-            path: '/workspace-home',
-            builder: (_, _) => Scaffold(
-              body: WorkspaceStakeholdersQuickEntry(workspace: workspace),
-            ),
-          ),
-          GoRoute(
-            path: AppRoutePaths.workspaceStakeholders(workspace.id),
-            builder: (_, _) => const Scaffold(
-              body: Text('stakeholders-list-screen'),
-            ),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _overrides(),
-          child: BlocProvider<AuthBloc>.value(
-            value: auth,
-            child: MaterialApp.router(routerConfig: router),
+  testWidgets('Stakeholder list & status navigates to the stakeholders route', (
+    tester,
+  ) async {
+    final workspace = _workspace();
+    final router = GoRouter(
+      initialLocation: '/workspace-home',
+      routes: [
+        GoRoute(
+          path: '/workspace-home',
+          builder: (_, _) => Scaffold(
+            body: WorkspaceStakeholdersQuickEntry(workspace: workspace),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+        GoRoute(
+          path: AppRoutePaths.workspaceStakeholders(workspace.id),
+          builder: (_, _) =>
+              const Scaffold(body: Text('stakeholders-list-screen')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
 
-      await tester.tap(find.byKey(const Key('stakeholder-entry-list')));
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      _host(
+        auth: auth,
+        repo: repo,
+        router: router,
+        child: const SizedBox.shrink(),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('stakeholders-list-screen'), findsOneWidget);
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        AppRoutePaths.workspaceStakeholders(workspace.id),
-      );
-    },
-  );
+    await tester.tap(find.byKey(const Key('stakeholder-entry-list')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('stakeholders-list-screen'), findsOneWidget);
+    expect(find.text('Invite stakeholder'), findsNothing);
+    expect(
+      router.state.uri.path,
+      AppRoutePaths.workspaceStakeholders(workspace.id),
+    );
+  });
 }
