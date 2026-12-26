@@ -16,6 +16,7 @@ import 'package:dev_hub/features/task_management/presentation/widgets/task_list_
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter_chips.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_view_toggle.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/tasks_feature_entry_bar.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_app_feature_entries.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_repo_connection_banner.dart';
@@ -32,11 +33,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class TeamTasksScreen extends ConsumerStatefulWidget {
   final TeamEntity team;
   final String githubUsername;
+  final bool initialBoardView;
 
   const TeamTasksScreen({
     super.key,
     required this.team,
     required this.githubUsername,
+    this.initialBoardView = false,
   });
 
   @override
@@ -45,7 +48,7 @@ class TeamTasksScreen extends ConsumerStatefulWidget {
 
 class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   TaskListFilter _filter = TaskListFilter.all;
-  bool _boardView = false;
+  late bool _boardView = widget.initialBoardView;
 
   String get _tasksKey => teamTasksKey(
     workspaceId: widget.team.workspaceId,
@@ -104,6 +107,20 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       context: context,
       child: CreateTaskBottomSheet(team: widget.team),
     );
+  }
+
+  void _openMilestones() {
+    final workspace = _workspace();
+    if (workspace == null) {
+      CustomSnackBar.show(
+        context: context,
+        message:
+            'Workspace unavailable. Open milestones from the workspace hub.',
+        color: AppColors.error,
+      );
+      return;
+    }
+    context.openWorkspaceMilestones(workspace);
   }
 
   void _openEditTaskSheet(TasksEntity task) {
@@ -250,9 +267,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           ],
         ),
         actions: [
+          TasksFeatureEntryBar(onMilestonesTap: _openMilestones),
           if (tasksState.tasks.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.md),
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -276,8 +294,27 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
+          preferredSize: const Size.fromHeight(49),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TaskViewToggle(
+                    board: _boardView,
+                    onChanged: (board) => setState(() => _boardView = board),
+                  ),
+                ),
+              ),
+              Container(height: 1, color: AppColors.border),
+            ],
+          ),
         ),
       ),
       floatingActionButton: _canCreateTask
@@ -321,20 +358,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                   AppSpacing.md,
                   AppSpacing.sm,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TaskViewToggle(
-                      board: _boardView,
-                      onChanged: (board) => setState(() => _boardView = board),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    TaskStatusFilterChips(
-                      selected: _filter,
-                      tasks: tasksState.tasks,
-                      onSelected: (f) => setState(() => _filter = f),
-                    ),
-                  ],
+                child: TaskStatusFilterChips(
+                  selected: _filter,
+                  tasks: tasksState.tasks,
+                  onSelected: (f) => setState(() => _filter = f),
                 ),
               ),
               Expanded(
@@ -348,7 +375,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           ),
           if (tasksState.isSubmitting)
             const ColoredBox(
-              color: Color(0x33000000),
+              color: AppColors.scrimOverlay,
               child: Center(
                 child: CircularProgressIndicator(color: AppColors.primary),
               ),

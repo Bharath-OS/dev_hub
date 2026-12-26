@@ -36,10 +36,12 @@ final class TeamChatRouteExtra {
 final class TeamScopedRouteExtra {
   final TeamEntity team;
   final WorkspaceEntity? workspace;
+  final bool initialBoardView;
 
   const TeamScopedRouteExtra({
     required this.team,
     this.workspace,
+    this.initialBoardView = false,
   });
 }
 

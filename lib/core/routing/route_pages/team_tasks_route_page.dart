@@ -22,7 +22,11 @@ class TeamTasksRoutePage extends StatelessWidget {
       final auth = context.read<AuthBloc>().state;
       final username =
           auth is AuthenticatedState ? auth.user.githubUsername : '';
-      return TeamTasksScreen(team: extra.team, githubUsername: username);
+      return TeamTasksScreen(
+        team: extra.team,
+        githubUsername: username,
+        initialBoardView: extra.initialBoardView,
+      );
     }
     return Scaffold(
       appBar: AppBar(),

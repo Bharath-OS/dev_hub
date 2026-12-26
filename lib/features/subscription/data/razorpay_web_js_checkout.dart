@@ -21,14 +21,16 @@ class RazorpayWebJsCheckout {
     required void Function(String? message) onError,
     required RazorpayWebHandler onExternal,
   }) {
-    final options = RazorpayCheckoutOptions.forSubscription(
-      keyId: request.keyId,
-      subscriptionId: request.subscriptionId,
-      customerName: request.customerName,
-      customerEmail: request.customerEmail,
-      customerContact: request.customerContact,
-      description: request.planDescription,
-    ).jsify()! as JSObject;
+    final options =
+        RazorpayCheckoutOptions.forSubscription(
+              keyId: request.keyId,
+              subscriptionId: request.subscriptionId,
+              customerName: request.customerName,
+              customerEmail: request.customerEmail,
+              customerContact: request.customerContact,
+              description: request.planDescription,
+            ).jsify()!
+            as JSObject;
 
     final instance = RazorpayJs(options);
 

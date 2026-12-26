@@ -141,6 +141,33 @@ void main() {
     expect(rejected, contains('pull request'));
   });
 
+  testWidgets('board is horizontally scrollable at 360px width', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskKanbanBoard(
+            tasks: [_task('1', 'Narrow', TaskStatus.created)],
+            canMove: (_) => true,
+            onOpen: (_) {},
+            onMove: (_, _) {},
+          ),
+        ),
+      ),
+    );
+
+    final horizontalList = find.byWidgetPredicate(
+      (widget) =>
+          widget is ListView && widget.scrollDirection == Axis.horizontal,
+    );
+    expect(horizontalList, findsOneWidget);
+    expect(find.text('Narrow'), findsOneWidget);
+  });
+
   testWidgets('view toggle switches between list and board', (tester) async {
     var board = false;
     await tester.pumpWidget(
@@ -155,8 +182,8 @@ void main() {
     );
 
     expect(find.text('List'), findsOneWidget);
-    expect(find.text('Board'), findsOneWidget);
-    await tester.tap(find.text('Board'));
+    expect(find.text('Kanban'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('task-view-kanban')));
     await tester.pump();
     expect(board, isTrue);
   });
