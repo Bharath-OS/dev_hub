@@ -8,8 +8,7 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import '../../../../shared/presentation/widgets/primary_button.dart';
 import '../../domain/entities/user_entity.dart';
 import '../bloc/auth_bloc.dart';
-
-enum OrgFilter { all, admin, member }
+import '../choose_org_filter.dart';
 
 class ChooseOrgScreen extends StatefulWidget {
   final UserEntity user;
@@ -50,20 +49,20 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
     }
   }
 
-  bool _isAdmin(GitHubOrgInfo org) {
-    final role = org.role?.toLowerCase() ?? '';
-    return role == 'admin' || role == 'owner';
-  }
+  bool _isAdmin(GitHubOrgInfo org) => isOrgAdminRole(org);
 
-  List<GitHubOrgInfo> get _filteredOrgs {
-    switch (_currentFilter) {
-      case OrgFilter.admin:
-        return _allOrgs.where(_isAdmin).toList();
-      case OrgFilter.member:
-        return _allOrgs.where((org) => !_isAdmin(org)).toList();
-      case OrgFilter.all:
-        return _allOrgs;
-    }
+  List<GitHubOrgInfo> get _filteredOrgs =>
+      filterOrganizations(_allOrgs, _currentFilter);
+
+  void _onFilterSelected(OrgFilter filter) {
+    setState(() {
+      _currentFilter = filter;
+      final visible = filterOrganizations(_allOrgs, filter);
+      _selectedOrg = reconcileOrgSelection(
+        selected: _selectedOrg,
+        visible: visible,
+      );
+    });
   }
 
   int get _adminCount => _allOrgs.where(_isAdmin).length;
@@ -109,8 +108,16 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
     }
   }
 
+  void _refreshOrganizations() {
+    context.read<AuthBloc>().add(AuthOrgVerification(widget.user));
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_allOrgs.isEmpty) {
+      return _buildNoOrganizationsScaffold(context);
+    }
+
     final selectedIsAdmin = _selectedOrg != null && _isAdmin(_selectedOrg!);
 
     return BlocListener<AuthBloc, AuthState>(
@@ -124,10 +131,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
           if (_selectedOrg != null && _isAdmin(_selectedOrg!)) {
             context.goHome();
           } else {
-            context.goMemberOnly(
-              user: state.user,
-              selectedOrg: _selectedOrg,
-            );
+            context.goMemberOnly(user: state.user, selectedOrg: _selectedOrg);
           }
         } else if (state is AuthOrgUpdateFailure) {
           _dismissLoadingDialog();
@@ -299,13 +303,10 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
   Widget _buildFilterChip({required String label, required OrgFilter filter}) {
     final isSelected = _currentFilter == filter;
     return ChoiceChip(
+      key: ValueKey('org-filter-$filter'),
       label: Text(label),
       selected: isSelected,
-      onSelected: (_) {
-        setState(() {
-          _currentFilter = filter;
-        });
-      },
+      onSelected: (_) => _onFilterSelected(filter),
       selectedColor: AppColors.primaryFixed,
       backgroundColor: AppColors.surfaceContainerLowest,
       labelStyle: AppTextStyles.caption.copyWith(
@@ -416,7 +417,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                     color: isSelected ? AppColors.primary : AppColors.outline,
                     width: isSelected ? 6 : 1.5,
                   ),
-                  color: isSelected ? AppColors.white : Colors.transparent,
+                  color: isSelected ? AppColors.white : AppColors.transparent,
                 ),
               ),
             ],
@@ -551,13 +552,13 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.surfaceContainerLowest,
         border: const Border(
           top: BorderSide(color: AppColors.border, width: 1.0),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppColors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, -2),
           ),
@@ -572,6 +573,106 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
           Icons.arrow_forward_rounded,
           color: AppColors.onPrimary,
           size: 20,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoOrganizationsScaffold(BuildContext context) {
+    return BlocListener<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is AuthOrgSuccess) {
+          setState(() {
+            _allOrgs = state.user.allOrganizations ?? [];
+            if (_allOrgs.isEmpty) {
+              _allOrgs = state.user.ownOrganizations ?? [];
+            }
+            _selectedOrg = _allOrgs.isNotEmpty ? _allOrgs.first : null;
+          });
+        } else if (state is AuthNoOrganization) {
+          context.goNoOrganization(state.user);
+        } else if (state is AuthOrgError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        } else if (state is AuthLogoutSuccess) {
+          context.goAuth();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          elevation: 0,
+          title: Text(
+            'Select Organization',
+            style: AppTextStyles.title.copyWith(
+              color: AppColors.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(
+                Icons.logout_rounded,
+                color: AppColors.mutedTextColor,
+              ),
+              tooltip: 'Sign Out',
+              onPressed: _confirmSignOut,
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.domain_disabled_outlined,
+                    size: 48,
+                    color: AppColors.outline,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'No organizations available',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.title.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'We could not find any GitHub organizations for this account. '
+                    'Refresh to sync from GitHub or sign out to use another account.',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SizedBox(
+                    width: double.infinity,
+                    child: PrimaryButton(
+                      text: 'Refresh',
+                      onPressed: _refreshOrganizations,
+                      icon: const Icon(
+                        Icons.refresh_rounded,
+                        color: AppColors.onPrimary,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

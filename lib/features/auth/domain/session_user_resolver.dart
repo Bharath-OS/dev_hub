@@ -61,9 +61,11 @@ class SessionUserResolver {
         ? user.githubUsername
         : (provider.displayName?.trim() ?? '');
 
-    final displayName = user.displayName.trim().isNotEmpty
-        ? user.displayName
-        : (provider.displayName?.trim() ?? githubUsername);
+    final displayName = _resolvedDisplayName(
+      stored: user.displayName,
+      providerLogin: provider.displayName,
+      githubUsername: githubUsername,
+    );
 
     final email = user.email.trim().isNotEmpty
         ? user.email
@@ -107,6 +109,26 @@ class SessionUserResolver {
       createdAt: DateTime.now(),
       lastSeen: DateTime.now(),
     );
+  }
+
+  static bool _isPlaceholderDisplayName(String value) {
+    return value.trim().toLowerCase() == 'guest';
+  }
+
+  static String _resolvedDisplayName({
+    required String stored,
+    required String? providerLogin,
+    required String githubUsername,
+  }) {
+    final trimmedStored = stored.trim();
+    if (trimmedStored.isNotEmpty && !_isPlaceholderDisplayName(trimmedStored)) {
+      return trimmedStored;
+    }
+    final login = providerLogin?.trim();
+    if (login != null && login.isNotEmpty) return login;
+    final handle = githubUsername.trim();
+    if (handle.isNotEmpty) return handle;
+    return trimmedStored;
   }
 
   static bool needsGitHubFieldsPersisted(UserModel before, UserModel after) {

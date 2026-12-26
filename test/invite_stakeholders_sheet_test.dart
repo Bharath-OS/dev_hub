@@ -26,6 +26,18 @@ class _NoOpStakeholderRepository implements StakeholderRepository {
   }) async {}
 
   @override
+  Future<void> resendStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  }) async {}
+
+  @override
+  Future<void> revokeStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  }) async {}
+
+  @override
   Stream<List<StakeholderEntity>> watchStakeholders({
     required String workspaceId,
   }) => Stream.value(const []);

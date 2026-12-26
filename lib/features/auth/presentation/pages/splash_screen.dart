@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../bloc/auth_bloc.dart';
+import '../splash_auth_navigation.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -24,30 +25,35 @@ class _SplashScreenState extends State<SplashScreen> {
     context.read<AuthBloc>().add(AuthCheckSession());
   }
 
+  void _onAuthState(BuildContext context, AuthState state) {
+    switch (splashAuthDestinationFor(state)) {
+      case SplashAuthDestination.auth:
+        context.goAuth();
+      case SplashAuthDestination.home:
+        context.goHome();
+      case SplashAuthDestination.chooseOrg:
+        if (state is AuthOrgSuccess) {
+          context.goChooseOrg(state.user);
+        }
+      case SplashAuthDestination.noOrganization:
+        if (state is AuthNoOrganization) {
+          context.goNoOrganization(state.user);
+        }
+      case SplashAuthDestination.verifyOrg:
+        if (state is AuthSuccess) {
+          context.read<AuthBloc>().add(AuthOrgVerification(state.user));
+        }
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: BlocListener<AuthBloc, AuthState>(
-        listener: (context, state) {
-          if (state is AuthSessionNotFound) {
-            context.goAuth();
-          } else if (state is AuthSessionRestored) {
-            context.goHome();
-          } else if (state is AuthSuccess) {
-            context.read<AuthBloc>().add(AuthOrgVerification(state.user));
-          } else if (state is AuthOrgAdminSuccess) {
-            context.goHome();
-          } else if (state is AuthNoOrganization) {
-            context.goNoOrganization(state.user);
-          } else if (state is AuthOrgSuccess) {
-            context.goHome();
-          } else if (state is AuthOrgMember) {
-            context.goHome();
-          } else if (state is AuthFailure || state is AuthOrgError) {
-            context.goAuth();
-          }
-        },
+        listener: _onAuthState,
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
