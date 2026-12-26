@@ -124,7 +124,7 @@ class _ProgressSummaryChip extends StatelessWidget {
         ? AppColors.hubTasksHeaderDark
         : AppColors.primaryFixed;
     final chipForeground = isDark
-        ? AppColors.hubTasksSurfaceDark
+        ? AppColors.hubTasksOnHeaderDark
         : AppColors.onPrimaryFixed;
     final chipAccent = isDark
         ? AppColors.hubTasksAccentDark

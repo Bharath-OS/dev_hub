@@ -219,8 +219,7 @@ class _QuickActionTile extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   item.label,
-                  style: AppTextStyles.caption.copyWith(
-                    fontSize: 12,
+                  style: AppTextStyles.captionSmall.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppColors.headingOf(context),
                   ),

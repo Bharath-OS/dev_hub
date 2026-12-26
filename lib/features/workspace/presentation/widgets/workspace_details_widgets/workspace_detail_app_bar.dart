@@ -102,8 +102,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
               children: [
                 Text(
                   workspace.name,
-                  style: AppTextStyles.heading.copyWith(
-                    fontSize: 16,
+                  style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.w800,
                     color: AppColors.headingOf(context),
                   ),
@@ -112,9 +111,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
                 ),
                 Text(
                   _repoLabel,
-                  style: AppTextStyles.caption.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                  style: AppTextStyles.captionSmall.copyWith(
                     color: AppColors.mutedOf(context),
                   ),
                   maxLines: 1,
@@ -204,19 +201,21 @@ class WorkspaceDetailAppBar extends StatelessWidget
                   title: Text('Edit workspace'),
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(
+                  leading: const Icon(
                     Icons.delete_outline_rounded,
                     size: 22,
                     color: AppColors.error,
                   ),
                   title: Text(
                     'Delete workspace',
-                    style: TextStyle(color: AppColors.error),
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.error,
+                    ),
                   ),
                 ),
               ),
@@ -253,10 +252,9 @@ class _Initials extends StatelessWidget {
       child: Center(
         child: Text(
           text,
-          style: AppTextStyles.title.copyWith(
+          style: AppTextStyles.captionSmall.copyWith(
             color: AppColors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 12,
           ),
         ),
       ),

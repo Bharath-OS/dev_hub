@@ -188,9 +188,9 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                   constraints: const BoxConstraints(maxHeight: 250),
                   padding: const EdgeInsets.all(AppSpacing.xs),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
+                    color: AppColors.cardOf(context),
                     borderRadius: AppRadius.mdBorderRadius,
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.borderOf(context)),
                   ),
                   child: _buildSearchResultsContent(),
                 ),
@@ -215,7 +215,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                   title: Text(
                     'Also grant GitHub repository access',
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.onSurface,
+                      color: AppColors.headingOf(context),
                     ),
                   ),
                   subtitle: Text(
@@ -249,16 +249,16 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
               'Invite Member',
               style: AppTextStyles.heading.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: AppColors.headingOf(context),
               ),
             ),
             IconButton(
               onPressed: () {
                 Navigator.pop(context);
               },
-              icon: const Icon(
+              icon: Icon(
                 Icons.close_rounded,
-                color: AppColors.onSurfaceVariant,
+                color: AppColors.mutedOf(context),
               ),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -270,9 +270,8 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           widget.team != null
               ? 'Choose people for ${widget.team!.name}. This adds them to this team in Dev Hub. GitHub repository access is separate.'
               : 'Choose people to add to this workspace in Dev Hub. GitHub repository access is separate.',
-          style: AppTextStyles.body.copyWith(
+          style: AppTextStyles.bodyCompact.copyWith(
             color: AppColors.secondary,
-            fontSize: 14,
           ),
         ),
       ],
@@ -299,12 +298,12 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             onChanged: _onSearchChanged,
             onSubmitted: _onSearchChanged,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
             decoration: InputDecoration(
               hintText: 'arjun',
               hintStyle: AppTextStyles.body.copyWith(
-                color: AppColors.onSurface,
+                color: AppColors.headingOf(context),
               ),
               prefixIcon: Padding(
                 padding: const EdgeInsets.only(
@@ -316,8 +315,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                   child: Text(
                     '@',
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.onSurfaceVariant,
-                      fontSize: 18,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 ),
@@ -327,10 +325,10 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                 vertical: AppSpacing.md,
               ),
               filled: true,
-              fillColor: AppColors.surfaceContainerLowest,
+              fillColor: AppColors.cardOf(context),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdBorderRadius,
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: AppColors.borderOf(context)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdBorderRadius,
@@ -458,7 +456,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           'Selected Users',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: AppColors.headingOf(context),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -501,14 +499,13 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             text: 'Personal Message ',
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
             children: [
               TextSpan(
                 text: '(Optional)',
-                style: AppTextStyles.body.copyWith(
+                style: AppTextStyles.bodyCompact.copyWith(
                   color: AppColors.secondary,
-                  fontSize: 14,
                 ),
               ),
             ],
@@ -522,16 +519,16 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           onChanged: (text) {
             setState(() {});
           },
-          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.onSurface),
+          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.headingOf(context)),
           decoration: InputDecoration(
             hintText: 'Add a personal message...',
             hintStyle: AppTextStyles.caption.copyWith(color: AppColors.outline),
             contentPadding: const EdgeInsets.all(AppSpacing.md),
             filled: true,
-            fillColor: AppColors.surfaceContainerLowest,
+            fillColor: AppColors.cardOf(context),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,

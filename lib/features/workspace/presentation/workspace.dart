@@ -321,11 +321,11 @@ class _WorkspaceListSliver extends StatelessWidget {
                 ),
                 border: Border(
                   top: index == 0
-                      ? const BorderSide(color: AppColors.border)
+                      ? BorderSide(color: AppColors.borderOf(context))
                       : BorderSide.none,
-                  left: const BorderSide(color: AppColors.border),
-                  right: const BorderSide(color: AppColors.border),
-                  bottom: const BorderSide(color: AppColors.border),
+                  left: BorderSide(color: AppColors.borderOf(context)),
+                  right: BorderSide(color: AppColors.borderOf(context)),
+                  bottom: BorderSide(color: AppColors.borderOf(context)),
                 ),
               ),
               child: Column(
@@ -338,10 +338,10 @@ class _WorkspaceListSliver extends StatelessWidget {
                     gitHubUsername: gitHubUsername,
                   ),
                   if (!isLast)
-                    const Divider(
+                    Divider(
                       height: 1,
                       indent: 76,
-                      color: AppColors.border,
+                      color: AppColors.borderOf(context),
                     ),
                 ],
               ),
@@ -370,7 +370,7 @@ class _WorkspaceListSliver extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.cardOf(context),
                 borderRadius: AppRadius.mdBorderRadius,
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: AppColors.borderOf(context)),
                 boxShadow: const [
                   BoxShadow(
                     color: AppColors.shadowSoft,
@@ -551,10 +551,9 @@ class _WorkspaceEmptyState extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             body,
-            style: AppTextStyles.caption.copyWith(
+            style: AppTextStyles.bodyCompact.copyWith(
               color: AppColors.mutedOf(context),
               height: 1.45,
-              fontSize: 14,
             ),
             textAlign: TextAlign.center,
           ),
@@ -564,7 +563,7 @@ class _WorkspaceEmptyState extends StatelessWidget {
               onPressed: onClearSearch,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primaryContainer,
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: AppColors.borderOf(context)),
                 minimumSize: const Size(160, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: AppRadius.mdBorderRadius,

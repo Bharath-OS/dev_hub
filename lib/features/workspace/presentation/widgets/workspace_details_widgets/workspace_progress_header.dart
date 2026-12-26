@@ -40,7 +40,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardOf(context),
           borderRadius: AppRadius.mdBorderRadius,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: AppColors.borderOf(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,8 +54,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
                               ? 'OVERDUE MILESTONE'
                               : 'CURRENT MILESTONE')
                         : 'MILESTONES',
-                    style: AppTextStyles.caption.copyWith(
-                      fontSize: 11,
+                    style: AppTextStyles.captionSmall.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.7,
                       color: isOverdue
@@ -78,7 +77,6 @@ class WorkspaceProgressHeader extends StatelessWidget {
                     label: Text(
                       'Milestones',
                       style: AppTextStyles.caption.copyWith(
-                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
@@ -93,10 +91,9 @@ class WorkspaceProgressHeader extends StatelessWidget {
                 Expanded(
                   child: Text(
                     hasMilestone ? milestoneName : 'No active milestone',
-                    style: AppTextStyles.bodyMedium.copyWith(
+                    style: AppTextStyles.bodyCompactMedium.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.headingOf(context),
-                      fontSize: 15,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -106,10 +103,9 @@ class WorkspaceProgressHeader extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     '$percentInt%',
-                    style: AppTextStyles.caption.copyWith(
+                    style: AppTextStyles.bodyCompact.copyWith(
                       fontWeight: FontWeight.w800,
                       color: accent,
-                      fontSize: 14,
                     ),
                   ),
                 ],
@@ -136,8 +132,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
                               ? '$remainingTasks open issues remaining'
                               : 'All linked issues completed'))
                   : 'Create or open a milestone to track release progress',
-              style: AppTextStyles.caption.copyWith(
-                fontSize: 12,
+              style: AppTextStyles.captionSmall.copyWith(
                 color: isOverdue
                     ? AppColors.onWarningContainer
                     : AppColors.mutedOf(context),

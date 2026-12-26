@@ -138,7 +138,11 @@ class AppColors {
 
   /// Workspace hub tasks tab (dark-mode pill tokens).
   static const Color hubTasksHeaderDark = Color(0xFF2C2868);
-  static const Color hubTasksSurfaceDark = Color(0xFFE8E6FF);
+  /// Light lavender foreground/on-header text for dark-mode task chips
+  /// (not a surface fill — kept for contrast on [hubTasksHeaderDark]).
+  static const Color hubTasksOnHeaderDark = Color(0xFFE8E6FF);
+  @Deprecated('Use hubTasksOnHeaderDark — this is a light foreground, not a surface')
+  static const Color hubTasksSurfaceDark = hubTasksOnHeaderDark;
   static const Color hubTasksAccentDark = Color(0xFFC3C0FF);
 
   static const LinearGradient gradient = LinearGradient(

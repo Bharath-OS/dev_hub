@@ -89,7 +89,6 @@ class WorkspaceCard extends StatelessWidget {
                           style: AppTextStyles.bodyMedium.copyWith(
                             color: AppColors.white,
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
                           ),
                         ),
                 ),
@@ -101,8 +100,7 @@ class WorkspaceCard extends StatelessWidget {
                   children: [
                     Text(
                       workspace.name,
-                      style: AppTextStyles.title.copyWith(
-                        fontSize: 16,
+                      style: AppTextStyles.bodyMedium.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.headingOf(context),
                       ),
@@ -113,21 +111,21 @@ class WorkspaceCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: AppTextStyles.caption.copyWith(
-                        fontSize: 13,
                         color: AppColors.mutedOf(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 6),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         _MetaChip(
                           icon: Icons.groups_outlined,
                           label:
                               '$teamCount ${teamCount == 1 ? 'team' : 'teams'}',
                         ),
-                        const SizedBox(width: 8),
                         _MetaChip(
                           icon: Icons.person_outline,
                           label:
@@ -214,19 +212,21 @@ class WorkspaceCard extends StatelessWidget {
                           title: Text('Edit workspace'),
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete',
                         child: ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(
+                          leading: const Icon(
                             Icons.delete_outline_rounded,
                             size: 22,
                             color: AppColors.error,
                           ),
                           title: Text(
                             'Delete workspace',
-                            style: TextStyle(color: AppColors.error),
+                            style: AppTextStyles.body.copyWith(
+                              color: AppColors.error,
+                            ),
                           ),
                         ),
                       ),
@@ -264,8 +264,7 @@ class _MetaChip extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: AppTextStyles.caption.copyWith(
-              fontSize: 11,
+            style: AppTextStyles.captionSmall.copyWith(
               fontWeight: FontWeight.w600,
               color: AppColors.surfaceTint,
             ),
