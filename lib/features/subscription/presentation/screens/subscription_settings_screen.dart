@@ -1,16 +1,15 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
-import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan_catalog.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
+import 'package:dev_hub/features/subscription/presentation/paywall/paywall_launcher.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 class SubscriptionSettingsScreen extends ConsumerWidget {
@@ -37,6 +36,15 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
+              if (snapshot.plan != SubscriptionPlan.pro)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                  child: FilledButton.icon(
+                    onPressed: () => PaywallLauncher.show(context),
+                    icon: const Icon(Icons.workspace_premium),
+                    label: const Text('Upgrade to Pro'),
+                  ),
+                ),
               Text(
                 'Current plan',
                 style: AppTextStyles.bodyMedium.copyWith(
@@ -56,11 +64,19 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
                 trailing: snapshot.plan == SubscriptionPlan.pro
                     ? null
                     : TextButton(
-                        onPressed: () =>
-                            context.push(AppRoutePaths.subscriptionPlans),
-                        child: const Text('Upgrade'),
+                        onPressed: () => PaywallLauncher.show(context),
+                        child: const Text('Change plan'),
                       ),
               ),
+              if (snapshot.plan == SubscriptionPlan.pro &&
+                  auth is AuthenticatedState &&
+                  auth.user.subscription?.period != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Billing: ${_periodLabel(auth.user.subscription!.period!)}',
+                  style: AppTextStyles.caption,
+                ),
+              ],
               if (snapshot.renewsAt != null) ...[
                 const SizedBox(height: 16),
                 Text(
@@ -80,6 +96,11 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
                 'Workspaces you created: ${snapshot.workspacesCreatedCount}',
                 style: AppTextStyles.body,
               ),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: () => PaywallLauncher.show(context),
+                child: const Text('View plans & pricing'),
+              ),
             ],
           );
         },
@@ -94,6 +115,14 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
       'cancelled' => 'Cancelled',
       'expired' => 'Expired',
       _ => snapshot.status,
+    };
+  }
+
+  String _periodLabel(String period) {
+    return switch (period.toLowerCase()) {
+      'yearly' => 'Yearly Pro',
+      'monthly' => 'Monthly Pro',
+      _ => period,
     };
   }
 }

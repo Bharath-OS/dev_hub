@@ -2,8 +2,8 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:dev_hub/features/subscription/domain/workspace_creation_policy.dart';
 import 'package:dev_hub/features/subscription/domain/workspace_ownership_counter.dart';
+import 'package:dev_hub/features/subscription/presentation/paywall/paywall_launcher.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
-import 'package:dev_hub/features/subscription/presentation/widgets/upgrade_prompt_sheet.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,6 +43,6 @@ Future<bool> ensureCanCreateWorkspace(
     return true;
   }
 
-  await UpgradePromptSheet.show(context);
+  await PaywallLauncher.show(context);
   return false;
 }

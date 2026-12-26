@@ -5,6 +5,7 @@ import 'package:dev_hub/features/profile/presentation/widgets/current_organizati
 import 'package:dev_hub/features/profile/presentation/widgets/logout_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_footer_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_header_section.dart';
+import 'package:dev_hub/features/subscription/presentation/widgets/upgrade_to_pro_banner.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/subscription_section.dart';
 import 'package:dev_hub/shared/presentation/widgets/drag_to_refresh.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
@@ -50,9 +51,7 @@ class ProfileScreen extends StatelessWidget {
             listener: (context, state) {
               if (state is ProfilePictureUpdated) {
                 context.read<AuthBloc>().add(
-                  AuthLocalProfilePatched(
-                    avatarUrl: state.user.avatarUrl,
-                  ),
+                  AuthLocalProfilePatched(avatarUrl: state.user.avatarUrl),
                 );
                 CustomSnackBar.show(
                   context: context,
@@ -104,6 +103,8 @@ class ProfileScreen extends StatelessWidget {
                         return CurrentOrganizationSection(user: user);
                       },
                     ),
+                    const SizedBox(height: 24),
+                    const UpgradeToProBanner(),
                     const SizedBox(height: 24),
                     const AccountSection(),
                     const SizedBox(height: 24),

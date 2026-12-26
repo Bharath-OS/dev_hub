@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import os
+import time
 from typing import Any
 
 import requests
@@ -14,21 +15,176 @@ from firebase_functions import https_fn, options
 
 HttpsError = https_fn.HttpsError
 
+_PLAN_CACHE_TTL_SECONDS = 60.0
+_plan_cache: tuple[float, list[dict[str, Any]]] | None = None
+
+
+def _invalidate_plan_cache() -> None:
+    global _plan_cache
+    _plan_cache = None
+
 
 def _db():
     return firestore.client()
 
 
-def _subscription_write(uid: str, *, plan: str, status: str, subscription_id: str | None = None) -> None:
-    payload: dict[str, Any] = {
-        "subscription": {
-            "plan": plan,
-            "status": status,
-        }
+def _razorpay_keys() -> tuple[str, str]:
+    key_id = (os.environ.get("RAZORPAY_KEY_ID") or "").strip()
+    key_secret = (os.environ.get("RAZORPAY_KEY_SECRET") or "").strip()
+    return key_id, key_secret
+
+
+def _default_plan_id() -> str:
+    return (os.environ.get("RAZORPAY_PLAN_ID") or "").strip()
+
+
+def _extra_plan_ids() -> set[str]:
+    raw = (os.environ.get("RAZORPAY_PLAN_IDS") or "").strip()
+    if not raw:
+        return set()
+    return {part.strip() for part in raw.split(",") if part.strip()}
+
+
+def _is_devhub_plan(plan: dict[str, Any]) -> bool:
+    item = plan.get("item") or {}
+    name = str(item.get("name") or "")
+    return name.startswith("DevHub")
+
+
+def _serialize_plan(plan: dict[str, Any]) -> dict[str, Any]:
+    item = plan.get("item") or {}
+    return {
+        "id": str(plan.get("id", "")).strip(),
+        "name": str(item.get("name") or "").strip(),
+        "description": str(item.get("description") or "").strip(),
+        "amount": int(item.get("amount") or 0),
+        "currency": str(item.get("currency") or "INR"),
+        "period": str(plan.get("period") or "").strip(),
+        "interval": int(plan.get("interval") or 1),
+    }
+
+
+def _fetch_all_razorpay_plans(key_id: str, key_secret: str) -> list[dict[str, Any]]:
+    response = requests.get(
+        "https://api.razorpay.com/v1/plans",
+        params={"count": 100},
+        auth=(key_id, key_secret),
+        timeout=30,
+    )
+    if response.status_code >= 400:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.INTERNAL,
+            "Could not load subscription plans",
+        )
+    data = response.json()
+    items = data.get("items")
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
+
+
+def _load_devhub_plans(*, force_refresh: bool = False) -> list[dict[str, Any]]:
+    global _plan_cache
+    now = time.monotonic()
+    if not force_refresh and _plan_cache is not None:
+        cached_at, cached_plans = _plan_cache
+        if now - cached_at < _PLAN_CACHE_TTL_SECONDS:
+            return cached_plans
+
+    key_id, key_secret = _razorpay_keys()
+    if not key_id or not key_secret:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Payments not configured yet",
+        )
+
+    raw = _fetch_all_razorpay_plans(key_id, key_secret)
+    allow_extra = _extra_plan_ids()
+    default_id = _default_plan_id()
+    selected: dict[str, dict[str, Any]] = {}
+    for plan in raw:
+        plan_id = str(plan.get("id", "")).strip()
+        if not plan_id:
+            continue
+        if _is_devhub_plan(plan) or plan_id in allow_extra or plan_id == default_id:
+            selected[plan_id] = plan
+
+    if default_id and default_id not in selected:
+        for plan in raw:
+            if str(plan.get("id", "")).strip() == default_id:
+                selected[default_id] = plan
+                break
+
+    plans = list(selected.values())
+    _plan_cache = (now, plans)
+    return plans
+
+
+def _allowlisted_plan_ids() -> set[str]:
+    ids = set(_extra_plan_ids())
+    default_id = _default_plan_id()
+    if default_id:
+        ids.add(default_id)
+    for plan in _load_devhub_plans():
+        plan_id = str(plan.get("id", "")).strip()
+        if plan_id:
+            ids.add(plan_id)
+    return ids
+
+
+def _plan_by_id(plan_id: str) -> dict[str, Any] | None:
+    for plan in _load_devhub_plans():
+        if str(plan.get("id", "")).strip() == plan_id:
+            return plan
+    return None
+
+
+def _plan_period_for_id(plan_id: str) -> str:
+    plan = _plan_by_id(plan_id)
+    if not plan:
+        return ""
+    return str(plan.get("period") or "").strip().lower()
+
+
+def _total_count_for_plan(plan: dict[str, Any]) -> int:
+    period = str(plan.get("period") or "").strip().lower()
+    if period == "yearly":
+        return int(os.environ.get("RAZORPAY_YEARLY_TOTAL_COUNT", "10"))
+    return int(os.environ.get("RAZORPAY_TOTAL_COUNT", "120"))
+
+
+def _subscription_write(
+    uid: str,
+    *,
+    plan: str,
+    status: str,
+    subscription_id: str | None = None,
+    razorpay_plan_id: str | None = None,
+    period: str | None = None,
+) -> None:
+    subscription: dict[str, Any] = {
+        "plan": plan,
+        "status": status,
     }
     if subscription_id:
-        payload["subscription"]["razorpaySubscriptionId"] = subscription_id
-    _db().collection("Users").document(uid).set(payload, merge=True)
+        subscription["razorpaySubscriptionId"] = subscription_id
+    if razorpay_plan_id:
+        subscription["razorpayPlanId"] = razorpay_plan_id
+    if period:
+        subscription["period"] = period
+    _db().collection("Users").document(uid).set({"subscription": subscription}, merge=True)
+
+
+def list_subscription_plans_handler(req: https_fn.CallableRequest) -> dict[str, Any]:
+    if not req.auth or not req.auth.uid:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.UNAUTHENTICATED,
+            "Sign in required",
+        )
+    plans = [_serialize_plan(plan) for plan in _load_devhub_plans()]
+    plans.sort(key=lambda p: (p.get("period") != "yearly", p.get("amount", 0)))
+    key_id, _ = _razorpay_keys()
+    return {"configured": True, "keyId": key_id, "plans": plans}
 
 
 def create_razorpay_subscription_handler(req: https_fn.CallableRequest) -> dict[str, Any]:
@@ -38,19 +194,41 @@ def create_razorpay_subscription_handler(req: https_fn.CallableRequest) -> dict[
             "Sign in required",
         )
 
-    key_id = (os.environ.get("RAZORPAY_KEY_ID") or "").strip()
-    key_secret = (os.environ.get("RAZORPAY_KEY_SECRET") or "").strip()
-    plan_id = (os.environ.get("RAZORPAY_PLAN_ID") or "").strip()
+    key_id, key_secret = _razorpay_keys()
     if not key_id or not key_secret:
         raise https_fn.HttpsError(
             https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
             "Payments not configured yet",
         )
 
+    data = req.data if isinstance(req.data, dict) else {}
+    requested_plan_id = str(data.get("planId") or "").strip()
+    default_plan_id = _default_plan_id()
+    plan_id = requested_plan_id or default_plan_id
+    if not plan_id:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Payments not configured yet",
+        )
+
+    allowlist = _allowlisted_plan_ids()
+    if plan_id not in allowlist:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            "Unknown subscription plan",
+        )
+
+    plan = _plan_by_id(plan_id)
+    if plan is None:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            "Unknown subscription plan",
+        )
+
     uid = req.auth.uid
-    total_count = int(os.environ.get("RAZORPAY_TOTAL_COUNT", "120"))
+    total_count = _total_count_for_plan(plan)
     body = {
-        "plan_id": plan_id or "plan_devhub_pro",
+        "plan_id": plan_id,
         "total_count": total_count,
         "customer_notify": 1,
         "notes": {"firebaseUid": uid},
@@ -66,19 +244,31 @@ def create_razorpay_subscription_handler(req: https_fn.CallableRequest) -> dict[
             https_fn.FunctionsErrorCode.INTERNAL,
             "Could not create subscription",
         )
-    data = response.json()
-    subscription_id = str(data.get("id", "")).strip()
+    response_data = response.json()
+    subscription_id = str(response_data.get("id", "")).strip()
+    period = str(plan.get("period") or "").strip().lower()
     _subscription_write(
         uid,
         plan="free",
         status="pending",
         subscription_id=subscription_id or None,
+        razorpay_plan_id=plan_id,
+        period=period or None,
     )
     return {
         "configured": True,
         "subscriptionId": subscription_id,
         "keyId": key_id,
+        "planId": plan_id,
+        "period": period,
     }
+
+
+@https_fn.on_call(
+    secrets=["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_PLAN_ID"],
+)
+def list_subscription_plans(req: https_fn.CallableRequest) -> dict[str, Any]:
+    return list_subscription_plans_handler(req)
 
 
 @https_fn.on_call(
@@ -112,17 +302,47 @@ def razorpay_webhook_handler(req: https_fn.Request) -> https_fn.Response:
     )
     uid = str((entity.get("notes") or {}).get("firebaseUid", "")).strip()
     sub_id = str(entity.get("id", "")).strip()
+    plan_id = str(entity.get("plan_id", "")).strip()
+    period = _plan_period_for_id(plan_id) if plan_id else ""
     if not uid:
         return https_fn.Response("ok", status=200)
 
     if event_name in {"subscription.activated", "subscription.charged"}:
-        _subscription_write(uid, plan="pro", status="active", subscription_id=sub_id or None)
+        _subscription_write(
+            uid,
+            plan="pro",
+            status="active",
+            subscription_id=sub_id or None,
+            razorpay_plan_id=plan_id or None,
+            period=period or None,
+        )
     elif event_name in {"subscription.cancelled", "subscription.halted"}:
-        _subscription_write(uid, plan="free", status="cancelled", subscription_id=sub_id or None)
+        _subscription_write(
+            uid,
+            plan="free",
+            status="cancelled",
+            subscription_id=sub_id or None,
+            razorpay_plan_id=plan_id or None,
+            period=period or None,
+        )
     elif event_name == "subscription.completed":
-        _subscription_write(uid, plan="free", status="expired", subscription_id=sub_id or None)
+        _subscription_write(
+            uid,
+            plan="free",
+            status="expired",
+            subscription_id=sub_id or None,
+            razorpay_plan_id=plan_id or None,
+            period=period or None,
+        )
     elif event_name == "subscription.pending":
-        _subscription_write(uid, plan="free", status="pending", subscription_id=sub_id or None)
+        _subscription_write(
+            uid,
+            plan="free",
+            status="pending",
+            subscription_id=sub_id or None,
+            razorpay_plan_id=plan_id or None,
+            period=period or None,
+        )
 
     return https_fn.Response("ok", status=200)
 
