@@ -25,69 +25,72 @@ class _Repo implements GitHubAppRepository {
   @override
   Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
     String workspaceId,
-  ) async =>
-      right(const GitHubAppInstallationModel());
+  ) async => right(const GitHubAppInstallationModel());
 
   @override
   Future<Either<Failure, int>> syncTeam({
     required String workspaceId,
     required String teamId,
-  }) async =>
-      right(0);
+  }) async => right(0);
 }
 
 void main() {
-  testWidgets('connect screen and status card use theme-aware text in dark mode', (
-    tester,
-  ) async {
-    final repo = _Repo();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
-            WatchGitHubAppInstallationUseCase(repo),
+  testWidgets(
+    'connect screen and status card use theme-aware text in dark mode',
+    (tester) async {
+      final repo = _Repo();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
+              WatchGitHubAppInstallationUseCase(repo),
+            ),
+            prepareGitHubAppInstallUseCaseProvider.overrideWithValue(
+              PrepareGitHubAppInstallUseCase(repo),
+            ),
+            refreshGitHubAppInstallationUseCaseProvider.overrideWithValue(
+              RefreshGitHubAppInstallationUseCase(repo),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const GitHubAppConnectScreen(workspaceId: 'ws'),
           ),
-          prepareGitHubAppInstallUseCaseProvider.overrideWithValue(
-            PrepareGitHubAppInstallUseCase(repo),
-          ),
-          refreshGitHubAppInstallationUseCaseProvider.overrideWithValue(
-            RefreshGitHubAppInstallationUseCase(repo),
-          ),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: const GitHubAppConnectScreen(workspaceId: 'ws'),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    final BuildContext context = tester.element(find.byType(GitHubAppStatusCard));
-    final heading = AppColors.headingOf(context);
-    final muted = AppColors.mutedOf(context);
+      final BuildContext context = tester.element(
+        find.byType(GitHubAppStatusCard),
+      );
+      final heading = AppColors.headingOf(context);
+      final muted = AppColors.mutedOf(context);
 
-    expect(heading, isNot(AppColors.headingTextColor));
-    expect(muted, isNot(AppColors.mutedTextColor));
+      expect(heading, isNot(AppColors.headingTextColor));
+      expect(muted, isNot(AppColors.mutedTextColor));
 
-    final title = tester.widget<Text>(find.text('GitHub App').first);
-    expect(title.style?.color, heading);
+      final title = tester.widget<Text>(find.text('GitHub App').first);
+      expect(title.style?.color, heading);
 
-    final section = tester.widget<Text>(find.text('Partial repository access'));
-    expect(section.style?.color, heading);
+      final section = tester.widget<Text>(
+        find.text('Partial repository access'),
+      );
+      expect(section.style?.color, heading);
 
-    final body = tester.widget<Text>(
-      find.textContaining('Only select repositories'),
-    );
-    expect(body.style?.color, muted);
+      final body = tester.widget<Text>(
+        find.textContaining('Only select repositories'),
+      );
+      expect(body.style?.color, muted);
 
-    final statusTitle = tester.widget<Text>(
-      find.text('GitHub App not linked to this workspace'),
-    );
-    expect(statusTitle.style?.color, heading);
+      final statusTitle = tester.widget<Text>(
+        find.text('GitHub App not linked to this workspace'),
+      );
+      expect(statusTitle.style?.color, heading);
 
-    final statusBody = tester.widget<Text>(
-      find.textContaining('tap Refresh status'),
-    );
-    expect(statusBody.style?.color, muted);
-  });
+      final statusBody = tester.widget<Text>(
+        find.textContaining('tap Refresh status'),
+      );
+      expect(statusBody.style?.color, muted);
+    },
+  );
 }
