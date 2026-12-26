@@ -58,7 +58,7 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
     );
 
     return Material(
-      color: AppColors.white,
+      color: AppColors.cardOf(context),
       borderRadius: AppRadius.mdBorderRadius,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -83,7 +83,7 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
               icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
               label: Text(
                 'Invite stakeholder',
-                style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+                style: AppTextStyles.bodyMedium,
               ),
             );
             final listButton = OutlinedButton.icon(
@@ -92,7 +92,7 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
               icon: const Icon(Icons.people_outline_rounded, size: 20),
               label: Text(
                 'Stakeholder list & status',
-                style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+                style: AppTextStyles.bodyMedium,
               ),
             );
 
@@ -103,16 +103,16 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
                   children: [
                     Icon(
                       Icons.handshake_outlined,
-                      color: AppColors.primaryContainer,
+                      color: Theme.of(context).colorScheme.primary,
                       size: 22,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         'Stakeholders',
-                        style: AppTextStyles.heading.copyWith(
-                          fontSize: 16,
+                        style: AppTextStyles.bodyMedium.copyWith(
                           fontWeight: FontWeight.w700,
+                          color: AppColors.headingOf(context),
                         ),
                       ),
                     ),
@@ -122,7 +122,7 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
                 Text(
                   subtitle,
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.mutedTextColor,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),

@@ -18,10 +18,7 @@ import 'package:mocktail/mocktail.dart';
 class _MockAuthBloc extends Mock implements AuthBloc {}
 
 class _FakeStakeholderRepository implements StakeholderRepository {
-  _FakeStakeholderRepository(
-    this._stream, {
-    this.revokeError,
-  });
+  _FakeStakeholderRepository(this._stream, {this.revokeError});
 
   final Stream<List<StakeholderEntity>> _stream;
   final Object? revokeError;
@@ -175,32 +172,31 @@ void main() {
     expect(repo.revoked, ['stk-1']);
   });
 
-  testWidgets(
-    'revoke permission-denied shows a friendly snackbar',
-    (tester) async {
-      final repo = _FakeStakeholderRepository(
-        Stream.value([_pending(id: 'stk-denied')]),
-        revokeError: Exception('[cloud_firestore/permission-denied] Missing'),
-      );
+  testWidgets('revoke permission-denied shows a friendly snackbar', (
+    tester,
+  ) async {
+    final repo = _FakeStakeholderRepository(
+      Stream.value([_pending(id: 'stk-denied')]),
+      revokeError: Exception('[cloud_firestore/permission-denied] Missing'),
+    );
 
-      await tester.pumpWidget(
-        _host(
-          repo: repo,
-          child: WorkspaceStakeholdersScreen(workspace: _workspace()),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      _host(
+        repo: repo,
+        child: WorkspaceStakeholdersScreen(workspace: _workspace()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Revoke'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Revoke invite'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Revoke'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Revoke invite'));
+    await tester.pumpAndSettle();
 
-      expect(repo.revoked, isEmpty);
-      expect(
-        find.textContaining('You do not have permission to revoke'),
-        findsOneWidget,
-      );
-    },
-  );
+    expect(repo.revoked, isEmpty);
+    expect(
+      find.textContaining('You do not have permission to revoke'),
+      findsOneWidget,
+    );
+  });
 }

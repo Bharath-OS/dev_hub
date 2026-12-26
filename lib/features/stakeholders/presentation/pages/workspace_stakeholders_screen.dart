@@ -8,6 +8,7 @@ import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.d
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_resend_policy.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_list_filter.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
+import 'package:dev_hub/features/stakeholders/presentation/stakeholder_mutation_errors.dart';
 import 'package:dev_hub/features/stakeholders/presentation/widgets/invite_stakeholders_sheet.dart';
 import 'package:dev_hub/features/stakeholders/presentation/widgets/stakeholder_tab_empty_state.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
@@ -168,7 +169,9 @@ class _WorkspaceStakeholdersScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not revoke: $e'),
+            content: Text(
+              friendlyStakeholderMutationError(e, action: 'revoke'),
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -194,7 +197,7 @@ class _WorkspaceStakeholdersScreenState
               'Only workspace admins can manage stakeholders.',
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
             ),
           ),
@@ -205,11 +208,12 @@ class _WorkspaceStakeholdersScreenState
     final asyncStakeholders = ref.watch(
       workspaceStakeholdersProvider(widget.workspace.id),
     );
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceContainerLow,
+      backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.white,
+        backgroundColor: AppColors.cardOf(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: AppColors.transparent,
@@ -222,16 +226,15 @@ class _WorkspaceStakeholdersScreenState
           children: [
             Text(
               'Stakeholders',
-              style: AppTextStyles.heading.copyWith(
-                fontSize: 18,
+              style: AppTextStyles.title.copyWith(
                 fontWeight: FontWeight.w700,
+                color: AppColors.headingOf(context),
               ),
             ),
             Text(
               widget.workspace.name,
               style: AppTextStyles.caption.copyWith(
-                fontSize: 12,
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -241,9 +244,9 @@ class _WorkspaceStakeholdersScreenState
         bottom: TabBar(
           controller: _tabController,
           isScrollable: MediaQuery.sizeOf(context).width < 400,
-          labelColor: AppColors.primaryContainer,
-          unselectedLabelColor: AppColors.mutedTextColor,
-          indicatorColor: AppColors.primaryContainer,
+          labelColor: scheme.primary,
+          unselectedLabelColor: AppColors.mutedOf(context),
+          indicatorColor: scheme.primary,
           tabs: const [
             Tab(text: 'Pending'),
             Tab(text: 'Accepted'),
@@ -262,8 +265,8 @@ class _WorkspaceStakeholdersScreenState
           ? null
           : FloatingActionButton.extended(
               onPressed: _openInviteSheet,
-              backgroundColor: AppColors.primaryContainer,
-              foregroundColor: AppColors.white,
+              backgroundColor: scheme.primaryContainer,
+              foregroundColor: scheme.onPrimaryContainer,
               icon: const Icon(Icons.mail_outline_rounded),
               label: const Text('Invite'),
             ),
@@ -378,14 +381,17 @@ class _StakeholderTile extends StatelessWidget {
       if (onRevoke != null)
         TextButton(
           onPressed: onRevoke,
-          child: Text('Revoke', style: TextStyle(color: AppColors.error)),
+          child: Text(
+            'Revoke',
+            style: AppTextStyles.button.copyWith(color: AppColors.error),
+          ),
         ),
       if (onReinvite != null)
         TextButton(onPressed: onReinvite, child: const Text('Re-invite')),
     ];
 
     return Material(
-      color: AppColors.white,
+      color: AppColors.cardOf(context),
       borderRadius: AppRadius.mdBorderRadius,
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -404,6 +410,7 @@ class _StakeholderTile extends StatelessWidget {
                           stakeholder.email,
                           style: AppTextStyles.body.copyWith(
                             fontWeight: FontWeight.w600,
+                            color: AppColors.headingOf(context),
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -412,7 +419,7 @@ class _StakeholderTile extends StatelessWidget {
                         Text(
                           'Invited $invited',
                           style: AppTextStyles.caption.copyWith(
-                            color: AppColors.mutedTextColor,
+                            color: AppColors.mutedOf(context),
                           ),
                         ),
                       ],
@@ -428,6 +435,7 @@ class _StakeholderTile extends StatelessWidget {
                     stakeholder.email,
                     style: AppTextStyles.body.copyWith(
                       fontWeight: FontWeight.w600,
+                      color: AppColors.headingOf(context),
                     ),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
@@ -436,7 +444,7 @@ class _StakeholderTile extends StatelessWidget {
                   Text(
                     'Invited $invited',
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                   if (actions.isNotEmpty) ...[

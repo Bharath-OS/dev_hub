@@ -34,23 +34,22 @@ class StakeholderTabEmptyState extends StatelessWidget {
                   Icon(
                     _icon,
                     size: wide ? 56 : 44,
-                    color: AppColors.mutedTextColor,
+                    color: AppColors.mutedOf(context),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     _title,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.title.copyWith(
-                      fontSize: wide ? 20 : 17,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style:
+                        (wide ? AppTextStyles.title : AppTextStyles.bodyMedium)
+                            .copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     _body,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.body.copyWith(
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                       height: 1.45,
                     ),
                   ),

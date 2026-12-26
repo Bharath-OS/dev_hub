@@ -136,16 +136,13 @@ class _InviteStakeholdersSheetState
           children: [
             Text(
               'Invite stakeholders',
-              style: AppTextStyles.title.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
+              style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'They receive a read-only project report link by email.',
               style: AppTextStyles.caption.copyWith(
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -173,7 +170,7 @@ class _InviteStakeholdersSheetState
               decoration: InputDecoration(
                 hintText: 'email@company.com, another@co.com',
                 hintStyle: AppTextStyles.caption.copyWith(
-                  color: AppColors.mutedTextColor,
+                  color: AppColors.mutedOf(context),
                 ),
                 isDense: true,
                 border: const OutlineInputBorder(),
