@@ -55,6 +55,10 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
         fields: {'displayName': params.userName},
       );
 
+      final stored = await _remoteDatabase.getUser(id: userModel.id);
+      if (stored != null) {
+        return Right(stored.copyWith(displayName: params.userName!));
+      }
       return Right(userModel);
     } catch (e) {
       return Left(Failure(e.toString()));
@@ -83,6 +87,10 @@ class UserProfileRepositoryImpl implements UserProfileRepository {
         fields: {'avatarUrl': avatarUrl},
       );
 
+      final stored = await _remoteDatabase.getUser(id: userModel.id);
+      if (stored != null) {
+        return Right(stored.copyWith(avatarUrl: avatarUrl));
+      }
       return Right(userModel);
     } catch (e) {
       return Left(Failure(e.toString()));

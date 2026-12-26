@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/layout/main_shell_scroll_padding.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
@@ -489,11 +490,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.sm,
         AppSpacing.md,
-        AppSpacing.lg,
+        AppSpacing.lg + mainShellScrollBottomPadding(context),
       ),
       itemCount: filtered.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
