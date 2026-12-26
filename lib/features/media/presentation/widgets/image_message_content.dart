@@ -18,38 +18,47 @@ class ImageMessageContent extends StatelessWidget {
       child: Icon(Icons.broken_image_outlined, color: AppColors.outline),
     );
 
-    return GestureDetector(
-      onTap: url == null
-          ? null
-          : () => context.openImageViewer(url),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: _size,
-          height: _size,
-          child: url == null
-              ? const ColoredBox(color: AppColors.surfaceContainer, child: broken)
-              : Hero(
-                  tag: message.id,
-                  child: CachedNetworkImage(
-                    imageUrl: url,
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) => const ColoredBox(
+    return Semantics(
+      button: url != null,
+      label: 'View image',
+      child: Tooltip(
+        message: 'View image',
+        child: GestureDetector(
+          key: const Key('chat_view_image'),
+          onTap: url == null ? null : () => context.openImageViewer(url),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: _size,
+              height: _size,
+              child: url == null
+                  ? const ColoredBox(
                       color: AppColors.surfaceContainer,
-                      child: Center(
-                        child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                      child: broken,
+                    )
+                  : Hero(
+                      tag: message.id,
+                      child: CachedNetworkImage(
+                        imageUrl: url,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => const ColoredBox(
+                          color: AppColors.surfaceContainer,
+                          child: Center(
+                            child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        ),
+                        errorWidget: (_, _, _) => const ColoredBox(
+                          color: AppColors.surfaceContainer,
+                          child: broken,
                         ),
                       ),
                     ),
-                    errorWidget: (_, _, _) => const ColoredBox(
-                      color: AppColors.surfaceContainer,
-                      child: broken,
-                    ),
-                  ),
-                ),
+            ),
+          ),
         ),
       ),
     );

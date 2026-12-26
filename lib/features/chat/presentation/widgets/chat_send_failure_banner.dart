@@ -1,0 +1,72 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Inline banner when the latest send failed; offers retry and dismiss.
+class ChatSendFailureBanner extends StatelessWidget {
+  const ChatSendFailureBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ChatBloc, ChatState>(
+      buildWhen: (prev, next) =>
+          prev is ChatLoaded &&
+          next is ChatLoaded &&
+          (prev.sendError != next.sendError ||
+              prev.pendingRetry != next.pendingRetry),
+      builder: (context, state) {
+        if (state is! ChatLoaded ||
+            state.sendError == null ||
+            state.sendError!.isEmpty ||
+            state.pendingRetry == null) {
+          return const SizedBox.shrink();
+        }
+
+        return Material(
+          color: AppColors.errorContainer,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: AppColors.onErrorContainer,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    state.sendError!,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.onErrorContainer,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                TextButton(
+                  onPressed: state.isSending
+                      ? null
+                      : () => context
+                          .read<ChatBloc>()
+                          .add(const ChatRetrySendRequested()),
+                  child: const Text('Retry'),
+                ),
+                IconButton(
+                  tooltip: 'Dismiss',
+                  onPressed: () => context
+                      .read<ChatBloc>()
+                      .add(const ChatDismissSendError()),
+                  icon: const Icon(Icons.close, size: 20),
+                  color: AppColors.onErrorContainer,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

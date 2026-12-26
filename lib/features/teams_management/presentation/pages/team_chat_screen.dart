@@ -8,16 +8,14 @@ import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
-import 'package:dev_hub/features/chat/chat/chat_pull_request_card.dart';
-import 'package:dev_hub/features/chat/chat/chat_task_created_card.dart';
-import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:dev_hub/features/chat/presentation/mappers/message_ui_mapper.dart';
+import 'package:dev_hub/features/chat/presentation/widgets/chat_message_list.dart';
+import 'package:dev_hub/features/chat/presentation/widgets/chat_send_failure_banner.dart';
 import 'package:dev_hub/features/media/domain/entity/media_attachment_entity.dart';
 import 'package:dev_hub/features/media/presentation/bloc/media_bloc.dart';
 import 'package:dev_hub/features/media/presentation/widgets/image_source_sheet.dart';
-import 'package:dev_hub/features/media/presentation/widgets/media_message_bubble.dart';
 import 'package:dev_hub/features/media/presentation/widgets/media_upload_banner.dart';
 import 'package:dev_hub/features/media/presentation/widgets/voice_recording_bar.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
@@ -535,12 +533,6 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       child: BlocListener<ChatBloc, ChatState>(
         listener: (context, chatState) {
           if (chatState is ChatLoaded) {
-            if (chatState.sendError != null &&
-                chatState.sendError!.isNotEmpty) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(chatState.sendError!)));
-            }
             if (chatState.messages.length != _lastMessageCount) {
               _lastMessageCount = chatState.messages.length;
               _scrollToBottom(animate: _lastMessageCount > 0);
@@ -570,6 +562,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
             return Scaffold(
               backgroundColor: AppColors.surfaceContainerLow,
+              resizeToAvoidBottomInset: true,
               appBar: ChatAppBar(
                 team: widget.team,
                 teamTitle: teamName,
@@ -650,17 +643,35 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.all(AppSpacing.lg),
                                 child: Column(
+                                  key: const Key('chat_stream_error'),
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    const Icon(
+                                      Icons.wifi_off_rounded,
+                                      color: AppColors.error,
+                                      size: 36,
+                                    ),
+                                    const SizedBox(height: 12),
                                     Text(
                                       chatState.message,
                                       textAlign: TextAlign.center,
+                                      softWrap: true,
                                       style: AppTextStyles.body.copyWith(
                                         color: AppColors.error,
                                       ),
                                     ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Could not load messages. Check your connection and try again.',
+                                      textAlign: TextAlign.center,
+                                      softWrap: true,
+                                      style: AppTextStyles.caption.copyWith(
+                                        color: AppColors.mutedOf(context),
+                                      ),
+                                    ),
                                     const SizedBox(height: 12),
                                     FilledButton(
+                                      key: const Key('chat_stream_retry'),
                                       onPressed: () {
                                         context.read<ChatBloc>().add(
                                           ChatWatchStarted(
@@ -689,100 +700,62 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
                           final loaded = chatState as ChatLoaded;
                           final currentUserId = _currentUserId();
-                          final uiMessages = loaded.messages
-                              .map(
-                                (m) => m.toChatMessage(
-                                  currentUserId: currentUserId,
+                          final filteredMessages = loaded.messages
+                              .where(
+                                (m) => _messageMatchesSearch(
+                                  m.toChatMessage(currentUserId: currentUserId),
                                 ),
                               )
-                              .where(_messageMatchesSearch)
                               .toList();
 
-                          if (uiMessages.isEmpty) {
-                            return Center(
-                              child: Text(
-                                _searchQuery.isEmpty
-                                    ? 'No messages yet.\nSay hello to the team.'
-                                    : 'No messages match that search.',
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.body.copyWith(
-                                  color: AppColors.mutedOf(context),
-                                ),
-                              ),
-                            );
-                          }
-
-                          return ListView.builder(
-                            controller: _scrollController,
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.md,
-                              AppSpacing.sm,
-                              AppSpacing.md,
-                              AppSpacing.md,
-                            ),
-                            itemCount: uiMessages.length,
-                            itemBuilder: (context, index) {
-                              final message = uiMessages[index];
-                              if (message.type == ChatMessageType.image ||
-                                  message.type == ChatMessageType.file ||
-                                  message.type == ChatMessageType.audio) {
-                                return MediaMessageBubble(message: message);
-                              }
-                              if (message.type == ChatMessageType.taskCreated) {
-                                return ChatTaskCreatedCard(
-                                  message: message,
-                                  onTap: () => _openTaskFromChat(message),
-                                );
-                              }
-                              if (message.type == ChatMessageType.pullRequest) {
-                                return ChatPullRequestCard(
-                                  message: message,
-                                  onOpenTask: message.taskId != null
-                                      ? () => _openTaskFromChat(message)
-                                      : null,
-                                  onViewGitHub: message.prUrl != null
-                                      ? () => _openExternalUrl(message.prUrl!)
-                                      : null,
-                                );
-                              }
-                              return ChatTextMessageBubble(message: message);
-                            },
+                          return ChatMessageList(
+                            messages: filteredMessages,
+                            currentUserId: currentUserId,
+                            scrollController: _scrollController,
+                            emptyLabel: _searchQuery.isEmpty
+                                ? 'No messages yet.\nSay hello to the team.'
+                                : 'No messages match that search.',
+                            onOpenTask: _openTaskFromChat,
+                            onViewGitHub: _openExternalUrl,
                           );
                         },
                       ),
                     ),
                   ),
-                  BlocConsumer<MediaBloc, MediaState>(
-                    listener: _handleMediaState,
-                    builder: (context, mediaState) {
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (mediaState is MediaUploading)
-                            MediaUploadBanner(kind: mediaState.kind),
-                          ChatInputBar(
-                            teamName: teamName,
-                            onSendMessage: _handleSendMessage,
-                            onCreateTask: canCreateTask
-                                ? _openCreateTaskSheet
-                                : null,
-                            onPickMedia: _pickImage,
-                            onPickDocument: _pickDocument,
-                            onVoiceRecord: _startRecording,
-                            recordingBar: mediaState is MediaRecording
-                                ? VoiceRecordingBar(
-                                    startedAt: mediaState.startedAt,
-                                    onCancel: () => _mediaBloc.add(
-                                      const MediaRecordingCancelled(),
-                                    ),
-                                    onSend: _sendRecording,
-                                  )
-                                : null,
-                          ),
-                        ],
-                      );
-                    },
+                  SafeArea(
+                    top: false,
+                    child: BlocConsumer<MediaBloc, MediaState>(
+                      listener: _handleMediaState,
+                      builder: (context, mediaState) {
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (mediaState is MediaUploading)
+                              MediaUploadBanner(kind: mediaState.kind),
+                            const ChatSendFailureBanner(),
+                            ChatInputBar(
+                              teamName: teamName,
+                              onSendMessage: _handleSendMessage,
+                              onCreateTask: canCreateTask
+                                  ? _openCreateTaskSheet
+                                  : null,
+                              onPickMedia: _pickImage,
+                              onPickDocument: _pickDocument,
+                              onVoiceRecord: _startRecording,
+                              recordingBar: mediaState is MediaRecording
+                                  ? VoiceRecordingBar(
+                                      startedAt: mediaState.startedAt,
+                                      onCancel: () => _mediaBloc.add(
+                                        const MediaRecordingCancelled(),
+                                      ),
+                                      onSend: _sendRecording,
+                                    )
+                                  : null,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),

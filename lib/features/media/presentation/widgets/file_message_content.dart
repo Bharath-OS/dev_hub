@@ -25,18 +25,24 @@ class FileMessageContent extends StatelessWidget {
         : AppColors.onSurfaceVariant;
     final iconColor = isOutgoing ? AppColors.white : AppColors.primaryContainer;
 
-    return InkWell(
-      onTap: url == null
-          ? null
-          : () => context.read<MediaBloc>().add(
-                MediaDocumentOpenRequested(
-                  url: url,
-                  fileName: fileName,
-                  mimeType: message.mimeType,
-                ),
-              ),
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
+    return Semantics(
+      button: url != null,
+      label: 'Open file $fileName',
+      child: Tooltip(
+        message: 'Open file',
+        child: InkWell(
+          key: const Key('chat_view_file'),
+          onTap: url == null
+              ? null
+              : () => context.read<MediaBloc>().add(
+                    MediaDocumentOpenRequested(
+                      url: url,
+                      fileName: fileName,
+                      mimeType: message.mimeType,
+                    ),
+                  ),
+          borderRadius: BorderRadius.circular(12),
+          child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -97,6 +103,8 @@ class FileMessageContent extends StatelessWidget {
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }
