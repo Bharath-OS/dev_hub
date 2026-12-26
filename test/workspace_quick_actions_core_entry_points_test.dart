@@ -14,12 +14,13 @@ WorkspaceEntity _workspace() => WorkspaceEntity(
 
 void main() {
   testWidgets(
-    'quick actions label teams, invite, members, milestones, repository once',
+    'quick actions label teams, invite, members, create task, milestones, repository once',
     (tester) async {
       var openedTeams = false;
       var openedMilestones = false;
       var openedMembers = false;
       var openedRepo = false;
+      var openedCreateTask = false;
 
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -34,6 +35,7 @@ void main() {
                 workspace: _workspace(),
                 onCreateTeam: () => openedTeams = true,
                 onOpenTeams: () => openedTeams = true,
+                onCreateTask: () => openedCreateTask = true,
                 onMilestones: () => openedMilestones = true,
                 onOpenMembers: () => openedMembers = true,
                 onOpenRepository: () => openedRepo = true,
@@ -47,6 +49,7 @@ void main() {
       expect(find.text('Teams'), findsOneWidget);
       expect(find.text('Invite'), findsOneWidget);
       expect(find.text('Members'), findsOneWidget);
+      expect(find.text('Create Task'), findsOneWidget);
       expect(find.text('Milestones'), findsOneWidget);
       expect(find.text('Repository'), findsOneWidget);
       // Stakeholders live on overview via WorkspaceStakeholdersQuickEntry (#47).
@@ -60,6 +63,10 @@ void main() {
       await tester.tap(find.text('Members'));
       await tester.pump();
       expect(openedMembers, isTrue);
+
+      await tester.tap(find.text('Create Task'));
+      await tester.pump();
+      expect(openedCreateTask, isTrue);
 
       await tester.tap(find.byKey(const Key('entry-quick-milestones')));
       await tester.pump();

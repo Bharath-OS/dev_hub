@@ -145,6 +145,12 @@ class AppColors {
   static const Color hubTasksSurfaceDark = hubTasksOnHeaderDark;
   static const Color hubTasksAccentDark = Color(0xFFC3C0FF);
 
+  /// Modal loading scrim and overlays.
+  static const Color scrimOverlay = Color(0x33000000);
+
+  /// Soft card elevation on light surfaces.
+  static const Color cardShadow = Color(0x09000000);
+
   static const LinearGradient gradient = LinearGradient(
     colors: [Colors.transparent, Color(0xAAD1CAFD)],
     begin: Alignment.topCenter,

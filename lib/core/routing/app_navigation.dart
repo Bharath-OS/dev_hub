@@ -79,13 +79,18 @@ extension AppNavigation on BuildContext {
     required TeamEntity team,
     WorkspaceEntity? workspace,
     required String githubUsername,
+    bool initialBoardView = false,
   }) =>
       push(
         AppRoutePaths.teamTasks(
           workspaceId: team.workspaceId,
           teamId: team.id.toString(),
         ),
-        extra: TeamScopedRouteExtra(team: team, workspace: workspace),
+        extra: TeamScopedRouteExtra(
+          team: team,
+          workspace: workspace,
+          initialBoardView: initialBoardView,
+        ),
       );
 
   void openTaskDetail({

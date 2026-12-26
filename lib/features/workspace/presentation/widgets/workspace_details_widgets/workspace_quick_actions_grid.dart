@@ -16,7 +16,6 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
   final VoidCallback? onCreateTask;
   final VoidCallback? onSettings;
   final VoidCallback? onOpenMembers;
-  /// Prefer this name when coordinating with the tasks/milestones PR.
   final VoidCallback? onMilestones;
   final VoidCallback? onViewMilestones;
   final VoidCallback? onOpenRepository;
@@ -93,7 +92,23 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
             onSettings ??
             () => context.openWorkspaceInfo(workspace),
       ),
-      // Single Milestones tile (tasks PR uses the same key / onMilestones).
+      // PR #50: Create Task stays on overview Quick Actions.
+      _QuickActionItem(
+        icon: Icons.assignment_turned_in_outlined,
+        iconColor: AppColors.info,
+        bgColor: AppColors.quickActionSky,
+        label: 'Create Task',
+        onTap:
+            onCreateTask ??
+            () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Join or create a team to add tasks.'),
+                ),
+              );
+            },
+      ),
+      // Single Milestones tile (#50 key / onMilestones).
       // Stakeholders stay on overview via WorkspaceStakeholdersQuickEntry (#47).
       _QuickActionItem(
         key: const Key('entry-quick-milestones'),
@@ -121,7 +136,6 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
         Text(
           'Quick Actions',
           style: AppTextStyles.title.copyWith(
-            fontSize: 18,
             fontWeight: FontWeight.bold,
             color: AppColors.headingOf(context),
           ),
