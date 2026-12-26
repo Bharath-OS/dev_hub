@@ -1,0 +1,480 @@
+import 'dart:async';
+
+import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:dev_hub/core/config/agora_config.dart';
+import 'package:dev_hub/core/constants/app_constants.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
+import 'package:dev_hub/features/calls/domain/agora_uid.dart';
+import 'package:dev_hub/features/calls/domain/call_engine.dart';
+import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
+import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class InCallScreen extends ConsumerStatefulWidget {
+  final TeamCallEntity call;
+  final String localFirebaseUid;
+
+  const InCallScreen({
+    super.key,
+    required this.call,
+    required this.localFirebaseUid,
+  });
+
+  @override
+  ConsumerState<InCallScreen> createState() => _InCallScreenState();
+}
+
+class _InCallScreenState extends ConsumerState<InCallScreen> {
+  Timer? _timer;
+  Duration _elapsed = Duration.zero;
+  String? _error;
+  bool _joining = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _joinRtc());
+  }
+
+  Future<void> _joinRtc() async {
+    if (!AgoraConfig.isConfigured) {
+      setState(() {
+        _error = 'Agora App ID is not configured for this build.';
+        _joining = false;
+      });
+      return;
+    }
+
+    final controller = ref.read(callSessionControllerProvider);
+    final rtcUid = agoraUidFromFirebaseAuth(widget.localFirebaseUid);
+
+    try {
+      final tokenResult = await ref
+          .read(agoraTokenDatasourceProvider)
+          .fetchRtcToken(channelName: widget.call.channelName, uid: rtcUid);
+      await controller.join(
+        token: tokenResult.token,
+        channelId: widget.call.channelName,
+        uid: rtcUid,
+        mediaType: widget.call.mediaType,
+        appId: tokenResult.appId.isNotEmpty
+            ? tokenResult.appId
+            : AgoraConfig.appId,
+      );
+      final startedAt = widget.call.answeredAt ?? DateTime.now();
+      _elapsed = DateTime.now().difference(startedAt);
+      if (_elapsed.isNegative) _elapsed = Duration.zero;
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {
+          _elapsed = DateTime.now().difference(startedAt);
+          if (_elapsed.isNegative) _elapsed = Duration.zero;
+        });
+      });
+    } on FirebaseFunctionsException catch (e) {
+      setState(
+        () => _error = e.message ?? 'Could not connect to call service.',
+      );
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _joining = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _formatElapsed(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '${d.inHours > 0 ? '${d.inHours}:' : ''}$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ref.watch(callSessionControllerProvider);
+    final remoteName = widget.localFirebaseUid == widget.call.callerUid
+        ? widget.call.calleeName
+        : widget.call.callerName;
+    final remoteAvatar = widget.call.remoteAvatarUrlFor(
+      widget.localFirebaseUid,
+    );
+    final engine = controller.engine;
+    final localAvatar = _localAvatarUrl();
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            if (_error != null)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.wifi_off_rounded,
+                        size: 48,
+                        color: Colors.white54,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Connection problem',
+                        style: AppTextStyles.title.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.body.copyWith(
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (_joining)
+              const Center(child: CircularProgressIndicator())
+            else
+              _RemoteVideoPane(
+                call: widget.call,
+                remoteName: remoteName,
+                remoteAvatarUrl: remoteAvatar,
+                engine: engine,
+              ),
+            if (widget.call.mediaType == CallMediaType.video &&
+                !_joining &&
+                _error == null)
+              Positioned(
+                right: 16,
+                top: 16,
+                width: 108,
+                height: 152,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child:
+                      controller.videoEnabled &&
+                          engine is AgoraCallEngineImpl &&
+                          engine.rtcEngine != null
+                      ? AgoraVideoView(
+                          controller: VideoViewController(
+                            rtcEngine: engine.rtcEngine!,
+                            canvas: const VideoCanvas(uid: 0),
+                          ),
+                        )
+                      : ColoredBox(
+                          color: const Color(0xFF1A1A1A),
+                          child: Center(
+                            child: CallParticipantAvatar(
+                              displayName: _localDisplayName(),
+                              imageUrl: localAvatar,
+                              radius: 28,
+                              backgroundColor: Colors.white12,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 24,
+              child: Column(
+                children: [
+                  Text(
+                    remoteName,
+                    style: AppTextStyles.title.copyWith(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _formatElapsed(_elapsed),
+                    style: AppTextStyles.caption.copyWith(
+                      color: Colors.white70,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _QualityChip(quality: controller.quality),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 28,
+              child: _ControlsBar(
+                controller: controller,
+                mediaType: widget.call.mediaType,
+                onEnd: _endCall,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _localDisplayName() {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) {
+      final user = auth.user;
+      if (user.displayName.isNotEmpty) return user.displayName;
+      if (user.githubUsername.isNotEmpty) return user.githubUsername;
+    }
+    return widget.localFirebaseUid == widget.call.callerUid
+        ? widget.call.callerName
+        : widget.call.calleeName;
+  }
+
+  String _localAvatarUrl() {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthenticatedState) {
+      final url = auth.user.avatarUrl?.trim() ?? '';
+      if (url.isNotEmpty) return url;
+    }
+    return widget.call.avatarUrlForUid(widget.localFirebaseUid);
+  }
+
+  Future<void> _endCall() async {
+    final controller = ref.read(callSessionControllerProvider);
+    await controller.end();
+    final duration = _elapsed.inSeconds;
+    await ref
+        .read(teamCallRepositoryProvider)
+        .endCall(
+          call: widget.call,
+          terminalStatus: TeamCallStatus.ended,
+          durationSeconds: duration > 0 ? duration : null,
+        );
+    await controller.dispose();
+    if (mounted) context.pop();
+  }
+}
+
+class _RemoteVideoPane extends StatefulWidget {
+  final TeamCallEntity call;
+  final String remoteName;
+  final String remoteAvatarUrl;
+  final CallEngine engine;
+
+  const _RemoteVideoPane({
+    required this.call,
+    required this.remoteName,
+    required this.remoteAvatarUrl,
+    required this.engine,
+  });
+
+  @override
+  State<_RemoteVideoPane> createState() => _RemoteVideoPaneState();
+}
+
+class _RemoteVideoPaneState extends State<_RemoteVideoPane> {
+  int? _remoteUid;
+  StreamSubscription<int?>? _remoteSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final agora = widget.engine;
+    if (agora is AgoraCallEngineImpl) {
+      _remoteUid = agora.latestRemoteUid;
+      _remoteSub = agora.remoteUid.listen((uid) {
+        if (mounted) setState(() => _remoteUid = uid);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _remoteSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showRemoteVideo =
+        widget.call.mediaType == CallMediaType.video && _remoteUid != null;
+    final agora = widget.engine;
+    if (showRemoteVideo &&
+        agora is AgoraCallEngineImpl &&
+        agora.rtcEngine != null) {
+      return AgoraVideoView(
+        controller: VideoViewController.remote(
+          rtcEngine: agora.rtcEngine!,
+          canvas: VideoCanvas(uid: _remoteUid!),
+          connection: RtcConnection(channelId: widget.call.channelName),
+        ),
+      );
+    }
+
+    return ColoredBox(
+      color: const Color(0xFF101010),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CallParticipantAvatar(
+              displayName: widget.remoteName,
+              imageUrl: widget.remoteAvatarUrl,
+              radius: 72,
+              backgroundColor: Colors.white12,
+            ),
+            if (widget.call.isGroupCall) ...[
+              const SizedBox(height: 16),
+              Text(
+                '${widget.call.effectiveInviteeUids.length} participants invited',
+                style: AppTextStyles.caption.copyWith(color: Colors.white70),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QualityChip extends StatelessWidget {
+  final CallConnectionQuality quality;
+  const _QualityChip({required this.quality});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (quality) {
+      CallConnectionQuality.excellent => 'Excellent connection',
+      CallConnectionQuality.good => 'Good connection',
+      CallConnectionQuality.poor => 'Weak connection',
+      CallConnectionQuality.disconnected => 'Disconnected',
+      _ => 'Connecting…',
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white12,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.caption.copyWith(color: Colors.white70),
+      ),
+    );
+  }
+}
+
+class _ControlsBar extends StatelessWidget {
+  final CallSessionController controller;
+  final CallMediaType mediaType;
+  final VoidCallback onEnd;
+
+  const _ControlsBar({
+    required this.controller,
+    required this.mediaType,
+    required this.onEnd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        _IconBtn(
+          icon: controller.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+          label: 'Mute',
+          onTap: controller.toggleMute,
+        ),
+        if (mediaType == CallMediaType.video)
+          _IconBtn(
+            icon: controller.videoEnabled
+                ? Icons.videocam_rounded
+                : Icons.videocam_off_rounded,
+            label: 'Camera',
+            onTap: controller.toggleVideo,
+          ),
+        if (mediaType == CallMediaType.video)
+          _IconBtn(
+            icon: Icons.cameraswitch_rounded,
+            label: 'Flip',
+            onTap: () => controller.engine.switchCamera(),
+          ),
+        _IconBtn(
+          icon: controller.speakerOn
+              ? Icons.volume_up_rounded
+              : Icons.hearing_rounded,
+          label: 'Speaker',
+          onTap: controller.toggleSpeaker,
+        ),
+        _IconBtn(
+          icon: Icons.call_end_rounded,
+          label: 'End',
+          color: Theme.of(context).colorScheme.error,
+          onTap: onEnd,
+        ),
+      ],
+    );
+  }
+}
+
+class _IconBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  const _IconBtn({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Column(
+        children: [
+          Material(
+            color: color ?? Colors.white24,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: Icon(icon, color: Colors.white),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(color: Colors.white70),
+          ),
+        ],
+      ),
+    );
+  }
+}

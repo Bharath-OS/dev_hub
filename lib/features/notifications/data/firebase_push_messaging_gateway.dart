@@ -3,8 +3,13 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 class FirebasePushMessagingGateway implements PushMessagingGateway {
+  static const String _vapidKey = String.fromEnvironment(
+    'FIREBASE_VAPID_KEY',
+    defaultValue: '',
+  );
+
   FirebasePushMessagingGateway({FirebaseMessaging? messaging})
-      : _messaging = messaging ?? FirebaseMessaging.instance;
+    : _messaging = messaging ?? FirebaseMessaging.instance;
 
   final FirebaseMessaging _messaging;
 
@@ -45,6 +50,12 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
 
   @override
   Future<String?> requestPermissionAndGetToken() async {
+    if (kIsWeb && _vapidKey.trim().isEmpty) {
+      debugPrint(
+        'FCM web: FIREBASE_VAPID_KEY not set; skipping web push token',
+      );
+      return null;
+    }
     try {
       final settings = await _messaging.requestPermission(
         alert: true,
@@ -58,8 +69,14 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
         return null;
       }
 
-      await configureForegroundPresentation(alert: true, badge: true, sound: true);
-      final token = await _messaging.getToken();
+      await configureForegroundPresentation(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      final token = kIsWeb
+          ? await _messaging.getToken(vapidKey: _vapidKey)
+          : await _messaging.getToken();
       debugPrint(
         'FCM: token ${token == null ? "unavailable" : "received (${token.length} chars)"}',
       );

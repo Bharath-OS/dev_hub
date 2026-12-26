@@ -31,11 +31,9 @@ import 'package:dev_hub/features/chat/domain/usecases/send_media_message_usecase
 import 'package:dev_hub/features/chat/domain/usecases/send_text_message_usecase.dart';
 import 'package:dev_hub/features/chat/domain/usecases/watch_messages_usecase.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
-import 'package:dev_hub/features/media/data/datasources/media_compressor_data_source.dart';
-import 'package:dev_hub/features/media/data/datasources/media_document_data_source.dart';
-import 'package:dev_hub/features/media/data/datasources/media_file_opener_data_source.dart';
-import 'package:dev_hub/features/media/data/datasources/media_upload_data_source.dart';
-import 'package:dev_hub/features/media/data/datasources/voice_recorder_data_source.dart';
+import 'package:dev_hub/core/bootstrap/app_chrome_bootstrap.dart';
+import 'package:dev_hub/core/bootstrap/push_bootstrap.dart';
+import 'package:dev_hub/features/media/data/media_data_sources.dart';
 import 'package:dev_hub/features/media/data/repository/media_repository_impl.dart';
 import 'package:dev_hub/features/media/domain/usecases/cancel_voice_recording_usecase.dart';
 import 'package:dev_hub/features/media/domain/usecases/open_document_usecase.dart';
@@ -103,19 +101,15 @@ import 'package:dev_hub/shared/data/datasources/remote/supabase_storage_data_sou
 import 'package:dev_hub/shared/data/repository/shared_repository_impl.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
-import 'package:dev_hub/features/notifications/push_background_handler.dart';
 import 'package:dev_hub/shared/services/fcm_token_service.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:record/record.dart' show AudioRecorder;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/auth/data/datasource/local/auth_local_database_impl.dart';
 import 'features/auth/data/datasource/remote/auth_remote_data_source.dart';
@@ -144,9 +138,9 @@ void main() async {
   );
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  configurePushMessaging();
   final rootNavigatorKey = GlobalKey<NavigatorState>();
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await configureAppChrome();
   final dio = Dio();
   final firestoreInstance = FirebaseFirestore.instance;
   final localDatabase = SecureStorageImpl(storage);
@@ -307,15 +301,16 @@ void main() async {
   final sendTextMessageUseCase = SendTextMessageUseCase(chatRepository);
   final sendMediaMessageUseCase = SendMediaMessageUseCase(chatRepository);
 
+  final mediaDataSources = createMediaDataSourceBundle(
+    storage: Supabase.instance.client.storage,
+  );
   final mediaRepository = MediaRepositoryImpl(
-    imagePickerDataSource: MediaDataSourceImpl(ImagePicker()),
-    compressorDataSource: MediaCompressorDataSourceImpl(),
-    documentDataSource: MediaDocumentDataSourceImpl(),
-    fileOpenerDataSource: MediaFileOpenerDataSourceImpl(),
-    voiceRecorderDataSource: VoiceRecorderDataSourceImpl(AudioRecorder()),
-    uploadDataSource: MediaUploadDataSourceImpl(
-      Supabase.instance.client.storage,
-    ),
+    imagePickerDataSource: mediaDataSources.imagePickerDataSource,
+    compressorDataSource: mediaDataSources.compressorDataSource,
+    documentDataSource: mediaDataSources.documentDataSource,
+    fileOpenerDataSource: mediaDataSources.fileOpenerDataSource,
+    voiceRecorderDataSource: mediaDataSources.voiceRecorderDataSource,
+    uploadDataSource: mediaDataSources.uploadDataSource,
   );
   final pickImageUseCase = PickImageUseCase(mediaRepository);
   final pickDocumentUseCase = PickDocumentUseCase(mediaRepository);

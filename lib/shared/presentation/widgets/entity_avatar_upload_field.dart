@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dev_hub/core/platform/local_x_file_image_provider.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -57,7 +56,7 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
     DecorationImage? decorationImage;
     if (hasPickedImage) {
       decorationImage = DecorationImage(
-        image: FileImage(File(state.pickedImage.path)),
+        image: localXFileImageProvider(state.pickedImage),
         fit: BoxFit.cover,
       );
     } else if (hasExistingAvatar) {
@@ -85,10 +84,7 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
       decoration: BoxDecoration(
         image: decorationImage,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.primaryContainer,
-          width: 2,
-        ),
+        border: Border.all(color: AppColors.primaryContainer, width: 2),
       ),
       padding: const EdgeInsets.all(2),
       child: showInitial
