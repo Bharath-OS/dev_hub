@@ -21,41 +21,72 @@ class TaskStatusFilterChips extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 38,
-      child: ListView.separated(
+      width: double.infinity,
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        itemCount: TaskListFilter.values.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-        itemBuilder: (context, index) {
-          final filter = TaskListFilter.values[index];
-          final isSelected = selected == filter;
-          final count = countForFilter(tasks, filter);
-          return GestureDetector(
-            onTap: () => onSelected(filter),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.primaryContainer
-                    : AppColors.cardOf(context),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(
-                  color: isSelected
-                      ? AppColors.primaryContainer
-                      : AppColors.border,
-                ),
+        clipBehavior: Clip.none,
+        child: Row(
+          children: [
+            for (
+              var index = 0;
+              index < TaskListFilter.values.length;
+              index++
+            ) ...[
+              if (index > 0) const SizedBox(width: AppSpacing.sm),
+              _FilterChipButton(
+                filter: TaskListFilter.values[index],
+                selected: selected,
+                tasks: tasks,
+                onSelected: onSelected,
               ),
-              child: Text(
-                '${filter.label} · $count',
-                style: AppTextStyles.caption.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: isSelected
-                      ? AppColors.onPrimary
-                      : AppColors.headingOf(context),
-                ),
-              ),
-            ),
-          );
-        },
+            ],
+            const SizedBox(width: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChipButton extends StatelessWidget {
+  const _FilterChipButton({
+    required this.filter,
+    required this.selected,
+    required this.tasks,
+    required this.onSelected,
+  });
+
+  final TaskListFilter filter;
+  final TaskListFilter selected;
+  final List<TasksEntity> tasks;
+  final ValueChanged<TaskListFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSelected = selected == filter;
+    final count = countForFilter(tasks, filter);
+    return GestureDetector(
+      onTap: () => onSelected(filter),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.primaryContainer
+              : AppColors.cardOf(context),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryContainer : AppColors.border,
+          ),
+        ),
+        child: Text(
+          '${filter.label} · $count',
+          style: AppTextStyles.caption.copyWith(
+            fontWeight: FontWeight.w600,
+            color: isSelected
+                ? AppColors.onPrimary
+                : AppColors.headingOf(context),
+          ),
+        ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:dev_hub/shared/presentation/widgets/image_preview_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/image_source_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/auth/auth_session_user.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 import '../../bloc/profile_bloc.dart';
@@ -44,8 +45,9 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
     if (_pendingAvatarUrl != null && _pendingAvatarUrl!.isNotEmpty) {
       return _pendingAvatarUrl;
     }
-    if (authState is AuthenticatedState) {
-      final avatarUrl = authState.user.avatarUrl;
+    final sessionUser = userFromAuthState(authState);
+    if (sessionUser != null) {
+      final avatarUrl = sessionUser.avatarUrl;
       if (avatarUrl != null && avatarUrl.trim().isNotEmpty) {
         return avatarUrl;
       }
@@ -164,34 +166,34 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
               // Name
               BlocBuilder<ProfileBloc, ProfileState>(
                 builder: (context, profileState) {
+                  final sessionUser = userFromAuthState(state);
                   return Center(
-                    child: state is AuthenticatedState
+                    child: sessionUser != null
                         ? Text(
                             profileState is UsernameUpdated
                                 ? profileState.newUsername
-                                : state.user.displayName,
+                                : sessionUser.displayName,
                             style: AppTextStyles.heading,
                           )
-                        : Text('Guest', style: AppTextStyles.heading),
+                        : Text('Signed in', style: AppTextStyles.heading),
                   );
                 },
               ),
               const SizedBox(height: 4),
               // Handle
               Center(
-                child: state is AuthenticatedState
-                    ? Text(
-                        '@${state.user.githubUsername}',
-                        style: AppTextStyles.body.copyWith(
-                          color: AppColors.outline,
-                        ),
-                      )
-                    : Text(
-                        '@guest',
-                        style: AppTextStyles.body.copyWith(
-                          color: AppColors.outline,
-                        ),
+                child: Builder(
+                  builder: (context) {
+                    final sessionUser = userFromAuthState(state);
+                    final handle = sessionUser?.githubUsername.trim() ?? '';
+                    return Text(
+                      handle.isEmpty ? 'GitHub profile loading…' : '@$handle',
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.outline,
                       ),
+                    );
+                  },
+                ),
               ),
               const SizedBox(height: 16),
               Center(
@@ -232,22 +234,26 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
   }
 
   String _roleBadgeLabel(AuthState state) {
-    if (state is! AuthenticatedState) return 'Guest';
+    if (userFromAuthState(state) == null) return 'Member';
 
-    final role = state.user.currentRole?.trim().toLowerCase();
+    final user = userFromAuthState(state);
+    if (user == null) return 'Member';
+
+    final role = user.currentRole?.trim().toLowerCase();
     if (role == 'admin' || role == 'owner') return 'Workspace Admin';
     if (role == 'member') return 'Workspace Member';
 
-    final ownsOrg = state.user.ownOrganizations?.isNotEmpty ?? false;
+    final ownsOrg = user.ownOrganizations?.isNotEmpty ?? false;
     return ownsOrg ? 'Workspace Admin' : 'Workspace Member';
   }
 
   /// Fallback letter shown while the user has no avatar url.
   String _initialFor(AuthState state) {
-    if (state is AuthenticatedState) {
-      final name = state.user.displayName.trim();
+    final sessionUser = userFromAuthState(state);
+    if (sessionUser != null) {
+      final name = sessionUser.displayName.trim();
       if (name.isNotEmpty) return name[0].toUpperCase();
-      final handle = state.user.githubUsername.trim();
+      final handle = sessionUser.githubUsername.trim();
       if (handle.isNotEmpty) return handle[0].toUpperCase();
     }
     return '?';

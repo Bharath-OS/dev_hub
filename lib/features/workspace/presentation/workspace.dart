@@ -1,6 +1,8 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/auth/auth_session_user.dart';
+import 'package:dev_hub/core/layout/main_shell_scroll_padding.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
@@ -34,10 +36,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
   @override
   void initState() {
     super.initState();
-    final authState = context.read<AuthBloc>().state;
-    if (authState is AuthenticatedState) {
-      user = authState.user;
-    }
+    user = userFromAuthState(context.read<AuthBloc>().state);
     _watchWorkspaces(rebuild: false);
   }
 
@@ -142,8 +141,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
           },
           child: BlocListener<AuthBloc, AuthState>(
             listener: (context, authState) {
-              if (authState is AuthenticatedState) {
-                user = authState.user;
+              final sessionUser = userFromAuthState(authState);
+              if (sessionUser != null) {
+                user = sessionUser;
                 _watchWorkspaces();
               }
             },
@@ -240,11 +240,11 @@ class _WorkspacePageState extends State<WorkspacePage> {
                                 ),
                               )
                             : SliverPadding(
-                                padding: const EdgeInsets.fromLTRB(
+                                padding: EdgeInsets.fromLTRB(
                                   AppSpacing.md,
                                   0,
                                   AppSpacing.md,
-                                  96,
+                                  mainShellScrollBottomPadding(context),
                                 ),
                                 sliver: SliverList(
                                   delegate: SliverChildBuilderDelegate((
