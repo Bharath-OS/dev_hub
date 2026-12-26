@@ -115,7 +115,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       decoration: BoxDecoration(
                         color: AppColors.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(
+                          color: AppColors.borderOf(context),
+                        ),
                       ),
                       child: const Icon(
                         Icons.attach_file_rounded,
@@ -148,15 +150,13 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       maxLines: 5,
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
-                      style: AppTextStyles.body.copyWith(
+                      style: AppTextStyles.bodyCompact.copyWith(
                         color: AppColors.headingOf(context),
-                        fontSize: 14,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Message ${widget.teamName}',
-                        hintStyle: AppTextStyles.body.copyWith(
+                        hintStyle: AppTextStyles.bodyCompact.copyWith(
                           color: AppColors.mutedOf(context),
-                          fontSize: 14,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -226,7 +226,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                         child: Icon(
                           _hasText ? Icons.send_rounded : Icons.mic_rounded,
                           key: ValueKey<bool>(_hasText),
-                          color: AppColors.white,
+                          color: AppColors.onPrimaryContainer,
                           size: 22,
                         ),
                       ),
@@ -267,10 +267,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
                 const SizedBox(height: 16),
                 Text(
                   'Share with ${widget.teamName}',
-                  style: AppTextStyles.title.copyWith(
-                    fontSize: 16,
+                  style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.onSurface,
+                    color: AppColors.headingOf(context),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -369,8 +368,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
               const SizedBox(height: 8),
               Text(
                 label,
-                style: AppTextStyles.caption.copyWith(
-                  fontSize: 12,
+                style: AppTextStyles.captionSmall.copyWith(
                   color: AppColors.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),

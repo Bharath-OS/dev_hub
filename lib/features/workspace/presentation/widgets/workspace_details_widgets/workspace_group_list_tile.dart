@@ -27,112 +27,83 @@ class WorkspaceGroupListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isChatEntry = subtitle.toLowerCase().contains('chat');
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Material(
           color: AppColors.cardOf(context),
           child: InkWell(
-            key: isChatEntry ? const Key('team_chat_entry') : null,
+            key: subtitle.toLowerCase().contains('chat')
+                ? const Key('team_chat_entry')
+                : null,
             onTap: onTap,
-            child: Semantics(
-              button: onTap != null,
-              label: isChatEntry ? 'Open team chat for $title' : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    leading,
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: AppTextStyles.title.copyWith(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.headingOf(context),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  leading,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTextStyles.title.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.headingOf(context),
                           ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              if (isChatEntry) ...[
-                                Icon(
-                                  Icons.chat_bubble_outline_rounded,
-                                  size: 14,
-                                  color: AppColors.primaryContainer,
-                                ),
-                                const SizedBox(width: 4),
-                              ],
-                              Expanded(
-                                child: Text(
-                                  subtitle,
-                                  style: AppTextStyles.caption.copyWith(
-                                    fontSize: 13,
-                                    color: isChatEntry
-                                        ? AppColors.primaryContainer
-                                        : AppColors.mutedOf(context),
-                                    fontWeight: isChatEntry
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: AppTextStyles.caption.copyWith(
+                            fontSize: 13,
+                            color: AppColors.mutedOf(context),
                           ),
-                        ],
-                      ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-                    if (trailing != null) ...[
-                      const SizedBox(width: 4),
-                      trailing!,
-                    ] else if (showPin || timeLabel != null) ...[
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          if (timeLabel != null)
-                            Text(
-                              timeLabel!,
-                              style: AppTextStyles.caption.copyWith(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.mutedOf(context),
-                              ),
-                            ),
-                          if (showPin) ...[
-                            const SizedBox(height: 4),
-                            Icon(
-                              Icons.push_pin_outlined,
-                              size: 14,
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 4),
+                    trailing!,
+                  ] else if (showPin || timeLabel != null) ...[
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (timeLabel != null)
+                          Text(
+                            timeLabel!,
+                            style: AppTextStyles.caption.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.mutedOf(context),
                             ),
-                          ],
+                          ),
+                        if (showPin) ...[
+                          const SizedBox(height: 4),
+                          Icon(
+                            Icons.push_pin_outlined,
+                            size: 14,
+                            color: AppColors.mutedOf(context),
+                          ),
                         ],
-                      ),
-                    ] else
-                      Icon(
-                        isChatEntry
-                            ? Icons.chat_bubble_outline_rounded
-                            : Icons.chevron_right_rounded,
-                        color: isChatEntry
-                            ? AppColors.primaryContainer
-                            : AppColors.outline,
-                        size: 22,
-                      ),
-                  ],
-                ),
+                      ],
+                    ),
+                  ] else
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.outline,
+                      size: 22,
+                    ),
+                ],
               ),
             ),
           ),

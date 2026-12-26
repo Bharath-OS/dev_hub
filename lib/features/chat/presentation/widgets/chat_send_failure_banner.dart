@@ -41,7 +41,6 @@ class ChatSendFailureBanner extends StatelessWidget {
                     state.sendError!,
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.onErrorContainer,
-                      fontSize: 13,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

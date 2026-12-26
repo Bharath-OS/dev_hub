@@ -60,10 +60,8 @@ class ChatTextMessageBubble extends StatelessWidget {
                 message.text ?? '',
                 softWrap: true,
                 overflow: TextOverflow.visible,
-                style: AppTextStyles.body.copyWith(
+                style: AppTextStyles.bodyCompact.copyWith(
                   color: AppColors.onPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
                   height: 1.35,
                 ),
               ),
@@ -73,9 +71,8 @@ class ChatTextMessageBubble extends StatelessWidget {
                 children: [
                   Text(
                     message.time,
-                    style: AppTextStyles.caption.copyWith(
+                    style: AppTextStyles.captionSmall.copyWith(
                       color: AppColors.onPrimary.withValues(alpha: 0.8),
-                      fontSize: 11,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -113,9 +110,8 @@ class ChatTextMessageBubble extends StatelessWidget {
                     padding: const EdgeInsets.only(left: 2, bottom: 6),
                     child: Text(
                       message.senderName,
-                      style: AppTextStyles.bodyMedium.copyWith(
+                      style: AppTextStyles.caption.copyWith(
                         color: AppColors.chatSenderLabel,
-                        fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -145,18 +141,16 @@ class ChatTextMessageBubble extends StatelessWidget {
                           message.text ?? '',
                           softWrap: true,
                           overflow: TextOverflow.visible,
-                          style: AppTextStyles.body.copyWith(
+                          style: AppTextStyles.bodyCompact.copyWith(
                             color: AppColors.headingOf(context),
-                            fontSize: 14,
                             height: 1.4,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           message.time,
-                          style: AppTextStyles.caption.copyWith(
+                          style: AppTextStyles.captionSmall.copyWith(
                             color: AppColors.chatTimestampMuted,
-                            fontSize: 11,
                           ),
                         ),
                       ],
@@ -190,20 +184,18 @@ class ChatTextMessageBubble extends StatelessWidget {
                 errorWidget: (context, url, error) => Center(
                   child: Text(
                     initial,
-                    style: AppTextStyles.bodyMedium.copyWith(
+                    style: AppTextStyles.bodyCompactMedium.copyWith(
                       color: AppColors.chatSenderLabel,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
                     ),
                   ),
                 ),
                 placeholder: (context, url) => Center(
                   child: Text(
                     initial,
-                    style: AppTextStyles.bodyMedium.copyWith(
+                    style: AppTextStyles.bodyCompactMedium.copyWith(
                       color: AppColors.chatSenderLabel,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
                     ),
                   ),
                 ),
@@ -211,10 +203,9 @@ class ChatTextMessageBubble extends StatelessWidget {
             : Center(
                 child: Text(
                   initial,
-                  style: AppTextStyles.bodyMedium.copyWith(
+                  style: AppTextStyles.bodyCompactMedium.copyWith(
                     color: AppColors.chatSenderLabel,
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
                   ),
                 ),
               ),

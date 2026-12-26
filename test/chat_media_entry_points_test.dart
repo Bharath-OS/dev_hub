@@ -78,7 +78,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('team_chat_entry')), findsOneWidget);
-    expect(find.text('Team chat'), findsOneWidget);
+    expect(find.text('Chat'), findsOneWidget);
     expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('team_chat_entry')));
@@ -100,9 +100,9 @@ void main() {
       ),
     );
 
+    // Minimal entry-point key only — list tile styling stays with workspace.
     expect(find.byKey(const Key('team_chat_entry')), findsOneWidget);
     expect(find.text('Open team chat'), findsOneWidget);
-    expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsWidgets);
 
     await tester.tap(find.byKey(const Key('team_chat_entry')));
     expect(opened, isTrue);

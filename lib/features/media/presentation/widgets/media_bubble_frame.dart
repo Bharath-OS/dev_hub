@@ -75,9 +75,8 @@ class _OutgoingFrame extends StatelessWidget {
                 children: [
                   Text(
                     message.time,
-                    style: AppTextStyles.caption.copyWith(
+                    style: AppTextStyles.captionSmall.copyWith(
                       color: AppColors.onPrimary.withValues(alpha: 0.8),
-                      fontSize: 11,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -131,9 +130,8 @@ class _IncomingFrame extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 2, bottom: 6),
                   child: Text(
                     message.senderName,
-                    style: AppTextStyles.bodyMedium.copyWith(
+                    style: AppTextStyles.caption.copyWith(
                       color: AppColors.chatSenderLabel,
-                      fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -163,9 +161,8 @@ class _IncomingFrame extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         message.time,
-                        style: AppTextStyles.caption.copyWith(
+                        style: AppTextStyles.captionSmall.copyWith(
                           color: AppColors.chatTimestampMuted,
-                          fontSize: 11,
                         ),
                       ),
                     ],

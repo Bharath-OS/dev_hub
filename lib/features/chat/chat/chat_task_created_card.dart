@@ -22,8 +22,7 @@ class ChatTaskCreatedCard extends StatelessWidget {
         : 'a task';
     final assignees = message.assigneeLogins;
 
-    final baseStyle = AppTextStyles.body.copyWith(
-      fontSize: 14,
+    final baseStyle = AppTextStyles.bodyCompact.copyWith(
       color: AppColors.mutedOf(context),
       height: 1.4,
     );
@@ -97,8 +96,7 @@ class ChatTaskCreatedCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           'Task created',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            fontSize: 14,
+                          style: AppTextStyles.bodyCompactMedium.copyWith(
                             fontWeight: FontWeight.w700,
                             color: AppColors.headingOf(context),
                           ),
@@ -109,9 +107,8 @@ class ChatTaskCreatedCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         message.time,
-                        style: AppTextStyles.caption.copyWith(
+                        style: AppTextStyles.captionSmall.copyWith(
                           color: AppColors.mutedOf(context),
-                          fontSize: 11,
                         ),
                       ),
                     ],

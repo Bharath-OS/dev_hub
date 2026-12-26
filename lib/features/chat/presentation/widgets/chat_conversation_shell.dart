@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:dev_hub/features/chat/presentation/widgets/chat_message_list.dart';
@@ -133,13 +134,18 @@ class _ChatConversationShellState extends State<ChatConversationShell> {
                               state.message,
                               textAlign: TextAlign.center,
                               softWrap: true,
-                              style: const TextStyle(color: AppColors.error),
+                              style: AppTextStyles.body.copyWith(
+                                color: AppColors.error,
+                              ),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
+                            Text(
                               'Could not load messages. Check your connection and try again.',
                               textAlign: TextAlign.center,
                               softWrap: true,
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
                             ),
                             const SizedBox(height: 12),
                             FilledButton(
