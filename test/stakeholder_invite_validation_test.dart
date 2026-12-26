@@ -40,9 +40,7 @@ void main() {
       expect(
         () => StakeholderInviteValidation.ensureInvitable(
           normalizedEmails: ['x@y.com', 'new@z.com'],
-          existing: [
-            _stakeholder('x@y.com', StakeholderStatus.accepted),
-          ],
+          existing: [_stakeholder('x@y.com', StakeholderStatus.accepted)],
           inviterEmail: 'admin@co.com',
         ),
         throwsA(isA<DuplicateStakeholderEmailsException>()),

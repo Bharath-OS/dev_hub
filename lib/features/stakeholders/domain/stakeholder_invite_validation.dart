@@ -1,5 +1,4 @@
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
-import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
 
 class StakeholderSelfInviteException implements Exception {
   const StakeholderSelfInviteException();
@@ -26,9 +25,9 @@ abstract final class StakeholderInviteValidation {
     required List<String> normalizedEmails,
     required List<StakeholderEntity> existing,
   }) {
-  final existingEmails = existing
-      .map((s) => s.email.trim().toLowerCase())
-      .toSet();
+    final existingEmails = existing
+        .map((s) => s.email.trim().toLowerCase())
+        .toSet();
     return normalizedEmails
         .where((e) => existingEmails.contains(e))
         .toList(growable: false);
@@ -40,8 +39,7 @@ abstract final class StakeholderInviteValidation {
     String? inviterEmail,
   }) {
     final inviter = inviterEmail?.trim().toLowerCase() ?? '';
-    if (inviter.isNotEmpty &&
-        normalizedEmails.any((e) => e == inviter)) {
+    if (inviter.isNotEmpty && normalizedEmails.any((e) => e == inviter)) {
       throw const StakeholderSelfInviteException();
     }
 

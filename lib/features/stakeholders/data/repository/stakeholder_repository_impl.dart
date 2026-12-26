@@ -43,4 +43,26 @@ class StakeholderRepositoryImpl implements StakeholderRepository {
       stakeholderId: stakeholderId,
     );
   }
+
+  @override
+  Future<void> resendStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  }) {
+    return _datasource.resendStakeholderInvite(
+      workspaceId: workspaceId,
+      stakeholderId: stakeholderId,
+    );
+  }
+
+  @override
+  Future<void> revokeStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  }) {
+    return _datasource.revokeStakeholderInvite(
+      workspaceId: workspaceId,
+      stakeholderId: stakeholderId,
+    );
+  }
 }

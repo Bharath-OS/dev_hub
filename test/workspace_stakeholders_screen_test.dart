@@ -58,8 +58,7 @@ class _FakeStakeholderRepository implements StakeholderRepository {
   @override
   Stream<List<StakeholderEntity>> watchStakeholders({
     required String workspaceId,
-  }) =>
-      _stream;
+  }) => _stream;
 }
 
 UserEntity _adminUser() {
@@ -102,13 +101,10 @@ StakeholderEntity _pending({required String id, DateTime? lastNotifiedAt}) {
   );
 }
 
-Widget _host({
-  required Widget child,
-  required StakeholderRepository repo,
-}) {
+Widget _host({required Widget child, required StakeholderRepository repo}) {
   final auth = _MockAuthBloc();
   final user = _adminUser();
-  when(() => auth.state).thenReturn(AuthenticatedState(user: user));
+  when(() => auth.state).thenReturn(AuthSuccess(user));
   when(() => auth.stream).thenAnswer((_) => const Stream.empty());
 
   return ProviderScope(

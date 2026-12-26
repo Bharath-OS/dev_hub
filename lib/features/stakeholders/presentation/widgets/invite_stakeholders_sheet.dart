@@ -1,7 +1,9 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_validation.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +14,7 @@ class InviteStakeholdersSheet extends ConsumerStatefulWidget {
   final String workspaceName;
   final String invitedByUid;
   final String invitedByDisplayName;
+  final String? inviterEmail;
 
   const InviteStakeholdersSheet({
     super.key,
@@ -19,6 +22,7 @@ class InviteStakeholdersSheet extends ConsumerStatefulWidget {
     required this.workspaceName,
     required this.invitedByUid,
     this.invitedByDisplayName = '',
+    this.inviterEmail,
   });
 
   @override
@@ -61,6 +65,12 @@ class _InviteStakeholdersSheetState
     });
   }
 
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColors.error),
+    );
+  }
+
   Future<void> _sendInvites() async {
     _commitInput();
     if (_emails.isEmpty) {
@@ -72,6 +82,12 @@ class _InviteStakeholdersSheetState
 
     setState(() => _submitting = true);
     try {
+      final existing = ref
+          .read(workspaceStakeholdersProvider(widget.workspaceId))
+          .maybeWhen(
+            data: (List<StakeholderEntity> data) => data,
+            orElse: () => const <StakeholderEntity>[],
+          );
       final useCase = ref.read(inviteStakeholdersUseCaseProvider);
       await useCase(
         workspaceId: widget.workspaceId,
@@ -79,25 +95,25 @@ class _InviteStakeholdersSheetState
         invitedByUid: widget.invitedByUid,
         invitedByDisplayName: widget.invitedByDisplayName,
         emails: _emails,
+        existingStakeholders: existing,
+        inviterEmail: widget.inviterEmail,
       );
       if (mounted) Navigator.of(context).pop(true);
     } on InvalidStakeholderEmailsException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Invalid email(s): ${e.invalidEmails.join(', ')}'),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        _showError('Invalid email(s): ${e.invalidEmails.join(', ')}');
+      }
+    } on StakeholderSelfInviteException catch (_) {
+      if (mounted) {
+        _showError('You cannot invite your own email address.');
+      }
+    } on DuplicateStakeholderEmailsException catch (e) {
+      if (mounted) {
+        _showError('Already invited: ${e.duplicateEmails.join(', ')}');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not send invites: $e'),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        _showError('Could not send invites: $e');
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -141,29 +157,31 @@ class _InviteStakeholdersSheetState
                 ..._emails.map(
                   (email) => InputChip(
                     key: Key('chip-$email'),
-                    label: Text(email),
+                    label: Text(email, style: AppTextStyles.caption),
                     onDeleted: () => _removeEmail(email),
-                  ),
-                ),
-                SizedBox(
-                  width: 200,
-                  child: TextField(
-                    controller: _inputController,
-                    focusNode: _focusNode,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
-                      hintText: 'email@company.com',
-                      isDense: true,
-                      border: InputBorder.none,
-                    ),
-                    onSubmitted: (_) => _commitInput(),
-                    onEditingComplete: _commitInput,
                   ),
                 ),
               ],
             ),
-            const Divider(height: 24),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _inputController,
+              focusNode: _focusNode,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                hintText: 'email@company.com, another@co.com',
+                hintStyle: AppTextStyles.caption.copyWith(
+                  color: AppColors.mutedTextColor,
+                ),
+                isDense: true,
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => _commitInput(),
+              onEditingComplete: _commitInput,
+            ),
+            const SizedBox(height: AppSpacing.md),
             FilledButton(
               onPressed: _submitting ? null : _sendInvites,
               child: _submitting

@@ -150,7 +150,9 @@ void main() {
 
     final afterResend = await watch('ws').first;
     expect(
-      afterResend.first.lastNotifiedAt!.isAfter(afterInvite.first.lastNotifiedAt!),
+      afterResend.first.lastNotifiedAt!.isAfter(
+        afterInvite.first.lastNotifiedAt!,
+      ),
       isTrue,
     );
 
