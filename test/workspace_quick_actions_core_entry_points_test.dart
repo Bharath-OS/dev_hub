@@ -14,13 +14,14 @@ WorkspaceEntity _workspace() => WorkspaceEntity(
 
 void main() {
   testWidgets(
-    'quick actions label teams, invite, members, create task, milestones, repository once',
+    'quick actions label teams, invite, members, create task, kanban, milestones, repository once',
     (tester) async {
       var openedTeams = false;
       var openedMilestones = false;
       var openedMembers = false;
       var openedRepo = false;
       var openedCreateTask = false;
+      var openedKanban = false;
 
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -36,6 +37,7 @@ void main() {
                 onCreateTeam: () => openedTeams = true,
                 onOpenTeams: () => openedTeams = true,
                 onCreateTask: () => openedCreateTask = true,
+                onOpenKanban: () => openedKanban = true,
                 onMilestones: () => openedMilestones = true,
                 onOpenMembers: () => openedMembers = true,
                 onOpenRepository: () => openedRepo = true,
@@ -50,11 +52,13 @@ void main() {
       expect(find.text('Invite'), findsOneWidget);
       expect(find.text('Members'), findsOneWidget);
       expect(find.text('Create Task'), findsOneWidget);
+      expect(find.text('Kanban board'), findsOneWidget);
       expect(find.text('Milestones'), findsOneWidget);
       expect(find.text('Repository'), findsOneWidget);
       // Stakeholders live on overview via WorkspaceStakeholdersQuickEntry (#47).
       expect(find.text('Stakeholders'), findsNothing);
       expect(find.byKey(const Key('entry-quick-milestones')), findsOneWidget);
+      expect(find.byKey(const Key('quick-action-kanban')), findsOneWidget);
 
       await tester.tap(find.text('Teams'));
       await tester.pump();
@@ -67,6 +71,10 @@ void main() {
       await tester.tap(find.text('Create Task'));
       await tester.pump();
       expect(openedCreateTask, isTrue);
+
+      await tester.tap(find.byKey(const Key('quick-action-kanban')));
+      await tester.pump();
+      expect(openedKanban, isTrue);
 
       await tester.tap(find.byKey(const Key('entry-quick-milestones')));
       await tester.pump();

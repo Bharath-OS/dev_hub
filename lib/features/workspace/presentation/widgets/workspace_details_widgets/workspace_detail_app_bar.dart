@@ -3,6 +3,8 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
@@ -11,8 +13,9 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class WorkspaceDetailAppBar extends StatelessWidget
+class WorkspaceDetailAppBar extends ConsumerWidget
     implements PreferredSizeWidget {
   final WorkspaceEntity workspace;
 
@@ -45,7 +48,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
     return name.toUpperCase();
   }
 
-  String get _repoLabel {
+  String _connectedRepoLabel() {
     if (workspace.repositoryName.isEmpty) return 'No repository linked';
     if (workspace.repositoryName.startsWith('http')) {
       return workspace.repositoryName;
@@ -53,10 +56,21 @@ class WorkspaceDetailAppBar extends StatelessWidget
     return 'github.com/${workspace.repositoryName}';
   }
 
+  bool _isRepoConnected(GitHubAppInstallationEntity installation) {
+    if (workspace.repositoryName.isEmpty) return false;
+    return installation.canAccessRepository(fullName: workspace.repositoryName);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final hasAvatar =
         workspace.avatarUrl != null && workspace.avatarUrl!.isNotEmpty;
+    final installationAsync = ref.watch(
+      githubAppInstallationProvider(workspace.id),
+    );
+    final installation =
+        installationAsync.value ?? const GitHubAppInstallationEntity();
+    final repoConnected = _isRepoConnected(installation);
 
     return AppBar(
       backgroundColor: AppColors.cardOf(context),
@@ -109,13 +123,12 @@ class WorkspaceDetailAppBar extends StatelessWidget
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  _repoLabel,
-                  style: AppTextStyles.captionSmall.copyWith(
-                    color: AppColors.mutedOf(context),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                _WorkspaceRepoStatusSubtitle(
+                  connected: repoConnected,
+                  connectedLabel: _connectedRepoLabel(),
+                  hasRepositoryName: workspace.repositoryName.isNotEmpty,
+                  onOpenGitHubApp: () =>
+                      context.openGitHubAppSettings(workspace.id),
                 ),
               ],
             ),
@@ -224,9 +237,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
                   ),
                   title: Text(
                     'Delete workspace',
-                    style: AppTextStyles.body.copyWith(
-                      color: AppColors.error,
-                    ),
+                    style: AppTextStyles.body.copyWith(color: AppColors.error),
                   ),
                 ),
               ),
@@ -249,6 +260,84 @@ class WorkspaceDetailAppBar extends StatelessWidget
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}
+
+/// Subtitle under the workspace name: real GitHub App / repo connection status.
+class _WorkspaceRepoStatusSubtitle extends StatelessWidget {
+  final bool connected;
+  final String connectedLabel;
+  final bool hasRepositoryName;
+  final VoidCallback onOpenGitHubApp;
+
+  const _WorkspaceRepoStatusSubtitle({
+    required this.connected,
+    required this.connectedLabel,
+    required this.hasRepositoryName,
+    required this.onOpenGitHubApp,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!hasRepositoryName) {
+      return Text(
+        key: const Key('workspace-repo-status'),
+        'No repository linked',
+        style: AppTextStyles.captionSmall.copyWith(
+          color: AppColors.mutedOf(context),
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
+    if (connected) {
+      return Text(
+        key: const Key('workspace-repo-status'),
+        connectedLabel,
+        style: AppTextStyles.captionSmall.copyWith(
+          color: AppColors.mutedOf(context),
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
+    return Semantics(
+      key: const Key('workspace-repo-status'),
+      button: true,
+      label: 'Not connected. Open GitHub App settings',
+      child: InkWell(
+        key: const Key('workspace-repo-not-connected'),
+        onTap: onOpenGitHubApp,
+        borderRadius: AppRadius.smBorderRadius,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  'Not connected',
+                  style: AppTextStyles.captionSmall.copyWith(
+                    color: AppColors.mutedOf(context),
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Icon(
+                Icons.link_off_rounded,
+                size: 12,
+                color: AppColors.mutedOf(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Initials extends StatelessWidget {

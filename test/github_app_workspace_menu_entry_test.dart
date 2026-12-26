@@ -1,6 +1,9 @@
 import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_detail_app_bar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +45,22 @@ void main() {
     );
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          githubAppInstallationProvider(workspace.id).overrideWith(
+            (ref) => Stream.value(
+              const GitHubAppInstallationEntity(
+                installationId: 1,
+                status: GitHubAppInstallationStatus.active,
+                repositorySelection: 'all',
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Workspace menu'));

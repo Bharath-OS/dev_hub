@@ -62,6 +62,27 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
     );
   }
 
+  Future<void> _openKanban(BuildContext context) async {
+    if (teams.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Join or create a team to open Kanban.')),
+      );
+      return;
+    }
+    final team = await TeamPickerSheet.show(
+      context,
+      teams: teams,
+      title: 'Open Kanban board',
+    );
+    if (team == null || !context.mounted) return;
+    context.openTeamTasks(
+      team: team,
+      workspace: workspace,
+      githubUsername: githubUsername,
+      initialBoardView: true,
+    );
+  }
+
   void _openSettings(BuildContext context) {
     context.openWorkspaceInfo(workspace);
   }
@@ -100,6 +121,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
           onCreateTeam: onCreateTeam,
           onOpenTeams: onOpenTeams,
           onCreateTask: () => _openCreateTask(context),
+          onOpenKanban: () => _openKanban(context),
           onMilestones: onViewMilestones,
           onSettings: () => _openSettings(context),
           onOpenMembers: () => _openSettings(context),
