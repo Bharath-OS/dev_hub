@@ -6,7 +6,9 @@ import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_member
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
+import 'package:dev_hub/features/task_management/domain/create_task_form_rules.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_priority_styles.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -39,12 +41,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   String? _selectedMilestoneId;
   DateTime? _selectedDueDate;
   bool _createGitHubIssue = true;
+  String? _titleError;
+  String? _assigneeError;
 
   @override
   void initState() {
     super.initState();
     final existing = widget.task;
-    final hasRepo = widget.team.resolvedOwner.isNotEmpty &&
+    final hasRepo =
+        widget.team.resolvedOwner.isNotEmpty &&
         widget.team.resolvedRepo.isNotEmpty;
     _createGitHubIssue = hasRepo;
     if (existing != null) {
@@ -111,16 +116,24 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       } else {
         _selectedAssignees.add(member);
       }
+      _assigneeError = CreateTaskFormRules.assigneesValidationMessage(
+        _selectedAssignees.length,
+      );
     });
   }
 
-  bool get _canSubmit {
-    return _titleController.text.trim().isNotEmpty &&
-        _selectedAssignees.isNotEmpty;
-  }
-
   Future<void> _onSubmit() async {
-    if (!_canSubmit) return;
+    final titleError = CreateTaskFormRules.titleValidationMessage(
+      _titleController.text,
+    );
+    final assigneeError = CreateTaskFormRules.assigneesValidationMessage(
+      _selectedAssignees.length,
+    );
+    setState(() {
+      _titleError = titleError;
+      _assigneeError = assigneeError;
+    });
+    if (titleError != null || assigneeError != null) return;
 
     final team = widget.team;
     final owner = team.resolvedOwner;
@@ -353,11 +366,16 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           height: AppHeights.inputHeight,
           child: TextField(
             controller: _titleController,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() {
+              _titleError = CreateTaskFormRules.titleValidationMessage(
+                _titleController.text,
+              );
+            }),
             style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.headingOf(context),
             ),
             decoration: InputDecoration(
+              errorText: _titleError,
               hintText: 'e.g. Implement login screen',
               hintStyle: AppTextStyles.body.copyWith(
                 color: AppColors.mutedOf(context),
@@ -478,28 +496,43 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               );
             }
 
-            return SizedBox(
-              height: 96,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: members.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(width: AppSpacing.sm),
-                itemBuilder: (context, index) {
-                  final member = members[index];
-                  final isSelected = _selectedAssignees.any(
-                    (m) =>
-                        m.uid == member.uid ||
-                        m.githubUsername.toLowerCase() ==
-                            member.githubUsername.toLowerCase(),
-                  );
-                  return _AssigneeAvatarTile(
-                    member: member,
-                    isSelected: isSelected,
-                    onTap: () => _toggleAssignee(member),
-                  );
-                },
-              ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_assigneeError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                    child: Text(
+                      _assigneeError!,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ),
+                SizedBox(
+                  height: 96,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: members.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: AppSpacing.sm),
+                    itemBuilder: (context, index) {
+                      final member = members[index];
+                      final isSelected = _selectedAssignees.any(
+                        (m) =>
+                            m.uid == member.uid ||
+                            m.githubUsername.toLowerCase() ==
+                                member.githubUsername.toLowerCase(),
+                      );
+                      return _AssigneeAvatarTile(
+                        member: member,
+                        isSelected: isSelected,
+                        onTap: () => _toggleAssignee(member),
+                      );
+                    },
+                  ),
+                ),
+              ],
             );
           },
         ),
@@ -518,7 +551,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           runSpacing: AppSpacing.sm,
           children: TaskPriority.values.map((priority) {
             final isSelected = _selectedPriority == priority;
-            final style = _priorityStyle(priority);
+            final style = TaskPriorityStyles.resolve(priority);
+            final icon = TaskPriorityStyles.iconFor(priority);
             return InkWell(
               onTap: () => setState(() => _selectedPriority = priority),
               borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -540,7 +574,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(style.icon, size: 14, color: style.accent),
+                    Icon(icon, size: 14, color: style.accent),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
                       style.label,
@@ -699,6 +733,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
+        if (_selectedDueDate != null &&
+            CreateTaskFormRules.isDueDateBeforeToday(_selectedDueDate!))
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            child: Text(
+              'This due date is in the past. Save only if you still want it.',
+              style: AppTextStyles.caption.copyWith(color: AppColors.warning),
+            ),
+          ),
         Row(
           children: [
             Expanded(
@@ -732,7 +775,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   }
 
   Widget _buildGitHubIssueOption() {
-    final hasRepo = widget.team.resolvedOwner.isNotEmpty &&
+    final hasRepo =
+        widget.team.resolvedOwner.isNotEmpty &&
         widget.team.resolvedRepo.isNotEmpty;
     return CheckboxListTile(
       value: hasRepo && _createGitHubIssue,
@@ -772,7 +816,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       width: double.infinity,
       height: AppHeights.buttonHeight,
       child: ElevatedButton.icon(
-        onPressed: (_canSubmit && !isSubmitting) ? _onSubmit : null,
+        onPressed: isSubmitting ? null : _onSubmit,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
@@ -802,53 +846,6 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       ),
     );
   }
-
-  _PriorityVisual _priorityStyle(TaskPriority priority) {
-    switch (priority) {
-      case TaskPriority.critical:
-        return const _PriorityVisual(
-          label: 'Critical',
-          icon: Icons.change_history_rounded,
-          accent: Color(0xFFDC2626),
-          background: Color(0xFFFEE2E2),
-        );
-      case TaskPriority.high:
-        return const _PriorityVisual(
-          label: 'High',
-          icon: Icons.circle,
-          accent: Color(0xFFF59E0B),
-          background: Color(0xFFFEF3C7),
-        );
-      case TaskPriority.medium:
-        return const _PriorityVisual(
-          label: 'Medium',
-          icon: Icons.circle,
-          accent: Color(0xFF3B82F6),
-          background: Color(0xFFDBEAFE),
-        );
-      case TaskPriority.low:
-        return const _PriorityVisual(
-          label: 'Low',
-          icon: Icons.circle,
-          accent: Color(0xFF9CA3AF),
-          background: Color(0xFFF3F4F6),
-        );
-    }
-  }
-}
-
-class _PriorityVisual {
-  final String label;
-  final IconData icon;
-  final Color accent;
-  final Color background;
-
-  const _PriorityVisual({
-    required this.label,
-    required this.icon,
-    required this.accent,
-    required this.background,
-  });
 }
 
 class _AssigneeAvatarTile extends StatelessWidget {

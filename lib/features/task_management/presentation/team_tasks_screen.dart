@@ -328,7 +328,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           ),
           if (tasksState.isSubmitting)
             const ColoredBox(
-              color: Color(0x33000000),
+              color: AppColors.scrimOverlay,
               child: Center(
                 child: CircularProgressIndicator(color: AppColors.primary),
               ),

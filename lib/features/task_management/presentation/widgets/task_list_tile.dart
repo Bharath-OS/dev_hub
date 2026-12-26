@@ -3,6 +3,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_priority_styles.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -32,7 +33,7 @@ class TaskListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final priorityStyle = _priorityStyle(task.priority);
+    final priorityStyle = TaskPriorityStyles.resolve(task.priority);
     final statusLabel = _statusLabel(task.status);
     final dateLabel = task.dueDate != null
         ? 'Due ${DateFormat('MMM d').format(task.dueDate!)}'
@@ -108,7 +109,10 @@ class TaskListTile extends StatelessWidget {
                                 icon: Icon(
                                   _transitionIcon(primaryTarget),
                                   size: 22,
-                                  color: TaskStatusWorkflow.isFinished(primaryTarget)
+                                  color:
+                                      TaskStatusWorkflow.isFinished(
+                                        primaryTarget,
+                                      )
                                       ? AppColors.success
                                       : AppColors.primary,
                                 ),
@@ -169,7 +173,10 @@ class TaskListTile extends StatelessWidget {
                                             Icon(
                                               _transitionIcon(target),
                                               size: 18,
-                                              color: TaskStatusWorkflow.isFinished(target)
+                                              color:
+                                                  TaskStatusWorkflow.isFinished(
+                                                    target,
+                                                  )
                                                   ? AppColors.success
                                                   : AppColors.primary,
                                             ),
@@ -304,47 +311,6 @@ class TaskListTile extends StatelessWidget {
   }
 
   String _statusLabel(TaskStatus status) => TaskStatusWorkflow.label(status);
-
-  _PriorityChipStyle _priorityStyle(TaskPriority priority) {
-    switch (priority) {
-      case TaskPriority.critical:
-        return const _PriorityChipStyle(
-          label: 'Critical',
-          accent: Color(0xFFDC2626),
-          background: Color(0xFFFEE2E2),
-        );
-      case TaskPriority.high:
-        return const _PriorityChipStyle(
-          label: 'High',
-          accent: Color(0xFFF59E0B),
-          background: Color(0xFFFEF3C7),
-        );
-      case TaskPriority.medium:
-        return const _PriorityChipStyle(
-          label: 'Medium',
-          accent: Color(0xFF3B82F6),
-          background: Color(0xFFDBEAFE),
-        );
-      case TaskPriority.low:
-        return const _PriorityChipStyle(
-          label: 'Low',
-          accent: Color(0xFF9CA3AF),
-          background: Color(0xFFF3F4F6),
-        );
-    }
-  }
-}
-
-class _PriorityChipStyle {
-  final String label;
-  final Color accent;
-  final Color background;
-
-  const _PriorityChipStyle({
-    required this.label,
-    required this.accent,
-    required this.background,
-  });
 }
 
 class _MetaChip extends StatelessWidget {

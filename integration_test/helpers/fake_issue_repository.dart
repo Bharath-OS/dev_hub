@@ -25,7 +25,7 @@ class FakeIssueRepository implements IssueRepository {
   ) async {
     lastUpdate = params;
     final existing = _issues[params.issueId];
-  final updated = IssueModel(
+    final updated = IssueModel(
       issueId: params.issueId,
       title: params.title ?? existing?.title ?? 'task',
       description: params.description ?? existing?.description ?? '',
@@ -42,8 +42,31 @@ class FakeIssueRepository implements IssueRepository {
   }
 
   @override
-  Future<Either<Failure, IssueModel>> createIssue(CreateIssueParams params) =>
-      throw UnimplementedError();
+  Future<Either<Failure, IssueModel>> createIssue(
+    CreateIssueParams params,
+  ) async {
+    final id = 'issue-${_issues.length + 1}';
+    final now = DateTime.now().toUtc().toIso8601String();
+    final issue = IssueModel(
+      issueId: id,
+      title: params.title,
+      description: params.description,
+      workspaceId: params.workspaceId,
+      teamId: params.teamId,
+      createdAt: now,
+      updatedAt: now,
+      state: params.state,
+      assignees: params.assignees,
+      owner: params.owner,
+      repo: params.repo,
+      milestone: params.milestone,
+      milestoneId: params.milestoneId,
+      priority: params.priority,
+      dueDate: params.dueDate,
+    );
+    _issues[id] = issue;
+    return right(issue);
+  }
 
   @override
   Future<Either<Failure, void>> deleteIssue(DeleteIssueParams params) =>
@@ -74,10 +97,13 @@ class FakeIssueRepository implements IssueRepository {
   @override
   Future<Either<Failure, List<IssueModel>>> getAssignedIssues(
     GetAssignedIssuesParams params,
-  ) =>
-      throw UnimplementedError();
+  ) => throw UnimplementedError();
 
-  static IssueModel fromTask(TasksEntity task, {String owner = 'o', String repo = 'r'}) {
+  static IssueModel fromTask(
+    TasksEntity task, {
+    String owner = 'o',
+    String repo = 'r',
+  }) {
     return IssueModel(
       issueId: task.id,
       title: task.title,
