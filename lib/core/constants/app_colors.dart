@@ -150,4 +150,41 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  // Team chat bubbles & chrome (use these in chat/media feature UI only).
+  static const Color chatOutgoingBubble = primaryContainer;
+  static const Color chatTeamAvatarFill = secondaryContainer;
+  static const Color chatSenderLabel = onPrimaryFixedVariant;
+  static const Color chatAvatarFill = primaryFixed;
+  static const Color chatIncomingBorder = border;
+  static const Color chatTimestampMuted = outline;
+  static const Color chatDateChipFill = surfaceContainerHigh;
+  static const Color chatDateChipLabel = onSurfaceVariant;
+  static const Color chatIncomingWaveInactive = onPrimaryContainer;
+
+  static Color chatBubbleShadow(BuildContext context) =>
+      Theme.of(context).colorScheme.shadow.withValues(alpha: 0.06);
+
+  /// Subtle fill for pull-request activity cards (opened).
+  static const Color chatPrOpenedAccent = info;
+  static const Color chatPrOpenedHeader = infoContainer;
+  static const Color chatPrOpenedChip = infoContainer;
+  static const Color chatPrOpenedBorder = outlineVariant;
+
+  /// Merged pull-request card colors.
+  static const Color chatPrMergedHeader = primaryFixed;
+  static const Color chatPrMergedChip = primaryFixedDim;
+  static const Color chatPrMergedBorder = outlineVariant;
+
+  /// Closed / rejected pull-request card colors.
+  static const Color chatPrClosedAccent = warning;
+  static const Color chatPrClosedHeader = warningContainer;
+  static const Color chatPrClosedChip = warningContainer;
+  static const Color chatPrClosedBorder = onWarningContainer;
+
+  /// Approved pull-request card colors.
+  static const Color chatPrApprovedAccent = success;
+  static const Color chatPrApprovedHeader = successContainer;
+  static const Color chatPrApprovedChip = successContainer;
+  static const Color chatPrApprovedBorder = onSuccessContainer;
 }

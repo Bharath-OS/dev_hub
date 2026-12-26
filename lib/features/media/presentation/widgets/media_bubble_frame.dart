@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
+import 'package:dev_hub/features/chat/presentation/utils/chat_bubble_layout.dart';
 import 'package:dev_hub/features/media/presentation/widgets/media_sender_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,48 +42,53 @@ class _OutgoingFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final maxWidth = ChatBubbleLayout.maxContentWidth(context);
+    final sideInset = ChatBubbleLayout.outgoingSideInset(context);
+
     return Align(
       alignment: Alignment.centerRight,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16, left: 60),
-        padding: padding ??
-            const EdgeInsets.only(left: 14, right: 14, top: 12, bottom: 8),
-        decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primaryContainer.withValues(alpha: 0.15),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            child,
-            const SizedBox(height: 6),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  message.time,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.white.withValues(alpha: 0.8),
-                    fontSize: 11,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: Container(
+          margin: EdgeInsets.only(bottom: 16, left: sideInset),
+          padding: padding ??
+              const EdgeInsets.only(left: 14, right: 14, top: 12, bottom: 8),
+          decoration: BoxDecoration(
+            color: AppColors.chatOutgoingBubble,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.chatOutgoingBubble.withValues(alpha: 0.15),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              child,
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    message.time,
+                    style: AppTextStyles.captionSmall.copyWith(
+                      color: AppColors.onPrimary.withValues(alpha: 0.8),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.done_all,
-                  size: 14,
-                  color: AppColors.white.withValues(alpha: 0.85),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.done_all,
+                    size: 14,
+                    color: AppColors.onPrimary.withValues(alpha: 0.85),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -102,6 +108,8 @@ class _IncomingFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final maxWidth = ChatBubbleLayout.maxContentWidth(context);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -112,17 +120,18 @@ class _IncomingFrame extends StatelessWidget {
             avatarUrl: message.senderAvatarUrl,
           ),
           const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Padding(
                   padding: const EdgeInsets.only(left: 2, bottom: 6),
                   child: Text(
                     message.senderName,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.onPrimaryFixedVariant,
-                      fontSize: 13.5,
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.chatSenderLabel,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -130,12 +139,15 @@ class _IncomingFrame extends StatelessWidget {
                 Container(
                   padding: padding ?? const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: AppColors.cardOf(context),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border, width: 1),
+                    border: Border.all(
+                      color: AppColors.chatIncomingBorder,
+                      width: 1,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
+                        color: AppColors.chatBubbleShadow(context),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
@@ -149,15 +161,15 @@ class _IncomingFrame extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         message.time,
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.outline,
-                          fontSize: 11,
+                        style: AppTextStyles.captionSmall.copyWith(
+                          color: AppColors.chatTimestampMuted,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

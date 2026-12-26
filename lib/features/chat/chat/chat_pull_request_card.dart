@@ -5,6 +5,7 @@ import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
 import 'package:dev_hub/features/chat/domain/entity/pull_request_chat_event.dart';
 import 'package:dev_hub/features/chat/domain/mappers/pull_request_chat_card_model.dart';
+import 'package:dev_hub/features/chat/presentation/utils/chat_bubble_layout.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChatPullRequestCard extends StatelessWidget {
@@ -45,12 +46,12 @@ class ChatPullRequestCard extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.92,
+          maxWidth: ChatBubbleLayout.maxContentWidth(context),
         ),
         child: Card(
           elevation: 0,
           margin: const EdgeInsets.only(bottom: AppSpacing.md),
-          color: AppColors.white,
+          color: AppColors.cardOf(context),
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.mdBorderRadius,
             side: BorderSide(color: theme.borderColor),
@@ -195,30 +196,30 @@ class _CardTheme {
     return switch (event) {
       PullRequestChatEvent.merged => const _CardTheme(
           accent: AppColors.primary,
-          headerBackground: Color(0xFFEEF2FF),
-          chipBackground: Color(0xFFE0E7FF),
-          borderColor: Color(0xFFC7D2FE),
+          headerBackground: AppColors.chatPrMergedHeader,
+          chipBackground: AppColors.chatPrMergedChip,
+          borderColor: AppColors.chatPrMergedBorder,
           icon: Icons.merge_type_rounded,
         ),
       PullRequestChatEvent.closed => const _CardTheme(
-          accent: Color(0xFFB45309),
-          headerBackground: Color(0xFFFFFBEB),
-          chipBackground: Color(0xFFFEF3C7),
-          borderColor: Color(0xFFFDE68A),
+          accent: AppColors.chatPrClosedAccent,
+          headerBackground: AppColors.chatPrClosedHeader,
+          chipBackground: AppColors.chatPrClosedChip,
+          borderColor: AppColors.chatPrClosedBorder,
           icon: Icons.cancel_outlined,
         ),
       PullRequestChatEvent.approved => const _CardTheme(
-          accent: Color(0xFF059669),
-          headerBackground: Color(0xFFECFDF5),
-          chipBackground: Color(0xFFD1FAE5),
-          borderColor: Color(0xFFA7F3D0),
+          accent: AppColors.chatPrApprovedAccent,
+          headerBackground: AppColors.chatPrApprovedHeader,
+          chipBackground: AppColors.chatPrApprovedChip,
+          borderColor: AppColors.chatPrApprovedBorder,
           icon: Icons.verified_outlined,
         ),
       PullRequestChatEvent.opened => const _CardTheme(
-          accent: Color(0xFF2563EB),
-          headerBackground: Color(0xFFEFF6FF),
-          chipBackground: Color(0xFFDBEAFE),
-          borderColor: Color(0xFFBFDBFE),
+          accent: AppColors.chatPrOpenedAccent,
+          headerBackground: AppColors.chatPrOpenedHeader,
+          chipBackground: AppColors.chatPrOpenedChip,
+          borderColor: AppColors.chatPrOpenedBorder,
           icon: Icons.call_merge_rounded,
         ),
       PullRequestChatEvent.unknown => const _CardTheme(

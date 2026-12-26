@@ -59,12 +59,36 @@ class AppTextStyles {
     height: 24 / 16,
   );
 
+  /// Compact body for dense surfaces (chat bubbles, compose field): 14px regular
+  static const TextStyle bodyCompact = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 20 / 14,
+  );
+
+  /// Compact body medium: 14px medium
+  static const TextStyle bodyCompactMedium = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 20 / 14,
+  );
+
   /// Caption style: 13px medium
   static const TextStyle caption = TextStyle(
     fontFamily: fontFamily,
     fontSize: 13,
     fontWeight: FontWeight.w500,
     height: 18 / 13,
+  );
+
+  /// Small caption for timestamps and dense meta: 11px medium
+  static const TextStyle captionSmall = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 16 / 11,
   );
 
   /// Button text style: 15px semi-bold
