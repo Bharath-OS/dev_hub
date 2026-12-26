@@ -50,8 +50,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
         onTap: () {},
       ),
       _QuickActionData(
-        icon: Icons.settings_outlined,
-        label: 'Workspace Settings',
+        icon: Icons.people_outline,
+        label: 'Members & info',
         onTap: () {},
       ),
     ];

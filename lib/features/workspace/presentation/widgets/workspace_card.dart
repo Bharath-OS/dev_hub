@@ -197,15 +197,37 @@ class WorkspaceCard extends StatelessWidget {
                     if (userRole == 'member' || userRole == 'teamLead') ...[
                       const PopupMenuItem(
                         value: 'leave_team',
-                        child: Text('Leave workspace'),
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.logout_rounded, size: 22),
+                          title: Text('Leave workspace'),
+                        ),
                       ),
                     ] else ...[
-                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.edit_outlined, size: 22),
+                          title: Text('Edit workspace'),
+                        ),
+                      ),
                       const PopupMenuItem(
                         value: 'delete',
-                        child: Text(
-                          'Delete',
-                          style: TextStyle(color: AppColors.error),
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 22,
+                            color: AppColors.error,
+                          ),
+                          title: Text(
+                            'Delete workspace',
+                            style: TextStyle(color: AppColors.error),
+                          ),
                         ),
                       ),
                     ],

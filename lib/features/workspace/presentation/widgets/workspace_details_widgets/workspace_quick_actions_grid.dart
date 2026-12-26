@@ -74,10 +74,10 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
             },
       ),
       _QuickActionItem(
-        icon: Icons.settings_outlined,
+        icon: Icons.people_outline,
         iconColor: AppColors.secondary,
         bgColor: AppColors.quickActionGray,
-        label: 'Workspace Settings',
+        label: 'Members & info',
         onTap: onSettings ?? () {},
       ),
     ];

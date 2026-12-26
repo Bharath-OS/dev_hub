@@ -524,7 +524,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                               if (canManageTeam)
                                 _ActionButton(
                                   icon: Icons.person_add_alt_1_outlined,
-                                  label: 'Add',
+                                  label: 'Invite',
                                   onTap: () => _openInvite(context),
                                 ),
                               _ActionButton(
@@ -802,24 +802,43 @@ class _MemberTile extends StatelessWidget {
               itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'developer',
-                  child: Text(
-                    'Set as ${RepoRoles.developer.label}',
-                    style: AppTextStyles.caption,
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.badge_outlined, size: 20),
+                    title: Text(
+                      'Set as ${RepoRoles.developer.label}',
+                      style: AppTextStyles.caption,
+                    ),
                   ),
                 ),
                 PopupMenuItem(
                   value: 'lead',
-                  child: Text(
-                    'Set as ${RepoRoles.teamLead.label}',
-                    style: AppTextStyles.caption,
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.star_outline_rounded, size: 20),
+                    title: Text(
+                      'Set as ${RepoRoles.teamLead.label}',
+                      style: AppTextStyles.caption,
+                    ),
                   ),
                 ),
                 PopupMenuItem(
                   value: 'remove',
-                  child: Text(
-                    'Remove from team',
-                    style: AppTextStyles.caption.copyWith(
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.person_remove_outlined,
+                      size: 20,
                       color: AppColors.error,
+                    ),
+                    title: Text(
+                      'Remove from team',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.error,
+                      ),
                     ),
                   ),
                 ),

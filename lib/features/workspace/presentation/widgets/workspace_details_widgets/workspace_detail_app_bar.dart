@@ -16,13 +16,23 @@ class WorkspaceDetailAppBar extends StatelessWidget
     implements PreferredSizeWidget {
   final WorkspaceEntity workspace;
 
-  /// Workspace admins only: shows Edit / Delete. Everyone sees Details.
+  /// Workspace admins only: shows Edit / Delete. Everyone sees Members & details.
   final bool canManageWorkspace;
+
+  /// Non-admins: shows Leave workspace with icon + label.
+  final bool canLeaveWorkspace;
+  final String leaveUserId;
+  final String leaveUserRole;
+  final String leaveGithubUsername;
 
   const WorkspaceDetailAppBar({
     super.key,
     required this.workspace,
     required this.canManageWorkspace,
+    this.canLeaveWorkspace = false,
+    this.leaveUserId = '',
+    this.leaveUserRole = 'member',
+    this.leaveGithubUsername = '',
   });
 
   String _getInitials(String name) {
@@ -80,6 +90,23 @@ class WorkspaceDetailAppBar extends StatelessWidget
                   DeleteWorkspaceEvent(workspace),
                 );
               }
+            } else if (option == 'leave') {
+              final result = await showAlertDialog(
+                context: context,
+                title: 'Leave Workspace',
+                description: 'Do you really want to leave from this workspace?',
+              );
+              if (result == true && context.mounted) {
+                context.read<WorkspaceActionBloc>().add(
+                  LeaveFromTheWorkspaceEvent(
+                    userId: leaveUserId,
+                    userRole: leaveUserRole,
+                    workspaceId: workspace.id,
+                    repoName: workspace.repositoryName,
+                    gitHubUsername: leaveGithubUsername,
+                  ),
+                );
+              }
             }
           },
           itemBuilder: (BuildContext context) => [
@@ -89,7 +116,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.info_outline_rounded, size: 22),
-                title: Text('Details'),
+                title: Text('Members & details'),
               ),
             ),
             if (canManageWorkspace) ...[
@@ -108,7 +135,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.edit_outlined, size: 22),
-                  title: Text('Edit'),
+                  title: Text('Edit workspace'),
                 ),
               ),
               const PopupMenuItem(
@@ -122,12 +149,22 @@ class WorkspaceDetailAppBar extends StatelessWidget
                     color: AppColors.error,
                   ),
                   title: Text(
-                    'Delete',
+                    'Delete workspace',
                     style: TextStyle(color: AppColors.error),
                   ),
                 ),
               ),
             ],
+            if (canLeaveWorkspace)
+              const PopupMenuItem(
+                value: 'leave',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.logout_rounded, size: 22),
+                  title: Text('Leave workspace'),
+                ),
+              ),
           ],
         ),
       ],

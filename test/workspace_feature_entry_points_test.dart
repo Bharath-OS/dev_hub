@@ -1,6 +1,8 @@
 import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
@@ -46,67 +48,66 @@ class _MockTeamsBloc extends Mock implements TeamsBloc {}
 class _MockSelectPicture extends Mock implements SelectProfilePictureUseCase {}
 
 WorkspaceEntity _workspace({String adminId = '42'}) => WorkspaceEntity(
-      id: 'ws-1',
-      name: 'Alpha Hub',
-      orgId: '1',
-      githubOrgLogin: 'acme',
-      repositoryName: 'acme/app',
-      adminId: adminId,
-      adminUids: [adminId],
-      memberUids: [adminId, '99'],
-    );
+  id: 'ws-1',
+  name: 'Alpha Hub',
+  orgId: '1',
+  githubOrgLogin: 'acme',
+  repositoryName: 'acme/app',
+  adminId: adminId,
+  adminUids: [adminId],
+  memberUids: [adminId, '99'],
+);
 
 UserEntity _user({int githubId = 42, String role = 'admin'}) => UserEntity(
-      id: 'firebase-1',
-      githubId: githubId,
-      githubUsername: 'owner',
-      displayName: 'Owner',
-      avatarUrl: '',
-      email: 'owner@example.com',
-      subscription: null,
-      createdAt: DateTime(2026),
-      lastSeen: DateTime(2026),
-      currentRole: role,
-    );
+  id: 'firebase-1',
+  githubId: githubId,
+  githubUsername: 'owner',
+  displayName: 'Owner',
+  avatarUrl: '',
+  email: 'owner@example.com',
+  subscription: null,
+  createdAt: DateTime(2026),
+  lastSeen: DateTime(2026),
+  currentRole: role,
+);
 
 TeamModel _team() => TeamModel(
-      id: 11,
-      workspaceId: 'ws-1',
-      orgName: 'acme',
-      name: 'Platform',
-      description: '',
-      avatarUrl: '',
-      githubTeamSlug: 'platform',
-      githubRepoName: 'app',
-      githubRepoFullName: 'acme/app',
-      createdAt: DateTime.utc(2026),
-      updatedAt: DateTime.utc(2026),
-      membersIds: const ['42', '99'],
-      teamLeadIds: const ['42'],
-      privacy: 'closed',
-      permission: 'push',
-      memberCount: 2,
-      repoCount: 1,
-    );
+  id: 11,
+  workspaceId: 'ws-1',
+  orgName: 'acme',
+  name: 'Platform',
+  description: '',
+  avatarUrl: '',
+  githubTeamSlug: 'platform',
+  githubRepoName: 'app',
+  githubRepoFullName: 'acme/app',
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+  membersIds: const ['42', '99'],
+  teamLeadIds: const ['42'],
+  privacy: 'closed',
+  permission: 'push',
+  memberCount: 2,
+  repoCount: 1,
+);
 
 MemberModel _member({
   required String uid,
   required String username,
   String role = 'Developer',
-}) =>
-    MemberModel(
-      uid: uid,
-      workspaceId: 'ws-1',
-      githubUsername: username,
-      memberName: username,
-      memberAvatarUrl: '',
-      memberEmail: '$username@example.com',
-      role: role,
-      invitedBy: null,
-      joinedAt: DateTime.utc(2026),
-      teamIds: const ['11'],
-      teamRoles: {'11': role},
-    );
+}) => MemberModel(
+  uid: uid,
+  workspaceId: 'ws-1',
+  githubUsername: username,
+  memberName: username,
+  memberAvatarUrl: '',
+  memberEmail: '$username@example.com',
+  role: role,
+  invitedBy: null,
+  joinedAt: DateTime.utc(2026),
+  teamIds: const ['11'],
+  teamRoles: {'11': role},
+);
 
 void main() {
   testWidgets(
@@ -144,29 +145,30 @@ void main() {
     },
   );
 
-  testWidgets('workspace card leave entry uses icon and Leave workspace label', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: WorkspaceCard(
-            workspace: _workspace(adminId: '1'),
-            userRole: 'member',
-            userId: '99',
-            gitHubUsername: 'member',
+  testWidgets(
+    'workspace card leave entry uses icon and Leave workspace label',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WorkspaceCard(
+              workspace: _workspace(adminId: '1'),
+              userRole: 'member',
+              userId: '99',
+              gitHubUsername: 'member',
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Leave workspace'), findsOneWidget);
-    expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
-  });
+      expect(find.text('Leave workspace'), findsOneWidget);
+      expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
+    },
+  );
 
   testWidgets('workspace hub overflow exposes Members & details with icon', (
     tester,
@@ -248,14 +250,19 @@ void main() {
       when(() => profile.state).thenReturn(ProfileInitial());
       when(() => profile.stream).thenAnswer((_) => const Stream.empty());
 
-      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: MultiBlocProvider(
+        ProviderScope(
+          overrides: [
+            githubAppInstallationProvider('ws-1').overrideWith(
+              (ref) => Stream.value(const GitHubAppInstallationEntity()),
+            ),
+          ],
+          child: MultiBlocProvider(
             providers: [
               BlocProvider<AuthBloc>.value(value: auth),
               BlocProvider<WatchMembersBloc>.value(value: watchMembers),
@@ -263,18 +270,22 @@ void main() {
               BlocProvider<MembershipBloc>.value(value: membership),
               BlocProvider<ProfileBloc>.value(value: profile),
             ],
-            child: WorkspaceInfoScreen(workspace: _workspace()),
+            child: MaterialApp(
+              home: WorkspaceInfoScreen(workspace: _workspace()),
+            ),
           ),
         ),
       );
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.text('Members'), findsWidgets);
       expect(find.text('Invite Member'), findsOneWidget);
       expect(find.byIcon(Icons.person_add_outlined), findsOneWidget);
 
       await tester.tap(find.text('Invite Member'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(InviteMemberSheet), findsOneWidget);
       expect(find.text('Send Invite'), findsOneWidget);
     },
@@ -316,19 +327,19 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
-          home: RepositoryProvider<SelectProfilePictureUseCase>.value(
-            value: select,
-            child: MultiBlocProvider(
-              providers: [
-                BlocProvider<AuthBloc>.value(value: auth),
-                BlocProvider<WatchTeamMembersBloc>.value(value: watchTeam),
-                BlocProvider<MembershipBloc>.value(value: membership),
-                BlocProvider<ProfileBloc>.value(value: profile),
-                BlocProvider<WatchTeamBloc>.value(value: watchTeams),
-                BlocProvider<TeamsBloc>.value(value: teams),
-              ],
-              child: TeamInfoScreen(team: _team(), workspace: _workspace()),
+        child: RepositoryProvider<SelectProfilePictureUseCase>.value(
+          value: select,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<AuthBloc>.value(value: auth),
+              BlocProvider<WatchTeamMembersBloc>.value(value: watchTeam),
+              BlocProvider<MembershipBloc>.value(value: membership),
+              BlocProvider<ProfileBloc>.value(value: profile),
+              BlocProvider<WatchTeamBloc>.value(value: watchTeams),
+              BlocProvider<TeamsBloc>.value(value: teams),
+            ],
+            child: MaterialApp(
+              home: TeamInfoScreen(team: _team(), workspace: _workspace()),
             ),
           ),
         ),
@@ -340,15 +351,23 @@ void main() {
     expect(find.byIcon(Icons.person_add_alt_1_outlined), findsOneWidget);
     expect(find.text('Members'), findsWidgets);
 
-    await tester.tap(find.byIcon(Icons.more_vert).last);
+    await tester.tap(find.text('Invite'));
+    await tester.pumpAndSettle();
+    expect(find.text('Send Invite'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    final memberMenus = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.byIcon(Icons.more_vert),
+    );
+    expect(memberMenus, findsWidgets);
+    await tester.ensureVisible(memberMenus.last);
+    await tester.tap(memberMenus.last);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Set as'), findsWidgets);
     expect(find.text('Remove from team'), findsOneWidget);
     expect(find.byIcon(Icons.person_remove_outlined), findsOneWidget);
-
-    await tester.tap(find.text('Invite'));
-    await tester.pumpAndSettle();
-    expect(find.text('Send Invite'), findsOneWidget);
   });
 }
