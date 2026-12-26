@@ -33,75 +33,81 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('Could not load billing: $e')),
         data: (snapshot) {
           final planDetails = SubscriptionPlanCatalog.forPlan(snapshot.plan);
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              if (snapshot.plan != SubscriptionPlan.pro)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                  child: FilledButton.icon(
-                    onPressed: () => PaywallLauncher.show(context),
-                    icon: const Icon(Icons.workspace_premium),
-                    label: const Text('Upgrade to Pro'),
-                  ),
-                ),
-              Text(
-                'Current plan',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.headingOf(context),
-                ),
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                tileColor: AppColors.cardOf(context),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: AppColors.borderOf(context)),
-                ),
-                title: Text(planDetails.title),
-                subtitle: Text(_statusLabel(snapshot)),
-                trailing: snapshot.plan == SubscriptionPlan.pro
-                    ? null
-                    : TextButton(
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                children: [
+                  if (snapshot.plan != SubscriptionPlan.pro)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      child: FilledButton.icon(
                         onPressed: () => PaywallLauncher.show(context),
-                        child: const Text('Change plan'),
+                        icon: const Icon(Icons.workspace_premium),
+                        label: const Text('Upgrade to Pro'),
                       ),
+                    ),
+                  Text(
+                    'Current plan',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.headingOf(context),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ListTile(
+                    tileColor: AppColors.cardOf(context),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: AppColors.borderOf(context)),
+                    ),
+                    title: Text(planDetails.title),
+                    subtitle: Text(_statusLabel(snapshot)),
+                    trailing: snapshot.plan == SubscriptionPlan.pro
+                        ? null
+                        : TextButton(
+                            onPressed: () => PaywallLauncher.show(context),
+                            child: const Text('Change plan'),
+                          ),
+                  ),
+                  if (snapshot.plan == SubscriptionPlan.pro &&
+                      auth is AuthenticatedState &&
+                      auth.user.subscription?.period != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Billing: ${_periodLabel(auth.user.subscription!.period!)}',
+                      style: AppTextStyles.caption,
+                    ),
+                  ],
+                  if (snapshot.renewsAt != null) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      'Renews on ${dateFormat.format(snapshot.renewsAt!)}',
+                      style: AppTextStyles.caption,
+                    ),
+                  ],
+                  if (snapshot.cancelledAt != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Cancelled on ${dateFormat.format(snapshot.cancelledAt!)}. Access remains until the period ends.',
+                      style: AppTextStyles.caption,
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Text(
+                    'Workspaces you created: ${snapshot.workspacesCreatedCount}',
+                    style: AppTextStyles.body,
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton(
+                    onPressed: () => PaywallLauncher.show(context),
+                    child: const Text('View plans & pricing'),
+                  ),
+                ],
               ),
-              if (snapshot.plan == SubscriptionPlan.pro &&
-                  auth is AuthenticatedState &&
-                  auth.user.subscription?.period != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Billing: ${_periodLabel(auth.user.subscription!.period!)}',
-                  style: AppTextStyles.caption,
-                ),
-              ],
-              if (snapshot.renewsAt != null) ...[
-                const SizedBox(height: 16),
-                Text(
-                  'Renews on ${dateFormat.format(snapshot.renewsAt!)}',
-                  style: AppTextStyles.caption,
-                ),
-              ],
-              if (snapshot.cancelledAt != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Cancelled on ${dateFormat.format(snapshot.cancelledAt!)}. Access remains until the period ends.',
-                  style: AppTextStyles.caption,
-                ),
-              ],
-              const SizedBox(height: 24),
-              Text(
-                'Workspaces you created: ${snapshot.workspacesCreatedCount}',
-                style: AppTextStyles.body,
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: () => PaywallLauncher.show(context),
-                child: const Text('View plans & pricing'),
-              ),
-            ],
+            ),
           );
         },
       ),

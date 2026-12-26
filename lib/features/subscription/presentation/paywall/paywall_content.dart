@@ -3,11 +3,22 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/subscription/domain/pro_subscription_benefits.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan_catalog.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_price_formatter.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_savings_calculator.dart';
+import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum PaywallUiPhase { ready, paying, activating, success, error }
+enum PaywallUiPhase {
+  loadingPlans,
+  ready,
+  paying,
+  activating,
+  success,
+  error,
+  alreadySubscribed,
+}
 
 class PaywallContent extends StatelessWidget {
   final List<RazorpayCatalogPlan> plans;
@@ -17,6 +28,7 @@ class PaywallContent extends StatelessWidget {
   final String? errorMessage;
   final bool showPhoneField;
   final TextEditingController phoneController;
+  final UserBillingSnapshot? existingProBilling;
   final VoidCallback onClose;
   final VoidCallback onRetryLoad;
   final VoidCallback onRestoreStatus;
@@ -32,6 +44,7 @@ class PaywallContent extends StatelessWidget {
     required this.errorMessage,
     required this.showPhoneField,
     required this.phoneController,
+    this.existingProBilling,
     required this.onClose,
     required this.onRetryLoad,
     required this.onRestoreStatus,
@@ -57,6 +70,9 @@ class PaywallContent extends StatelessWidget {
     );
   }
 
+  bool get _alreadyPro =>
+      phase == PaywallUiPhase.alreadySubscribed && existingProBilling != null;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -65,143 +81,209 @@ class PaywallContent extends StatelessWidget {
     final ctaPrice = selected == null
         ? '…'
         : '${SubscriptionPriceFormatter.formatInrFromPaise(selected.amountPaise)}${SubscriptionPriceFormatter.periodSuffix(selected.period)}';
-    final busy = phase == PaywallUiPhase.paying || phase == PaywallUiPhase.activating;
+    final busy =
+        phase == PaywallUiPhase.paying || phase == PaywallUiPhase.activating;
+    final dateFormat = DateFormat.yMMMd();
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 8, AppSpacing.lg, AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  onPressed: busy ? null : onClose,
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Close',
-                ),
-                Expanded(
-                  child: Text(
-                    'Upgrade to Pro',
-                    style: AppTextStyles.title.copyWith(
-                      color: AppColors.headingOf(context),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(width: 48),
-              ],
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              8,
+              AppSpacing.lg,
+              AppSpacing.lg,
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      'Build without workspace limits',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.headingOf(context),
+                    IconButton(
+                      onPressed: busy ? null : onClose,
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Close',
+                    ),
+                    Expanded(
+                      child: Text(
+                        'Upgrade to Pro',
+                        style: AppTextStyles.title.copyWith(
+                          color: AppColors.headingOf(context),
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    for (final benefit in ProSubscriptionBenefits.bullets) ...[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.check_circle_outline,
-                            size: 20,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(benefit, style: AppTextStyles.body)),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    const SizedBox(height: 16),
-                    if (plans.isEmpty && errorMessage != null)
-                      Text(
-                        errorMessage!,
-                        style: AppTextStyles.body.copyWith(color: AppColors.error),
-                      ),
-                    for (final plan in plans) ...[
-                      _PlanChoiceCard(
-                        plan: plan,
-                        selected: plan.id == selectedPlanId,
-                        savingsPercent: plan.isYearly ? savings : null,
-                        onTap: busy ? null : () => onPlanSelected(plan.id),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                    ],
-                    if (showPhoneField) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Mobile number (required for UPI Autopay & cards)',
-                        style: AppTextStyles.caption.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: phoneController,
-                        keyboardType: TextInputType.phone,
-                        enabled: !busy,
-                        decoration: const InputDecoration(
-                          hintText: '10-digit mobile number',
-                          prefixText: '+91 ',
-                        ),
-                      ),
-                    ],
-                    if (statusMessage != null && statusMessage!.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        statusMessage!,
-                        style: AppTextStyles.body.copyWith(
-                          color: phase == PaywallUiPhase.success
-                              ? AppColors.success
-                              : AppColors.headingOf(context),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    Text(
-                      'Cancel anytime from your Razorpay subscription. Charges recur until you cancel.',
-                      style: AppTextStyles.caption.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    const SizedBox(width: 48),
                   ],
                 ),
-              ),
-            ),
-            if (phase == PaywallUiPhase.activating)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: LinearProgressIndicator(minHeight: 3),
-              ),
-            FilledButton(
-              onPressed: busy || selected == null ? null : onSubscribe,
-              child: busy
-                  ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      phase == PaywallUiPhase.success
-                          ? 'Done'
-                          : 'Subscribe for $ctaPrice',
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Build without workspace limits',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.headingOf(context),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        for (final benefit
+                            in ProSubscriptionBenefits.bullets) ...[
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                size: 20,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(benefit, style: AppTextStyles.body),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        const SizedBox(height: 16),
+                        if (phase == PaywallUiPhase.loadingPlans)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 32),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                        if (_alreadyPro) ...[
+                          Text(
+                            'You are on Pro',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.success,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            SubscriptionPlanCatalog.forPlan(
+                              existingProBilling!.plan,
+                            ).title,
+                            style: AppTextStyles.body,
+                          ),
+                          if (existingProBilling!.renewsAt != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Renews on ${dateFormat.format(existingProBilling!.renewsAt!)}',
+                              style: AppTextStyles.caption,
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          Text(
+                            'Your subscription is active. You do not need to purchase again.',
+                            style: AppTextStyles.caption.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        if (!_alreadyPro &&
+                            plans.isEmpty &&
+                            errorMessage != null)
+                          Text(
+                            errorMessage!,
+                            style: AppTextStyles.body.copyWith(
+                              color: AppColors.error,
+                            ),
+                          ),
+                        if (!_alreadyPro)
+                          for (final plan in plans) ...[
+                            _PlanChoiceCard(
+                              plan: plan,
+                              selected: plan.id == selectedPlanId,
+                              savingsPercent: plan.isYearly ? savings : null,
+                              onTap: busy
+                                  ? null
+                                  : () => onPlanSelected(plan.id),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                          ],
+                        if (!_alreadyPro && showPhoneField) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Mobile number (required for UPI Autopay & cards)',
+                            style: AppTextStyles.caption.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: phoneController,
+                            keyboardType: TextInputType.phone,
+                            enabled: !busy,
+                            decoration: const InputDecoration(
+                              hintText:
+                                  'Country code included, e.g. +919876543210',
+                            ),
+                          ),
+                        ],
+                        if (statusMessage != null &&
+                            statusMessage!.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            statusMessage!,
+                            style: AppTextStyles.body.copyWith(
+                              color: phase == PaywallUiPhase.success
+                                  ? AppColors.success
+                                  : AppColors.headingOf(context),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Text(
+                          'Cancel anytime from your Razorpay subscription. Charges recur until you cancel.',
+                          style: AppTextStyles.caption.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                ),
+                if (phase == PaywallUiPhase.activating)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: LinearProgressIndicator(minHeight: 3),
+                  ),
+                FilledButton(
+                  onPressed: _alreadyPro
+                      ? onClose
+                      : (busy || selected == null ? null : onSubscribe),
+                  child: busy
+                      ? const SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          phase == PaywallUiPhase.success || _alreadyPro
+                              ? 'Done'
+                              : 'Subscribe for $ctaPrice',
+                        ),
+                ),
+                if (!_alreadyPro)
+                  TextButton(
+                    onPressed: busy ? null : onRestoreStatus,
+                    child: const Text('Restore / refresh status'),
+                  ),
+                if (errorMessage != null &&
+                    plans.isEmpty &&
+                    phase != PaywallUiPhase.loadingPlans)
+                  TextButton(
+                    onPressed: onRetryLoad,
+                    child: const Text('Retry'),
+                  ),
+              ],
             ),
-            TextButton(
-              onPressed: busy ? null : onRestoreStatus,
-              child: const Text('Restore / refresh status'),
-            ),
-            if (errorMessage != null && plans.isEmpty)
-              TextButton(onPressed: onRetryLoad, child: const Text('Retry')),
-          ],
+          ),
         ),
       ),
     );
@@ -240,45 +322,59 @@ class _PlanChoiceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      plan.name.replaceFirst('DevHub ', ''),
-                      style: AppTextStyles.bodyMedium.copyWith(
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          plan.name.replaceFirst('DevHub ', ''),
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(price, style: AppTextStyles.body),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: selected
+                        ? AppColors.primary
+                        : AppColors.borderOf(context),
+                  ),
+                ],
+              ),
+              if (plan.isYearly && savingsPercent != null) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      savingsPercent! >= 1
+                          ? 'Best value · Save $savingsPercent%'
+                          : 'Best value',
+                      style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w700,
+                        color: AppColors.headingOf(context),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(price, style: AppTextStyles.body),
-                  ],
-                ),
-              ),
-              if (plan.isYearly && savingsPercent != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
-                    borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(
-                    savingsPercent! >= 1
-                        ? 'Best value · Save $savingsPercent%'
-                        : 'Best value',
-                    style: AppTextStyles.caption.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.headingOf(context),
-                    ),
-                  ),
-                ),
-              if (!plan.isYearly || savingsPercent == null) ...[
-                const SizedBox(width: 8),
-                Icon(
-                  selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                  color: selected ? AppColors.primary : AppColors.borderOf(context),
                 ),
               ],
             ],
