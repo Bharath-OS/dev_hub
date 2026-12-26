@@ -1,5 +1,8 @@
+import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
+import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_detail_app_bar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,18 +24,31 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: WorkspaceDetailAppBar(
-            workspace: WorkspaceEntity(
-              id: 'ws-1',
-              name: 'DevHub Production Workspace Alpha',
-              orgId: '1',
-              githubOrgLogin: 'acme-org',
-              repositoryName: 'acme-org/devhub-production-monorepo',
-              adminId: '42',
+      ProviderScope(
+        overrides: [
+          githubAppInstallationProvider('ws-1').overrideWith(
+            (ref) => Stream.value(
+              const GitHubAppInstallationEntity(
+                installationId: 1,
+                status: GitHubAppInstallationStatus.active,
+                repositorySelection: 'all',
+              ),
             ),
-            canManageWorkspace: true,
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: WorkspaceDetailAppBar(
+              workspace: WorkspaceEntity(
+                id: 'ws-1',
+                name: 'DevHub Production Workspace Alpha',
+                orgId: '1',
+                githubOrgLogin: 'acme-org',
+                repositoryName: 'acme-org/devhub-production-monorepo',
+                adminId: '42',
+              ),
+              canManageWorkspace: true,
+            ),
           ),
         ),
       ),

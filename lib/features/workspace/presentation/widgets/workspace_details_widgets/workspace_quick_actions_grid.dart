@@ -14,6 +14,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
   final VoidCallback? onCreateTeam;
   final VoidCallback? onOpenTeams;
   final VoidCallback? onCreateTask;
+  final VoidCallback? onOpenKanban;
   final VoidCallback? onSettings;
   final VoidCallback? onOpenMembers;
   final VoidCallback? onMilestones;
@@ -26,6 +27,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
     this.onCreateTeam,
     this.onOpenTeams,
     this.onCreateTask,
+    this.onOpenKanban,
     this.onSettings,
     this.onOpenMembers,
     this.onMilestones,
@@ -104,6 +106,22 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Join or create a team to add tasks.'),
+                ),
+              );
+            },
+      ),
+      _QuickActionItem(
+        key: const Key('quick-action-kanban'),
+        icon: Icons.view_kanban_rounded,
+        iconColor: AppColors.quickActionTaskIcon,
+        bgColor: AppColors.quickActionSky,
+        label: 'Kanban board',
+        onTap:
+            onOpenKanban ??
+            () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Join or create a team to open Kanban.'),
                 ),
               );
             },
