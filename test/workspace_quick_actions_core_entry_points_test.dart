@@ -14,11 +14,10 @@ WorkspaceEntity _workspace() => WorkspaceEntity(
 
 void main() {
   testWidgets(
-    'quick actions label teams, invite, members, milestones, stakeholders, repo',
+    'quick actions label teams, invite, members, milestones, repository once',
     (tester) async {
       var openedTeams = false;
       var openedMilestones = false;
-      var openedStakeholders = false;
       var openedMembers = false;
       var openedRepo = false;
 
@@ -35,8 +34,7 @@ void main() {
                 workspace: _workspace(),
                 onCreateTeam: () => openedTeams = true,
                 onOpenTeams: () => openedTeams = true,
-                onViewMilestones: () => openedMilestones = true,
-                onOpenStakeholders: () => openedStakeholders = true,
+                onMilestones: () => openedMilestones = true,
                 onOpenMembers: () => openedMembers = true,
                 onOpenRepository: () => openedRepo = true,
               ),
@@ -50,8 +48,10 @@ void main() {
       expect(find.text('Invite'), findsOneWidget);
       expect(find.text('Members'), findsOneWidget);
       expect(find.text('Milestones'), findsOneWidget);
-      expect(find.text('Stakeholders'), findsOneWidget);
       expect(find.text('Repository'), findsOneWidget);
+      // Stakeholders live on overview via WorkspaceStakeholdersQuickEntry (#47).
+      expect(find.text('Stakeholders'), findsNothing);
+      expect(find.byKey(const Key('entry-quick-milestones')), findsOneWidget);
 
       await tester.tap(find.text('Teams'));
       await tester.pump();
@@ -61,13 +61,9 @@ void main() {
       await tester.pump();
       expect(openedMembers, isTrue);
 
-      await tester.tap(find.text('Milestones'));
+      await tester.tap(find.byKey(const Key('entry-quick-milestones')));
       await tester.pump();
       expect(openedMilestones, isTrue);
-
-      await tester.tap(find.text('Stakeholders'));
-      await tester.pump();
-      expect(openedStakeholders, isTrue);
 
       await tester.tap(find.text('Repository'));
       await tester.pump();

@@ -102,12 +102,12 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
           onCreateTask: () => _openCreateTask(context),
           onSettings: () => _openSettings(context),
           onOpenMembers: () => _openSettings(context),
+          onMilestones: onViewMilestones,
           onViewMilestones: onViewMilestones,
-          onOpenStakeholders: () =>
-              context.openWorkspaceStakeholders(workspace),
           onOpenRepository: () => _openSettings(context),
         ),
         const SizedBox(height: AppSpacing.lg),
+        // PR #47: labeled stakeholders entry (do not also put in Quick Actions).
         WorkspaceStakeholdersQuickEntry(workspace: workspace),
         const SizedBox(height: AppSpacing.md),
         WorkspaceAnnouncementsSection(

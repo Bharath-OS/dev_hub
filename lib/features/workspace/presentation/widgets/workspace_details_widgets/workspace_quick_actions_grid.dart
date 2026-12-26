@@ -16,8 +16,9 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
   final VoidCallback? onCreateTask;
   final VoidCallback? onSettings;
   final VoidCallback? onOpenMembers;
+  /// Prefer this name when coordinating with the tasks/milestones PR.
+  final VoidCallback? onMilestones;
   final VoidCallback? onViewMilestones;
-  final VoidCallback? onOpenStakeholders;
   final VoidCallback? onOpenRepository;
 
   const WorkspaceQuickActionsGrid({
@@ -28,8 +29,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
     this.onCreateTask,
     this.onSettings,
     this.onOpenMembers,
+    this.onMilestones,
     this.onViewMilestones,
-    this.onOpenStakeholders,
     this.onOpenRepository,
   });
 
@@ -92,23 +93,18 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
             onSettings ??
             () => context.openWorkspaceInfo(workspace),
       ),
+      // Single Milestones tile (tasks PR uses the same key / onMilestones).
+      // Stakeholders stay on overview via WorkspaceStakeholdersQuickEntry (#47).
       _QuickActionItem(
+        key: const Key('entry-quick-milestones'),
         icon: Icons.flag_outlined,
         iconColor: AppColors.quickActionTaskIcon,
         bgColor: AppColors.quickActionSky,
         label: 'Milestones',
         onTap:
+            onMilestones ??
             onViewMilestones ??
             () => context.openWorkspaceMilestones(workspace),
-      ),
-      _QuickActionItem(
-        icon: Icons.groups_2_outlined,
-        iconColor: AppColors.overviewGradientStart,
-        bgColor: AppColors.quickActionBlue,
-        label: 'Stakeholders',
-        onTap:
-            onOpenStakeholders ??
-            () => context.openWorkspaceStakeholders(workspace),
       ),
       _QuickActionItem(
         icon: Icons.code_rounded,
@@ -157,6 +153,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
 }
 
 class _QuickActionItem {
+  final Key? key;
   final IconData icon;
   final Color iconColor;
   final Color bgColor;
@@ -164,6 +161,7 @@ class _QuickActionItem {
   final VoidCallback onTap;
 
   const _QuickActionItem({
+    this.key,
     required this.icon,
     required this.iconColor,
     required this.bgColor,
@@ -180,6 +178,7 @@ class _QuickActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      key: item.key,
       button: true,
       label: item.label,
       child: Material(
