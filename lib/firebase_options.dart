@@ -40,29 +40,39 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static FirebaseOptions get web => FirebaseOptions(
-    apiKey: _env(
+  /// Web defaults match Firebase project `devhub-d1367`. Override at compile
+  /// time with `--dart-define=FIREBASE_WEB_API_KEY=...` etc. (names must be
+  /// string literals for `String.fromEnvironment`).
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: String.fromEnvironment(
       'FIREBASE_WEB_API_KEY',
-      'AIzaSyDDEYscx7uga1xXHIJFn0Q0vscu1msiE1k',
+      defaultValue: 'AIzaSyDDEYscx7uga1xXHIJFn0Q0vscu1msiE1k',
     ),
-    appId: _env(
+    appId: String.fromEnvironment(
       'FIREBASE_WEB_APP_ID',
-      '1:6261305612:web:091a3d6fd60b363fac9929',
+      defaultValue: '1:6261305612:web:091a3d6fd60b363fac9929',
     ),
-    messagingSenderId: _env('FIREBASE_MESSAGING_SENDER_ID', '6261305612'),
-    projectId: _env('FIREBASE_PROJECT_ID', 'devhub-d1367'),
-    authDomain: _env('FIREBASE_AUTH_DOMAIN', 'devhub-d1367.firebaseapp.com'),
-    storageBucket: _env(
+    messagingSenderId: String.fromEnvironment(
+      'FIREBASE_MESSAGING_SENDER_ID',
+      defaultValue: '6261305612',
+    ),
+    projectId: String.fromEnvironment(
+      'FIREBASE_PROJECT_ID',
+      defaultValue: 'devhub-d1367',
+    ),
+    authDomain: String.fromEnvironment(
+      'FIREBASE_AUTH_DOMAIN',
+      defaultValue: 'devhub-d1367.firebaseapp.com',
+    ),
+    storageBucket: String.fromEnvironment(
       'FIREBASE_STORAGE_BUCKET',
-      'devhub-d1367.firebasestorage.app',
+      defaultValue: 'devhub-d1367.firebasestorage.app',
     ),
-    measurementId: _env('FIREBASE_WEB_MEASUREMENT_ID', 'G-BJYZ3HT6SL'),
+    measurementId: String.fromEnvironment(
+      'FIREBASE_WEB_MEASUREMENT_ID',
+      defaultValue: 'G-BJYZ3HT6SL',
+    ),
   );
-
-  static String _env(String name, String defaultValue) {
-    final value = String.fromEnvironment(name, defaultValue: defaultValue);
-    return value.isEmpty ? defaultValue : value;
-  }
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDrF2KjLDetuaqiDe7AjMSGUegMnGngAxc',
