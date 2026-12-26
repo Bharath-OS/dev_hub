@@ -90,7 +90,7 @@ void main() {
   ) async {
     final router = await pumpEntry(tester, billing: UserBillingSnapshot.free());
 
-    await tester.tap(find.text('Plan & billing'));
+    await tester.tap(find.byKey(const ValueKey('profile-entry-plan')));
     await tester.pumpAndSettle();
 
     expect(router.state.uri.path, AppRoutePaths.subscriptionManage);
@@ -114,7 +114,7 @@ void main() {
     expect(find.textContaining('Pro'), findsWidgets);
     expect(find.textContaining('Active'), findsOneWidget);
 
-    await tester.tap(find.text('Plan & billing'));
+    await tester.tap(find.byKey(const ValueKey('profile-entry-plan')));
     await tester.pumpAndSettle();
     expect(find.text('Plan & billing screen'), findsOneWidget);
   });
