@@ -5,21 +5,17 @@ class SubscriptionPlanDetails {
   final SubscriptionPlan plan;
   final String title;
   final String description;
-  final int? monthlyPriceInr;
   final int? workspaceLimit;
 
   const SubscriptionPlanDetails({
     required this.plan,
     required this.title,
     required this.description,
-    this.monthlyPriceInr,
     this.workspaceLimit,
   });
 }
 
 abstract final class SubscriptionPlanCatalog {
-  static const proMonthlyInr = 1499;
-
   static const List<SubscriptionPlanDetails> all = [
     SubscriptionPlanDetails(
       plan: SubscriptionPlan.free,
@@ -31,7 +27,6 @@ abstract final class SubscriptionPlanCatalog {
       plan: SubscriptionPlan.pro,
       title: 'Pro',
       description: 'Unlimited workspaces',
-      monthlyPriceInr: proMonthlyInr,
     ),
   ];
 

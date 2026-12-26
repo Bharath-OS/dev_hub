@@ -40,6 +40,7 @@ from github_app.callables import (  # noqa: E402,F401
 
 from subscriptions.razorpay_subscription import (  # noqa: E402,F401
     create_razorpay_subscription,
+    list_subscription_plans,
     razorpay_webhook,
 )
 

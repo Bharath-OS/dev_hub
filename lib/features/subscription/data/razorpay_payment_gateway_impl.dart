@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dev_hub/features/subscription/data/datasource/subscription_callable_datasource.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_config.dart';
+import 'package:dev_hub/features/subscription/domain/razorpay_checkout_options.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -28,12 +29,15 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   }
 
   @override
-  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout() async {
+  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
+    required String planId,
+    required String customerContact,
+  }) async {
     if (!RazorpayConfig.isConfigured) {
       return left('Payments not configured yet');
     }
     try {
-      final data = await _callable.createRazorpaySubscription();
+      final data = await _callable.createRazorpaySubscription(planId: planId);
       if (data['configured'] == false) {
         return left(
           (data['message'] as String?) ?? 'Payments not configured yet',
@@ -49,13 +53,19 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
         RazorpayCheckoutRequest(
           subscriptionId: subscriptionId,
           keyId: keyId,
+          planId: planId,
+          planDescription: 'DevHub Pro subscription',
           customerName: user?.displayName ?? 'DevHub user',
           customerEmail: user?.email ?? '',
+          customerContact: customerContact,
         ),
       );
     } on FirebaseFunctionsException catch (e) {
       if (e.code == 'failed-precondition') {
         return left(e.message ?? 'Payments not configured yet');
+      }
+      if (e.code == 'invalid-argument') {
+        return left(e.message ?? 'Unknown subscription plan');
       }
       return left(e.message ?? 'Could not start payment');
     } catch (e) {
@@ -68,13 +78,15 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
     RazorpayCheckoutRequest request,
   ) async {
     _checkoutCompleter = Completer<RazorpayCheckoutResult>();
-    _razorpay.open({
-      'key': request.keyId,
-      'subscription_id': request.subscriptionId,
-      'name': 'DevHub Pro',
-      'description': 'Unlimited workspaces',
-      'prefill': {'name': request.customerName, 'email': request.customerEmail},
-    });
+    final options = RazorpayCheckoutOptions.forSubscription(
+      keyId: request.keyId,
+      subscriptionId: request.subscriptionId,
+      customerName: request.customerName,
+      customerEmail: request.customerEmail,
+      customerContact: request.customerContact,
+      description: request.planDescription,
+    );
+    _razorpay.open(options);
     return _checkoutCompleter!.future;
   }
 
@@ -94,13 +106,29 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   }
 
   void _onError(dynamic response) {
-    final message = response is PaymentFailureResponse
-        ? response.message
-        : 'Payment failed';
+    if (response is PaymentFailureResponse) {
+      final code = response.code;
+      if (code == 2) {
+        _complete(
+          const RazorpayCheckoutResult(
+            outcome: RazorpayCheckoutOutcome.cancelled,
+            message: 'Payment cancelled',
+          ),
+        );
+        return;
+      }
+      _complete(
+        RazorpayCheckoutResult(
+          outcome: RazorpayCheckoutOutcome.failure,
+          message: response.message ?? 'Payment failed',
+        ),
+      );
+      return;
+    }
     _complete(
-      RazorpayCheckoutResult(
+      const RazorpayCheckoutResult(
         outcome: RazorpayCheckoutOutcome.failure,
-        message: message ?? 'Payment failed',
+        message: 'Payment failed',
       ),
     );
   }
@@ -117,7 +145,10 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
 
 class NoOpRazorpayPaymentGateway implements RazorpayPaymentGateway {
   @override
-  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout() async {
+  Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
+    required String planId,
+    required String customerContact,
+  }) async {
     return left('Payments not configured yet');
   }
 
