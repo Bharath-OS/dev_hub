@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -84,6 +85,7 @@ Widget _host({
   required StakeholderRepository repo,
   required AuthBloc auth,
   GoRouter? router,
+  ThemeData? theme,
 }) {
   final scope = ProviderScope(
     overrides: [
@@ -100,8 +102,11 @@ Widget _host({
     child: BlocProvider<AuthBloc>.value(
       value: auth,
       child: router == null
-          ? MaterialApp(home: Scaffold(body: child))
-          : MaterialApp.router(routerConfig: router),
+          ? MaterialApp(
+              theme: theme,
+              home: Scaffold(body: child),
+            )
+          : MaterialApp.router(theme: theme, routerConfig: router),
     ),
   );
   return scope;
@@ -204,4 +209,28 @@ void main() {
       AppRoutePaths.workspaceStakeholders(workspace.id),
     );
   });
+
+  testWidgets(
+    'quick entry card surface follows dark theme via AppColors.cardOf',
+    (tester) async {
+      await tester.pumpWidget(
+        _host(
+          auth: auth,
+          repo: repo,
+          theme: ThemeData.dark(useMaterial3: true),
+          child: WorkspaceStakeholdersQuickEntry(workspace: _workspace()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final entryContext = tester.element(
+        find.byType(WorkspaceStakeholdersQuickEntry),
+      );
+      final card = tester
+          .widgetList<Material>(find.byType(Material))
+          .firstWhere((m) => m.color == AppColors.cardOf(entryContext));
+      expect(card.color, isNot(AppColors.white));
+      expect(card.color, AppColors.cardOf(entryContext));
+    },
+  );
 }
