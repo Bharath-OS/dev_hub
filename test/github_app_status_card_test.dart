@@ -5,6 +5,7 @@ import 'package:dev_hub/features/github_app/domain/repository/github_app_reposit
 import 'package:dev_hub/features/github_app/domain/usecases/github_app_usecases.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
+import 'package:dev_hub/shared/presentation/widgets/primary_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,7 +63,10 @@ void main() {
       find.text('GitHub App not linked to this workspace'),
       findsOneWidget,
     );
-    expect(find.text('Connect GitHub App'), findsOneWidget);
+    expect(
+      find.widgetWithText(PrimaryButton, 'Connect GitHub App'),
+      findsOneWidget,
+    );
     expect(find.text('Refresh status'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

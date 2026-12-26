@@ -66,20 +66,15 @@ class GitHubAppInstallationEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        installationId,
-        accountLogin,
-        accountType,
-        status,
-        repositorySelection,
-        accessibleRepositories,
-        pendingNewPermissions,
-        updatedAt,
-      ];
+    installationId,
+    accountLogin,
+    accountType,
+    status,
+    repositorySelection,
+    accessibleRepositories,
+    pendingNewPermissions,
+    updatedAt,
+  ];
 }
 
-enum GitHubRepoConnectionStatus {
-  connected,
-  disconnected,
-  noAccess,
-  unknown,
-}
+enum GitHubRepoConnectionStatus { connected, disconnected, noAccess, unknown }

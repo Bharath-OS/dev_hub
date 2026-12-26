@@ -9,10 +9,7 @@ class GitHubAppRepositoryImpl implements GitHubAppRepository {
   final GitHubAppFirestoreDatasource _firestore;
   final GitHubAppRemoteDatasource _remote;
 
-  GitHubAppRepositoryImpl({
-    required this._firestore,
-    required this._remote,
-  });
+  GitHubAppRepositoryImpl({required this._firestore, required this._remote});
 
   @override
   Stream<GitHubAppInstallationEntity> watchInstallation(String workspaceId) {

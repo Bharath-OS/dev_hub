@@ -15,8 +15,9 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final installationAsync =
-        ref.watch(githubAppInstallationProvider(team.workspaceId));
+    final installationAsync = ref.watch(
+      githubAppInstallationProvider(team.workspaceId),
+    );
     final installation =
         installationAsync.value ?? const GitHubAppInstallationEntity();
 
@@ -33,22 +34,26 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
     Color bg = AppColors.warningContainer;
     Color fg = AppColors.onWarningContainer;
 
-    if (installation.status == GitHubAppInstallationStatus.pendingNewPermissions) {
+    if (installation.status ==
+        GitHubAppInstallationStatus.pendingNewPermissions) {
       message = 'Accept updated GitHub App permissions to resume task sync.';
       action = () => context.openGitHubAppSettings(team.workspaceId);
       actionLabel = 'Review permissions';
       bg = AppColors.infoContainer;
       fg = AppColors.onInfoContainer;
-    } else if (installation.status == GitHubAppInstallationStatus.pendingApproval) {
+    } else if (installation.status ==
+        GitHubAppInstallationStatus.pendingApproval) {
       message = 'Ask your organization admin to approve Dev Hub on GitHub.';
       bg = AppColors.infoContainer;
       fg = AppColors.onInfoContainer;
     } else if (connection == GitHubRepoConnectionStatus.disconnected ||
         connection == GitHubRepoConnectionStatus.noAccess ||
         !repoAccessible) {
-      message = 'Repository disconnected — reconnect the GitHub App or grant access.';
+      message =
+          'Repository disconnected — reconnect the GitHub App or grant access.';
       action = () => context.openGitHubAppSettings(team.workspaceId);
-    } else if (installation.status == GitHubAppInstallationStatus.notConnected ||
+    } else if (installation.status ==
+            GitHubAppInstallationStatus.notConnected ||
         installation.status == GitHubAppInstallationStatus.disconnected) {
       message = 'GitHub App not connected — task sync is paused.';
       action = () => context.openGitHubAppSettings(team.workspaceId);
@@ -82,7 +87,9 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
                   onPressed: action,
                   child: Text(
                     actionLabel,
-                    style: AppTextStyles.bodyMedium.copyWith(color: AppColors.primary),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
               IconButton(
@@ -97,9 +104,9 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
                       );
                   if (!context.mounted) return;
                   if (error != null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(error)),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(error)));
                   }
                 },
                 icon: const Icon(Icons.sync, color: AppColors.primary),
