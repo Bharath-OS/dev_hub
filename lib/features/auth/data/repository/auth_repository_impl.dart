@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repository/auth_repository.dart';
+import '../../domain/github_auth_failure_messages.dart';
 import '../../domain/session_user_resolver.dart';
 import '../datasource/local/auth_local_database_interface.dart';
 import '../datasource/remote/auth_remote_data_source.dart';
@@ -104,7 +105,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return right(userToSave);
     } catch (e) {
       if (e is Failure) return left(e);
-      return left(Failure(e.toString()));
+      return left(Failure(githubAuthFailureMessage(e)));
     }
   }
 
