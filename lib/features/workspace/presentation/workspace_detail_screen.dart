@@ -327,6 +327,10 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
               appBar: WorkspaceDetailAppBar(
                 workspace: workspace,
                 canManageWorkspace: canCreateTeam,
+                canLeaveWorkspace: !canCreateTeam,
+                leaveUserId: widget.userId,
+                leaveUserRole: 'member',
+                leaveGithubUsername: widget.gitHubUsername,
               ),
               floatingActionButton: canCreateTeam && _tabController.index == 1
                   ? FloatingActionButton.extended(
@@ -373,6 +377,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                                         _openMilestones(workspace),
                                     onCreateTeam: () =>
                                         _showCreateTeamSheet(workspace),
+                                    onOpenTeams: () =>
+                                        _tabController.animateTo(1),
                                   ),
                                   _WorkspaceTeamsTab(
                                     teams: teams,
@@ -550,21 +556,39 @@ class _WorkspaceTeamsTab extends StatelessWidget {
                                   itemBuilder: (_) => [
                                     PopupMenuItem(
                                       value: 'edit',
-                                      child: Text(
-                                        'Edit',
-                                        style: AppTextStyles.caption.copyWith(
+                                      child: ListTile(
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: Icon(
+                                          Icons.edit_outlined,
+                                          size: 20,
                                           color: AppColors.headingOf(context),
-                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        title: Text(
+                                          'Edit team',
+                                          style: AppTextStyles.caption.copyWith(
+                                            color: AppColors.headingOf(context),
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
                                       ),
                                     ),
                                     PopupMenuItem(
                                       value: 'delete',
-                                      child: Text(
-                                        'Delete',
-                                        style: AppTextStyles.caption.copyWith(
+                                      child: ListTile(
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: const Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 20,
                                           color: AppColors.error,
-                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        title: Text(
+                                          'Delete team',
+                                          style: AppTextStyles.caption.copyWith(
+                                            color: AppColors.error,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -641,7 +665,7 @@ class _ListPanel extends StatelessWidget {
           border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: AppColors.black.withValues(alpha: 0.03),
+              color: AppColors.shadowSubtle,
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),

@@ -16,13 +16,23 @@ class WorkspaceDetailAppBar extends StatelessWidget
     implements PreferredSizeWidget {
   final WorkspaceEntity workspace;
 
-  /// Workspace admins only: shows Edit / Delete. Everyone sees Details.
+  /// Workspace admins only: shows Edit / Delete. Everyone sees Members & details.
   final bool canManageWorkspace;
+
+  /// Non-admins: shows Leave workspace with icon + label.
+  final bool canLeaveWorkspace;
+  final String leaveUserId;
+  final String leaveUserRole;
+  final String leaveGithubUsername;
 
   const WorkspaceDetailAppBar({
     super.key,
     required this.workspace,
     required this.canManageWorkspace,
+    this.canLeaveWorkspace = false,
+    this.leaveUserId = '',
+    this.leaveUserRole = 'member',
+    this.leaveGithubUsername = '',
   });
 
   String _getInitials(String name) {
@@ -35,6 +45,14 @@ class WorkspaceDetailAppBar extends StatelessWidget
     return name.toUpperCase();
   }
 
+  String get _repoLabel {
+    if (workspace.repositoryName.isEmpty) return 'No repository linked';
+    if (workspace.repositoryName.startsWith('http')) {
+      return workspace.repositoryName;
+    }
+    return 'github.com/${workspace.repositoryName}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasAvatar =
@@ -44,10 +62,65 @@ class WorkspaceDetailAppBar extends StatelessWidget
       backgroundColor: AppColors.cardOf(context),
       elevation: 0,
       scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
+      // Keep title between leading and actions so it flexes/ellipsizes on
+      // narrow phones (390px) instead of overflowing past the menu.
+      titleSpacing: AppSpacing.sm,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => context.pop(),
+      ),
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primaryContainer,
+              borderRadius: AppRadius.smBorderRadius,
+            ),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            child: hasAvatar
+                ? CachedNetworkImage(
+                    imageUrl: workspace.avatarUrl!,
+                    fit: BoxFit.cover,
+                    width: 36,
+                    height: 36,
+                    placeholder: (context, url) =>
+                        _Initials(text: _getInitials(workspace.name)),
+                    errorWidget: (context, url, error) =>
+                        _Initials(text: _getInitials(workspace.name)),
+                  )
+                : _Initials(text: _getInitials(workspace.name)),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  workspace.name,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.headingOf(context),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  _repoLabel,
+                  style: AppTextStyles.captionSmall.copyWith(
+                    color: AppColors.mutedOf(context),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       actions: [
         PopupMenuButton<String>(
@@ -80,6 +153,23 @@ class WorkspaceDetailAppBar extends StatelessWidget
                   DeleteWorkspaceEvent(workspace),
                 );
               }
+            } else if (option == 'leave') {
+              final result = await showAlertDialog(
+                context: context,
+                title: 'Leave Workspace',
+                description: 'Do you really want to leave from this workspace?',
+              );
+              if (result == true && context.mounted) {
+                context.read<WorkspaceActionBloc>().add(
+                  LeaveFromTheWorkspaceEvent(
+                    userId: leaveUserId,
+                    userRole: leaveUserRole,
+                    workspaceId: workspace.id,
+                    repoName: workspace.repositoryName,
+                    gitHubUsername: leaveGithubUsername,
+                  ),
+                );
+              }
             }
           },
           itemBuilder: (BuildContext context) => [
@@ -89,7 +179,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.info_outline_rounded, size: 22),
-                title: Text('Details'),
+                title: Text('Members & details'),
               ),
             ),
             if (canManageWorkspace) ...[
@@ -108,122 +198,46 @@ class WorkspaceDetailAppBar extends StatelessWidget
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.edit_outlined, size: 22),
-                  title: Text('Edit'),
+                  title: Text('Edit workspace'),
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(
+                  leading: const Icon(
                     Icons.delete_outline_rounded,
                     size: 22,
                     color: AppColors.error,
                   ),
                   title: Text(
-                    'Delete',
-                    style: TextStyle(color: AppColors.error),
+                    'Delete workspace',
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.error,
+                    ),
                   ),
                 ),
               ),
             ],
+            if (canLeaveWorkspace)
+              const PopupMenuItem(
+                value: 'leave',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.logout_rounded, size: 22),
+                  title: Text('Leave workspace'),
+                ),
+              ),
           ],
         ),
       ],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(72),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            0,
-            AppSpacing.md,
-            12,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: AppRadius.mdBorderRadius,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryContainer.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                alignment: Alignment.center,
-                child: hasAvatar
-                    ? CachedNetworkImage(
-                        imageUrl: workspace.avatarUrl!,
-                        fit: BoxFit.cover,
-                        width: 52,
-                        height: 52,
-                        placeholder: (context, url) =>
-                            _Initials(text: _getInitials(workspace.name)),
-                        errorWidget: (context, url, error) =>
-                            _Initials(text: _getInitials(workspace.name)),
-                      )
-                    : _Initials(text: _getInitials(workspace.name)),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      workspace.name,
-                      style: AppTextStyles.heading.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.headingOf(context),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.code_rounded,
-                          size: 14,
-                          color: AppColors.mutedOf(context),
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            workspace.repositoryName.startsWith('http')
-                                ? workspace.repositoryName
-                                : 'github.com/${workspace.repositoryName}',
-                            style: AppTextStyles.caption.copyWith(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.mutedOf(context),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 72);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }
 
 class _Initials extends StatelessWidget {
@@ -238,10 +252,9 @@ class _Initials extends StatelessWidget {
       child: Center(
         child: Text(
           text,
-          style: AppTextStyles.title.copyWith(
+          style: AppTextStyles.captionSmall.copyWith(
             color: AppColors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 18,
           ),
         ),
       ),

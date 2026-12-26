@@ -3,13 +3,18 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
+import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/invite_member_sheet.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
+import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
+import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -81,6 +86,51 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
       return true;
     }
     return false;
+  }
+
+  bool get _canManageWorkspace {
+    final id = _myGithubId;
+    if (id == null) return false;
+    return AccessControl.isWorkspaceAdmin(
+      workspace: widget.workspace,
+      githubId: id,
+    );
+  }
+
+  bool get _canLeaveWorkspace {
+    final id = _myGithubId;
+    if (id == null) return false;
+    return !AccessControl.isWorkspaceAdmin(
+      workspace: widget.workspace,
+      githubId: id,
+    );
+  }
+
+  void _openInvite() {
+    CustomBottomSheet.show(
+      context: context,
+      child: InviteMemberSheet(workspace: widget.workspace),
+    );
+  }
+
+  Future<void> _confirmLeave() async {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+    final result = await showAlertDialog(
+      context: context,
+      title: 'Leave Workspace',
+      description: 'Do you really want to leave from this workspace?',
+    );
+    if (result != true || !mounted) return;
+    context.read<WorkspaceActionBloc>().add(
+      LeaveFromTheWorkspaceEvent(
+        userId: '${auth.user.githubId}',
+        userRole: auth.user.currentRole ?? 'member',
+        workspaceId: widget.workspace.id,
+        repoName: widget.workspace.repositoryName,
+        gitHubUsername: auth.user.githubUsername,
+      ),
+    );
   }
 
   List<MemberEntity> _sortedMembers(List<MemberEntity> members) {
@@ -354,25 +404,51 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
               // Members
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Members',
-                      style: AppTextStyles.caption.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.mutedOf(context),
-                        letterSpacing: 0.2,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'Members',
+                          style: AppTextStyles.caption.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.mutedOf(context),
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (members.isNotEmpty)
+                          Text(
+                            '${members.length}',
+                            style: AppTextStyles.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.surfaceTint,
+                            ),
+                          ),
+                      ],
                     ),
-                    const Spacer(),
-                    if (members.isNotEmpty)
-                      Text(
-                        '${members.length}',
-                        style: AppTextStyles.caption.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.surfaceTint,
+                    if (_canManageWorkspace) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _openInvite,
+                          icon: const Icon(Icons.person_add_outlined, size: 18),
+                          label: Text(
+                            'Invite Member',
+                            style: AppTextStyles.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -417,6 +493,22 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                     ],
                   ),
                 ),
+              if (_canLeaveWorkspace) ...[
+                const SizedBox(height: AppSpacing.md),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: OutlinedButton.icon(
+                    onPressed: _confirmLeave,
+                    icon: const Icon(Icons.logout_rounded, size: 18),
+                    label: const Text('Leave workspace'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                      side: const BorderSide(color: AppColors.error),
+                      minimumSize: const Size.fromHeight(44),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 40),
             ],
           );

@@ -121,13 +121,13 @@ class _ProgressSummaryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final chipBackground = isDark
-        ? const Color(0xFF2C2868)
+        ? AppColors.hubTasksHeaderDark
         : AppColors.primaryFixed;
     final chipForeground = isDark
-        ? const Color(0xFFE8E6FF)
+        ? AppColors.hubTasksOnHeaderDark
         : AppColors.onPrimaryFixed;
     final chipAccent = isDark
-        ? const Color(0xFFC3C0FF)
+        ? AppColors.hubTasksAccentDark
         : AppColors.primaryContainer;
 
     return Semantics(
