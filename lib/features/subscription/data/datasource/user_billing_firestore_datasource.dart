@@ -3,13 +3,24 @@ import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 
 class UserBillingFirestoreDatasource {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestore;
+  final Stream<UserBillingSnapshot>? _billingStreamOverride;
 
   UserBillingFirestoreDatasource({FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance,
+      _billingStreamOverride = null;
+
+  UserBillingFirestoreDatasource.forStream(
+    Stream<UserBillingSnapshot> stream,
+  ) : _firestore = null,
+      _billingStreamOverride = stream;
 
   Stream<UserBillingSnapshot> watchBilling(String firebaseUid) {
-    return _firestore.collection('Users').doc(firebaseUid).snapshots().map((
+    final override = _billingStreamOverride;
+    if (override != null) {
+      return override;
+    }
+    return _firestore!.collection('Users').doc(firebaseUid).snapshots().map((
       snap,
     ) {
       final data = snap.data();
