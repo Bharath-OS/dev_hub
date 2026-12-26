@@ -32,53 +32,36 @@ class _Repo implements GitHubAppRepository {
   @override
   Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
     String workspaceId,
-  ) async =>
-      right(const GitHubAppInstallationModel());
+  ) async => right(const GitHubAppInstallationModel());
 
   @override
   Future<Either<Failure, int>> syncTeam({
     required String workspaceId,
     required String teamId,
-  }) async =>
-      right(0);
+  }) async => right(0);
 }
 
 TeamModel _team() => TeamModel(
-      id: 7,
-      workspaceId: 'ws-1',
-      orgName: 'acme',
-      name: 'Platform',
-      description: '',
-      avatarUrl: '',
-      githubTeamSlug: 'platform',
-      githubRepoName: 'app',
-      githubRepoFullName: 'acme/app',
-      githubRepoId: 9,
-      createdAt: DateTime.utc(2026),
-      updatedAt: DateTime.utc(2026),
-      membersIds: const ['1'],
-      teamLeadIds: const ['1'],
-      privacy: 'closed',
-      permission: 'push',
-      memberCount: 1,
-      repoCount: 1,
-      githubRepoConnectionStatus: GitHubRepoConnectionStatus.connected,
-    );
-
-List<Override> _overrides(_Repo repo) => [
-      watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
-        WatchGitHubAppInstallationUseCase(repo),
-      ),
-      prepareGitHubAppInstallUseCaseProvider.overrideWithValue(
-        PrepareGitHubAppInstallUseCase(repo),
-      ),
-      refreshGitHubAppInstallationUseCaseProvider.overrideWithValue(
-        RefreshGitHubAppInstallationUseCase(repo),
-      ),
-      syncTeamGitHubUseCaseProvider.overrideWithValue(
-        SyncTeamGitHubUseCase(repo),
-      ),
-    ];
+  id: 7,
+  workspaceId: 'ws-1',
+  orgName: 'acme',
+  name: 'Platform',
+  description: '',
+  avatarUrl: '',
+  githubTeamSlug: 'platform',
+  githubRepoName: 'app',
+  githubRepoFullName: 'acme/app',
+  githubRepoId: 9,
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+  membersIds: const ['1'],
+  teamLeadIds: const ['1'],
+  privacy: 'closed',
+  permission: 'push',
+  memberCount: 1,
+  repoCount: 1,
+  githubRepoConnectionStatus: GitHubRepoConnectionStatus.connected,
+);
 
 GoRouter _router(Widget home) {
   return GoRouter(
@@ -114,7 +97,11 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: _overrides(repo),
+        overrides: [
+          watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
+            WatchGitHubAppInstallationUseCase(repo),
+          ),
+        ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
@@ -135,16 +122,10 @@ void main() {
   testWidgets('repo link entry shows icon+label and opens GitHub App', (
     tester,
   ) async {
-    final repo = _Repo();
     final router = _router(GitHubRepoLinkEntry(team: _team()));
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: _overrides(repo),
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
     expect(find.text('Linked repository'), findsOneWidget);
@@ -159,18 +140,12 @@ void main() {
   testWidgets('issues entry shows icon+label and opens team tasks', (
     tester,
   ) async {
-    final repo = _Repo();
     final router = _router(
       GitHubIssuesEntry(team: _team(), githubUsername: 'sam'),
     );
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: _overrides(repo),
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
     expect(find.text('Issues & tasks'), findsOneWidget);
@@ -184,20 +159,14 @@ void main() {
   testWidgets('pull requests entry shows icon+label and opens team chat', (
     tester,
   ) async {
-    final repo = _Repo();
     final router = _router(GitHubPullRequestsEntry(team: _team()));
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: _overrides(repo),
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
     expect(find.text('Pull requests'), findsOneWidget);
-    expect(find.byIcon(Icons.merge_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.merge_type_outlined), findsOneWidget);
 
     await tester.tap(find.text('Pull requests'));
     await tester.pumpAndSettle();
@@ -215,7 +184,11 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: _overrides(repo),
+        overrides: [
+          watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
+            WatchGitHubAppInstallationUseCase(repo),
+          ),
+        ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
