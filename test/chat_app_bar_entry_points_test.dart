@@ -26,7 +26,7 @@ TeamModel _team() => TeamModel(
 );
 
 void main() {
-  testWidgets('ChatAppBar exposes labeled call and notification entries', (
+  testWidgets('ChatAppBar exposes labeled call entries and mute in overflow', (
     tester,
   ) async {
     var voice = 0;
@@ -48,21 +48,22 @@ void main() {
 
     expect(find.byKey(TeamCallEntryActions.voiceKey), findsOneWidget);
     expect(find.byKey(TeamCallEntryActions.videoKey), findsOneWidget);
-    expect(find.byKey(TeamNotificationsEntryButton.entryKey), findsOneWidget);
     expect(find.byTooltip(TeamCallEntryActions.voiceTooltip), findsOneWidget);
     expect(find.byTooltip(TeamCallEntryActions.videoTooltip), findsOneWidget);
-    expect(
-      find.byTooltip(TeamNotificationsEntryButton.muteTooltip),
-      findsOneWidget,
-    );
+    // Mute is labeled in the overflow menu to keep the toolbar narrow.
+    expect(find.byKey(TeamNotificationsEntryButton.entryKey), findsNothing);
 
     await tester.tap(find.byKey(TeamCallEntryActions.voiceKey));
     await tester.tap(find.byKey(TeamCallEntryActions.videoKey));
-    await tester.tap(find.byKey(TeamNotificationsEntryButton.entryKey));
     await tester.pump();
-
     expect(voice, 1);
     expect(video, 1);
+
+    await tester.tap(find.byTooltip('More team options'));
+    await tester.pumpAndSettle();
+    expect(find.text(TeamNotificationsEntryButton.muteTooltip), findsOneWidget);
+    await tester.tap(find.text(TeamNotificationsEntryButton.muteTooltip));
+    await tester.pumpAndSettle();
     expect(mute, 1);
   });
 }

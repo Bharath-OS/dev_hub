@@ -51,6 +51,10 @@ void main() {
         'taskId': '99',
       });
       expect(intent, isA<TaskNotificationIntent>());
+      final task = intent! as TaskNotificationIntent;
+      expect(task.workspaceId, 'ws1');
+      expect(task.teamId, '3');
+      expect(task.taskId, '99');
     });
 
     test('parses task_completed', () {
@@ -129,6 +133,10 @@ void main() {
         'callId': 'call-9',
       });
       expect(intent, isA<IncomingCallNotificationIntent>());
+      final call = intent! as IncomingCallNotificationIntent;
+      expect(call.workspaceId, 'ws1');
+      expect(call.teamId, '3');
+      expect(call.callId, 'call-9');
     });
 
     test('parses incoming_call snake_case call id', () {
