@@ -20,7 +20,10 @@ final class MemberOnlyRouteExtra {
   final UserEntity user;
   final GitHubOrgInfo? selectedOrg;
 
-  const MemberOnlyRouteExtra({required this.user, this.selectedOrg});
+  const MemberOnlyRouteExtra({
+    required this.user,
+    this.selectedOrg,
+  });
 }
 
 final class TeamChatRouteExtra {
@@ -64,7 +67,10 @@ final class CallRouteExtra {
   final TeamCallEntity call;
   final String localFirebaseUid;
 
-  const CallRouteExtra({required this.call, required this.localFirebaseUid});
+  const CallRouteExtra({
+    required this.call,
+    required this.localFirebaseUid,
+  });
 }
 
 final class ImageViewerRouteExtra {

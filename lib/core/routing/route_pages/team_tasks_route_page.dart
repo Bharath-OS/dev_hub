@@ -20,9 +20,8 @@ class TeamTasksRoutePage extends StatelessWidget {
     final extra = GoRouterState.of(context).extra;
     if (extra is TeamScopedRouteExtra) {
       final auth = context.read<AuthBloc>().state;
-      final username = auth is AuthenticatedState
-          ? auth.user.githubUsername
-          : '';
+      final username =
+          auth is AuthenticatedState ? auth.user.githubUsername : '';
       return TeamTasksScreen(
         team: extra.team,
         githubUsername: username,

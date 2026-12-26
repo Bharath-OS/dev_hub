@@ -16,10 +16,15 @@ extension AppNavigation on BuildContext {
   void goChooseOrg(UserEntity user) =>
       go(AppRoutePaths.chooseOrg, extra: ChooseOrgRouteExtra(user));
 
-  void goNoOrganization(UserEntity user) =>
-      go(AppRoutePaths.noOrganization, extra: NoOrganizationRouteExtra(user));
+  void goNoOrganization(UserEntity user) => go(
+        AppRoutePaths.noOrganization,
+        extra: NoOrganizationRouteExtra(user),
+      );
 
-  void goMemberOnly({required UserEntity user, GitHubOrgInfo? selectedOrg}) =>
+  void goMemberOnly({
+    required UserEntity user,
+    GitHubOrgInfo? selectedOrg,
+  }) =>
       go(
         AppRoutePaths.memberOnly,
         extra: MemberOnlyRouteExtra(user: user, selectedOrg: selectedOrg),
@@ -29,24 +34,27 @@ extension AppNavigation on BuildContext {
       push(AppRoutePaths.workspace(workspaceId));
 
   void openWorkspaceInfo(WorkspaceEntity workspace) => push(
-    AppRoutePaths.workspaceInfo(workspace.id),
-    extra: WorkspaceScopedRouteExtra(workspace),
-  );
+        AppRoutePaths.workspaceInfo(workspace.id),
+        extra: WorkspaceScopedRouteExtra(workspace),
+      );
 
   void openWorkspaceMilestones(WorkspaceEntity workspace) => push(
-    AppRoutePaths.workspaceMilestones(workspace.id),
-    extra: WorkspaceScopedRouteExtra(workspace),
-  );
+        AppRoutePaths.workspaceMilestones(workspace.id),
+        extra: WorkspaceScopedRouteExtra(workspace),
+      );
 
   void openWorkspaceStakeholders(WorkspaceEntity workspace) => push(
-    AppRoutePaths.workspaceStakeholders(workspace.id),
-    extra: WorkspaceScopedRouteExtra(workspace),
-  );
+        AppRoutePaths.workspaceStakeholders(workspace.id),
+        extra: WorkspaceScopedRouteExtra(workspace),
+      );
 
   void openGitHubAppSettings(String workspaceId) =>
       push(AppRoutePaths.workspaceGitHubApp(workspaceId));
 
-  void openTeamChat({required TeamEntity team, WorkspaceEntity? workspace}) =>
+  void openTeamChat({
+    required TeamEntity team,
+    WorkspaceEntity? workspace,
+  }) =>
       push(
         AppRoutePaths.teamChat(
           workspaceId: team.workspaceId,
@@ -58,72 +66,80 @@ extension AppNavigation on BuildContext {
   Future<Object?> openTeamInfo({
     required TeamEntity team,
     required WorkspaceEntity workspace,
-  }) => push(
-    AppRoutePaths.teamInfo(
-      workspaceId: team.workspaceId,
-      teamId: team.id.toString(),
-    ),
-    extra: TeamScopedRouteExtra(team: team, workspace: workspace),
-  );
+  }) =>
+      push(
+        AppRoutePaths.teamInfo(
+          workspaceId: team.workspaceId,
+          teamId: team.id.toString(),
+        ),
+        extra: TeamScopedRouteExtra(team: team, workspace: workspace),
+      );
 
   void openTeamTasks({
     required TeamEntity team,
     WorkspaceEntity? workspace,
     required String githubUsername,
     bool initialBoardView = false,
-  }) => push(
-    AppRoutePaths.teamTasks(
-      workspaceId: team.workspaceId,
-      teamId: team.id.toString(),
-    ),
-    extra: TeamScopedRouteExtra(
-      team: team,
-      workspace: workspace,
-      initialBoardView: initialBoardView,
-    ),
-  );
+  }) =>
+      push(
+        AppRoutePaths.teamTasks(
+          workspaceId: team.workspaceId,
+          teamId: team.id.toString(),
+        ),
+        extra: TeamScopedRouteExtra(
+          team: team,
+          workspace: workspace,
+          initialBoardView: initialBoardView,
+        ),
+      );
 
   void openTaskDetail({
     required TeamEntity team,
     required TasksEntity task,
     required String githubUsername,
-  }) => push(
-    AppRoutePaths.teamTaskDetail(
-      workspaceId: team.workspaceId,
-      teamId: team.id.toString(),
-      taskId: task.id,
-    ),
-    extra: TaskDetailRouteExtra(
-      team: team,
-      task: task,
-      githubUsername: githubUsername,
-    ),
-  );
+  }) =>
+      push(
+        AppRoutePaths.teamTaskDetail(
+          workspaceId: team.workspaceId,
+          teamId: team.id.toString(),
+          taskId: task.id,
+        ),
+        extra: TaskDetailRouteExtra(
+          team: team,
+          task: task,
+          githubUsername: githubUsername,
+        ),
+      );
 
   Future<void> openOutgoingCall({
     required TeamCallEntity call,
     required String localFirebaseUid,
-  }) => push(
-    AppRoutePaths.callOutgoing,
-    extra: CallRouteExtra(call: call, localFirebaseUid: localFirebaseUid),
-  );
+  }) =>
+      push(
+        AppRoutePaths.callOutgoing,
+        extra: CallRouteExtra(call: call, localFirebaseUid: localFirebaseUid),
+      );
 
   Future<void> openIncomingCall({
     required TeamCallEntity call,
     required String localFirebaseUid,
-  }) => push(
-    AppRoutePaths.callIncoming,
-    extra: CallRouteExtra(call: call, localFirebaseUid: localFirebaseUid),
-  );
+  }) =>
+      push(
+        AppRoutePaths.callIncoming,
+        extra: CallRouteExtra(call: call, localFirebaseUid: localFirebaseUid),
+      );
 
   void openActiveCall({
     required TeamCallEntity call,
     required String localFirebaseUid,
-  }) => pushReplacement(
-    AppRoutePaths.callActive,
-    extra: CallRouteExtra(call: call, localFirebaseUid: localFirebaseUid),
-  );
+  }) =>
+      pushReplacement(
+        AppRoutePaths.callActive,
+        extra: CallRouteExtra(call: call, localFirebaseUid: localFirebaseUid),
+      );
 
-  void openImageViewer(String imageUrl) =>
-      push(AppRoutePaths.mediaImage, extra: ImageViewerRouteExtra(imageUrl));
+  void openImageViewer(String imageUrl) => push(
+        AppRoutePaths.mediaImage,
+        extra: ImageViewerRouteExtra(imageUrl),
+      );
 }

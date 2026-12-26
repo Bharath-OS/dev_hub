@@ -78,7 +78,6 @@ class WorkspaceProgressHeader extends StatelessWidget {
                     label: Text(
                       'Milestones',
                       style: AppTextStyles.caption.copyWith(
-                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
