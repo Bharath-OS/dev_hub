@@ -31,4 +31,19 @@ void main() {
     expect(restored.pushEnabled, isFalse);
     expect(restored.mutedTeamChatKeys, {'ws|1'});
   });
+
+  test('toUserFields writes pushNotificationsEnabled for Cloud Functions', () {
+    // Must match functions/notifications.py `_push_enabled` field name.
+    const prefs = NotificationPreferences(pushEnabled: false);
+    expect(
+      prefs.toUserFields(),
+      containsPair('pushNotificationsEnabled', false),
+    );
+
+    const enabled = NotificationPreferences(pushEnabled: true);
+    expect(
+      enabled.toUserFields()['pushNotificationsEnabled'],
+      isTrue,
+    );
+  });
 }
