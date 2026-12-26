@@ -10,9 +10,8 @@ class UserBillingFirestoreDatasource {
     : _firestore = firestore ?? FirebaseFirestore.instance,
       _billingStreamOverride = null;
 
-  UserBillingFirestoreDatasource.forStream(
-    Stream<UserBillingSnapshot> stream,
-  ) : _firestore = null,
+  UserBillingFirestoreDatasource.forStream(Stream<UserBillingSnapshot> stream)
+    : _firestore = null,
       _billingStreamOverride = stream;
 
   Stream<UserBillingSnapshot> watchBilling(String firebaseUid) {

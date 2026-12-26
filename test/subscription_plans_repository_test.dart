@@ -40,9 +40,9 @@ void main() {
   });
 
   test('returns left when plans list missing', () async {
-    when(() => datasource.listSubscriptionPlans()).thenAnswer(
-      (_) async => {'plans': 'bad'},
-    );
+    when(
+      () => datasource.listSubscriptionPlans(),
+    ).thenAnswer((_) async => {'plans': 'bad'});
 
     final result = await repository.fetchPlans();
     expect(result.isLeft(), isTrue);

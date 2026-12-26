@@ -18,7 +18,7 @@ void main() {
     required Size viewSize,
   }) {
     final controller = phone ?? TextEditingController();
-  return MaterialApp(
+    return MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(size: viewSize),
         child: Scaffold(

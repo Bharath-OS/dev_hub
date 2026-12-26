@@ -41,9 +41,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          userBillingSnapshotProvider('uid-1').overrideWith(
-            (ref, _) => Stream.value(billing),
-          ),
+          userBillingSnapshotProvider(
+            'uid-1',
+          ).overrideWith((ref) => Stream.value(billing)),
         ],
         child: MaterialApp(
           home: BlocProvider<AuthBloc>.value(

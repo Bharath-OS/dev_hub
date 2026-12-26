@@ -20,16 +20,16 @@ import 'helpers/subscription_test_doubles.dart';
 class _MockAuthBloc extends Mock implements AuthBloc {}
 
 UserEntity _testUser({SubscriptionInfo? subscription}) => UserEntity(
-      id: 'user-1',
-      githubId: 42,
-      githubUsername: 'dev',
-      displayName: 'Dev',
-      avatarUrl: null,
-      email: 'dev@example.com',
-      subscription: subscription,
-      createdAt: DateTime.utc(2026, 1, 1),
-      lastSeen: DateTime.utc(2026, 1, 1),
-    );
+  id: 'user-1',
+  githubId: 42,
+  githubUsername: 'dev',
+  displayName: 'Dev',
+  avatarUrl: null,
+  email: 'dev@example.com',
+  subscription: subscription,
+  createdAt: DateTime.utc(2026, 1, 1),
+  lastSeen: DateTime.utc(2026, 1, 1),
+);
 
 void main() {
   setUp(() {
@@ -99,9 +99,11 @@ void main() {
 
     await tester.tap(find.textContaining('Subscribe for'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('Activating'), findsOneWidget);
+    expect(find.textContaining('plan will update'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsWidgets);
 
     billingController.add(
       const UserBillingSnapshot(
@@ -155,6 +157,12 @@ void main() {
       ),
     );
 
+    const proBilling = UserBillingSnapshot(
+      plan: SubscriptionPlan.pro,
+      status: 'active',
+      workspacesCreatedCount: 4,
+    );
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -164,6 +172,9 @@ void main() {
           userBillingDatasourceProvider.overrideWithValue(
             UserBillingFirestoreDatasource.forStream(billingController.stream),
           ),
+          userBillingSnapshotProvider(
+            'user-1',
+          ).overrideWith((ref) => Stream.value(proBilling)),
         ],
         child: MaterialApp(
           home: BlocProvider<AuthBloc>.value(
