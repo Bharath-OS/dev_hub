@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.dart';
@@ -5,13 +7,12 @@ import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan_catalog.dart';
 import 'package:dev_hub/features/subscription/domain/workspace_creation_policy.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../../core/constants/app_colors.dart';
-import '../../../../../core/constants/app_text_styles.dart';
+import 'package:material_ui/material_ui.dart';
 
+/// Profile entry for plan status and billing — always visible, icon + label.
 class SubscriptionSection extends ConsumerWidget {
   const SubscriptionSection({super.key});
 
@@ -21,24 +22,34 @@ class SubscriptionSection extends ConsumerWidget {
     final uid = auth is AuthenticatedState ? auth.user.id : '';
     final billing = ref.watch(userBillingSnapshotProvider(uid));
 
-    final planLabel = billing.maybeWhen(
+    final planTitle = billing.maybeWhen(
       data: (s) => SubscriptionPlanCatalog.forPlan(s.plan).title,
       orElse: () =>
           SubscriptionPlanCatalog.forPlan(SubscriptionPlan.free).title,
     );
-    final subtitle = billing.maybeWhen(
-      data: (s) => s.plan.isPro
-          ? 'Unlimited workspaces'
-          : 'Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces you create',
-      orElse: () =>
-          'Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces you create',
+    final statusWord = billing.maybeWhen(
+      data: (s) => switch (s.status) {
+        'active' => 'Active',
+        'pending' => 'Payment pending',
+        'cancelled' => 'Cancelled',
+        'expired' => 'Expired',
+        _ => s.status,
+      },
+      orElse: () => 'Active',
     );
+    final isPro = billing.maybeWhen(
+      data: (s) => s.plan.isPro,
+      orElse: () => false,
+    );
+    final subtitle = isPro
+        ? '$planTitle · $statusWord · Manage plan'
+        : '$planTitle · Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces · Manage plan';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Plan',
+          'Subscription',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
             color: AppColors.headingOf(context),
@@ -53,7 +64,7 @@ class SubscriptionSection extends ConsumerWidget {
           ),
           child: ProfileTileItem(
             icon: Icons.workspace_premium,
-            title: planLabel,
+            title: 'Plan & billing',
             subtitle: subtitle,
             onTap: () => context.push(AppRoutePaths.subscriptionManage),
           ),

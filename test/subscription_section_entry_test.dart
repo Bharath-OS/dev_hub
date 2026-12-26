@@ -46,9 +46,9 @@ void main() {
           builder: (_, _) => Scaffold(
             body: ProviderScope(
               overrides: [
-                userBillingSnapshotProvider('uid-entry').overrideWith(
-                  (ref) => Stream.value(billing),
-                ),
+                userBillingSnapshotProvider(
+                  'uid-entry',
+                ).overrideWith((ref) => Stream.value(billing)),
               ],
               child: BlocProvider<AuthBloc>.value(
                 value: auth,
@@ -59,16 +59,13 @@ void main() {
         ),
         GoRoute(
           path: AppRoutePaths.subscriptionManage,
-          builder: (_, _) => const Scaffold(
-            body: Text('Plan & billing screen'),
-          ),
+          builder: (_, _) =>
+              const Scaffold(body: Text('Plan & billing screen')),
         ),
       ],
     );
 
-    await tester.pumpWidget(
-      MaterialApp.router(routerConfig: router),
-    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
     return router;
   }
@@ -90,10 +87,7 @@ void main() {
   testWidgets('tapping Plan & billing navigates to subscription manage', (
     tester,
   ) async {
-    final router = await pumpEntry(
-      tester,
-      billing: UserBillingSnapshot.free(),
-    );
+    final router = await pumpEntry(tester, billing: UserBillingSnapshot.free());
 
     await tester.tap(find.text('Plan & billing'));
     await tester.pumpAndSettle();
