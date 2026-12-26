@@ -48,7 +48,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'Ship it');
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('chat_compose_action')));
     await tester.pumpAndSettle();
 
     expect(find.text('Ship it'), findsOneWidget);
@@ -71,12 +72,13 @@ void main() {
 
     expect(find.text('Upload failed'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
-    expect(find.text('Photo'), findsNothing);
+    expect(find.byKey(const Key('chat_view_image')), findsNothing);
 
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Photo'), findsOneWidget);
+    // Image messages render via MediaMessageBubble, not the wire text "Photo".
+    expect(find.byKey(const Key('chat_view_image')), findsOneWidget);
     expect(find.text('Upload failed'), findsNothing);
   });
 }

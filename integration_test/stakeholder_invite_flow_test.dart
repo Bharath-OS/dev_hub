@@ -20,19 +20,24 @@ class InMemoryStakeholderRepository implements StakeholderRepository {
   final Map<String, StakeholderEntity> _docs = {};
   int _seq = 0;
 
+  List<StakeholderEntity> _snapshot() {
+    final list = _docs.values.toList()
+      ..sort((a, b) => b.invitedAt.compareTo(a.invitedAt));
+    return list;
+  }
+
   @override
   Stream<List<StakeholderEntity>> watchStakeholders({
     required String workspaceId,
-  }) {
-    _emit();
-    return _controller.stream;
+  }) async* {
+    // BehaviorSubject-like: emit the current list on listen, then follow.
+    yield _snapshot();
+    yield* _controller.stream;
   }
 
   void _emit() {
-    final list = _docs.values.toList()
-      ..sort((a, b) => b.invitedAt.compareTo(a.invitedAt));
     if (!_controller.isClosed) {
-      _controller.add(list);
+      _controller.add(_snapshot());
     }
   }
 
@@ -142,10 +147,26 @@ void main() {
     expect(afterInvite, hasLength(1));
     expect(afterInvite.first.status, StakeholderStatus.pending);
     final id = afterInvite.first.id;
+    final invited = afterInvite.first;
+
+    // Resend policy enforces a cooldown against lastNotifiedAt; age the
+    // snapshot so the integration path can exercise resend without waiting.
+    final eligibleForResend = StakeholderEntity(
+      id: invited.id,
+      email: invited.email,
+      status: invited.status,
+      inviteToken: invited.inviteToken,
+      workspaceName: invited.workspaceName,
+      invitedBy: invited.invitedBy,
+      invitedAt: invited.invitedAt,
+      lastNotifiedAt: DateTime.now().toUtc().subtract(
+        const Duration(minutes: 10),
+      ),
+    );
 
     await mutations.resendPending(
       workspaceId: 'ws',
-      stakeholder: afterInvite.first,
+      stakeholder: eligibleForResend,
     );
 
     final afterResend = await watch('ws').first;

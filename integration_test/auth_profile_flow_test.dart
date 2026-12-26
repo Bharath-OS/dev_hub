@@ -4,6 +4,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/auth/presentation/pages/choose_org_screen.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/profile_screen.dart';
+import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockAuthBloc extends Mock implements AuthBloc {}
 
 class _MockProfileBloc extends Mock implements ProfileBloc {}
+
+class _MockSelectPicture extends Mock implements SelectProfilePictureUseCase {}
 
 UserEntity _testUser({
   String displayName = 'Ada Lovelace',
@@ -50,16 +53,20 @@ void main() {
 
     final signedInUser = _testUser();
     when(() => auth.state).thenReturn(AuthOrgAdminSuccess(signedInUser));
+    final select = _MockSelectPicture();
 
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
-          home: MultiBlocProvider(
-            providers: [
-              BlocProvider<AuthBloc>.value(value: auth),
-              BlocProvider<ProfileBloc>.value(value: profile),
-            ],
-            child: const ProfileScreen(),
+        child: RepositoryProvider<SelectProfilePictureUseCase>.value(
+          value: select,
+          child: MaterialApp(
+            home: MultiBlocProvider(
+              providers: [
+                BlocProvider<AuthBloc>.value(value: auth),
+                BlocProvider<ProfileBloc>.value(value: profile),
+              ],
+              child: const ProfileScreen(),
+            ),
           ),
         ),
       ),

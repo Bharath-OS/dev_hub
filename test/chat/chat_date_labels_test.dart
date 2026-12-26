@@ -12,8 +12,11 @@ void main() {
   });
 
   test('chatIsSameCalendarDay compares local days', () {
-    final a = DateTime.utc(2026, 1, 2, 23);
-    final b = DateTime.utc(2026, 1, 3, 1);
+    // Construct local calendar days so the assertion is timezone-independent.
+    // (UTC instants near midnight can land on the same local day in e.g. IST.)
+    final a = DateTime(2026, 1, 2, 10);
+    final b = DateTime(2026, 1, 3, 10);
     expect(chatIsSameCalendarDay(a, b), isFalse);
+    expect(chatIsSameCalendarDay(a, DateTime(2026, 1, 2, 22)), isTrue);
   });
 }

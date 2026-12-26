@@ -5,6 +5,7 @@ import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/features/calls/domain/call_constants.dart';
+import 'package:dev_hub/features/calls/domain/call_ringtone_service.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
@@ -40,6 +41,15 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   Timer? _timeoutTimer;
   bool _timeoutHandled = false;
   bool _previewStarted = false;
+  CallRingtoneService? _ringtone;
+
+  CallRingtoneService get _ringtoneService {
+    final cached = _ringtone;
+    if (cached != null) return cached;
+    final service = ref.read(callRingtoneServiceProvider);
+    _ringtone = service;
+    return service;
+  }
 
   @override
   void initState() {
@@ -47,8 +57,15 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _onReady());
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Capture before dispose — using ref after unmount is unsafe.
+    _ringtone ??= ref.read(callRingtoneServiceProvider);
+  }
+
   Future<void> _onReady() async {
-    await ref.read(callRingtoneServiceProvider).playOutgoingRingback();
+    await _ringtoneService.playOutgoingRingback();
     _timeoutTimer = Timer(CallConstants.ringingTimeout, _onRingingTimeout);
 
     if (widget.call.mediaType == CallMediaType.video &&
@@ -69,14 +86,17 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   @override
   void dispose() {
     _timeoutTimer?.cancel();
-    unawaited(ref.read(callRingtoneServiceProvider).stop());
+    final ringtone = _ringtone;
+    if (ringtone != null) {
+      unawaited(ringtone.stop());
+    }
     super.dispose();
   }
 
   Future<void> _onRingingTimeout() async {
     if (_timeoutHandled || !mounted) return;
     _timeoutHandled = true;
-    await ref.read(callRingtoneServiceProvider).stop();
+    await _ringtoneService.stop();
     await ref
         .read(teamCallRepositoryProvider)
         .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
@@ -126,13 +146,13 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       final call = next.asData?.value;
       if (call == null) return;
       if (call.status == TeamCallStatus.accepted && mounted) {
-        unawaited(ref.read(callRingtoneServiceProvider).stop());
+        unawaited(_ringtoneService.stop());
         context.openActiveCall(
           call: call,
           localFirebaseUid: widget.localFirebaseUid,
         );
       } else if (call.status == TeamCallStatus.declined && mounted) {
-        unawaited(ref.read(callRingtoneServiceProvider).stop());
+        unawaited(_ringtoneService.stop());
         context.pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -142,7 +162,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
           ),
         );
       } else if (call.status == TeamCallStatus.missed && mounted) {
-        unawaited(ref.read(callRingtoneServiceProvider).stop());
+        unawaited(_ringtoneService.stop());
         context.pop();
       }
     });
@@ -261,7 +281,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   }
 
   Future<void> _cancelCall() async {
-    await ref.read(callRingtoneServiceProvider).stop();
+    await _ringtoneService.stop();
     await ref
         .read(teamCallRepositoryProvider)
         .endCall(call: widget.call, terminalStatus: TeamCallStatus.ended);

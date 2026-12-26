@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_route_extras.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/repository/team_call_repository_impl.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
@@ -8,6 +9,7 @@ import 'package:dev_hub/features/calls/domain/call_ringtone_service.dart';
 import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/team_call_recipient_picker_sheet.dart';
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -16,12 +18,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../test/mock_call_engine.dart';
 import 'helpers/fake_call_stack.dart';
+import 'helpers/mock_auth_bloc.dart';
 import 'helpers/test_fixtures.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('successful 1:1 start opens outgoing call UI', (tester) async {
+    final auth = mockAuthenticatedAuthBloc();
     final repo = buildFakeTeamCallRepository();
     final overrides = _callOverrides(repo, includeMockEngine: true);
     final rootKey = GlobalKey<NavigatorState>();
@@ -31,9 +35,8 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (context, _) => const _StartCallHarness(
-            calleeGithubId: 'callee-1',
-          ),
+          builder: (context, _) =>
+              const _StartCallHarness(calleeGithubId: 'callee-1'),
         ),
         GoRoute(
           path: AppRoutePaths.callOutgoing,
@@ -51,7 +54,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [...overrides],
-        child: MaterialApp.router(routerConfig: router),
+        child: BlocProvider<AuthBloc>.value(
+          value: auth,
+          child: MaterialApp.router(routerConfig: router),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -66,6 +72,7 @@ void main() {
   testWidgets('callee_not_on_app shows friendly SnackBar without crashing', (
     tester,
   ) async {
+    final auth = mockAuthenticatedAuthBloc();
     final repo = buildFakeTeamCallRepository(calleeGithubIdNotOnApp: '0');
     final router = GoRouter(
       initialLocation: '/',
@@ -80,7 +87,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [..._callOverrides(repo)],
-        child: MaterialApp.router(routerConfig: router),
+        child: BlocProvider<AuthBloc>.value(
+          value: auth,
+          child: MaterialApp.router(routerConfig: router),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -89,9 +99,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text(
-        'Alex hasn\'t joined dev_hub yet, so you can\'t call them',
-      ),
+      find.text('Alex hasn\'t joined dev_hub yet, so you can\'t call them'),
       findsOneWidget,
     );
     expect(find.byType(OutgoingCallScreen), findsNothing);
