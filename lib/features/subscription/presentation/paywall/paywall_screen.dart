@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:dev_hub/features/subscription/data/customer_contact_local_store.dart';
 import 'package:dev_hub/features/subscription/domain/customer_contact_normalizer.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
+import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:dev_hub/features/subscription/presentation/paywall/paywall_content.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,14 +22,14 @@ class PaywallScreen extends ConsumerStatefulWidget {
 
 class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   final _phoneController = TextEditingController();
-  final _contactStore = CustomerContactLocalStore();
 
   List<RazorpayCatalogPlan> _plans = [];
   String? _selectedPlanId;
-  PaywallUiPhase _phase = PaywallUiPhase.ready;
+  PaywallUiPhase _phase = PaywallUiPhase.loadingPlans;
   String? _statusMessage;
   String? _errorMessage;
   String? _storedContact;
+  UserBillingSnapshot? _existingProBilling;
   StreamSubscription? _activationSub;
   Timer? _activationTimeout;
 
@@ -38,15 +38,37 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     super.initState();
     _loadPlans();
     _hydrateContact();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _refreshBillingFromProvider();
+    });
+  }
+
+  void _refreshBillingFromProvider() {
+    final uid = _firebaseUid;
+    if (uid == null || uid.isEmpty) return;
+    ref.read(userBillingSnapshotProvider(uid)).whenData(_applyBillingSnapshot);
   }
 
   Future<void> _hydrateContact() async {
-    final saved = await _contactStore.read();
+    final saved = await ref.read(customerContactLocalStoreProvider).read();
     if (!mounted) return;
     setState(() => _storedContact = saved);
-    if (saved != null && saved.startsWith('+91') && saved.length > 3) {
-      _phoneController.text = saved.substring(3);
+    if (saved != null) {
+      _phoneController.text = saved;
     }
+  }
+
+  void _applyBillingSnapshot(UserBillingSnapshot snapshot) {
+    if (snapshot.plan != SubscriptionPlan.pro) return;
+    if (_phase == PaywallUiPhase.paying ||
+        _phase == PaywallUiPhase.activating) {
+      return;
+    }
+    if (_phase == PaywallUiPhase.success) return;
+    setState(() {
+      _existingProBilling = snapshot;
+      _phase = PaywallUiPhase.alreadySubscribed;
+    });
   }
 
   @override
@@ -65,44 +87,64 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
   Future<void> _loadPlans() async {
     setState(() {
-      _phase = PaywallUiPhase.ready;
+      if (_phase != PaywallUiPhase.alreadySubscribed) {
+        _phase = PaywallUiPhase.loadingPlans;
+      }
       _errorMessage = null;
-      _statusMessage = null;
+      if (_phase != PaywallUiPhase.activating) {
+        _statusMessage = null;
+      }
     });
-    final result = await ref.read(subscriptionPlansRepositoryProvider).fetchPlans();
+    final result = await ref
+        .read(subscriptionPlansRepositoryProvider)
+        .fetchPlans();
     if (!mounted) return;
     result.fold(
       (message) {
         setState(() {
           _plans = [];
           _errorMessage = message;
+          if (_phase != PaywallUiPhase.alreadySubscribed) {
+            _phase = PaywallUiPhase.ready;
+          }
         });
       },
       (plans) {
         final yearly = plans.where((p) => p.isYearly).toList();
         final monthly = plans.where((p) => p.isMonthly).toList();
-        final sorted = [...yearly, ...monthly, ...plans.where((p) => !p.isYearly && !p.isMonthly)];
+        final sorted = [
+          ...yearly,
+          ...monthly,
+          ...plans.where((p) => !p.isYearly && !p.isMonthly),
+        ];
         final defaultId = yearly.isNotEmpty
             ? yearly.first.id
             : (monthly.isNotEmpty ? monthly.first.id : sorted.first.id);
         setState(() {
           _plans = sorted;
           _selectedPlanId = defaultId;
+          if (_phase == PaywallUiPhase.loadingPlans) {
+            _phase = PaywallUiPhase.ready;
+          }
         });
       },
     );
   }
 
   bool get _needsPhoneField {
-    final normalized = CustomerContactNormalizer.normalize(_phoneController.text);
+    final normalized = CustomerContactNormalizer.normalize(
+      _phoneController.text,
+    );
     if (CustomerContactNormalizer.isValid(normalized)) return false;
     return !CustomerContactNormalizer.isValid(_storedContact);
   }
 
   Future<String?> _resolveContact() async {
-    final fromField = CustomerContactNormalizer.normalize(_phoneController.text);
+    final fromField = CustomerContactNormalizer.normalize(
+      _phoneController.text,
+    );
     if (CustomerContactNormalizer.isValid(fromField)) {
-      await _contactStore.write(fromField!);
+      await ref.read(customerContactLocalStoreProvider).write(fromField!);
       _storedContact = fromField;
       return fromField;
     }
@@ -113,7 +155,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 
   Future<void> _subscribe() async {
-    if (_phase == PaywallUiPhase.success) {
+    if (_phase == PaywallUiPhase.success ||
+        _phase == PaywallUiPhase.alreadySubscribed) {
       Navigator.of(context).maybePop();
       return;
     }
@@ -156,9 +199,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         switch (result.outcome) {
           case RazorpayCheckoutOutcome.success:
           case RazorpayCheckoutOutcome.pending:
-            _beginActivationWait(
-              result.message ?? 'Activating your Pro plan…',
-            );
+            _beginActivationWait(result.message ?? 'Activating your Pro plan…');
           case RazorpayCheckoutOutcome.cancelled:
             setState(() {
               _phase = PaywallUiPhase.ready;
@@ -205,18 +246,19 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       });
     });
 
-    _activationSub = ref.read(userBillingDatasourceProvider).watchBilling(uid).listen(
-      (snapshot) {
-        if (!mounted || _phase != PaywallUiPhase.activating) return;
-        if (snapshot.plan == SubscriptionPlan.pro) {
-          _activationTimeout?.cancel();
-          setState(() {
-            _phase = PaywallUiPhase.success;
-            _statusMessage = 'You are on Pro. Enjoy unlimited workspaces.';
-          });
-        }
-      },
-    );
+    _activationSub = ref
+        .read(userBillingDatasourceProvider)
+        .watchBilling(uid)
+        .listen((snapshot) {
+          if (!mounted || _phase != PaywallUiPhase.activating) return;
+          if (snapshot.plan == SubscriptionPlan.pro) {
+            _activationTimeout?.cancel();
+            setState(() {
+              _phase = PaywallUiPhase.success;
+              _statusMessage = 'You are on Pro. Enjoy unlimited workspaces.';
+            });
+          }
+        });
   }
 
   Future<void> _restoreStatus() async {
@@ -243,6 +285,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final uid = _firebaseUid ?? '';
+    ref.listen(userBillingSnapshotProvider(uid), (previous, next) {
+      next.whenData(_applyBillingSnapshot);
+    });
+
     return Scaffold(
       backgroundColor: AppColors.pageOf(context),
       body: PaywallContent(
@@ -253,6 +300,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         errorMessage: _errorMessage,
         showPhoneField: _needsPhoneField,
         phoneController: _phoneController,
+        existingProBilling: _existingProBilling,
         onClose: () => Navigator.of(context).maybePop(),
         onRetryLoad: _loadPlans,
         onRestoreStatus: _restoreStatus,
