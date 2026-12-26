@@ -4,6 +4,7 @@ import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/auth/auth_session_user.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/constants/app_text_styles.dart';
 
@@ -32,14 +33,14 @@ class AccountSection extends StatelessWidget {
           child: Column(
             children: [
               ProfileTileItem(
+                key: const ValueKey('profile-entry-edit-display-name'),
                 icon: Icons.person_outline,
-                title: 'Display Name',
-                subtitle: 'Edit the name shown in DevHub',
+                title: 'Edit display name',
+                subtitle: 'Change the name shown across DevHub',
                 onTap: () {
                   final authState = context.read<AuthBloc>().state;
-                  final currentUsername = authState is AuthenticatedState
-                      ? authState.user.displayName
-                      : '';
+                  final currentUsername =
+                      userFromAuthState(authState)?.displayName ?? '';
                   CustomBottomSheet.show<String>(
                     context: context,
                     child: EditUsernameBottomSheetContent(
@@ -51,9 +52,11 @@ class AccountSection extends StatelessWidget {
               const Divider(height: 1, color: AppColors.border),
               BlocSelector<AuthBloc, AuthState, String>(
                 selector: (state) {
-                  return state is AuthenticatedState
-                      ? '@${state.user.githubUsername}'
-                      : '@guest';
+                  final user = userFromAuthState(state);
+                  final handle = user?.githubUsername.trim() ?? '';
+                  return handle.isEmpty
+                      ? 'GitHub handle unavailable'
+                      : '@$handle';
                 },
                 builder: (context, githubHandle) {
                   return ProfileTileItem(
@@ -67,11 +70,10 @@ class AccountSection extends StatelessWidget {
               const Divider(height: 1, color: AppColors.border),
               BlocSelector<AuthBloc, AuthState, String>(
                 selector: (state) {
-                  if (state is AuthenticatedState) {
-                    final email = state.user.email.trim();
-                    return email.isEmpty ? 'No email from GitHub' : email;
-                  }
-                  return 'guest@gmail.com';
+                  final user = userFromAuthState(state);
+                  if (user == null) return 'Sign in to view email';
+                  final email = user.email.trim();
+                  return email.isEmpty ? 'No email from GitHub' : email;
                 },
                 builder: (context, email) {
                   return ProfileTileItem(

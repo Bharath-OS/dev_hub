@@ -4,6 +4,7 @@ import 'package:dev_hub/features/profile/presentation/widgets/account_section.da
 import 'package:dev_hub/features/profile/presentation/widgets/current_organization_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/logout_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_footer_section.dart';
+import 'package:dev_hub/features/profile/presentation/widgets/notification_preferences_section.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_header_section.dart';
 import 'package:dev_hub/features/subscription/presentation/widgets/upgrade_to_pro_banner.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/subscription_section.dart';
@@ -12,6 +13,7 @@ import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/layout/main_shell_scroll_padding.dart';
 import '../../auth/domain/entities/user_entity.dart';
 import '../../auth/presentation/bloc/auth_bloc.dart';
 
@@ -37,7 +39,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bgColor,
+      backgroundColor: AppColors.pageOf(context),
       body: MultiBlocListener(
         listeners: [
           BlocListener<AuthBloc, AuthState>(
@@ -78,9 +80,11 @@ class ProfileScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 600),
               child: DragToRefresh.scrollView(
                 onRefresh: () => _onRefresh(context),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 20.0,
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  20,
+                  16,
+                  20 + mainShellScrollBottomPadding(context),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,6 +111,8 @@ class ProfileScreen extends StatelessWidget {
                     const UpgradeToProBanner(),
                     const SizedBox(height: 24),
                     const AccountSection(),
+                    const SizedBox(height: 24),
+                    const NotificationPreferencesSection(),
                     const SizedBox(height: 24),
                     const SubscriptionSection(),
                     const SizedBox(height: 24),

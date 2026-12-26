@@ -8,34 +8,36 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repository/auth_repository.dart';
+import '../../domain/github_auth_failure_messages.dart';
+import '../../domain/session_user_resolver.dart';
 import '../datasource/local/auth_local_database_interface.dart';
 import '../datasource/remote/auth_remote_data_source.dart';
 import '../datasource/remote/auth_remote_database_interface.dart';
 import '../models/user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  final AuthRemoteDataSource _authService;
-  final AuthLocalDatabaseInterface _localDB;
-  final AuthRemoteDatabaseInterface _remoteDB;
-  final FirebaseAuth _firebaseAuth;
-  final TokenManager _tokenManager;
-  final FcmTokenService _fcmTokenService;
+  final AuthRemoteDataSource authService;
+  final AuthLocalDatabaseInterface localDB;
+  final AuthRemoteDatabaseInterface remoteDB;
+  final FirebaseAuth firebaseAuth;
+  final TokenManager tokenManager;
+  final FcmTokenService fcmTokenService;
 
   StreamSubscription<String>? _fcmRefreshSub;
 
   AuthRepositoryImpl({
-    required this._remoteDB,
-    required this._authService,
-    required this._localDB,
-    required this._firebaseAuth,
-    required this._tokenManager,
-    required this._fcmTokenService,
+    required this.remoteDB,
+    required this.authService,
+    required this.localDB,
+    required this.firebaseAuth,
+    required this.tokenManager,
+    required this.fcmTokenService,
   });
 
   @override
   Future<Either<Failure, UserEntity>> githubAuthentication() async {
     try {
-      final (userModel, accessToken) = await _authService.authenticate();
+      final (userModel, accessToken) = await authService.authenticate();
 
       if (accessToken == null || accessToken.isEmpty) {
         return left(
@@ -44,16 +46,16 @@ class AuthRepositoryImpl implements AuthRepository {
       }
 
       // Save token locally for subsequent API calls
-      await _tokenManager.updateToken(accessToken);
+      await tokenManager.updateToken(accessToken);
 
       // Sets isAuthenticated flag locally
-      await _localDB.setIsAuthenticated(true);
+      await localDB.setIsAuthenticated(true);
 
       // Save the user profile to the remote database.
       // If the user already exists in Firestore, preserve their custom displayName,
       // custom avatar, previously selected organization, and workspace associations
       // so GitHub OAuth login does not overwrite them.
-      final existingUser = await _remoteDB.getUser(id: userModel.id);
+      final existingUser = await remoteDB.getUser(id: userModel.id);
       UserModel userToSave;
       if (existingUser != null) {
         final resolvedDisplayName = existingUser.displayName.trim().isNotEmpty
@@ -78,16 +80,16 @@ class AuthRepositoryImpl implements AuthRepository {
         userToSave = userModel;
       }
 
-      final fcmToken = await _fcmTokenService.requestPermissionAndGetToken();
+      final fcmToken = await fcmTokenService.requestPermissionAndGetToken();
       if (fcmToken != null && fcmToken.isNotEmpty) {
         userToSave = userToSave.copyWith(fcmToken: fcmToken);
       }
 
-      await _remoteDB.saveUser(user: userToSave);
+      await remoteDB.saveUser(user: userToSave);
       _listenForTokenRefresh(userToSave.id);
 
       // Keep Firebase Auth displayName and photoURL in sync with Firestore
-      final currentAuthUser = _firebaseAuth.currentUser;
+      final currentAuthUser = firebaseAuth.currentUser;
       if (currentAuthUser != null) {
         if (userToSave.displayName.isNotEmpty &&
             currentAuthUser.displayName != userToSave.displayName) {
@@ -103,38 +105,76 @@ class AuthRepositoryImpl implements AuthRepository {
       return right(userToSave);
     } catch (e) {
       if (e is Failure) return left(e);
-      return left(Failure(e.toString()));
+      return left(Failure(githubAuthFailureMessage(e)));
     }
   }
 
   @override
   Future<Either<Failure, UserEntity?>> getCurrentUser() async {
     try {
-      //checks if the user is authenticated or not.
-      final isAuthenticated = await _localDB.getIsAuthenticated();
-      if (!isAuthenticated) return right(null);
-
-      //checks Firebase session.
-      final currentFirebaseUser = _firebaseAuth.currentUser;
+      final currentFirebaseUser = firebaseAuth.currentUser;
       if (currentFirebaseUser == null) {
-        await _localDB.setIsAuthenticated(false);
+        await localDB.setIsAuthenticated(false);
         return right(null);
       }
 
-      //verifies firestore document exists.
-      final userModel = await _remoteDB.getUser(id: currentFirebaseUser.uid);
+      final githubProvider = SessionUserResolver.githubProviderFrom(
+        currentFirebaseUser,
+      );
+
+      var userModel = await remoteDB.getUser(id: currentFirebaseUser.uid);
       if (userModel == null) {
-        await _localDB.setIsAuthenticated(false);
-        await _localDB.setIsLoggedIn(value: false);
-        return left(AuthFailure("User data not found in database."));
+        if (githubProvider == null) {
+          await localDB.setIsAuthenticated(false);
+          await localDB.setIsLoggedIn(value: false);
+          return left(AuthFailure('User data not found in database.'));
+        }
+        userModel = SessionUserResolver.userModelFromFirebaseProfile(
+          firebaseUid: currentFirebaseUser.uid,
+          provider: githubProvider,
+          firebaseEmail: currentFirebaseUser.email,
+          firebaseDisplayName: currentFirebaseUser.displayName,
+          firebasePhotoUrl: currentFirebaseUser.photoURL,
+        );
+        await remoteDB.saveUser(user: userModel);
+      } else {
+        final beforeEnrich = userModel;
+        userModel = SessionUserResolver.enrichWithGitHubProvider(
+          userModel,
+          githubProvider,
+        );
+        if (SessionUserResolver.needsGitHubFieldsPersisted(
+          beforeEnrich,
+          userModel,
+        )) {
+          await remoteDB.updateUser(
+            userId: userModel.id,
+            fields: {
+              'githubId': userModel.githubId,
+              'githubUsername': userModel.githubUsername,
+              if (beforeEnrich.displayName.trim().isEmpty &&
+                  userModel.displayName.trim().isNotEmpty)
+                'displayName': userModel.displayName,
+              if (beforeEnrich.email.trim().isEmpty &&
+                  userModel.email.trim().isNotEmpty)
+                'email': userModel.email,
+            },
+          );
+        }
       }
+
+      await localDB.setIsAuthenticated(true);
 
       // Refresh FCM token on session restore so pushes stay deliverable.
       await _persistLatestFcmToken(userModel.id);
       _listenForTokenRefresh(userModel.id);
 
-      final refreshed = await _remoteDB.getUser(id: currentFirebaseUser.uid);
-      return right(refreshed ?? userModel);
+      final refreshed = await remoteDB.getUser(id: currentFirebaseUser.uid);
+      final resolved = SessionUserResolver.enrichWithGitHubProvider(
+        refreshed ?? userModel,
+        githubProvider,
+      );
+      return right(resolved);
     } catch (e) {
       if (e is Failure) return left(e);
       return left(Failure('Failed to restore session: ${e.toString()}'));
@@ -144,12 +184,9 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> _persistLatestFcmToken(String userId) async {
     if (userId.isEmpty) return;
     try {
-      final token = await _fcmTokenService.requestPermissionAndGetToken();
+      final token = await fcmTokenService.requestPermissionAndGetToken();
       if (token == null || token.isEmpty) return;
-      await _remoteDB.updateUser(
-        userId: userId,
-        fields: {'fcmToken': token},
-      );
+      await remoteDB.updateUser(userId: userId, fields: {'fcmToken': token});
     } catch (_) {
       // Non-fatal: auth should succeed even if push setup fails.
     }
@@ -158,13 +195,10 @@ class AuthRepositoryImpl implements AuthRepository {
   void _listenForTokenRefresh(String userId) {
     if (userId.isEmpty) return;
     _fcmRefreshSub?.cancel();
-    _fcmRefreshSub = _fcmTokenService.onTokenRefresh.listen((token) async {
+    _fcmRefreshSub = fcmTokenService.onTokenRefresh.listen((token) async {
       if (token.isEmpty) return;
       try {
-        await _remoteDB.updateUser(
-          userId: userId,
-          fields: {'fcmToken': token},
-        );
+        await remoteDB.updateUser(userId: userId, fields: {'fcmToken': token});
       } catch (_) {
         // Ignore refresh write failures; next login will retry.
       }
@@ -173,7 +207,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<bool> isLoggedIn() async {
-    return await _localDB.getIsLoggedIn();
+    return await localDB.getIsLoggedIn();
   }
 
   @override
@@ -182,10 +216,10 @@ class AuthRepositoryImpl implements AuthRepository {
       await _fcmRefreshSub?.cancel();
       _fcmRefreshSub = null;
 
-      final uid = _firebaseAuth.currentUser?.uid;
+      final uid = firebaseAuth.currentUser?.uid;
       if (uid != null && uid.isNotEmpty) {
         try {
-          await _remoteDB.updateUser(
+          await remoteDB.updateUser(
             userId: uid,
             fields: {'fcmToken': FieldValue.delete()},
           );
@@ -193,17 +227,17 @@ class AuthRepositoryImpl implements AuthRepository {
           // Best-effort token cleanup on logout.
         }
       }
-      await _fcmTokenService.deleteToken();
+      await fcmTokenService.deleteToken();
 
       //Signs out the user from firebase auth
-      await _authService.signOut();
+      await authService.signOut();
 
       //clears the user token locally
-      await _tokenManager.clearToken();
+      await tokenManager.clearToken();
 
       //sets the isLoggedIn and isAuthenticated flags to false
-      await _localDB.setIsLoggedIn(value: false);
-      await _localDB.setIsAuthenticated(false);
+      await localDB.setIsLoggedIn(value: false);
+      await localDB.setIsAuthenticated(false);
       return right(null);
     } catch (error) {
       return left(Failure(error.toString()));

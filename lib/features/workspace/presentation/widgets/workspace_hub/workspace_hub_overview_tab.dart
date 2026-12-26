@@ -10,6 +10,7 @@ import 'package:dev_hub/features/workspace/presentation/widgets/workspace_detail
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_progress_header.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_quick_actions_grid.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/team_picker_sheet.dart';
+import 'package:dev_hub/features/stakeholders/presentation/widgets/workspace_stakeholders_quick_entry.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/workspace_announcements_section.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,6 +100,8 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
           onSettings: () => _openSettings(context),
         ),
         const SizedBox(height: AppSpacing.lg),
+        WorkspaceStakeholdersQuickEntry(workspace: workspace),
+        const SizedBox(height: AppSpacing.md),
         WorkspaceAnnouncementsSection(
           workspaceId: workspace.id,
           canManage: canManage,
