@@ -1,6 +1,5 @@
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:dev_hub/features/profile/data/firestore_profile_push_preferences_datasource.dart';
-import 'package:dev_hub/features/profile/data/profile_push_preferences_store.dart';
+import 'package:dev_hub/features/profile/data/profile_push_preferences_providers.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,11 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
-
-final profilePushPrefsStoreProvider = Provider<ProfilePushPreferencesStore>(
-  (ref) =>
-      ProfilePushPreferencesStore(FirestoreProfilePushPreferencesDatasource()),
-);
 
 class NotificationPreferencesSection extends ConsumerStatefulWidget {
   const NotificationPreferencesSection({super.key});
