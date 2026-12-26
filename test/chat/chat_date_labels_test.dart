@@ -12,12 +12,19 @@ void main() {
   });
 
   test('chatIsSameCalendarDay compares local days', () {
+    // Construct local calendar days so the assertion is timezone-independent.
+    // (UTC instants near midnight can land on the same local day in e.g. IST.)
+    final localA = DateTime(2026, 1, 2, 10);
+    final localB = DateTime(2026, 1, 3, 10);
+    expect(chatIsSameCalendarDay(localA, localB), isFalse);
+    expect(chatIsSameCalendarDay(localA, DateTime(2026, 1, 2, 22)), isTrue);
+
     // Midday UTC stays on distinct local calendar days in every common offset
     // (including Asia/Kolkata); avoid near-midnight UTC pairs that can collapse
     // onto the same local day east of UTC.
-    final a = DateTime.utc(2026, 1, 2, 12);
-    final b = DateTime.utc(2026, 1, 3, 12);
-    expect(chatIsSameCalendarDay(a, b), isFalse);
-    expect(chatIsSameCalendarDay(a, a.toLocal()), isTrue);
+    final utcA = DateTime.utc(2026, 1, 2, 12);
+    final utcB = DateTime.utc(2026, 1, 3, 12);
+    expect(chatIsSameCalendarDay(utcA, utcB), isFalse);
+    expect(chatIsSameCalendarDay(utcA, utcA.toLocal()), isTrue);
   });
 }

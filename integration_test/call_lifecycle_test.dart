@@ -2,15 +2,18 @@ import 'dart:async';
 
 import 'package:dev_hub/core/routing/app_route_extras.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/screens/in_call_screen.dart';
+import 'package:dev_hub/features/calls/data/datasource/agora_token_datasource.dart';
 import 'package:dev_hub/features/calls/data/datasource/team_call_firestore_datasource.dart';
 import 'package:dev_hub/features/calls/data/repository/team_call_repository_impl.dart';
 import 'package:dev_hub/features/calls/presentation/screens/outgoing_call_screen.dart';
 import 'package:dev_hub/features/calls/domain/call_ringtone_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -19,13 +22,28 @@ import 'package:material_ui/material_ui.dart';
 
 import '../test/mock_call_engine.dart';
 import 'helpers/fake_call_stack.dart';
+import 'helpers/mock_auth_bloc.dart';
 import 'helpers/test_fixtures.dart';
+
+class _FakeAgoraTokenDatasource implements AgoraTokenDatasource {
+  @override
+  bool get requiresConfiguredAppId => false;
+
+  @override
+  Future<AgoraTokenResult> fetchRtcToken({
+    required String channelName,
+    required int uid,
+  }) async {
+    return AgoraTokenResult(token: 'rtc-token', appId: 'test-app-id', uid: uid);
+  }
+}
 
 class _LifecycleFakeFirestore implements TeamCallFirestoreDatasource {
   _LifecycleFakeFirestore(this._entity);
 
   TeamCallEntity _entity;
-  final _controller = StreamController<TeamCallModel?>.broadcast();
+  late final StreamController<TeamCallModel?> _controller =
+      StreamController<TeamCallModel?>.broadcast(onListen: () => _push());
 
   TeamCallEntity get entity => _entity;
 
@@ -44,6 +62,7 @@ class _LifecycleFakeFirestore implements TeamCallFirestoreDatasource {
 
   void _push() {
     final c = _entity;
+    if (_controller.isClosed) return;
     _controller.add(
       TeamCallModel(
         id: c.id,
@@ -93,7 +112,6 @@ class _LifecycleFakeFirestore implements TeamCallFirestoreDatasource {
     required String teamId,
     required String callId,
   }) {
-    _push();
     return _controller.stream;
   }
 
@@ -113,12 +131,27 @@ class _LifecycleFakeFirestore implements TeamCallFirestoreDatasource {
   }) => const Stream.empty();
 }
 
+Widget _host({
+  required List<dynamic> overrides,
+  required GoRouter router,
+  required AuthBloc auth,
+}) {
+  return ProviderScope(
+    overrides: [...overrides],
+    child: BlocProvider<AuthBloc>.value(
+      value: auth,
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('caller transitions from outgoing ringing to active call', (
     tester,
   ) async {
+    final auth = mockAuthenticatedAuthBloc();
     final seed = TeamCallEntity(
       id: 'call-life-1',
       workspaceId: IntegrationFixtures.workspaceId,
@@ -166,7 +199,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ProviderScope(
+      _host(
+        auth: auth,
+        router: router,
         overrides: [
           teamCallRepositoryProvider.overrideWithValue(repo),
           callRingtoneServiceProvider.overrideWithValue(
@@ -176,8 +211,10 @@ void main() {
             FakeCallPermissionsService(),
           ),
           callEngineFactoryProvider.overrideWithValue(() => MockCallEngine()),
+          agoraTokenDatasourceProvider.overrideWithValue(
+            _FakeAgoraTokenDatasource(),
+          ),
         ],
-        child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
@@ -199,6 +236,7 @@ void main() {
   });
 
   testWidgets('outgoing call pops when callee declines', (tester) async {
+    final auth = mockAuthenticatedAuthBloc();
     final seed = TeamCallEntity(
       id: 'call-life-2',
       workspaceId: IntegrationFixtures.workspaceId,
@@ -236,7 +274,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ProviderScope(
+      _host(
+        auth: auth,
+        router: router,
         overrides: [
           teamCallRepositoryProvider.overrideWithValue(repo),
           callRingtoneServiceProvider.overrideWithValue(
@@ -246,7 +286,6 @@ void main() {
             FakeCallPermissionsService(),
           ),
         ],
-        child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();

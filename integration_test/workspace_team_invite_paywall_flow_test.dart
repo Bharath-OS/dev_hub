@@ -1,17 +1,21 @@
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
+import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/subscription/data/repository/subscription_plans_repository.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
 import 'package:dev_hub/features/subscription/presentation/workspace_creation_guard.dart';
+import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
 import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
+import 'package:dev_hub/features/workspace/bloc/repository_bloc.dart';
+import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_quick_actions_grid.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
-import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +30,16 @@ import 'helpers/test_fixtures.dart';
 class _MockAuthBloc extends Mock implements AuthBloc {}
 
 class _MockWorkspaceBloc extends Mock implements WorkspaceBloc {}
+
+class _MockTeamsBloc extends Mock implements TeamsBloc {}
+
+class _MockProfileBloc extends Mock implements ProfileBloc {}
+
+class _MockMembershipBloc extends Mock implements MembershipBloc {}
+
+class _MockRepositoryBloc extends Mock implements RepositoryBloc {}
+
+class _MockWorkspaceActionBloc extends Mock implements WorkspaceActionBloc {}
 
 class _FakePlansRepository extends SubscriptionPlansRepository {
   @override
@@ -53,22 +67,45 @@ UserEntity _admin() => UserEntity(
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(ensureFirebaseForTests);
+  setUpAll(() {
+    ensureFirebaseForTests();
+    registerFallbackValue(const GetRepositoriesEvent('acme'));
+  });
 
   testWidgets(
     'hub quick actions reach team create and invite; paywall on 4th workspace',
     (tester) async {
       final workspace = IntegrationFixtures.workspace();
       final auth = _MockAuthBloc();
+      final teams = _MockTeamsBloc();
+      final profile = _MockProfileBloc();
+      final membership = _MockMembershipBloc();
+      final select = _MockSelectPicture();
+
       when(() => auth.state).thenReturn(AuthOrgAdminSuccess(_admin()));
       when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+      when(() => teams.state).thenReturn(TeamsInitial());
+      when(() => teams.stream).thenAnswer((_) => const Stream.empty());
+      when(() => profile.state).thenReturn(const OrgMembersLoaded('acme', []));
+      when(() => profile.stream).thenAnswer((_) => const Stream.empty());
+      when(() => membership.state).thenReturn(MembershipInitial());
+      when(() => membership.stream).thenAnswer((_) => const Stream.empty());
 
+      // Providers must sit above MaterialApp so modal bottom sheets can read them.
       await tester.pumpWidget(
-        MaterialApp(
-          home: RepositoryProvider<SelectProfilePictureUseCase>(
-            create: (_) => _MockSelectPicture(),
-            child: Scaffold(
-              body: WorkspaceQuickActionsGrid(workspace: workspace),
+        RepositoryProvider<SelectProfilePictureUseCase>.value(
+          value: select,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<AuthBloc>.value(value: auth),
+              BlocProvider<TeamsBloc>.value(value: teams),
+              BlocProvider<ProfileBloc>.value(value: profile),
+              BlocProvider<MembershipBloc>.value(value: membership),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: WorkspaceQuickActionsGrid(workspace: workspace),
+              ),
             ),
           ),
         ),
@@ -113,17 +150,21 @@ void main() {
               _FakePlansRepository(),
             ),
           ],
-          child: MultiBlocProvider(
-            providers: [
-              BlocProvider<AuthBloc>.value(value: auth),
-              BlocProvider<WorkspaceBloc>.value(value: wsBloc),
-            ],
-            child: MaterialApp(
-              home: Consumer(
-                builder: (context, ref, _) => Scaffold(
-                  body: FilledButton(
-                    onPressed: () => ensureCanCreateWorkspace(context, ref),
-                    child: const Text('Create workspace'),
+          child: RepositoryProvider<SelectProfilePictureUseCase>.value(
+            value: select,
+            child: MultiBlocProvider(
+              providers: [
+                BlocProvider<AuthBloc>.value(value: auth),
+                BlocProvider<WorkspaceBloc>.value(value: wsBloc),
+                BlocProvider<TeamsBloc>.value(value: teams),
+              ],
+              child: MaterialApp(
+                home: Consumer(
+                  builder: (context, ref, _) => Scaffold(
+                    body: FilledButton(
+                      onPressed: () => ensureCanCreateWorkspace(context, ref),
+                      child: const Text('Create workspace'),
+                    ),
                   ),
                 ),
               ),
@@ -141,15 +182,44 @@ void main() {
 
   testWidgets('create workspace sheet is reachable with title', (tester) async {
     final select = _MockSelectPicture();
+    final teams = _MockTeamsBloc();
+    final auth = _MockAuthBloc();
+    final repos = _MockRepositoryBloc();
+    final actions = _MockWorkspaceActionBloc();
+    when(() => auth.state).thenReturn(AuthOrgAdminSuccess(_admin()));
+    when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+    when(() => teams.state).thenReturn(TeamsInitial());
+    when(() => teams.stream).thenAnswer((_) => const Stream.empty());
+    when(() => repos.state).thenReturn(RepositoriesInitial());
+    when(() => repos.stream).thenAnswer((_) => const Stream.empty());
+    when(() => repos.add(any())).thenReturn(null);
+    when(() => actions.state).thenReturn(WorkspaceActionInitial());
+    when(() => actions.stream).thenAnswer((_) => const Stream.empty());
+
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
-      MaterialApp(
-        home: BlocProvider(
-          create: (_) => ImagePickerBloc(selectPictureUseCase: select),
-          child: const Scaffold(
-            body: WorkspaceManagementBottomSheet(
-              title: 'Create Workspace',
-              description: 'Set up your workspace.',
-              isEditing: false,
+      ProviderScope(
+        child: RepositoryProvider<SelectProfilePictureUseCase>.value(
+          value: select,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<AuthBloc>.value(value: auth),
+              BlocProvider<TeamsBloc>.value(value: teams),
+              BlocProvider<RepositoryBloc>.value(value: repos),
+              BlocProvider<WorkspaceActionBloc>.value(value: actions),
+            ],
+            child: const MaterialApp(
+              home: Scaffold(
+                body: WorkspaceManagementBottomSheet(
+                  title: 'Create Workspace',
+                  description: 'Set up your workspace.',
+                  isEditing: false,
+                ),
+              ),
             ),
           ),
         ),
