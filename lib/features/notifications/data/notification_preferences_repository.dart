@@ -31,4 +31,13 @@ class NotificationPreferencesRepository {
     final updated = current.copyWith(mutedTeamChatKeys: nextKeys);
     await _datasource.mergeUserFields(userId, updated.toUserFields());
   }
+
+  Future<void> setPushEnabled({
+    required String userId,
+    required bool enabled,
+  }) async {
+    final current = await load(userId);
+    final updated = current.copyWith(pushEnabled: enabled);
+    await _datasource.mergeUserFields(userId, updated.toUserFields());
+  }
 }

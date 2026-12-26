@@ -4,10 +4,12 @@ import 'package:dev_hub/features/notifications/domain/notification_route_intent.
 import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
 import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
+import 'package:dev_hub/features/stakeholders/presentation/pages/workspace_stakeholders_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace_detail_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatcher {
+class NavigatorNotificationRouteDispatcher
+    implements NotificationRouteDispatcher {
   NavigatorNotificationRouteDispatcher({
     required this.navigatorKey,
     required this.resolver,
@@ -30,7 +32,11 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
     if (nav == null) return;
 
     switch (intent) {
-      case ChatNotificationIntent(:final workspaceId, :final teamId, :final taskId):
+      case ChatNotificationIntent(
+        :final workspaceId,
+        :final teamId,
+        :final taskId,
+      ):
         await _openChat(
           nav,
           workspaceId: workspaceId,
@@ -38,10 +44,10 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
           taskId: taskId,
         );
       case TaskNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-          :final taskId,
-        ):
+        :final workspaceId,
+        :final teamId,
+        :final taskId,
+      ):
         await _openTask(
           nav,
           workspaceId: workspaceId,
@@ -57,11 +63,13 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
           teamId: teamId,
           taskId: null,
         );
+      case StakeholderInvitationNotificationIntent(:final workspaceId):
+        await _openStakeholders(nav, workspaceId);
       case IncomingCallNotificationIntent(
-          :final workspaceId,
-          :final teamId,
-          :final callId,
-        ):
+        :final workspaceId,
+        :final teamId,
+        :final callId,
+      ):
         await _openIncomingCall(
           nav,
           workspaceId: workspaceId,
@@ -102,6 +110,16 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
           userId: githubId,
           gitHubUsername: githubUsername,
         ),
+      ),
+    );
+  }
+
+  Future<void> _openStakeholders(NavigatorState nav, String workspaceId) async {
+    final workspace = await resolver.loadWorkspace(workspaceId);
+    if (workspace == null) return;
+    nav.push(
+      MaterialPageRoute(
+        builder: (_) => WorkspaceStakeholdersScreen(workspace: workspace),
       ),
     );
   }
@@ -156,5 +174,4 @@ class NavigatorNotificationRouteDispatcher implements NotificationRouteDispatche
       taskId: taskId,
     );
   }
-
 }

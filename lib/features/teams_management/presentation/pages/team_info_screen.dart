@@ -511,14 +511,18 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
                               _ActionButton(
+                                key: const Key('entry-team-info-voice-call'),
                                 icon: Icons.call_outlined,
                                 label: 'Audio',
+                                tooltip: 'Start voice call',
                                 onTap: () =>
                                     _startCall(CallMediaType.voice, rawMembers),
                               ),
                               _ActionButton(
+                                key: const Key('entry-team-info-video-call'),
                                 icon: Icons.videocam_outlined,
                                 label: 'Video',
+                                tooltip: 'Start video call',
                                 onTap: () =>
                                     _startCall(CallMediaType.video, rawMembers),
                               ),
@@ -836,17 +840,20 @@ class _InfoCard extends StatelessWidget {
 class _ActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String? tooltip;
   final VoidCallback onTap;
 
   const _ActionButton({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final button = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
@@ -858,7 +865,7 @@ class _ActionButton extends StatelessWidget {
               height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: AppColors.borderOf(context)),
                 color: AppColors.surfaceContainerLow,
               ),
               child: Icon(icon, color: AppColors.surfaceTint, size: 22),
@@ -876,5 +883,7 @@ class _ActionButton extends StatelessWidget {
         ),
       ),
     );
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
   }
 }

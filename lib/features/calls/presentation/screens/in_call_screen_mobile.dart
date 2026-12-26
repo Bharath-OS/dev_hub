@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/core/config/agora_config.dart';
+import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -46,7 +47,9 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   }
 
   Future<void> _joinRtc() async {
-    if (!AgoraConfig.isConfigured) {
+    final tokenDatasource = ref.read(agoraTokenDatasourceProvider);
+
+    if (tokenDatasource.requiresConfiguredAppId && !AgoraConfig.isConfigured) {
       setState(() {
         _error = 'Agora App ID is not configured for this build.';
         _joining = false;
@@ -58,9 +61,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final rtcUid = agoraUidFromFirebaseAuth(widget.localFirebaseUid);
 
     try {
-      final tokenResult = await ref
-          .read(agoraTokenDatasourceProvider)
-          .fetchRtcToken(channelName: widget.call.channelName, uid: rtcUid);
+      final tokenResult = await tokenDatasource.fetchRtcToken(
+        channelName: widget.call.channelName,
+        uid: rtcUid,
+      );
       await controller.join(
         token: tokenResult.token,
         channelId: widget.call.channelName,
@@ -116,7 +120,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final localAvatar = _localAvatarUrl();
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.black,
       body: SafeArea(
         child: Stack(
           children: [
@@ -130,13 +134,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                       const Icon(
                         Icons.wifi_off_rounded,
                         size: 48,
-                        color: Colors.white54,
+                        color: AppColors.callOnBackdropDim,
                       ),
                       const SizedBox(height: 12),
                       Text(
                         'Connection problem',
                         style: AppTextStyles.title.copyWith(
-                          color: Colors.white,
+                          color: AppColors.callOnBackdrop,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -145,7 +149,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                         _error!,
                         textAlign: TextAlign.center,
                         style: AppTextStyles.body.copyWith(
-                          color: Colors.white70,
+                          color: AppColors.callOnBackdropMuted,
                         ),
                       ),
                     ],
@@ -182,13 +186,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                           ),
                         )
                       : ColoredBox(
-                          color: const Color(0xFF1A1A1A),
+                          color: AppColors.callSurface,
                           child: Center(
                             child: CallParticipantAvatar(
                               displayName: _localDisplayName(),
                               imageUrl: localAvatar,
                               radius: 28,
-                              backgroundColor: Colors.white12,
+                              backgroundColor: AppColors.callControlOverlay,
                             ),
                           ),
                         ),
@@ -203,7 +207,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                   Text(
                     remoteName,
                     style: AppTextStyles.title.copyWith(
-                      color: Colors.white,
+                      color: AppColors.callOnBackdrop,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
@@ -212,7 +216,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                   Text(
                     _formatElapsed(_elapsed),
                     style: AppTextStyles.caption.copyWith(
-                      color: Colors.white70,
+                      color: AppColors.callOnBackdropMuted,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -330,7 +334,7 @@ class _RemoteVideoPaneState extends State<_RemoteVideoPane> {
     }
 
     return ColoredBox(
-      color: const Color(0xFF101010),
+      color: AppColors.callBackdrop,
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -339,13 +343,15 @@ class _RemoteVideoPaneState extends State<_RemoteVideoPane> {
               displayName: widget.remoteName,
               imageUrl: widget.remoteAvatarUrl,
               radius: 72,
-              backgroundColor: Colors.white12,
+              backgroundColor: AppColors.callControlOverlay,
             ),
             if (widget.call.isGroupCall) ...[
               const SizedBox(height: 16),
               Text(
                 '${widget.call.effectiveInviteeUids.length} participants invited',
-                style: AppTextStyles.caption.copyWith(color: Colors.white70),
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.callOnBackdropMuted,
+                ),
               ),
             ],
           ],
@@ -371,12 +377,14 @@ class _QualityChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white12,
+        color: AppColors.callControlOverlay,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
-        style: AppTextStyles.caption.copyWith(color: Colors.white70),
+        style: AppTextStyles.caption.copyWith(
+          color: AppColors.callOnBackdropMuted,
+        ),
       ),
     );
   }
@@ -456,7 +464,7 @@ class _IconBtn extends StatelessWidget {
       child: Column(
         children: [
           Material(
-            color: color ?? Colors.white24,
+            color: color ?? AppColors.callControlIdle,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -464,14 +472,16 @@ class _IconBtn extends StatelessWidget {
               child: SizedBox(
                 width: 56,
                 height: 56,
-                child: Icon(icon, color: Colors.white),
+                child: Icon(icon, color: AppColors.callOnBackdrop),
               ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             label,
-            style: AppTextStyles.caption.copyWith(color: Colors.white70),
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.callOnBackdropMuted,
+            ),
           ),
         ],
       ),

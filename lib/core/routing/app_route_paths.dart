@@ -103,6 +103,8 @@ abstract final class AppRoutePaths {
         return workspace(workspaceId);
       case TeamInvitationNotificationIntent(:final workspaceId, :final teamId):
         return teamChat(workspaceId: workspaceId, teamId: teamId);
+      case StakeholderInvitationNotificationIntent(:final workspaceId):
+        return workspaceStakeholders(workspaceId);
       case IncomingCallNotificationIntent(
         :final workspaceId,
         :final teamId,

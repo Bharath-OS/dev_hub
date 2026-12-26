@@ -13,6 +13,9 @@ class AgoraTokenResult {
 }
 
 abstract interface class AgoraTokenDatasource {
+  /// When true, [InCallScreen] refuses to join unless [AgoraConfig.isConfigured].
+  bool get requiresConfiguredAppId => true;
+
   Future<AgoraTokenResult> fetchRtcToken({
     required String channelName,
     required int uid,
@@ -24,6 +27,9 @@ class AgoraTokenDatasourceImpl implements AgoraTokenDatasource {
 
   AgoraTokenDatasourceImpl({FirebaseFunctions? functions})
       : _functions = functions ?? FirebaseFunctions.instance;
+
+  @override
+  bool get requiresConfiguredAppId => true;
 
   @override
   Future<AgoraTokenResult> fetchRtcToken({

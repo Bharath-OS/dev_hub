@@ -58,6 +58,8 @@ class GoRouterNotificationRouteDispatcher
         router.push(
           AppRoutePaths.teamChat(workspaceId: workspaceId, teamId: teamId),
         );
+      case StakeholderInvitationNotificationIntent(:final workspaceId):
+        router.push(AppRoutePaths.workspaceStakeholders(workspaceId));
       case UnhandledNotificationIntent():
         break;
     }

@@ -26,6 +26,40 @@ void main() {
     expect(restored.mutedTeamChatKeys, {'ws|1'});
   });
 
+  test('allowsPayload blocks when push disabled', () {
+    const prefs = NotificationPreferences(pushEnabled: false);
+    expect(
+      prefs.allowsPayload({
+        'type': 'task_completed',
+        'workspaceId': 'w',
+        'teamId': '1',
+        'taskId': '2',
+      }),
+      isFalse,
+    );
+  });
+
+  test('allowsPayload suppresses muted team chat only', () {
+    const prefs = NotificationPreferences(mutedTeamChatKeys: {'ws1|teamA'});
+    expect(
+      prefs.allowsPayload({
+        'type': 'chat_message',
+        'workspaceId': 'ws1',
+        'teamId': 'teamA',
+      }),
+      isFalse,
+    );
+    expect(
+      prefs.allowsPayload({
+        'type': 'incoming_call',
+        'workspaceId': 'ws1',
+        'teamId': 'teamA',
+        'callId': 'c',
+      }),
+      isTrue,
+    );
+  });
+
   test('toUserFields writes pushNotificationsEnabled for Cloud Functions', () {
     // Must match functions/notifications.py `_push_enabled` field name.
     const prefs = NotificationPreferences(pushEnabled: false);

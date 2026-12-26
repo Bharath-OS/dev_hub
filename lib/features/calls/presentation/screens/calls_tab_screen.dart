@@ -1,9 +1,12 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_history_list_tile.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_actions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 /// Global Calls tab — aggregated history across the user's teams.
@@ -54,12 +57,22 @@ class CallsTabScreen extends ConsumerWidget {
                 AppSpacing.lg,
                 AppSpacing.sm,
               ),
-              child: Text(
-                'Calls',
-                style: AppTextStyles.title.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onSurface,
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Calls',
+                      style: AppTextStyles.title.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  TeamCallEntryActions(
+                    onVoiceCall: () => _openTeamsToStartCall(context),
+                    onVideoCall: () => _openTeamsToStartCall(context),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -112,6 +125,15 @@ class CallsTabScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  void _openTeamsToStartCall(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Open a team chat to start a voice or video call.'),
+      ),
+    );
+    context.go(AppRoutePaths.homeWorkspaces);
   }
 
   Widget _message(

@@ -1,5 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_actions.dart';
+import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +38,23 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
+
+  static PopupMenuItem<String> _menuItem({
+    required String value,
+    required IconData icon,
+    required String label,
+  }) {
+    return PopupMenuItem(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+        ],
+      ),
+    );
+  }
 
   String _getAcronym(String name) {
     if (name.isEmpty) return '';
@@ -167,39 +186,15 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
-        // Phone Call Button
-        IconButton(
-          icon: Icon(Icons.call_outlined, color: heading, size: 22),
-          onPressed:
-              onCallTap ??
-              () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Starting voice call...'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              },
+        TeamCallEntryActions(
+          iconColor: heading,
+          onVoiceCall: onCallTap,
+          onVideoCall: onVideoTap,
         ),
-
-        // Video Call Button
-        IconButton(
-          icon: Icon(Icons.videocam_outlined, color: heading, size: 24),
-          onPressed:
-              onVideoTap ??
-              () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Starting video meeting...'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              },
-        ),
-
-        // More Options Popup Menu
         PopupMenuButton<String>(
           icon: Icon(Icons.more_vert, color: heading, size: 22),
+          tooltip: 'More team options',
+          constraints: const BoxConstraints(minWidth: 220),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -219,78 +214,44 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
             }
           },
           itemBuilder: (context) => [
-            const PopupMenuItem(
+            _menuItem(
               value: 'info',
-              child: Row(
-                children: [
-                  Icon(Icons.info_outline, size: 18),
-                  SizedBox(width: 8),
-                  Text('Team Details'),
-                ],
-              ),
+              icon: Icons.info_outline,
+              label: 'Team Details',
             ),
             if (onTasksTap != null)
-              const PopupMenuItem(
+              _menuItem(
                 value: 'tasks',
-                child: Row(
-                  children: [
-                    Icon(Icons.assignment_outlined, size: 18),
-                    SizedBox(width: 8),
-                    Text('View Tasks'),
-                  ],
-                ),
+                icon: Icons.assignment_outlined,
+                label: 'View Tasks',
               ),
             if (onKanbanTap != null)
-              const PopupMenuItem(
+              _menuItem(
                 value: 'kanban',
-                child: Row(
-                  children: [
-                    Icon(Icons.view_kanban_rounded, size: 18),
-                    SizedBox(width: 8),
-                    Text('Kanban board'),
-                  ],
-                ),
+                icon: Icons.view_kanban_rounded,
+                label: 'Kanban board',
               ),
-            const PopupMenuItem(
+            _menuItem(
               value: 'search',
-              child: Row(
-                children: [
-                  Icon(Icons.search, size: 18),
-                  SizedBox(width: 8),
-                  Text('Search in Chat'),
-                ],
-              ),
+              icon: Icons.search,
+              label: 'Search in Chat',
             ),
             if (onCallHistoryTap != null)
-              const PopupMenuItem(
+              _menuItem(
                 value: 'call_history',
-                child: Row(
-                  children: [
-                    Icon(Icons.history, size: 18),
-                    SizedBox(width: 8),
-                    Text('Call history'),
-                  ],
-                ),
+                icon: Icons.history,
+                label: 'Call history',
               ),
-            PopupMenuItem(
-              value: 'mute',
-              child: Row(
-                children: [
-                  Icon(
-                    chatNotificationsMuted
-                        ? Icons.notifications_active_outlined
-                        : Icons.notifications_off_outlined,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    chatNotificationsMuted
-                        ? 'Unmute notifications'
-                        : 'Mute notifications',
-                  ),
-                ],
+            if (onToggleChatMute != null)
+              _menuItem(
+                value: 'mute',
+                icon: chatNotificationsMuted
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+                label: chatNotificationsMuted
+                    ? TeamNotificationsEntryButton.unmuteTooltip
+                    : TeamNotificationsEntryButton.muteTooltip,
               ),
-            ),
           ],
         ),
         const SizedBox(width: 4),

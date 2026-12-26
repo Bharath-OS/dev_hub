@@ -11,16 +11,30 @@ class NotificationPreferences {
   static String teamChatKey({
     required String workspaceId,
     required String teamId,
-  }) =>
-      '$workspaceId|$teamId';
+  }) => '$workspaceId|$teamId';
 
-  bool isTeamChatMuted({
-    required String workspaceId,
-    required String teamId,
-  }) {
+  bool isTeamChatMuted({required String workspaceId, required String teamId}) {
     return mutedTeamChatKeys.contains(
       teamChatKey(workspaceId: workspaceId, teamId: teamId),
     );
+  }
+
+  /// Whether an FCM data payload should surface while the app is in the foreground.
+  /// Tap-to-open navigation is not filtered here (the user explicitly chose to open).
+  bool allowsPayload(Map<String, dynamic> data) {
+    if (!pushEnabled) return false;
+    final type = (data['type'] ?? '').toString().trim();
+    if (type == 'chat_message') {
+      final workspaceId = (data['workspaceId'] ?? data['workspace_id'] ?? '')
+          .toString()
+          .trim();
+      final teamId = (data['teamId'] ?? data['team_id'] ?? '')
+          .toString()
+          .trim();
+      if (workspaceId.isEmpty || teamId.isEmpty) return true;
+      return !isTeamChatMuted(workspaceId: workspaceId, teamId: teamId);
+    }
+    return true;
   }
 
   NotificationPreferences copyWith({
