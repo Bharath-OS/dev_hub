@@ -1,5 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_actions.dart';
+import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -127,39 +129,19 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
-        // Phone Call Button
-        IconButton(
-          icon: Icon(Icons.call_outlined, color: heading, size: 22),
-          onPressed:
-              onCallTap ??
-              () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Starting voice call...'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              },
+        TeamCallEntryActions(
+          iconColor: heading,
+          onVoiceCall: onCallTap,
+          onVideoCall: onVideoTap,
         ),
-
-        // Video Call Button
-        IconButton(
-          icon: Icon(Icons.videocam_outlined, color: heading, size: 24),
-          onPressed:
-              onVideoTap ??
-              () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Starting video meeting...'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              },
+        TeamNotificationsEntryButton(
+          iconColor: heading,
+          muted: chatNotificationsMuted,
+          onToggleMute: onToggleChatMute,
         ),
-
-        // More Options Popup Menu
         PopupMenuButton<String>(
           icon: Icon(Icons.more_vert, color: heading, size: 22),
+          tooltip: 'More team options',
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -232,8 +214,8 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                   const SizedBox(width: 8),
                   Text(
                     chatNotificationsMuted
-                        ? 'Unmute notifications'
-                        : 'Mute notifications',
+                        ? TeamNotificationsEntryButton.unmuteTooltip
+                        : TeamNotificationsEntryButton.muteTooltip,
                   ),
                 ],
               ),

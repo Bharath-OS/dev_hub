@@ -1,3 +1,4 @@
+import 'package:dev_hub/features/notifications/presentation/widgets/main_shell_notifications_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -6,8 +7,14 @@ import '../../../core/constants/app_text_styles.dart';
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onMenuPressed;
   final VoidCallback? onSearchPressed;
+  final List<Widget>? actions;
 
-  const CustomAppBar({super.key, this.onMenuPressed, this.onSearchPressed});
+  const CustomAppBar({
+    super.key,
+    this.onMenuPressed,
+    this.onSearchPressed,
+    this.actions,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -15,10 +22,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: AppColors.cardOf(context),
       elevation: 0,
       scrolledUnderElevation: 0,
-      // leading: IconButton(
-      //   icon: const Icon(Icons.menu, color: AppColors.black),
-      //   onPressed: onMenuPressed,
-      // ),
       title: Text(
         'DevHub',
         style: AppTextStyles.title.copyWith(
@@ -28,12 +31,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       centerTitle: true,
-      // actions: [
-      //   IconButton(
-      //     icon: const Icon(Icons.search, color: AppColors.black),
-      //     onPressed: onSearchPressed,
-      //   ),
-      // ],
+      actions:
+          actions ?? const [MainShellNotificationsHost(), SizedBox(width: 4)],
     );
   }
 
