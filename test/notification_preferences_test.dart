@@ -9,17 +9,9 @@ void main() {
   });
 
   test('detects muted team chat key', () {
-    const prefs = NotificationPreferences(
-      mutedTeamChatKeys: {'ws1|teamA'},
-    );
-    expect(
-      prefs.isTeamChatMuted(workspaceId: 'ws1', teamId: 'teamA'),
-      isTrue,
-    );
-    expect(
-      prefs.isTeamChatMuted(workspaceId: 'ws1', teamId: 'teamB'),
-      isFalse,
-    );
+    const prefs = NotificationPreferences(mutedTeamChatKeys: {'ws1|teamA'});
+    expect(prefs.isTeamChatMuted(workspaceId: 'ws1', teamId: 'teamA'), isTrue);
+    expect(prefs.isTeamChatMuted(workspaceId: 'ws1', teamId: 'teamB'), isFalse);
   });
 
   test('toUserFields round trips muted keys', () {
@@ -27,8 +19,22 @@ void main() {
       pushEnabled: false,
       mutedTeamChatKeys: {'ws|1'},
     );
-    final restored = NotificationPreferences.fromUserFields(prefs.toUserFields());
+    final restored = NotificationPreferences.fromUserFields(
+      prefs.toUserFields(),
+    );
     expect(restored.pushEnabled, isFalse);
     expect(restored.mutedTeamChatKeys, {'ws|1'});
+  });
+
+  test('toUserFields writes pushNotificationsEnabled for Cloud Functions', () {
+    // Must match functions/notifications.py `_push_enabled` field name.
+    const prefs = NotificationPreferences(pushEnabled: false);
+    expect(
+      prefs.toUserFields(),
+      containsPair('pushNotificationsEnabled', false),
+    );
+
+    const enabled = NotificationPreferences(pushEnabled: true);
+    expect(enabled.toUserFields()['pushNotificationsEnabled'], isTrue);
   });
 }

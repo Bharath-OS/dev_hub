@@ -33,9 +33,10 @@ class AccountSection extends StatelessWidget {
           child: Column(
             children: [
               ProfileTileItem(
+                key: const ValueKey('profile-entry-edit-display-name'),
                 icon: Icons.person_outline,
-                title: 'Display Name',
-                subtitle: 'Edit the name shown in DevHub',
+                title: 'Edit display name',
+                subtitle: 'Change the name shown across DevHub',
                 onTap: () {
                   final authState = context.read<AuthBloc>().state;
                   final currentUsername =
