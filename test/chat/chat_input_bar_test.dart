@@ -17,7 +17,7 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextField), '   ');
-    await tester.tap(find.byIcon(Icons.mic_rounded));
+    await tester.tap(find.byKey(const Key('chat_compose_action')));
     await tester.pump();
 
     expect(sent, isEmpty);
@@ -40,7 +40,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '  hello  ');
     await tester.pump();
     expect(find.byIcon(Icons.send_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat_compose_action')));
     await tester.pump();
 
     expect(sent, ['hello']);
@@ -61,7 +61,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.mic_rounded));
+    await tester.tap(find.byKey(const Key('chat_compose_action')));
     await tester.pump();
     expect(voiceTaps, 1);
   });

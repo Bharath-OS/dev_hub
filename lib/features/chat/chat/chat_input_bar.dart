@@ -98,23 +98,31 @@ class _ChatInputBarState extends State<ChatInputBar> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              InkWell(
-                onTap:
-                    widget.onAttachmentTap ??
-                    () => _showAttachmentBottomSheet(context),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+              Tooltip(
+                message: 'Attach photo or file',
+                child: Semantics(
+                  button: true,
+                  label: 'Attach photo or file',
+                  child: InkWell(
+                    key: const Key('chat_attach_button'),
+                    onTap:
+                        widget.onAttachmentTap ??
+                        () => _showAttachmentBottomSheet(context),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: const Icon(
-                    Icons.attach_file_rounded,
-                    color: AppColors.onSurfaceVariant,
-                    size: 22,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Icon(
+                        Icons.attach_file_rounded,
+                        color: AppColors.onSurfaceVariant,
+                        size: 22,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -162,62 +170,65 @@ class _ChatInputBarState extends State<ChatInputBar> {
                 ),
               ),
               const SizedBox(width: 10),
-              Semantics(
-                label: _hasText ? 'Send message' : 'Record voice message',
-                button: true,
-                child: GestureDetector(
-                  key: const Key('chat_compose_action'),
-                  onTap: () {
-                    if (_hasText) {
-                      _handleSend();
-                    } else if (kIsWeb) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Voice messages are not available on web. Use the mobile app.',
+              Tooltip(
+                message: _hasText ? 'Send message' : 'Record voice message',
+                child: Semantics(
+                  label: _hasText ? 'Send message' : 'Record voice message',
+                  button: true,
+                  child: GestureDetector(
+                    key: const Key('chat_compose_action'),
+                    onTap: () {
+                      if (_hasText) {
+                        _handleSend();
+                      } else if (kIsWeb) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Voice messages are not available on web. Use the mobile app.',
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                            duration: Duration(seconds: 3),
                           ),
-                          behavior: SnackBarBehavior.floating,
-                          duration: Duration(seconds: 3),
-                        ),
-                      );
-                    } else if (widget.onVoiceRecord != null) {
-                      widget.onVoiceRecord!();
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Hold to record voice note...'),
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: AppColors.primaryContainer,
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  },
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primaryContainer.withValues(
-                            alpha: 0.28,
+                        );
+                      } else if (widget.onVoiceRecord != null) {
+                        widget.onVoiceRecord!();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Hold to record voice note...'),
+                            behavior: SnackBarBehavior.floating,
+                            backgroundColor: AppColors.primaryContainer,
+                            duration: Duration(seconds: 2),
                           ),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
+                        );
+                      }
+                    },
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryContainer,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primaryContainer.withValues(
+                              alpha: 0.28,
+                            ),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(scale: animation, child: child),
+                        child: Icon(
+                          _hasText ? Icons.send_rounded : Icons.mic_rounded,
+                          key: ValueKey<bool>(_hasText),
+                          color: AppColors.white,
+                          size: 22,
                         ),
-                      ],
-                    ),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      transitionBuilder: (child, animation) =>
-                          ScaleTransition(scale: animation, child: child),
-                      child: Icon(
-                        _hasText ? Icons.send_rounded : Icons.mic_rounded,
-                        key: ValueKey<bool>(_hasText),
-                        color: AppColors.white,
-                        size: 22,
                       ),
                     ),
                   ),
@@ -267,8 +278,10 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _buildAttachmentOption(
+                      key: const Key('chat_attach_photo'),
                       icon: Icons.image_outlined,
-                      label: 'Media',
+                      label: 'Photo',
+                      semanticsLabel: 'Share photo or image',
                       color: AppColors.success,
                       onTap: () {
                         Navigator.pop(bottomSheetContext);
@@ -284,8 +297,10 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       },
                     ),
                     _buildAttachmentOption(
+                      key: const Key('chat_attach_file'),
                       icon: Icons.description_outlined,
-                      label: 'Document',
+                      label: 'File',
+                      semanticsLabel: 'Share file or document',
                       color: AppColors.info,
                       onTap: () {
                         Navigator.pop(bottomSheetContext);
@@ -302,8 +317,10 @@ class _ChatInputBarState extends State<ChatInputBar> {
                     ),
                     if (widget.onCreateTask != null)
                       _buildAttachmentOption(
+                        key: const Key('chat_attach_task'),
                         icon: Icons.add_task_rounded,
                         label: 'Task',
+                        semanticsLabel: 'Create task',
                         color: AppColors.primary,
                         onTap: () {
                           Navigator.pop(bottomSheetContext);
@@ -322,37 +339,44 @@ class _ChatInputBarState extends State<ChatInputBar> {
   }
 
   Widget _buildAttachmentOption({
+    Key? key,
     required IconData icon,
     required String label,
+    required String semanticsLabel,
     required Color color,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Column(
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Column(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 24),
               ),
-              child: Icon(icon, color: color, size: 24),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: AppTextStyles.caption.copyWith(
-                fontSize: 12,
-                color: AppColors.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 8),
+              Text(
+                label,
+                style: AppTextStyles.caption.copyWith(
+                  fontSize: 12,
+                  color: AppColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
