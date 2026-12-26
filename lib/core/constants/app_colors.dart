@@ -126,6 +126,20 @@ class AppColors {
   static const Color quickActionOrange = Color(0xFFFFF1EB);
   static const Color quickActionSky = Color(0xFFE8F1FF);
   static const Color quickActionGray = Color(0xFFF3F4F6);
+  static const Color quickActionInviteIcon = Color(0xFFE05300);
+  static const Color quickActionTaskIcon = Color(0xFF2563EB);
+
+  /// Low-elevation card shadows (light surfaces).
+  static const Color shadowSubtle = Color(0x08000000);
+  static const Color shadowSoft = Color(0x05000000);
+
+  /// Modal / pinned header scrim.
+  static const Color scrimFaint = Color(0x33000000);
+
+  /// Workspace hub tasks tab (dark-mode pill tokens).
+  static const Color hubTasksHeaderDark = Color(0xFF2C2868);
+  static const Color hubTasksSurfaceDark = Color(0xFFE8E6FF);
+  static const Color hubTasksAccentDark = Color(0xFFC3C0FF);
 
   static const LinearGradient gradient = LinearGradient(
     colors: [Colors.transparent, Color(0xAAD1CAFD)],

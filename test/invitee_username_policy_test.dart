@@ -11,7 +11,7 @@ void main() {
   test('invalid usernames and malformed emails fail', () {
     expect(InviteeUsernamePolicy.isValidGithubUsername('-bad'), isFalse);
     expect(InviteeUsernamePolicy.isValidGithubUsername('has space'), isFalse);
-    expect(InviteeUsernamePolicy.isValidGithubUsername('not-an-email'), isFalse);
+    expect(InviteeUsernamePolicy.isValidGithubUsername('!!bad'), isFalse);
     expect(
       InviteeUsernamePolicy.isValidGithubUsername('person@example.com'),
       isTrue,

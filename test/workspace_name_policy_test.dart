@@ -22,10 +22,7 @@ void main() {
       isTrue,
     );
     expect(
-      WorkspaceNamePolicy.isDuplicateName(
-        name: 'Beta',
-        existing: existing,
-      ),
+      WorkspaceNamePolicy.isDuplicateName(name: 'Beta', existing: existing),
       isFalse,
     );
   });

@@ -4,10 +4,14 @@ import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace.dart';
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+
+import 'helpers/workspace_presentation_providers.dart';
 
 class _MockAuthBloc extends Mock implements AuthBloc {}
 
@@ -16,19 +20,19 @@ class _MockWorkspaceBloc extends Mock implements WorkspaceBloc {}
 class _MockWorkspaceActionBloc extends Mock implements WorkspaceActionBloc {}
 
 UserEntity _adminUser() => UserEntity(
-      id: 'firebase-1',
-      githubId: 42,
-      githubUsername: 'owner',
-      displayName: 'Owner',
-      avatarUrl: '',
-      email: 'owner@example.com',
-      subscription: null,
-      createdAt: DateTime(2026),
-      lastSeen: DateTime(2026),
-      currentOrganizationId: '1',
-      currentOrganizationLogin: 'acme',
-      currentRole: 'admin',
-    );
+  id: 'firebase-1',
+  githubId: 42,
+  githubUsername: 'owner',
+  displayName: 'Owner',
+  avatarUrl: '',
+  email: 'owner@example.com',
+  subscription: null,
+  createdAt: DateTime(2026),
+  lastSeen: DateTime(2026),
+  currentOrganizationId: '1',
+  currentOrganizationLogin: 'acme',
+  currentRole: 'admin',
+);
 
 Widget _wrap({
   required AuthBloc auth,
@@ -65,26 +69,32 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      _wrap(
-        auth: auth,
-        workspace: workspace,
-        actions: actions,
-        child: const WorkspacePage(),
+      workspacePresentationScope(
+        billingUid: 'firebase-1',
+        child: _wrap(
+          auth: auth,
+          workspace: workspace,
+          actions: actions,
+          child: const WorkspacePage(),
+        ),
       ),
     );
     await tester.pump();
   }
 
   testWidgets('shows loading then empty state at 360px', (tester) async {
-  when(() => auth.state).thenReturn(AuthOrgAdminSuccess(_adminUser()));
+    final workspaceEvents = StreamController<WorkspaceState>.broadcast();
+    when(() => auth.state).thenReturn(AuthOrgAdminSuccess(_adminUser()));
     when(() => auth.stream).thenAnswer((_) => const Stream.empty());
     when(() => workspace.state).thenReturn(WorkspaceLoadingState());
-    when(() => workspace.stream).thenAnswer((_) => const Stream.empty());
+    when(() => workspace.stream).thenAnswer((_) => workspaceEvents.stream);
+    addTearDown(workspaceEvents.close);
 
     await pumpAtSize(tester, const Size(360, 800));
     expect(find.text('Loading workspaces…'), findsOneWidget);
 
     when(() => workspace.state).thenReturn(const WorkspaceLoaded([]));
+    workspaceEvents.add(const WorkspaceLoaded([]));
     await tester.pump();
     expect(find.text('Create your first workspace'), findsOneWidget);
   });
@@ -92,10 +102,14 @@ void main() {
   testWidgets('shows error with retry', (tester) async {
     when(() => auth.state).thenReturn(AuthOrgAdminSuccess(_adminUser()));
     when(() => auth.stream).thenAnswer((_) => const Stream.empty());
-    when(() => workspace.state).thenReturn(
-      const WorkspaceFailure('permission-denied'),
+    when(
+      () => workspace.state,
+    ).thenReturn(const WorkspaceFailure('permission-denied'));
+    when(() => workspace.stream).thenAnswer(
+      (_) => Stream<WorkspaceState>.value(
+        const WorkspaceFailure('permission-denied'),
+      ),
     );
-    when(() => workspace.stream).thenAnswer((_) => const Stream.empty());
 
     await pumpAtSize(tester, const Size(390, 800));
     expect(find.text('Couldn’t load workspaces'), findsOneWidget);
@@ -117,9 +131,12 @@ void main() {
       ),
     );
     when(() => workspace.state).thenReturn(WorkspaceLoaded(workspaces));
-    when(() => workspace.stream).thenAnswer((_) => const Stream.empty());
+    when(() => workspace.stream).thenAnswer(
+      (_) => Stream<WorkspaceState>.value(WorkspaceLoaded(workspaces)),
+    );
 
     await pumpAtSize(tester, const Size(1280, 900));
+    await tester.pumpAndSettle();
     expect(find.text('Workspace 0'), findsOneWidget);
     expect(find.text('Workspace 1'), findsOneWidget);
     expect(find.text('Workspace 2'), findsOneWidget);

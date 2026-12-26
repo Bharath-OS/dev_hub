@@ -99,7 +99,7 @@ class _QuickActionTile extends StatelessWidget {
           border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withAlpha(5),
+              color: AppColors.shadowSoft,
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),

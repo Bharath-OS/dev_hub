@@ -26,6 +26,11 @@ void main() {
     when(() => membership.state).thenReturn(MembershipInitial());
     when(() => membership.stream).thenAnswer((_) => const Stream.empty());
 
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         home: MultiBlocProvider(
@@ -53,6 +58,9 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'bad name');
     await tester.pump();
-    expect(find.textContaining('valid GitHub username'), findsOneWidget);
+    expect(
+      find.textContaining('valid GitHub username', findRichText: true),
+      findsOneWidget,
+    );
   });
 }

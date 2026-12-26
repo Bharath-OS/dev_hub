@@ -20,6 +20,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../test/helpers/firebase_test_bootstrap.dart';
 import 'helpers/test_fixtures.dart';
 
 class _MockAuthBloc extends Mock implements AuthBloc {}
@@ -36,22 +37,23 @@ class _FakePlansRepository extends SubscriptionPlansRepository {
 class _MockSelectPicture extends Mock implements SelectProfilePictureUseCase {}
 
 UserEntity _admin() => UserEntity(
-      id: 'admin-1',
-      githubId: 1,
-      githubUsername: 'dev',
-      displayName: 'Dev',
-      avatarUrl: '',
-      email: 'dev@example.com',
-      subscription: null,
-      createdAt: DateTime.utc(2026),
-      lastSeen: DateTime.utc(2026),
-      currentOrganizationId: 'org-1',
-      currentOrganizationLogin: 'acme',
-      currentRole: 'admin',
-    );
+  id: 'admin-1',
+  githubId: 1,
+  githubUsername: 'dev',
+  displayName: 'Dev',
+  avatarUrl: '',
+  email: 'dev@example.com',
+  subscription: null,
+  createdAt: DateTime.utc(2026),
+  lastSeen: DateTime.utc(2026),
+  currentOrganizationId: 'org-1',
+  currentOrganizationLogin: 'acme',
+  currentRole: 'admin',
+);
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(ensureFirebaseForTests);
 
   testWidgets(
     'hub quick actions reach team create and invite; paywall on 4th workspace',
@@ -63,8 +65,11 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: WorkspaceQuickActionsGrid(workspace: workspace),
+          home: RepositoryProvider<SelectProfilePictureUseCase>(
+            create: (_) => _MockSelectPicture(),
+            child: Scaffold(
+              body: WorkspaceQuickActionsGrid(workspace: workspace),
+            ),
           ),
         ),
       );

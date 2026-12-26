@@ -692,7 +692,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                 ),
                 if (isBusy)
                   const ColoredBox(
-                    color: Color(0x33000000),
+                    color: AppColors.scrimFaint,
                     child: Center(
                       child: CircularProgressIndicator(
                         color: AppColors.primary,

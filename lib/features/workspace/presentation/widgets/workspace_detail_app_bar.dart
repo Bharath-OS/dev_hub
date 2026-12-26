@@ -15,7 +15,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
       elevation: 0,
       scrolledUnderElevation: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: AppColors.black),
+        icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
         onPressed: () => context.pop(),
       ),
       title: Text(
@@ -28,7 +28,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
       ),
       actions: [
         IconButton(
-          icon: const Icon(Icons.more_vert, color: AppColors.black),
+          icon: Icon(Icons.more_vert, color: AppColors.headingOf(context)),
           onPressed: () {},
         ),
       ],

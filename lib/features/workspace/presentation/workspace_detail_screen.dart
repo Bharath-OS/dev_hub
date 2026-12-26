@@ -641,7 +641,7 @@ class _ListPanel extends StatelessWidget {
           border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: AppColors.black.withValues(alpha: 0.03),
+              color: AppColors.shadowSubtle,
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),

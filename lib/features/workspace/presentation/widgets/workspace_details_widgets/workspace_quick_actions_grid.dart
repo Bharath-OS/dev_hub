@@ -48,7 +48,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       ),
       _QuickActionItem(
         icon: Icons.person_add_outlined,
-        iconColor: const Color(0xFFE05300),
+        iconColor: AppColors.quickActionInviteIcon,
         bgColor: AppColors.quickActionOrange,
         label: 'Invite Member',
         onTap: () {
@@ -60,7 +60,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       ),
       _QuickActionItem(
         icon: Icons.assignment_turned_in_outlined,
-        iconColor: const Color(0xFF2563EB),
+        iconColor: AppColors.quickActionTaskIcon,
         bgColor: AppColors.quickActionSky,
         label: 'Create Task',
         onTap:
@@ -148,7 +148,7 @@ class _QuickActionTile extends StatelessWidget {
             border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color: AppColors.shadowSubtle,
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),

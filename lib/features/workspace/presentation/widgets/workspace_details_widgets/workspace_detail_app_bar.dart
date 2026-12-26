@@ -44,7 +44,7 @@ class WorkspaceDetailAppBar extends StatelessWidget
       backgroundColor: AppColors.cardOf(context),
       elevation: 0,
       scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => context.pop(),

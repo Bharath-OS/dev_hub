@@ -57,7 +57,7 @@ class WorkspaceCard extends StatelessWidget {
               : 'No repository linked');
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: () {
           context.openWorkspace(workspace.id);

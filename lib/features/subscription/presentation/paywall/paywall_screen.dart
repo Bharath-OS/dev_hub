@@ -69,7 +69,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       _errorMessage = null;
       _statusMessage = null;
     });
-    final result = await ref.read(subscriptionPlansRepositoryProvider).fetchPlans();
+    final result = await ref
+        .read(subscriptionPlansRepositoryProvider)
+        .fetchPlans();
     if (!mounted) return;
     result.fold(
       (message) {
@@ -81,7 +83,19 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       (plans) {
         final yearly = plans.where((p) => p.isYearly).toList();
         final monthly = plans.where((p) => p.isMonthly).toList();
-        final sorted = [...yearly, ...monthly, ...plans.where((p) => !p.isYearly && !p.isMonthly)];
+        final sorted = [
+          ...yearly,
+          ...monthly,
+          ...plans.where((p) => !p.isYearly && !p.isMonthly),
+        ];
+        if (sorted.isEmpty) {
+          setState(() {
+            _plans = [];
+            _selectedPlanId = null;
+            _errorMessage = 'No subscription plans available yet';
+          });
+          return;
+        }
         final defaultId = yearly.isNotEmpty
             ? yearly.first.id
             : (monthly.isNotEmpty ? monthly.first.id : sorted.first.id);
@@ -94,13 +108,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 
   bool get _needsPhoneField {
-    final normalized = CustomerContactNormalizer.normalize(_phoneController.text);
+    final normalized = CustomerContactNormalizer.normalize(
+      _phoneController.text,
+    );
     if (CustomerContactNormalizer.isValid(normalized)) return false;
     return !CustomerContactNormalizer.isValid(_storedContact);
   }
 
   Future<String?> _resolveContact() async {
-    final fromField = CustomerContactNormalizer.normalize(_phoneController.text);
+    final fromField = CustomerContactNormalizer.normalize(
+      _phoneController.text,
+    );
     if (CustomerContactNormalizer.isValid(fromField)) {
       await _contactStore.write(fromField!);
       _storedContact = fromField;
@@ -156,9 +174,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         switch (result.outcome) {
           case RazorpayCheckoutOutcome.success:
           case RazorpayCheckoutOutcome.pending:
-            _beginActivationWait(
-              result.message ?? 'Activating your Pro plan…',
-            );
+            _beginActivationWait(result.message ?? 'Activating your Pro plan…');
           case RazorpayCheckoutOutcome.cancelled:
             setState(() {
               _phase = PaywallUiPhase.ready;
@@ -205,18 +221,19 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       });
     });
 
-    _activationSub = ref.read(userBillingDatasourceProvider).watchBilling(uid).listen(
-      (snapshot) {
-        if (!mounted || _phase != PaywallUiPhase.activating) return;
-        if (snapshot.plan == SubscriptionPlan.pro) {
-          _activationTimeout?.cancel();
-          setState(() {
-            _phase = PaywallUiPhase.success;
-            _statusMessage = 'You are on Pro. Enjoy unlimited workspaces.';
-          });
-        }
-      },
-    );
+    _activationSub = ref
+        .read(userBillingDatasourceProvider)
+        .watchBilling(uid)
+        .listen((snapshot) {
+          if (!mounted || _phase != PaywallUiPhase.activating) return;
+          if (snapshot.plan == SubscriptionPlan.pro) {
+            _activationTimeout?.cancel();
+            setState(() {
+              _phase = PaywallUiPhase.success;
+              _statusMessage = 'You are on Pro. Enjoy unlimited workspaces.';
+            });
+          }
+        });
   }
 
   Future<void> _restoreStatus() async {

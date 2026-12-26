@@ -14,6 +14,8 @@ import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'helpers/firebase_test_bootstrap.dart';
+
 class _MockAuthBloc extends Mock implements AuthBloc {}
 
 class _MockWorkspaceBloc extends Mock implements WorkspaceBloc {}
@@ -21,35 +23,45 @@ class _MockWorkspaceBloc extends Mock implements WorkspaceBloc {}
 class _FakePlansRepository extends SubscriptionPlansRepository {
   @override
   Future<Either<String, List<RazorpayCatalogPlan>>> fetchPlans() async {
-    return right(const []);
+    return right(const [
+      RazorpayCatalogPlan(
+        id: 'plan_monthly',
+        name: 'DevHub Pro Plan',
+        description: '',
+        amountPaise: 39900,
+        currency: 'INR',
+        period: 'monthly',
+        interval: 1,
+      ),
+    ]);
   }
 }
 
 UserEntity _user() => UserEntity(
-      id: 'uid-1',
-      githubId: 7,
-      githubUsername: 'dev',
-      displayName: 'Dev',
-      avatarUrl: '',
-      email: 'dev@example.com',
-      subscription: null,
-      createdAt: DateTime(2026),
-      lastSeen: DateTime(2026),
-      currentRole: 'admin',
-    );
+  id: 'uid-1',
+  githubId: 7,
+  githubUsername: 'dev',
+  displayName: 'Dev',
+  avatarUrl: '',
+  email: 'dev@example.com',
+  subscription: null,
+  createdAt: DateTime(2026),
+  lastSeen: DateTime(2026),
+  currentRole: 'admin',
+);
 
 List<WorkspaceEntity> _ownedWorkspaces() => List.generate(
-      3,
-      (i) => WorkspaceEntity(
-        id: 'w$i',
-        name: 'Hub $i',
-        orgId: '1',
-        githubOrgLogin: 'acme',
-        repositoryName: 'acme/r',
-        adminId: '7',
-        adminUids: const ['7'],
-      ),
-    );
+  3,
+  (i) => WorkspaceEntity(
+    id: 'w$i',
+    name: 'Hub $i',
+    orgId: '1',
+    githubOrgLogin: 'acme',
+    repositoryName: 'acme/r',
+    adminId: '7',
+    adminUids: const ['7'],
+  ),
+);
 
 class _GuardButton extends ConsumerWidget {
   const _GuardButton();
@@ -70,15 +82,19 @@ class _GuardButton extends ConsumerWidget {
 }
 
 void main() {
-  testWidgets('fourth workspace on free plan opens paywall route', (tester) async {
+  setUpAll(ensureFirebaseForTests);
+
+  testWidgets('fourth workspace on free plan opens paywall route', (
+    tester,
+  ) async {
     final auth = _MockAuthBloc();
     final workspaceBloc = _MockWorkspaceBloc();
 
     when(() => auth.state).thenReturn(AuthOrgAdminSuccess(_user()));
     when(() => auth.stream).thenAnswer((_) => const Stream.empty());
-    when(() => workspaceBloc.state).thenReturn(
-      WorkspaceLoaded(_ownedWorkspaces()),
-    );
+    when(
+      () => workspaceBloc.state,
+    ).thenReturn(WorkspaceLoaded(_ownedWorkspaces()));
     when(() => workspaceBloc.stream).thenAnswer((_) => const Stream.empty());
 
     await tester.pumpWidget(
