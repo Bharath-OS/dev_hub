@@ -36,36 +36,34 @@ class _DisconnectedRepo implements GitHubAppRepository {
   @override
   Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
     String workspaceId,
-  ) async =>
-      right(const GitHubAppInstallationModel());
+  ) async => right(const GitHubAppInstallationModel());
 
   @override
   Future<Either<Failure, int>> syncTeam({
     required String workspaceId,
     required String teamId,
-  }) async =>
-      right(0);
+  }) async => right(0);
 }
 
 TeamModel _team() => TeamModel(
-      id: 7,
-      workspaceId: 'ws-1',
-      orgName: 'acme',
-      name: 'Platform',
-      description: '',
-      avatarUrl: '',
-      githubTeamSlug: 'platform',
-      githubRepoName: 'app',
-      githubRepoFullName: 'acme/app',
-      createdAt: DateTime.utc(2026),
-      updatedAt: DateTime.utc(2026),
-      membersIds: const ['1'],
-      teamLeadIds: const ['1'],
-      privacy: 'closed',
-      permission: 'push',
-      memberCount: 1,
-      repoCount: 1,
-    );
+  id: 7,
+  workspaceId: 'ws-1',
+  orgName: 'acme',
+  name: 'Platform',
+  description: '',
+  avatarUrl: '',
+  githubTeamSlug: 'platform',
+  githubRepoName: 'app',
+  githubRepoFullName: 'acme/app',
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+  membersIds: const ['1'],
+  teamLeadIds: const ['1'],
+  privacy: 'closed',
+  permission: 'push',
+  memberCount: 1,
+  repoCount: 1,
+);
 
 void main() {
   testWidgets(
@@ -150,6 +148,7 @@ void main() {
       expect(checkbox.onChanged, isNull);
 
       expect(find.text('Open GitHub App'), findsOneWidget);
+      expect(find.byIcon(Icons.hub_outlined), findsOneWidget);
       await tester.ensureVisible(find.text('Open GitHub App'));
       await tester.tap(find.text('Open GitHub App'));
       await tester.pumpAndSettle();

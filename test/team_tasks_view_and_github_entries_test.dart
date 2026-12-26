@@ -7,7 +7,12 @@ import 'package:dev_hub/features/github_app/domain/repository/github_app_reposit
 import 'package:dev_hub/features/github_app/domain/usecases/github_app_usecases.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
+import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
+import 'package:dev_hub/features/task_management/domain/repository/issue_repository.dart';
+import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
+import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/team_tasks_screen.dart';
+import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,6 +27,34 @@ class _MockAuthBloc extends Mock implements AuthBloc {}
 class _MockMembersBloc extends Mock implements WatchMembersBloc {}
 
 class _MockWorkspaceBloc extends Mock implements WorkspaceBloc {}
+
+class _EmptyIssues implements IssueRepository {
+  @override
+  Future<Either<Failure, IssueModel>> createIssue(CreateIssueParams params) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Either<Failure, IssueModel>> updateIssue(UpdateIssueParams params) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Either<Failure, void>> deleteIssue(DeleteIssueParams params) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Either<Failure, IssueModel>> getIssue(GetIssueParams params) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Either<Failure, List<IssueModel>>> getAllIssues(
+    GetAllIssuesParams params,
+  ) async => right([]);
+
+  @override
+  Future<Either<Failure, List<IssueModel>>> getAssignedIssues(
+    GetAssignedIssuesParams params,
+  ) => throw UnimplementedError();
+}
 
 class _AppRepo implements GitHubAppRepository {
   @override
@@ -42,15 +75,13 @@ class _AppRepo implements GitHubAppRepository {
   @override
   Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
     String workspaceId,
-  ) async =>
-      right(const GitHubAppInstallationModel());
+  ) async => right(const GitHubAppInstallationModel());
 
   @override
   Future<Either<Failure, int>> syncTeam({
     required String workspaceId,
     required String teamId,
-  }) async =>
-      right(0);
+  }) async => right(0);
 }
 
 void main() {
@@ -81,6 +112,7 @@ void main() {
     when(() => members.stream).thenAnswer((_) => const Stream.empty());
     when(() => workspace.state).thenReturn(const WorkspaceLoaded([]));
     when(() => workspace.stream).thenAnswer((_) => const Stream.empty());
+    registerFallbackValue(const WatchAllMembersEvent('ws-1'));
     when(() => members.add(any())).thenReturn(null);
 
     final team = TeamModel(
@@ -116,6 +148,9 @@ void main() {
           ),
           syncTeamGitHubUseCaseProvider.overrideWithValue(
             SyncTeamGitHubUseCase(repo),
+          ),
+          getAllIssuesUseCaseProvider.overrideWithValue(
+            GetAllIssuesUseCase(_EmptyIssues()),
           ),
         ],
         child: MaterialApp(
