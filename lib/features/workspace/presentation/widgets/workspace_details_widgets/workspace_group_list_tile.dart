@@ -33,6 +33,9 @@ class WorkspaceGroupListTile extends StatelessWidget {
         Material(
           color: AppColors.cardOf(context),
           child: InkWell(
+            key: subtitle.toLowerCase().contains('chat')
+                ? const Key('team_chat_entry')
+                : null,
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

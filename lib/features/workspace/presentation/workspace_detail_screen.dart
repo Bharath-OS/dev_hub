@@ -509,7 +509,7 @@ class _WorkspaceTeamsTab extends StatelessWidget {
                         );
                         return WorkspaceGroupListTile(
                           title: team.name,
-                          subtitle: 'Open chat',
+                          subtitle: 'Open team chat',
                           timeLabel:
                               '${team.memberCount} ${team.memberCount == 1 ? 'member' : 'members'}',
                           showDivider: i < teams.length - 1,
