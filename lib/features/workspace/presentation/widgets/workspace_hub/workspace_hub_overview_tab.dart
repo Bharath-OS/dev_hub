@@ -25,6 +25,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
   final int remainingOpen;
   final VoidCallback onViewMilestones;
   final VoidCallback onCreateTeam;
+  final VoidCallback? onOpenTeams;
 
   const WorkspaceHubOverviewTab({
     super.key,
@@ -36,6 +37,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
     required this.remainingOpen,
     required this.onViewMilestones,
     required this.onCreateTeam,
+    this.onOpenTeams,
   });
 
   WorkspaceHubContext get _ctx =>
@@ -96,11 +98,16 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
         WorkspaceQuickActionsGrid(
           workspace: workspace,
           onCreateTeam: onCreateTeam,
+          onOpenTeams: onOpenTeams,
           onCreateTask: () => _openCreateTask(context),
           onMilestones: onViewMilestones,
           onSettings: () => _openSettings(context),
+          onOpenMembers: () => _openSettings(context),
+          onViewMilestones: onViewMilestones,
+          onOpenRepository: () => _openSettings(context),
         ),
         const SizedBox(height: AppSpacing.lg),
+        // PR #47: labeled stakeholders entry (do not also put in Quick Actions).
         WorkspaceStakeholdersQuickEntry(workspace: workspace),
         const SizedBox(height: AppSpacing.md),
         WorkspaceAnnouncementsSection(

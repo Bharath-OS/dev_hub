@@ -57,7 +57,7 @@ class WorkspaceCard extends StatelessWidget {
               : 'No repository linked');
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: () {
           context.openWorkspace(workspace.id);
@@ -89,7 +89,6 @@ class WorkspaceCard extends StatelessWidget {
                           style: AppTextStyles.bodyMedium.copyWith(
                             color: AppColors.white,
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
                           ),
                         ),
                 ),
@@ -101,8 +100,7 @@ class WorkspaceCard extends StatelessWidget {
                   children: [
                     Text(
                       workspace.name,
-                      style: AppTextStyles.title.copyWith(
-                        fontSize: 16,
+                      style: AppTextStyles.bodyMedium.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.headingOf(context),
                       ),
@@ -113,21 +111,21 @@ class WorkspaceCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: AppTextStyles.caption.copyWith(
-                        fontSize: 13,
                         color: AppColors.mutedOf(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 6),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         _MetaChip(
                           icon: Icons.groups_outlined,
                           label:
                               '$teamCount ${teamCount == 1 ? 'team' : 'teams'}',
                         ),
-                        const SizedBox(width: 8),
                         _MetaChip(
                           icon: Icons.person_outline,
                           label:
@@ -197,15 +195,39 @@ class WorkspaceCard extends StatelessWidget {
                     if (userRole == 'member' || userRole == 'teamLead') ...[
                       const PopupMenuItem(
                         value: 'leave_team',
-                        child: Text('Leave workspace'),
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.logout_rounded, size: 22),
+                          title: Text('Leave workspace'),
+                        ),
                       ),
                     ] else ...[
-                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
                       const PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.edit_outlined, size: 22),
+                          title: Text('Edit workspace'),
+                        ),
+                      ),
+                      PopupMenuItem(
                         value: 'delete',
-                        child: Text(
-                          'Delete',
-                          style: TextStyle(color: AppColors.error),
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 22,
+                            color: AppColors.error,
+                          ),
+                          title: Text(
+                            'Delete workspace',
+                            style: AppTextStyles.body.copyWith(
+                              color: AppColors.error,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -242,8 +264,7 @@ class _MetaChip extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: AppTextStyles.caption.copyWith(
-              fontSize: 11,
+            style: AppTextStyles.captionSmall.copyWith(
               fontWeight: FontWeight.w600,
               color: AppColors.surfaceTint,
             ),

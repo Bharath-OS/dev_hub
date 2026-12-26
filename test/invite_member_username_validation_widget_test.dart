@@ -1,0 +1,66 @@
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
+import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/invite_member_sheet.dart';
+import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
+import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockAuthBloc extends Mock implements AuthBloc {}
+
+class _MockProfileBloc extends Mock implements ProfileBloc {}
+
+class _MockMembershipBloc extends Mock implements MembershipBloc {}
+
+void main() {
+  testWidgets('invalid github search shows validation hint', (tester) async {
+    final auth = _MockAuthBloc();
+    final profile = _MockProfileBloc();
+    final membership = _MockMembershipBloc();
+    when(() => auth.state).thenReturn(AuthInitial());
+    when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+    when(() => profile.state).thenReturn(const OrgMembersLoaded('acme', []));
+    when(() => profile.stream).thenAnswer((_) => const Stream.empty());
+    when(() => membership.state).thenReturn(MembershipInitial());
+    when(() => membership.stream).thenAnswer((_) => const Stream.empty());
+
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<AuthBloc>.value(value: auth),
+            BlocProvider<ProfileBloc>.value(value: profile),
+            BlocProvider<MembershipBloc>.value(value: membership),
+          ],
+          child: Scaffold(
+            body: InviteMemberSheet(
+              workspace: WorkspaceEntity(
+                id: 'ws',
+                name: 'Hub',
+                orgId: '1',
+                githubOrgLogin: 'acme',
+                repositoryName: 'acme/app',
+                adminId: '42',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField).first, 'bad name');
+    await tester.pump();
+    expect(
+      find.textContaining('valid GitHub username', findRichText: true),
+      findsOneWidget,
+    );
+  });
+}

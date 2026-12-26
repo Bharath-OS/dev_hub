@@ -1,4 +1,5 @@
-import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
+import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
+    hide WorkspaceDisplayState;
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
@@ -14,6 +15,8 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../bloc/repository_bloc.dart';
 import '../../domain/entity/workspace_entity.dart';
+import '../../domain/workspace_name_policy.dart';
+import '../../bloc/workspace_bloc.dart' hide WorkspaceCreated;
 
 class WorkspaceManagementBottomSheet extends StatelessWidget {
   final String title;
@@ -516,6 +519,28 @@ class _WorkspaceManagementBottomSheetBodyState
                                     return;
                                   }
 
+                                  final wsState = context
+                                      .read<WorkspaceBloc>()
+                                      .state;
+                                  final existing =
+                                      wsState is WorkspaceDisplayState
+                                      ? wsState.workspaces
+                                      : const <WorkspaceEntity>[];
+                                  if (WorkspaceNamePolicy.isDuplicateName(
+                                    name: name,
+                                    existing: existing,
+                                    excludingWorkspaceId: workspace.id,
+                                  )) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Another workspace already uses this name.',
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+
                                   context.read<WorkspaceActionBloc>().add(
                                     ModifyWorkspaceEvent(
                                       WorkspaceParams(
@@ -565,6 +590,27 @@ class _WorkspaceManagementBottomSheetBodyState
                                       const SnackBar(
                                         content: Text(
                                           'Please select a repository.',
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+
+                                  final wsState = context
+                                      .read<WorkspaceBloc>()
+                                      .state;
+                                  final existing =
+                                      wsState is WorkspaceDisplayState
+                                      ? wsState.workspaces
+                                      : const <WorkspaceEntity>[];
+                                  if (WorkspaceNamePolicy.isDuplicateName(
+                                    name: name,
+                                    existing: existing,
+                                  )) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'A workspace with this name already exists. Choose another name.',
                                         ),
                                       ),
                                     );

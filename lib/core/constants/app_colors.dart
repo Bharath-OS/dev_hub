@@ -126,6 +126,24 @@ class AppColors {
   static const Color quickActionOrange = Color(0xFFFFF1EB);
   static const Color quickActionSky = Color(0xFFE8F1FF);
   static const Color quickActionGray = Color(0xFFF3F4F6);
+  static const Color quickActionInviteIcon = Color(0xFFE05300);
+  static const Color quickActionTaskIcon = Color(0xFF2563EB);
+
+  /// Low-elevation card shadows (light surfaces).
+  static const Color shadowSubtle = Color(0x08000000);
+  static const Color shadowSoft = Color(0x05000000);
+
+  /// Modal / pinned header scrim.
+  static const Color scrimFaint = Color(0x33000000);
+
+  /// Workspace hub tasks tab (dark-mode pill tokens).
+  static const Color hubTasksHeaderDark = Color(0xFF2C2868);
+  /// Light lavender foreground/on-header text for dark-mode task chips
+  /// (not a surface fill — kept for contrast on [hubTasksHeaderDark]).
+  static const Color hubTasksOnHeaderDark = Color(0xFFE8E6FF);
+  @Deprecated('Use hubTasksOnHeaderDark — this is a light foreground, not a surface')
+  static const Color hubTasksSurfaceDark = hubTasksOnHeaderDark;
+  static const Color hubTasksAccentDark = Color(0xFFC3C0FF);
 
   /// Modal loading scrim and overlays.
   static const Color scrimOverlay = Color(0x33000000);

@@ -117,6 +117,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           ...monthly,
           ...plans.where((p) => !p.isYearly && !p.isMonthly),
         ];
+        if (sorted.isEmpty) {
+          setState(() {
+            _plans = [];
+            _selectedPlanId = null;
+            _errorMessage = 'No subscription plans available yet';
+            if (_phase == PaywallUiPhase.loadingPlans) {
+              _phase = PaywallUiPhase.ready;
+            }
+          });
+          return;
+        }
         final defaultId = yearly.isNotEmpty
             ? yearly.first.id
             : (monthly.isNotEmpty ? monthly.first.id : sorted.first.id);

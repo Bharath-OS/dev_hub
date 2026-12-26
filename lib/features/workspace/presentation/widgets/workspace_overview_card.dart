@@ -32,7 +32,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
         border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(8),
+            color: AppColors.shadowSubtle,
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
