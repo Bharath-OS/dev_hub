@@ -17,4 +17,16 @@ abstract interface class StakeholderRepository {
     required String workspaceId,
     required String stakeholderId,
   });
+
+  /// Updates [lastNotifiedAt] for a pending invite (triggers email function).
+  Future<void> resendStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  });
+
+  /// Removes a pending invite document (admin revoke).
+  Future<void> revokeStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  });
 }

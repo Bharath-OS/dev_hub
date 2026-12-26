@@ -23,7 +23,8 @@ class OrgDropdownSelector extends StatelessWidget {
       onChanged: onChanged,
       isExpanded: true,
       isDense: false,
-      itemHeight: 80, // This height will now be respected because isDense is false
+      itemHeight:
+          80, // This height will now be respected because isDense is false
       icon: const Icon(
         Icons.keyboard_arrow_down_rounded,
         color: AppColors.outline,
@@ -81,7 +82,7 @@ class OrgDropdownSelector extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                
+
                 // Name & Description (Role & Status)
                 Expanded(
                   child: Column(
@@ -100,7 +101,7 @@ class OrgDropdownSelector extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Role: ${org.role ?? 'Member'} Status: ${org.state ?? 'active'}',
+                        'Role: ${org.role ?? 'Member'} · Status: ${org.state ?? 'active'}',
                         style: AppTextStyles.caption.copyWith(
                           color: AppColors.onSurfaceVariant,
                           fontSize: 12,
@@ -111,7 +112,7 @@ class OrgDropdownSelector extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 // Badge (e.g. ADMIN)
                 if (org.role != null) ...[
                   Container(
@@ -126,7 +127,7 @@ class OrgDropdownSelector extends StatelessWidget {
                     child: Text(
                       org.role!.toUpperCase(),
                       style: AppTextStyles.overline.copyWith(
-                        color: AppColors.primaryContainer,
+                        color: AppColors.primary,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),
@@ -138,7 +139,9 @@ class OrgDropdownSelector extends StatelessWidget {
           );
         }).toList();
       },
-      items: organizations.map<DropdownMenuItem<GitHubOrgInfo>>((GitHubOrgInfo org) {
+      items: organizations.map<DropdownMenuItem<GitHubOrgInfo>>((
+        GitHubOrgInfo org,
+      ) {
         return DropdownMenuItem<GitHubOrgInfo>(
           value: org,
           child: Container(
@@ -170,7 +173,7 @@ class OrgDropdownSelector extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                
+
                 // Name & details
                 Expanded(
                   child: Column(
@@ -186,7 +189,7 @@ class OrgDropdownSelector extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Role: ${org.role ?? 'Member'} â€¢ Status: ${org.state ?? 'active'}',
+                        'Role: ${org.role ?? 'Member'} · Status: ${org.state ?? 'active'}',
                         style: AppTextStyles.caption.copyWith(
                           color: AppColors.onSurfaceVariant,
                           fontSize: 12,
@@ -195,7 +198,7 @@ class OrgDropdownSelector extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 // Role Badge
                 if (org.role != null) ...[
                   Container(
@@ -210,7 +213,7 @@ class OrgDropdownSelector extends StatelessWidget {
                     child: Text(
                       org.role!.toUpperCase(),
                       style: AppTextStyles.overline.copyWith(
-                        color: AppColors.primaryContainer,
+                        color: AppColors.primary,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),

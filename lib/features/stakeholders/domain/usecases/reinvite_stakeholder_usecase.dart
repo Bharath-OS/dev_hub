@@ -1,6 +1,27 @@
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.dart';
 import 'package:dev_hub/features/stakeholders/domain/repository/stakeholder_repository.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_resend_policy.dart';
+
+class StakeholderResendNotPendingException implements Exception {
+  final String stakeholderId;
+
+  const StakeholderResendNotPendingException(this.stakeholderId);
+
+  @override
+  String toString() =>
+      'Only pending invites can be resent (id: $stakeholderId).';
+}
+
+class RevokeStakeholderNotPendingException implements Exception {
+  final String stakeholderId;
+
+  const RevokeStakeholderNotPendingException(this.stakeholderId);
+
+  @override
+  String toString() =>
+      'Only pending invites can be revoked (id: $stakeholderId).';
+}
 
 class ReinviteStakeholderNotRejectedException implements Exception {
   final String stakeholderId;
@@ -25,6 +46,42 @@ class ReinviteStakeholderUseCase {
       throw ReinviteStakeholderNotRejectedException(stakeholder.id);
     }
     return _repository.reinviteStakeholder(
+      workspaceId: workspaceId,
+      stakeholderId: stakeholder.id,
+    );
+  }
+
+  Future<void> resendPending({
+    required String workspaceId,
+    required StakeholderEntity stakeholder,
+  }) async {
+    if (stakeholder.status != StakeholderStatus.pending) {
+      throw StakeholderResendNotPendingException(stakeholder.id);
+    }
+    if (!StakeholderResendPolicy.canResend(
+      lastNotifiedAt: stakeholder.lastNotifiedAt,
+    )) {
+      final remaining = StakeholderResendPolicy.timeUntilResend(
+        lastNotifiedAt: stakeholder.lastNotifiedAt,
+      );
+      throw StakeholderResendCooldownException(
+        remaining ?? StakeholderResendPolicy.cooldown,
+      );
+    }
+    return _repository.resendStakeholderInvite(
+      workspaceId: workspaceId,
+      stakeholderId: stakeholder.id,
+    );
+  }
+
+  Future<void> revokePending({
+    required String workspaceId,
+    required StakeholderEntity stakeholder,
+  }) async {
+    if (stakeholder.status != StakeholderStatus.pending) {
+      throw RevokeStakeholderNotPendingException(stakeholder.id);
+    }
+    return _repository.revokeStakeholderInvite(
       workspaceId: workspaceId,
       stakeholderId: stakeholder.id,
     );

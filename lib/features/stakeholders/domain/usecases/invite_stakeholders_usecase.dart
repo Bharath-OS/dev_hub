@@ -1,5 +1,7 @@
+import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/repository/stakeholder_repository.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_validation.dart';
 
 class InvalidStakeholderEmailsException implements Exception {
   final List<String> invalidEmails;
@@ -22,6 +24,8 @@ class InviteStakeholdersUseCase {
     required String invitedByUid,
     String invitedByDisplayName = '',
     required List<String> emails,
+    List<StakeholderEntity> existingStakeholders = const [],
+    String? inviterEmail,
   }) async {
     final normalized = StakeholderEmail.dedupeAndNormalize(emails);
     final invalid = normalized
@@ -31,6 +35,12 @@ class InviteStakeholdersUseCase {
       throw InvalidStakeholderEmailsException(invalid);
     }
     if (normalized.isEmpty) return;
+
+    StakeholderInviteValidation.ensureInvitable(
+      normalizedEmails: normalized,
+      existing: existingStakeholders,
+      inviterEmail: inviterEmail,
+    );
 
     return _repository.inviteStakeholders(
       workspaceId: workspaceId,

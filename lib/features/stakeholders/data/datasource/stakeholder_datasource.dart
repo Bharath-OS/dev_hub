@@ -19,6 +19,16 @@ abstract interface class StakeholderDatasource {
     required String workspaceId,
     required String stakeholderId,
   });
+
+  Future<void> resendStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  });
+
+  Future<void> revokeStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  });
 }
 
 class StakeholderDatasourceImpl implements StakeholderDatasource {
@@ -93,5 +103,23 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
       'invitedAt': now,
       'lastNotifiedAt': now,
     });
+  }
+
+  @override
+  Future<void> resendStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  }) async {
+    await _col(
+      workspaceId,
+    ).doc(stakeholderId).update({'lastNotifiedAt': Timestamp.now()});
+  }
+
+  @override
+  Future<void> revokeStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  }) async {
+    await _col(workspaceId).doc(stakeholderId).delete();
   }
 }

@@ -3,6 +3,8 @@ import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.d
 import 'package:dev_hub/features/stakeholders/domain/repository/stakeholder_repository.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_list_filter.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_validation.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_resend_policy.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/reinvite_stakeholder_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 class _RecordingStakeholderRepository implements StakeholderRepository {
   List<String>? lastInviteEmails;
   String? lastReinviteId;
+  String? lastResendId;
+  String? lastRevokeId;
 
   @override
   Future<void> inviteStakeholders({
@@ -31,6 +35,22 @@ class _RecordingStakeholderRepository implements StakeholderRepository {
   }
 
   @override
+  Future<void> resendStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  }) async {
+    lastResendId = stakeholderId;
+  }
+
+  @override
+  Future<void> revokeStakeholderInvite({
+    required String workspaceId,
+    required String stakeholderId,
+  }) async {
+    lastRevokeId = stakeholderId;
+  }
+
+  @override
   Stream<List<StakeholderEntity>> watchStakeholders({
     required String workspaceId,
   }) => Stream.value(const []);
@@ -40,6 +60,7 @@ StakeholderEntity _entity({
   required String id,
   required String email,
   required StakeholderStatus status,
+  DateTime? lastNotifiedAt,
 }) {
   return StakeholderEntity(
     id: id,
@@ -49,6 +70,7 @@ StakeholderEntity _entity({
     workspaceName: 'WS',
     invitedBy: 'uid',
     invitedAt: DateTime(2026, 1, id.hashCode % 28 + 1),
+    lastNotifiedAt: lastNotifiedAt,
   );
 }
 
@@ -126,6 +148,38 @@ void main() {
       );
       expect(repo.lastInviteEmails, isNull);
     });
+
+    test('throws on self-invite and duplicates', () async {
+      await expectLater(
+        useCase(
+          workspaceId: 'ws1',
+          workspaceName: 'Alpha',
+          invitedByUid: 'uid',
+          emails: ['admin@co.com'],
+          inviterEmail: 'admin@co.com',
+          existingStakeholders: const [],
+        ),
+        throwsA(isA<StakeholderSelfInviteException>()),
+      );
+
+      await expectLater(
+        useCase(
+          workspaceId: 'ws1',
+          workspaceName: 'Alpha',
+          invitedByUid: 'uid',
+          emails: ['a@x.com'],
+          inviterEmail: 'other@co.com',
+          existingStakeholders: [
+            _entity(
+              id: '1',
+              email: 'a@x.com',
+              status: StakeholderStatus.pending,
+            ),
+          ],
+        ),
+        throwsA(isA<DuplicateStakeholderEmailsException>()),
+      );
+    });
   });
 
   group('ReinviteStakeholderUseCase', () {
@@ -160,6 +214,71 @@ void main() {
       );
 
       expect(repo.lastReinviteId, 's9');
+    });
+
+    test('resend pending respects cooldown', () async {
+      final repo = _RecordingStakeholderRepository();
+      final useCase = ReinviteStakeholderUseCase(repo);
+      final recent = DateTime.now().subtract(const Duration(minutes: 1));
+
+      await expectLater(
+        useCase.resendPending(
+          workspaceId: 'ws1',
+          stakeholder: _entity(
+            id: 'p1',
+            email: 'a@x.com',
+            status: StakeholderStatus.pending,
+            lastNotifiedAt: recent,
+          ),
+        ),
+        throwsA(isA<StakeholderResendCooldownException>()),
+      );
+      expect(repo.lastResendId, isNull);
+    });
+
+    test('resend pending delegates after cooldown', () async {
+      final repo = _RecordingStakeholderRepository();
+      final useCase = ReinviteStakeholderUseCase(repo);
+      final old = DateTime.now().subtract(const Duration(minutes: 10));
+
+      await useCase.resendPending(
+        workspaceId: 'ws1',
+        stakeholder: _entity(
+          id: 'p2',
+          email: 'a@x.com',
+          status: StakeholderStatus.pending,
+          lastNotifiedAt: old,
+        ),
+      );
+
+      expect(repo.lastResendId, 'p2');
+    });
+
+    test('revoke only applies to pending', () async {
+      final repo = _RecordingStakeholderRepository();
+      final useCase = ReinviteStakeholderUseCase(repo);
+
+      await expectLater(
+        useCase.revokePending(
+          workspaceId: 'ws1',
+          stakeholder: _entity(
+            id: 'a1',
+            email: 'a@x.com',
+            status: StakeholderStatus.accepted,
+          ),
+        ),
+        throwsA(isA<RevokeStakeholderNotPendingException>()),
+      );
+
+      await useCase.revokePending(
+        workspaceId: 'ws1',
+        stakeholder: _entity(
+          id: 'p3',
+          email: 'a@x.com',
+          status: StakeholderStatus.pending,
+        ),
+      );
+      expect(repo.lastRevokeId, 'p3');
     });
   });
 }

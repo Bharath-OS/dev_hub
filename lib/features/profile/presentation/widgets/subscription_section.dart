@@ -38,7 +38,7 @@ class SubscriptionSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Plan',
+          'Plan & billing',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
             color: AppColors.headingOf(context),
@@ -46,6 +46,7 @@ class SubscriptionSection extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         Container(
+          key: const ValueKey('profile-entry-plan'),
           decoration: BoxDecoration(
             color: AppColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),
@@ -53,8 +54,8 @@ class SubscriptionSection extends ConsumerWidget {
           ),
           child: ProfileTileItem(
             icon: Icons.workspace_premium,
-            title: planLabel,
-            subtitle: subtitle,
+            title: 'Plan & billing',
+            subtitle: '$planLabel · $subtitle',
             onTap: () => context.push(AppRoutePaths.subscriptionManage),
           ),
         ),

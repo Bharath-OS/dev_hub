@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../domain/display_name_validator.dart';
 
 class EditUsernameBottomSheetContent extends StatefulWidget {
   final String currentUsername;
@@ -38,23 +39,17 @@ class _EditUsernameBottomSheetContentState
     super.dispose();
   }
 
-  String? _validate(String? value) {
-    final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) {
-      return 'Display name cannot be empty';
-    }
-    if (trimmed == widget.currentUsername) {
-      return 'New display name must be different from the current one';
-    }
-    return null;
-  }
+  String? _validate(String? value) =>
+      DisplayNameValidator.validate(value, widget.currentUsername);
 
   void _onSave() {
     if (_formKey.currentState!.validate()) {
       setState(() {
         _isSubmitting = true;
       });
-      context.read<ProfileBloc>().add(EditUsernameEvent(_controller.text.trim()));
+      context.read<ProfileBloc>().add(
+        EditUsernameEvent(_controller.text.trim()),
+      );
     }
   }
 
@@ -79,9 +74,7 @@ class _EditUsernameBottomSheetContentState
           children: [
             Text(
               'Edit Display Name',
-              style: AppTextStyles.title.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             Text(
@@ -91,9 +84,7 @@ class _EditUsernameBottomSheetContentState
             const SizedBox(height: AppSpacing.md),
             TextFormField(
               controller: _controller,
-              style: AppTextStyles.body.copyWith(
-                color: AppColors.onSurface,
-              ),
+              style: AppTextStyles.body.copyWith(color: AppColors.onSurface),
               decoration: InputDecoration(
                 hintText: 'Enter display name',
                 hintStyle: AppTextStyles.body.copyWith(
@@ -112,8 +103,10 @@ class _EditUsernameBottomSheetContentState
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: AppColors.primary, width: 1.5),
+                  borderSide: const BorderSide(
+                    color: AppColors.primary,
+                    width: 1.5,
+                  ),
                 ),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
