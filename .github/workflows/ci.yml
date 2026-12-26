@@ -128,10 +128,13 @@ jobs:
             --dart-define=AGORA_APP_ID="${AGORA_APP_ID:-}"
 
       - name: Upload APK artifact
+        if: github.event_name == 'push'
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: dev_hub-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 3
 
   functions:
     runs-on: ubuntu-latest
