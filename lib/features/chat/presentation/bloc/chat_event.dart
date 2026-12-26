@@ -90,3 +90,13 @@ final class ChatSendMediaRequested extends ChatEvent {
         durationMs,
       ];
 }
+
+/// Replays the most recent failed text or media send.
+final class ChatRetrySendRequested extends ChatEvent {
+  const ChatRetrySendRequested();
+}
+
+/// Clears the inline send error without retrying.
+final class ChatDismissSendError extends ChatEvent {
+  const ChatDismissSendError();
+}

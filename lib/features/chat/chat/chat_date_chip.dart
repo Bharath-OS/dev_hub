@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,7 @@ class ChatDateChip extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 14),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F2F7),
+          color: AppColors.chatDateChipFill,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
@@ -24,7 +25,7 @@ class ChatDateChip extends StatelessWidget {
           style: AppTextStyles.caption.copyWith(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: const Color(0xFF6B7280),
+            color: AppColors.chatDateChipLabel,
             letterSpacing: 0.1,
           ),
         ),

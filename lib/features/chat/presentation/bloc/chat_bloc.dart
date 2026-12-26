@@ -25,6 +25,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<ChatWatchStarted>(_onWatchStarted);
     on<ChatSendTextRequested>(_onSendText);
     on<ChatSendMediaRequested>(_onSendMedia);
+    on<ChatRetrySendRequested>(_onRetrySend);
+    on<ChatDismissSendError>(_onDismissSendError);
     on<_ChatMessagesUpdated>(_onMessagesUpdated);
     on<_ChatStreamFailed>(_onStreamFailed);
   }
@@ -38,57 +40,47 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(ChatLoading());
 
     final result = await watchMessagesUseCase(
-      WatchMessagesParams(
-        workspaceId: event.workspaceId,
-        teamId: event.teamId,
-      ),
+      WatchMessagesParams(workspaceId: event.workspaceId, teamId: event.teamId),
     );
 
-    result.fold(
-      (failure) => emit(ChatFailure(failure.message)),
-      (stream) {
-        _messagesSub = stream.listen(
-          (messages) {
-            if (!isClosed) {
-              add(
-                _ChatMessagesUpdated(
-                  messages: messages,
-                  workspaceId: event.workspaceId,
-                  teamId: event.teamId,
-                ),
-              );
-            }
-          },
-          onError: (Object error) {
-            if (!isClosed) {
-              add(_ChatStreamFailed(error.toString()));
-            }
-          },
-        );
-      },
-    );
+    result.fold((failure) => emit(ChatFailure(failure.message)), (stream) {
+      _messagesSub = stream.listen(
+        (messages) {
+          if (!isClosed) {
+            add(
+              _ChatMessagesUpdated(
+                messages: messages,
+                workspaceId: event.workspaceId,
+                teamId: event.teamId,
+              ),
+            );
+          }
+        },
+        onError: (Object error) {
+          if (!isClosed) {
+            add(_ChatStreamFailed(error.toString()));
+          }
+        },
+      );
+    });
   }
 
-  void _onMessagesUpdated(
-    _ChatMessagesUpdated event,
-    Emitter<ChatState> emit,
-  ) {
+  void _onMessagesUpdated(_ChatMessagesUpdated event, Emitter<ChatState> emit) {
     final current = state;
-    final sending = current is ChatLoaded ? current.isSending : false;
+    final loaded = current is ChatLoaded ? current : null;
     emit(
       ChatLoaded(
         messages: event.messages,
         workspaceId: event.workspaceId,
         teamId: event.teamId,
-        isSending: sending,
+        isSending: loaded?.isSending ?? false,
+        sendError: loaded?.sendError,
+        pendingRetry: loaded?.pendingRetry,
       ),
     );
   }
 
-  void _onStreamFailed(
-    _ChatStreamFailed event,
-    Emitter<ChatState> emit,
-  ) {
+  void _onStreamFailed(_ChatStreamFailed event, Emitter<ChatState> emit) {
     emit(ChatFailure(event.message));
   }
 
@@ -116,13 +108,34 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       (failure) {
         final loaded = state;
         if (loaded is ChatLoaded) {
-          emit(loaded.copyWith(isSending: false, sendError: failure.message));
+          emit(
+            loaded.copyWith(
+              isSending: false,
+              sendError: failure.message,
+              pendingRetry: ChatFailedTextSend(
+                SendTextMessageParams(
+                  workspaceId: event.workspaceId,
+                  teamId: event.teamId,
+                  senderId: event.senderId,
+                  senderName: event.senderName,
+                  senderAvatarUrl: event.senderAvatarUrl,
+                  text: event.text,
+                ),
+              ),
+            ),
+          );
         }
       },
       (_) {
         final loaded = state;
         if (loaded is ChatLoaded) {
-          emit(loaded.copyWith(isSending: false, clearSendError: true));
+          emit(
+            loaded.copyWith(
+              isSending: false,
+              clearSendError: true,
+              clearPendingRetry: true,
+            ),
+          );
         }
       },
     );
@@ -157,16 +170,90 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       (failure) {
         final loaded = state;
         if (loaded is ChatLoaded) {
-          emit(loaded.copyWith(isSending: false, sendError: failure.message));
+          emit(
+            loaded.copyWith(
+              isSending: false,
+              sendError: failure.message,
+              pendingRetry: ChatFailedMediaSend(
+                SendMediaMessageParams(
+                  workspaceId: event.workspaceId,
+                  teamId: event.teamId,
+                  senderId: event.senderId,
+                  senderName: event.senderName,
+                  senderAvatarUrl: event.senderAvatarUrl,
+                  type: event.type,
+                  mediaUrl: event.mediaUrl,
+                  fileName: event.fileName,
+                  fileSizeBytes: event.fileSizeBytes,
+                  mimeType: event.mimeType,
+                  durationMs: event.durationMs,
+                ),
+              ),
+            ),
+          );
         }
       },
       (_) {
         final loaded = state;
         if (loaded is ChatLoaded) {
-          emit(loaded.copyWith(isSending: false, clearSendError: true));
+          emit(
+            loaded.copyWith(
+              isSending: false,
+              clearSendError: true,
+              clearPendingRetry: true,
+            ),
+          );
         }
       },
     );
+  }
+
+  Future<void> _onRetrySend(
+    ChatRetrySendRequested event,
+    Emitter<ChatState> emit,
+  ) async {
+    final loaded = state;
+    if (loaded is! ChatLoaded || loaded.pendingRetry == null) return;
+    final pending = loaded.pendingRetry!;
+    if (pending is ChatFailedTextSend) {
+      add(
+        ChatSendTextRequested(
+          workspaceId: pending.params.workspaceId,
+          teamId: pending.params.teamId,
+          senderId: pending.params.senderId,
+          senderName: pending.params.senderName,
+          senderAvatarUrl: pending.params.senderAvatarUrl,
+          text: pending.params.text,
+        ),
+      );
+    } else if (pending is ChatFailedMediaSend) {
+      final p = pending.params;
+      add(
+        ChatSendMediaRequested(
+          workspaceId: p.workspaceId,
+          teamId: p.teamId,
+          senderId: p.senderId,
+          senderName: p.senderName,
+          senderAvatarUrl: p.senderAvatarUrl,
+          type: p.type,
+          mediaUrl: p.mediaUrl,
+          fileName: p.fileName,
+          fileSizeBytes: p.fileSizeBytes,
+          mimeType: p.mimeType,
+          durationMs: p.durationMs,
+        ),
+      );
+    }
+  }
+
+  void _onDismissSendError(
+    ChatDismissSendError event,
+    Emitter<ChatState> emit,
+  ) {
+    final loaded = state;
+    if (loaded is ChatLoaded) {
+      emit(loaded.copyWith(clearSendError: true, clearPendingRetry: true));
+    }
   }
 
   @override

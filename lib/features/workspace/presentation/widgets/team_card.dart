@@ -49,26 +49,30 @@ class TeamCard extends StatelessWidget {
         ? team.name.substring(0, 2).toUpperCase()
         : team.name.toUpperCase();
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.cardOf(context),
-          borderRadius: AppRadius.mdBorderRadius,
-          border: Border.all(color: AppColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
+    return Semantics(
+      button: true,
+      label: 'Open team chat for ${team.name}',
+      child: GestureDetector(
+        key: const Key('team_chat_entry'),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.cardOf(context),
+            borderRadius: AppRadius.mdBorderRadius,
+            border: Border.all(color: AppColors.borderOf(context)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.chatBubbleShadow(context),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -226,20 +230,36 @@ class TeamCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  children: [
+                    Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 14,
+                      color: AppColors.primaryContainer,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Chat',
+                      style: AppTextStyles.captionSmall.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       '0/0 Tasks',
-                      style: AppTextStyles.caption.copyWith(
-                        fontSize: 11,
+                      style: AppTextStyles.captionSmall.copyWith(
                         fontWeight: FontWeight.w600,
                         color: AppColors.mutedOf(context),
                       ),
                     ),
                     Text(
                       '0%',
-                      style: AppTextStyles.caption.copyWith(
-                        fontSize: 11,
+                      style: AppTextStyles.captionSmall.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.headingOf(context),
                       ),
@@ -261,6 +281,7 @@ class TeamCard extends StatelessWidget {
               ],
             ),
           ],
+        ),
         ),
       ),
     );
