@@ -9,7 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 
-final _profilePushPrefsStoreProvider = Provider<ProfilePushPreferencesStore>(
+final profilePushPrefsStoreProvider = Provider<ProfilePushPreferencesStore>(
   (ref) =>
       ProfilePushPreferencesStore(FirestoreProfilePushPreferencesDatasource()),
 );
@@ -41,7 +41,7 @@ class _NotificationPreferencesSectionState
       return;
     }
     try {
-      final store = ref.read(_profilePushPrefsStoreProvider);
+      final store = ref.read(profilePushPrefsStoreProvider);
       final enabled = await store.loadPushEnabled(auth.user.id);
       if (!mounted) return;
       setState(() {
@@ -70,7 +70,7 @@ class _NotificationPreferencesSectionState
 
     try {
       await ref
-          .read(_profilePushPrefsStoreProvider)
+          .read(profilePushPrefsStoreProvider)
           .savePushEnabled(auth.user.id, enabled: value);
     } catch (e) {
       if (!mounted) return;
@@ -93,7 +93,7 @@ class _NotificationPreferencesSectionState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Notifications',
+          'Settings',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
             color: AppColors.headingOf(context),
@@ -101,28 +101,82 @@ class _NotificationPreferencesSectionState
         ),
         const SizedBox(height: 12),
         Container(
+          key: const ValueKey('profile-entry-settings'),
           decoration: BoxDecoration(
             color: AppColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.borderOf(context)),
           ),
-          child: SwitchListTile(
-            title: Text(
-              'Push notifications',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.headingOf(context),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.settings_outlined,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Settings',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.headingOf(context),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Notifications and account preferences',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.mutedOf(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            subtitle: Text(
-              'Workspace updates, mentions, and task activity',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.mutedOf(context),
+              Divider(height: 1, color: AppColors.borderOf(context)),
+              Material(
+                color: AppColors.transparent,
+                child: SwitchListTile(
+                  secondary: const Icon(
+                    Icons.notifications_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(
+                    'Push notifications',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.headingOf(context),
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Workspace updates, mentions, and task activity',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.mutedOf(context),
+                    ),
+                  ),
+                  value: _pushEnabled ?? true,
+                  onChanged: _loading || _saving ? null : _onChanged,
+                  activeThumbColor: AppColors.onPrimary,
+                  activeTrackColor: AppColors.primary,
+                ),
               ),
-            ),
-            value: _pushEnabled ?? true,
-            onChanged: _loading || _saving ? null : _onChanged,
-            activeThumbColor: AppColors.onPrimary,
-            activeTrackColor: AppColors.primary,
+            ],
           ),
         ),
       ],

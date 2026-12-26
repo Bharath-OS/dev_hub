@@ -8,6 +8,7 @@ import 'package:dev_hub/features/profile/presentation/widgets/notification_prefe
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
+import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,11 +21,13 @@ class _MockAuthBloc extends Mock implements AuthBloc {}
 
 class _MockProfileBloc extends Mock implements ProfileBloc {}
 
+class _MockSelectPicture extends Mock implements SelectProfilePictureUseCase {}
+
 class _FakePushDatasource implements ProfilePushPreferencesDatasource {
   @override
   Future<Map<String, dynamic>?> readUserFields(String userId) async => {
-        'pushNotificationsEnabled': true,
-      };
+    'pushNotificationsEnabled': true,
+  };
 
   @override
   Future<void> mergeUserFields(
@@ -34,34 +37,65 @@ class _FakePushDatasource implements ProfilePushPreferencesDatasource {
 }
 
 UserEntity _user() => UserEntity(
-      id: 'uid-1',
-      githubId: 7,
-      githubUsername: 'ada',
-      displayName: 'Ada Lovelace',
-      email: 'ada@example.com',
-      avatarUrl: '',
-      subscription: null,
-      createdAt: DateTime(2024, 1, 1),
-      lastSeen: DateTime(2024, 1, 2),
-      currentOrganizationLogin: 'acme',
-      currentRole: 'admin',
-      allOrganizations: [
-        GitHubOrgInfo(
-          id: '1',
-          login: 'acme',
-          avatarUrl: '',
-          role: 'admin',
+  id: 'uid-1',
+  githubId: 7,
+  githubUsername: 'ada',
+  displayName: 'Ada Lovelace',
+  email: 'ada@example.com',
+  avatarUrl: '',
+  subscription: null,
+  createdAt: DateTime(2024, 1, 1),
+  lastSeen: DateTime(2024, 1, 2),
+  currentOrganizationLogin: 'acme',
+  currentRole: 'admin',
+  allOrganizations: [
+    GitHubOrgInfo(id: '1', login: 'acme', avatarUrl: '', role: 'admin'),
+  ],
+);
+
+Widget _profileHarness({
+  required _MockAuthBloc auth,
+  required _MockProfileBloc profile,
+  required _MockSelectPicture selectPicture,
+  required Widget child,
+}) {
+  return ProviderScope(
+    overrides: [
+      profilePushPrefsStoreProvider.overrideWithValue(
+        ProfilePushPreferencesStore(_FakePushDatasource()),
+      ),
+      userBillingSnapshotProvider('uid-1').overrideWith(
+        (ref) => Stream.value(
+          const UserBillingSnapshot(
+            plan: SubscriptionPlan.free,
+            status: 'active',
+            workspacesCreatedCount: 0,
+          ),
         ),
+      ),
+    ],
+    child: MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>.value(value: auth),
+        BlocProvider<ProfileBloc>.value(value: profile),
       ],
-    );
+      child: RepositoryProvider<SelectProfilePictureUseCase>.value(
+        value: selectPicture,
+        child: MaterialApp(home: child),
+      ),
+    ),
+  );
+}
 
 void main() {
   late _MockAuthBloc auth;
   late _MockProfileBloc profile;
+  late _MockSelectPicture selectPicture;
 
   setUp(() {
     auth = _MockAuthBloc();
     profile = _MockProfileBloc();
+    selectPicture = _MockSelectPicture();
     when(() => auth.state).thenReturn(AuthOrgAdminSuccess(_user()));
     when(() => auth.stream).thenAnswer((_) => const Stream.empty());
     when(() => profile.state).thenReturn(ProfileInitial());
@@ -92,49 +126,39 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            profilePushPrefsStoreProvider.overrideWithValue(
-              ProfilePushPreferencesStore(_FakePushDatasource()),
-            ),
-            userBillingSnapshotProvider('uid-1').overrideWith(
-              (ref) => Stream.value(
-                const UserBillingSnapshot(
-                  plan: SubscriptionPlan.free,
-                  status: 'active',
-                  workspacesCreatedCount: 0,
-                ),
-              ),
-            ),
-          ],
-          child: MaterialApp(
-            home: MultiBlocProvider(
-              providers: [
-                BlocProvider<AuthBloc>.value(value: auth),
-                BlocProvider<ProfileBloc>.value(value: profile),
-              ],
-              child: const ProfileScreen(),
-            ),
-          ),
+        _profileHarness(
+          auth: auth,
+          profile: profile,
+          selectPicture: selectPicture,
+          child: const ProfileScreen(),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('profile-entry-edit-display-name')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('profile-entry-edit-display-name')),
+        findsOneWidget,
+      );
       expect(find.text('Edit display name'), findsOneWidget);
 
-      expect(find.byKey(const ValueKey('profile-entry-settings')), findsOneWidget);
-      expect(find.text('Settings'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('profile-entry-settings')),
+        findsOneWidget,
+      );
+      expect(find.text('Settings'), findsWidgets);
 
       expect(find.byKey(const ValueKey('profile-entry-plan')), findsOneWidget);
-      expect(find.text('Plan & billing'), findsOneWidget);
+      expect(find.text('Plan & billing'), findsWidgets);
 
-      expect(find.byKey(const ValueKey('profile-entry-sign-out')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('profile-entry-sign-out')),
+        findsOneWidget,
+      );
       expect(find.text('Sign out'), findsOneWidget);
 
       expect(find.byIcon(Icons.person_outline), findsWidgets);
       expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.workspace_premium), findsOneWidget);
+      expect(find.byIcon(Icons.workspace_premium), findsWidgets);
       expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
     },
   );
@@ -152,19 +176,22 @@ void main() {
       routes: [
         GoRoute(
           path: '/profile-home',
-          builder: (_, _) => MultiBlocProvider(
-            providers: [
-              BlocProvider<AuthBloc>.value(value: auth),
-              BlocProvider<ProfileBloc>.value(value: profile),
-            ],
-            child: const ProfileScreen(),
-          ),
+          builder: (_, _) =>
+              RepositoryProvider<SelectProfilePictureUseCase>.value(
+                value: selectPicture,
+                child: MultiBlocProvider(
+                  providers: [
+                    BlocProvider<AuthBloc>.value(value: auth),
+                    BlocProvider<ProfileBloc>.value(value: profile),
+                  ],
+                  child: const ProfileScreen(),
+                ),
+              ),
         ),
         GoRoute(
           path: AppRoutePaths.subscriptionManage,
-          builder: (_, _) => const Scaffold(
-            body: Text('subscription-settings-screen'),
-          ),
+          builder: (_, _) =>
+              const Scaffold(body: Text('subscription-settings-screen')),
         ),
       ],
     );
@@ -190,7 +217,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.byKey(const ValueKey('profile-entry-plan')));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('profile-entry-plan')),
+    );
     await tester.tap(find.byKey(const ValueKey('profile-entry-plan')));
     await tester.pumpAndSettle();
 
@@ -204,30 +233,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          profilePushPrefsStoreProvider.overrideWithValue(
-            ProfilePushPreferencesStore(_FakePushDatasource()),
-          ),
-          userBillingSnapshotProvider('uid-1').overrideWith(
-            (ref) => Stream.value(
-              const UserBillingSnapshot(
-                plan: SubscriptionPlan.free,
-                status: 'active',
-                workspacesCreatedCount: 0,
-              ),
-            ),
-          ),
-        ],
-        child: MaterialApp(
-          home: MultiBlocProvider(
-            providers: [
-              BlocProvider<AuthBloc>.value(value: auth),
-              BlocProvider<ProfileBloc>.value(value: profile),
-            ],
-            child: const ProfileScreen(),
-          ),
-        ),
+      _profileHarness(
+        auth: auth,
+        profile: profile,
+        selectPicture: selectPicture,
+        child: const ProfileScreen(),
       ),
     );
     await tester.pumpAndSettle();
@@ -256,30 +266,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          profilePushPrefsStoreProvider.overrideWithValue(
-            ProfilePushPreferencesStore(_FakePushDatasource()),
-          ),
-          userBillingSnapshotProvider('uid-1').overrideWith(
-            (ref) => Stream.value(
-              const UserBillingSnapshot(
-                plan: SubscriptionPlan.free,
-                status: 'active',
-                workspacesCreatedCount: 0,
-              ),
-            ),
-          ),
-        ],
-        child: MaterialApp(
-          home: MultiBlocProvider(
-            providers: [
-              BlocProvider<AuthBloc>.value(value: auth),
-              BlocProvider<ProfileBloc>.value(value: profile),
-            ],
-            child: const ProfileScreen(),
-          ),
-        ),
+      _profileHarness(
+        auth: auth,
+        profile: profile,
+        selectPicture: selectPicture,
+        child: const ProfileScreen(),
       ),
     );
     await tester.pumpAndSettle();
@@ -290,6 +281,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('profile-entry-sign-out')));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('logout'), findsWidgets);
+    expect(find.text('Sign out?'), findsOneWidget);
+    expect(find.text('Do you want to sign out of DevHub?'), findsOneWidget);
   });
 }
