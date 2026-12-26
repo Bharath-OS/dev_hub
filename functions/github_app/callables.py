@@ -65,7 +65,7 @@ def _is_workspace_member(db: Any, workspace_id: str, github_id: str) -> bool:
     return any(str(x).strip() == github_id for x in members + admins)
 
 
-@https_fn.on_call(secrets=["GITHUB_APP_STATE_SECRET", "GITHUB_WEBHOOK_SECRET"])
+@https_fn.on_call(secrets=["GITHUB_WEBHOOK_SECRET"])
 def prepare_github_app_install(req: https_fn.CallableRequest) -> dict[str, Any]:
     """Return signed state and install URL for workspace admins."""
     data = req.data if isinstance(req.data, dict) else {}
@@ -95,7 +95,6 @@ def prepare_github_app_install(req: https_fn.CallableRequest) -> dict[str, Any]:
         "GITHUB_APP_ID",
         "GITHUB_APP_PRIVATE_KEY",
         "GITHUB_WEBHOOK_SECRET",
-        "GITHUB_APP_STATE_SECRET",
     ]
 )
 def refresh_github_app_installation(req: https_fn.CallableRequest) -> dict[str, Any]:

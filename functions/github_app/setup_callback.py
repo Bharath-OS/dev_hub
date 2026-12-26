@@ -20,9 +20,8 @@ from github_app.state_token import verify_setup_state
 
 
 def _redirect_base() -> str:
-    return (os.environ.get("GITHUB_APP_SETUP_REDIRECT_URL") or "devhub://github-app").rstrip(
-        "/"
-    )
+    raw = (os.environ.get("GITHUB_APP_SETUP_REDIRECT_URL") or "").strip()
+    return (raw or "devhub://github-app").rstrip("/")
 
 
 def handle_setup_callback(req: Any) -> Any:
