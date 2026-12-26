@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChatInputBar extends StatefulWidget {
@@ -75,7 +77,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
         ),
       ),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cardOf(context),
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.04),
@@ -85,7 +87,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
         ],
         border: Border(
           top: BorderSide(
-            color: AppColors.border.withValues(alpha: 0.9),
+            color: AppColors.borderOf(context).withValues(alpha: 0.9),
             width: 1,
           ),
         ),
@@ -114,33 +116,40 @@ class _ChatInputBarState extends State<ChatInputBar> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Container(
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: 44,
+                maxHeight: 140,
               ),
-              child: TextField(
-                controller: _controller,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _handleSend(),
-                style: AppTextStyles.body.copyWith(
-                  color: AppColors.onSurface,
-                  fontSize: 14,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.borderOf(context)),
                 ),
-                decoration: InputDecoration(
-                  hintText: 'Message ${widget.teamName}',
-                  hintStyle: AppTextStyles.body.copyWith(
-                    color: AppColors.outline,
+                child: TextField(
+                  controller: _controller,
+                  minLines: 1,
+                  maxLines: 5,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.headingOf(context),
                     fontSize: 14,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                  decoration: InputDecoration(
+                    hintText: 'Message ${widget.teamName}',
+                    hintStyle: AppTextStyles.body.copyWith(
+                      color: AppColors.mutedOf(context),
+                      fontSize: 14,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
                   ),
-                  border: InputBorder.none,
-                  isDense: true,
                 ),
               ),
             ),
@@ -150,6 +159,16 @@ class _ChatInputBarState extends State<ChatInputBar> {
             onTap: () {
               if (_hasText) {
                 _handleSend();
+              } else if (kIsWeb) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Voice messages are not available on web. Use the mobile app.',
+                    ),
+                    behavior: SnackBarBehavior.floating,
+                    duration: Duration(seconds: 3),
+                  ),
+                );
               } else if (widget.onVoiceRecord != null) {
                 widget.onVoiceRecord!();
               } else {
@@ -200,7 +219,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
   void _showAttachmentBottomSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.cardOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

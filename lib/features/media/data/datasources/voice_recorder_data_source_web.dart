@@ -8,7 +8,7 @@ class VoiceRecorderDataSourceImpl implements VoiceRecorderDataSource {
 
   @override
   Future<void> start() async {
-    throw Failure('Voice messages are not supported on web yet');
+    throw Failure('Voice messages are not available on web');
   }
 
   @override

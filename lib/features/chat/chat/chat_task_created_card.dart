@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
+import 'package:dev_hub/features/chat/presentation/utils/chat_bubble_layout.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChatTaskCreatedCard extends StatelessWidget {
@@ -23,12 +24,12 @@ class ChatTaskCreatedCard extends StatelessWidget {
 
     final baseStyle = AppTextStyles.body.copyWith(
       fontSize: 14,
-      color: const Color(0xFF464555),
+      color: AppColors.mutedOf(context),
       height: 1.4,
     );
     final boldStyle = baseStyle.copyWith(
       fontWeight: FontWeight.w700,
-      color: const Color(0xFF1B1B24),
+      color: AppColors.headingOf(context),
     );
 
     final spans = <InlineSpan>[
@@ -60,10 +61,10 @@ class ChatTaskCreatedCard extends StatelessWidget {
           message.isOutgoing ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.85,
+          maxWidth: ChatBubbleLayout.maxContentWidth(context),
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(16),
@@ -71,12 +72,12 @@ class ChatTaskCreatedCard extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.white,
+                color: AppColors.cardOf(context),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
+                border: Border.all(color: AppColors.borderOf(context)),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
+                    color: AppColors.chatBubbleShadow(context),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -98,14 +99,14 @@ class ChatTaskCreatedCard extends StatelessWidget {
                         style: AppTextStyles.bodyMedium.copyWith(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1B1B24),
+                          color: AppColors.headingOf(context),
                         ),
                       ),
                       const Spacer(),
                       Text(
                         message.time,
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.mutedTextColor,
+                          color: AppColors.mutedOf(context),
                           fontSize: 11,
                         ),
                       ),
