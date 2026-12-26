@@ -16,8 +16,7 @@ final inviteStakeholdersUseCaseProvider = Provider<InviteStakeholdersUseCase>(
   ),
 );
 
-final reinviteStakeholderUseCaseProvider =
-    Provider<ReinviteStakeholderUseCase>(
+final reinviteStakeholderUseCaseProvider = Provider<ReinviteStakeholderUseCase>(
   (ref) => throw UnimplementedError(
     'reinviteStakeholderUseCaseProvider not overridden',
   ),
@@ -25,6 +24,6 @@ final reinviteStakeholderUseCaseProvider =
 
 final workspaceStakeholdersProvider = StreamProvider.autoDispose
     .family<List<StakeholderEntity>, String>((ref, workspaceId) {
-  final useCase = ref.watch(watchStakeholdersUseCaseProvider);
-  return useCase(workspaceId);
-});
+      final useCase = ref.watch(watchStakeholdersUseCaseProvider);
+      return useCase(workspaceId);
+    });
