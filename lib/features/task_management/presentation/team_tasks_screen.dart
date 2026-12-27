@@ -236,7 +236,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       tasks: tasksState.tasks,
       statusFilter: _filter,
     );
-    final openCount = tasksState.tasks.where((t) => !t.isFinished).length;
+    final openCount = tasksState.tasks
+        .where(TaskOpenPredicate.matchesTask)
+        .length;
 
     return Scaffold(
       backgroundColor: AppColors.pageOf(context),
@@ -362,7 +364,12 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                 child: TaskStatusFilterChips(
                   selected: _filter,
                   tasks: tasksState.tasks,
-                  onSelected: (f) => setState(() => _filter = f),
+                  onSelected: (f) {
+                    // Clear "No overdue tasks" (and any other chip snackbar)
+                    // as soon as another chip is tapped.
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    setState(() => _filter = f);
+                  },
                 ),
               ),
               Expanded(

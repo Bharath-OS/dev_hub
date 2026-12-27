@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/data/datasource/user_billing_firestore_datasource.dart';
@@ -191,4 +193,77 @@ void main() {
     expect(find.textContaining('Subscribe for'), findsNothing);
     await billingController.close();
   });
+
+  testWidgets(
+    'invalid mobile shows errorText on phone field, not plain status',
+    (tester) async {
+      final auth = _MockAuthBloc();
+      final user = _testUser();
+      when(() => auth.state).thenReturn(AuthSuccess(user));
+      when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+
+      final callable = MockSubscriptionCallableDatasource();
+      when(() => callable.listSubscriptionPlans()).thenAnswer(
+        (_) async => {
+          'plans': [
+            {
+              'id': 'plan_yearly',
+              'name': 'Yearly',
+              'amount': 399900,
+              'currency': 'INR',
+              'period': 'yearly',
+              'interval': 1,
+            },
+          ],
+        },
+      );
+
+      final billingController =
+          StreamController<UserBillingSnapshot>.broadcast();
+      billingController.add(UserBillingSnapshot.free());
+      SharedPreferences.setMockInitialValues({});
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            subscriptionPlansRepositoryProvider.overrideWithValue(
+              SubscriptionPlansRepository(datasource: callable),
+            ),
+            userBillingDatasourceProvider.overrideWithValue(
+              UserBillingFirestoreDatasource.forStream(
+                billingController.stream,
+              ),
+            ),
+            razorpayPaymentGatewayProvider.overrideWithValue(
+              FakeRazorpayPaymentGateway(),
+            ),
+          ],
+          child: MaterialApp(
+            home: BlocProvider<AuthBloc>.value(
+              value: auth,
+              child: const PaywallScreen(),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.textContaining('Subscribe for'));
+      await tester.pumpAndSettle();
+
+      const message = 'Enter a valid mobile number to continue.';
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('paywall-phone-field')),
+      );
+      expect(field.decoration?.errorText, message);
+      expect(field.decoration?.errorStyle?.color, AppColors.error);
+      expect(
+        field.decoration?.errorStyle?.fontSize,
+        AppTextStyles.caption.fontSize,
+      );
+
+      await billingController.close();
+    },
+  );
 }

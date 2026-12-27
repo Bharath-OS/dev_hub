@@ -63,6 +63,24 @@ void main() {
       expect(countForFilter(tasks, TaskListFilter.open), 5);
     });
 
+    test('Open chip count, list filter, and predicate stay aligned', () {
+      expect(
+        countForFilter(tasks, TaskListFilter.open),
+        tasks.where(TaskOpenPredicate.matchesTask).length,
+      );
+      for (final task in tasks) {
+        expect(
+          TaskListFilter.open.matches(task),
+          TaskOpenPredicate.matchesTask(task),
+        );
+      }
+      expect(TaskOpenPredicate.openColumns, {
+        TaskStatus.created,
+        TaskStatus.started,
+        TaskStatus.inProgress,
+      });
+    });
+
     test('Completed includes legacy Closed and excludes open tasks', () {
       final filtered = applyTaskFilters(
         tasks: tasks,

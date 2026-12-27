@@ -29,6 +29,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   PaywallUiPhase _phase = PaywallUiPhase.loadingPlans;
   String? _statusMessage;
   String? _errorMessage;
+  String? _phoneErrorText;
   String? _storedContact;
   UserBillingSnapshot? _existingProBilling;
   StreamSubscription? _activationSub;
@@ -37,11 +38,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   @override
   void initState() {
     super.initState();
+    _phoneController.addListener(_clearPhoneErrorOnEdit);
     _loadPlans();
     _hydrateContact();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshBillingFromProvider();
     });
+  }
+
+  void _clearPhoneErrorOnEdit() {
+    if (_phoneErrorText == null) return;
+    setState(() => _phoneErrorText = null);
   }
 
   void _refreshBillingFromProvider() {
@@ -179,7 +186,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final contact = await _resolveContact();
     if (contact == null) {
       setState(() {
-        _statusMessage = 'Enter a valid mobile number to continue.';
+        _phoneErrorText = 'Enter a valid mobile number to continue.';
+        _statusMessage = null;
       });
       return;
     }
@@ -187,6 +195,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     setState(() {
       _phase = PaywallUiPhase.paying;
       _statusMessage = null;
+      _phoneErrorText = null;
       _errorMessage = null;
     });
 
@@ -310,6 +319,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         phase: _phase,
         statusMessage: _statusMessage,
         errorMessage: _errorMessage,
+        phoneErrorText: _phoneErrorText,
         showPhoneField: _needsPhoneField,
         phoneController: _phoneController,
         existingProBilling: _existingProBilling,

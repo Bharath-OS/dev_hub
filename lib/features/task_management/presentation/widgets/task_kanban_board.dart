@@ -10,6 +10,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Horizontal Kanban board. Filter chips scroll/highlight — they never hide tasks.
 class TaskKanbanBoard extends StatefulWidget {
+  /// Bottom inset so the Create Task FAB does not cover the last card.
+  static const double columnListBottomPadding =
+      AppHeights.fabHeight + AppSpacing.md;
+
   final List<TasksEntity> tasks;
   final TaskListFilter focusFilter;
   final bool Function(TasksEntity task) canMove;
@@ -221,7 +225,12 @@ class _KanbanColumn extends StatelessWidget {
               Expanded(
                 child: tasks.isEmpty
                     ? Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                        padding: const EdgeInsets.fromLTRB(
+                          12,
+                          8,
+                          12,
+                          TaskKanbanBoard.columnListBottomPadding,
+                        ),
                         child: Text(
                           'No tasks',
                           key: Key('kanban-empty-${status.name}'),
@@ -231,7 +240,12 @@ class _KanbanColumn extends StatelessWidget {
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                        padding: const EdgeInsets.fromLTRB(
+                          8,
+                          0,
+                          8,
+                          TaskKanbanBoard.columnListBottomPadding,
+                        ),
                         itemCount: tasks.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {

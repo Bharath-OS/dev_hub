@@ -345,7 +345,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                         : liveTasks
                               .where((t) => t.workspaceId == _workspaceFilterId)
                               .toList(),
-                    onSelected: (f) => setState(() => _filter = f),
+                    onSelected: (f) {
+                      // Clear "No overdue tasks" when leaving Overdue / tapping All.
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      setState(() => _filter = f);
+                    },
                   ),
                   if (workspaces.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.sm),

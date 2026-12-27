@@ -10,11 +10,8 @@ class KanbanFocus {
   static Set<TaskStatus> highlightedColumns(TaskListFilter filter) {
     return switch (filter) {
       TaskListFilter.all => const {},
-      TaskListFilter.open => {
-        TaskStatus.created,
-        TaskStatus.started,
-        TaskStatus.inProgress,
-      },
+      // Same Open set as chip counts and List filter.
+      TaskListFilter.open => TaskOpenPredicate.openColumns,
       TaskListFilter.completed => {TaskStatus.completed},
       // Overdue highlights cards, not whole columns.
       TaskListFilter.overdue => const {},
@@ -34,10 +31,21 @@ class KanbanFocus {
   }) {
     return switch (filter) {
       TaskListFilter.all => KanbanBoard.columns.first,
-      TaskListFilter.open => TaskStatus.created,
+      TaskListFilter.open =>
+        _firstOpenColumnWithCards(tasks) ?? TaskStatus.created,
       TaskListFilter.completed => TaskStatus.completed,
       TaskListFilter.overdue => _firstColumnWithOverdue(tasks),
     };
+  }
+
+  static TaskStatus? _firstOpenColumnWithCards(List<TasksEntity> tasks) {
+    for (final column in KanbanBoard.columns) {
+      if (!TaskOpenPredicate.matchesStatus(column)) continue;
+      for (final task in tasks) {
+        if (KanbanBoard.columnFor(task.status) == column) return column;
+      }
+    }
+    return null;
   }
 
   static TaskStatus? _firstColumnWithOverdue(List<TasksEntity> tasks) {
