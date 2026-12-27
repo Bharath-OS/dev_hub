@@ -267,7 +267,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
+          child: Container(height: 1, color: AppColors.borderOf(context)),
         ),
       ),
       body: Stack(
@@ -335,11 +335,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       ],
                     );
                   },
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(12),
+                  loading: () => Padding(
+                    padding: const EdgeInsets.all(12),
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                       ),
                     ),
                   ),
@@ -355,10 +355,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             ],
           ),
           if (submitting)
-            const ColoredBox(
+            ColoredBox(
               color: AppColors.scrimOverlay,
               child: Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+                child: CircularProgressIndicator(
+                  color: AppColors.accentOf(context),
+                ),
               ),
             ),
         ],
@@ -380,7 +382,7 @@ class _HeaderCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,15 +400,16 @@ class _HeaderCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _chip(task.priority.name.toUpperCase()),
-              _chip(_statusLabel(task.status)),
+              _chip(context, task.priority.name.toUpperCase()),
+              _chip(context, _statusLabel(task.status)),
               if (task.dueDate != null)
                 _chip(
+                  context,
                   'Due ${DateFormat.yMMMd().format(task.dueDate!)}',
-                  color: task.isOverdue ? AppColors.error : null,
+                  color: task.isOverdue ? AppColors.errorOf(context) : null,
                 ),
               if (task.milestone != null && task.milestone!.isNotEmpty)
-                _chip(task.milestone!),
+                _chip(context, task.milestone!),
             ],
           ),
           if (task.assignees.isNotEmpty) ...[
@@ -438,18 +441,19 @@ class _HeaderCard extends StatelessWidget {
     );
   }
 
-  Widget _chip(String label, {Color? color}) {
+  Widget _chip(BuildContext context, String label, {Color? color}) {
+    final accent = color ?? AppColors.accentOf(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: (color ?? AppColors.primary).withValues(alpha: 0.12),
+        color: accent.withValues(alpha: 0.16),
         borderRadius: AppRadius.smBorderRadius,
       ),
       child: Text(
         label,
         style: AppTextStyles.caption.copyWith(
           fontWeight: FontWeight.w700,
-          color: color ?? AppColors.primary,
+          color: accent,
         ),
       ),
     );
@@ -472,7 +476,7 @@ class _SectionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -538,7 +542,7 @@ class _PullRequestSection extends StatelessWidget {
                           ? Icons.merge_type_rounded
                           : Icons.call_merge_rounded,
                       color: pr.merged
-                          ? AppColors.primary
+                          ? AppColors.accentOf(context)
                           : (pr.isOpen
                                 ? AppColors.success
                                 : AppColors.mutedOf(context)),
@@ -596,14 +600,14 @@ class _ActivityRow extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 14,
-          backgroundColor: AppColors.primaryFixed,
+          backgroundColor: AppColors.accentSoftOf(context),
           child: Text(
             activity.actorLogin.isNotEmpty
                 ? activity.actorLogin[0].toUpperCase()
                 : '?',
             style: AppTextStyles.caption.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.accentOf(context),
             ),
           ),
         ),

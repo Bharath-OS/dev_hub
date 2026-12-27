@@ -150,14 +150,14 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
         final canManage = _canManage(members);
 
         return Scaffold(
-          backgroundColor: AppColors.surfaceContainerLow,
+          backgroundColor: AppColors.pageOf(context),
           appBar: AppBar(
-            backgroundColor: AppColors.white,
+            backgroundColor: AppColors.cardOf(context),
             elevation: 0,
             scrolledUnderElevation: 0,
             surfaceTintColor: AppColors.transparent,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: AppColors.black),
+              icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
               onPressed: () => context.pop(),
             ),
             title: Column(
@@ -168,14 +168,14 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
                   style: AppTextStyles.heading.copyWith(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.headingTextColor,
+                    color: AppColors.headingOf(context),
                   ),
                 ),
                 Text(
                   widget.workspace.name,
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 12,
-                    color: AppColors.mutedTextColor,
+                    color: AppColors.mutedOf(context),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -597,7 +597,7 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primaryContainer : AppColors.white,
+      color: selected ? AppColors.primaryContainer : AppColors.cardOf(context),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
@@ -607,7 +607,7 @@ class _FilterChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? AppColors.primaryContainer : AppColors.border,
+              color: selected ? AppColors.primaryContainer : AppColors.borderOf(context),
             ),
           ),
           child: Text(
@@ -615,7 +615,7 @@ class _FilterChip extends StatelessWidget {
             style: AppTextStyles.caption.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: selected ? AppColors.white : AppColors.onSurfaceVariant,
+              color: selected ? AppColors.white : AppColors.mutedOf(context),
             ),
           ),
         ),
@@ -640,7 +640,7 @@ class _FilterEmptyState extends StatelessWidget {
     return Center(
       child: Text(
         label,
-        style: AppTextStyles.body.copyWith(color: AppColors.mutedTextColor),
+        style: AppTextStyles.body.copyWith(color: AppColors.mutedOf(context)),
       ),
     );
   }
@@ -664,7 +664,7 @@ class _EmptyState extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: AppColors.pillBackground,
+                color: AppColors.pillOf(context),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Icon(
@@ -679,7 +679,7 @@ class _EmptyState extends StatelessWidget {
               style: AppTextStyles.title.copyWith(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.headingTextColor,
+                color: AppColors.headingOf(context),
               ),
             ),
             const SizedBox(height: 8),
@@ -689,7 +689,7 @@ class _EmptyState extends StatelessWidget {
                   : 'Milestones will show up here once a workspace admin creates them.',
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
                 fontSize: 14,
                 height: 1.4,
               ),
@@ -740,7 +740,7 @@ class _ErrorState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.errorContainer,
+                color: AppColors.errorContainerOf(context),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Icon(
@@ -755,7 +755,7 @@ class _ErrorState extends StatelessWidget {
               style: AppTextStyles.title.copyWith(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.headingTextColor,
+                color: AppColors.headingOf(context),
               ),
             ),
             const SizedBox(height: 8),
@@ -763,7 +763,7 @@ class _ErrorState extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
                 fontSize: 13,
               ),
             ),

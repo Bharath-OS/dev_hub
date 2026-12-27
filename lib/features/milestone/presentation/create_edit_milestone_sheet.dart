@@ -163,14 +163,14 @@ class _CreateEditMilestoneSheetState
             style: AppTextStyles.heading.copyWith(
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: AppColors.headingTextColor,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'Track a release or sprint for this workspace repo.',
             style: AppTextStyles.body.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
               fontSize: 13,
             ),
           ),
@@ -179,7 +179,7 @@ class _CreateEditMilestoneSheetState
             'Title',
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -187,28 +187,28 @@ class _CreateEditMilestoneSheetState
             controller: _titleController,
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() {}),
-            decoration: _inputDecoration('e.g. MVP Launch'),
+            decoration: _inputDecoration(context, 'e.g. MVP Launch'),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
             'Description',
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _descriptionController,
             maxLines: 3,
-            decoration: _inputDecoration('Optional overview'),
+            decoration: _inputDecoration(context, 'Optional overview'),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
             'Due date',
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -216,7 +216,7 @@ class _CreateEditMilestoneSheetState
             onTap: _pickDueDate,
             borderRadius: AppRadius.mdBorderRadius,
             child: InputDecorator(
-              decoration: _inputDecoration('Choose a date'),
+              decoration: _inputDecoration(context, 'Choose a date'),
               child: Row(
                 children: [
                   Expanded(
@@ -226,8 +226,8 @@ class _CreateEditMilestoneSheetState
                           : DateFormat.yMMMMd().format(_dueDate!),
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: _dueDate == null
-                            ? AppColors.outline
-                            : AppColors.onSurface,
+                            ? AppColors.mutedOf(context)
+                            : AppColors.headingOf(context),
                       ),
                     ),
                   ),
@@ -235,16 +235,16 @@ class _CreateEditMilestoneSheetState
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() => _dueDate = null),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.clear,
                         size: 18,
-                        color: AppColors.onSurfaceVariant,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
-                  const Icon(
+                  Icon(
                     Icons.calendar_today_outlined,
                     size: 18,
-                    color: AppColors.onSurfaceVariant,
+                    color: AppColors.mutedOf(context),
                   ),
                 ],
               ),
@@ -258,7 +258,7 @@ class _CreateEditMilestoneSheetState
                 'Mark as closed',
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: AppColors.headingOf(context),
                 ),
               ),
               value: _markClosed,
@@ -301,24 +301,24 @@ class _CreateEditMilestoneSheetState
     );
   }
 
-  InputDecoration _inputDecoration(String hint) {
+  InputDecoration _inputDecoration(BuildContext context, String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: AppTextStyles.body.copyWith(color: AppColors.outline),
+      hintStyle: AppTextStyles.body.copyWith(color: AppColors.mutedOf(context)),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.md,
       ),
       filled: true,
-      fillColor: AppColors.surfaceContainerLowest,
+      fillColor: AppColors.fieldOf(context),
       enabledBorder: OutlineInputBorder(
         borderRadius: AppRadius.mdBorderRadius,
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: AppColors.borderOf(context)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: AppRadius.mdBorderRadius,
-        borderSide: const BorderSide(
-          color: AppColors.primary,
+        borderSide: BorderSide(
+          color: AppColors.accentOf(context),
           width: 1.5,
         ),
       ),

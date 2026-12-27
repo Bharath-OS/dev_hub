@@ -362,14 +362,14 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         text: label,
         style: AppTextStyles.caption.copyWith(
           fontWeight: FontWeight.w700,
-          color: AppColors.primary,
+          color: AppColors.headingOf(context),
         ),
         children: [
           TextSpan(
             text: ' *',
             style: AppTextStyles.caption.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.accentOf(context),
             ),
           ),
         ],
@@ -409,12 +409,12 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               fillColor: AppColors.pageOf(context),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdBorderRadius,
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: AppColors.borderOf(context)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdBorderRadius,
-                borderSide: const BorderSide(
-                  color: AppColors.primary,
+                borderSide: BorderSide(
+                  color: AppColors.accentOf(context),
                   width: 1.5,
                 ),
               ),
@@ -455,12 +455,12 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             fillColor: AppColors.pageOf(context),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(
-                color: AppColors.primary,
+              borderSide: BorderSide(
+                color: AppColors.accentOf(context),
                 width: 1.5,
               ),
             ),
@@ -482,15 +482,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         BlocBuilder<WatchMembersBloc, WatchMembersState>(
           builder: (context, state) {
             if (state is MembersLoadingState) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Center(
                   child: SizedBox(
                     width: 24,
                     height: 24,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.primary,
+                      color: AppColors.accentOf(context),
                     ),
                   ),
                 ),
@@ -572,7 +572,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           runSpacing: AppSpacing.sm,
           children: TaskPriority.values.map((priority) {
             final isSelected = _selectedPriority == priority;
-            final style = TaskPriorityStyles.resolve(priority);
+            final style = TaskPriorityStyles.of(context, priority);
             final icon = TaskPriorityStyles.iconFor(priority);
             return InkWell(
               onTap: () => setState(() => _selectedPriority = priority),
@@ -588,7 +588,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                       : style.background,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
-                    color: isSelected ? style.accent : AppColors.border,
+                    color: isSelected
+                        ? style.accent
+                        : AppColors.borderOf(context),
                     width: isSelected ? 1.5 : 1,
                   ),
                 ),
@@ -601,7 +603,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                       style.label,
                       style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.headingOf(context),
+                        color: isSelected
+                            ? AppColors.headingOf(context)
+                            : style.accent,
                       ),
                     ),
                   ],
@@ -683,8 +687,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: AppRadius.mdBorderRadius,
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
+                  borderSide: BorderSide(
+                    color: AppColors.accentOf(context),
                     width: 1.5,
                   ),
                 ),
@@ -772,7 +776,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 label: Text(label),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.headingOf(context),
-                  side: const BorderSide(color: AppColors.border),
+                  side: BorderSide(color: AppColors.borderOf(context)),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                     vertical: 14,
@@ -833,11 +837,11 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               key: const Key('create-github-issue-open-app'),
               onPressed: () =>
                   context.openGitHubAppSettings(widget.team.workspaceId),
-              icon: const Icon(Icons.hub_outlined, color: AppColors.primary),
+              icon: Icon(Icons.hub_outlined, color: AppColors.accentOf(context)),
               label: Text(
                 'Open GitHub App',
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.primary,
+                  color: AppColors.accentOf(context),
                 ),
               ),
             ),
@@ -917,11 +921,13 @@ class _AssigneeAvatarTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.xs),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.primaryFixed.withValues(alpha: 0.45)
+              ? AppColors.accentSoftOf(context)
               : AppColors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.transparent,
+            color: isSelected
+                ? AppColors.accentOf(context)
+                : AppColors.transparent,
             width: 1.5,
           ),
         ),
@@ -933,7 +939,7 @@ class _AssigneeAvatarTile extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 22,
-                  backgroundColor: AppColors.surfaceContainerLow,
+                  backgroundColor: AppColors.pageOf(context),
                   backgroundImage: member.memberAvatarUrl.isNotEmpty
                       ? NetworkImage(member.memberAvatarUrl)
                       : null,
@@ -944,7 +950,7 @@ class _AssigneeAvatarTile extends StatelessWidget {
                               : '?',
                           style: AppTextStyles.bodyMedium.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: AppColors.accentOf(context),
                           ),
                         )
                       : null,
@@ -956,8 +962,8 @@ class _AssigneeAvatarTile extends StatelessWidget {
                     child: Container(
                       width: 10,
                       height: 10,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentOf(context),
                         shape: BoxShape.circle,
                       ),
                     ),

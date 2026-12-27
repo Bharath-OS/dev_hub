@@ -101,13 +101,13 @@ class _ChatConversationShellState extends State<ChatConversationShell> {
         children: [
           Expanded(
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.surfaceContainerLow,
-                    AppColors.background,
+                    AppColors.pageOf(context),
+                    AppColors.cardOf(context),
                   ],
                 ),
               ),

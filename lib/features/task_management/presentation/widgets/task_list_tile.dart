@@ -33,7 +33,7 @@ class TaskListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final priorityStyle = TaskPriorityStyles.resolve(task.priority);
+    final priorityStyle = TaskPriorityStyles.of(context, task.priority);
     final statusLabel = _statusLabel(task.status);
     final dateLabel = task.dueDate != null
         ? 'Due ${DateFormat('MMM d').format(task.dueDate!)}'
@@ -59,7 +59,7 @@ class TaskListTile extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: AppRadius.mdBorderRadius,
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.borderOf(context)),
           ),
           child: IntrinsicHeight(
             child: Row(
@@ -88,7 +88,7 @@ class TaskListTile extends StatelessWidget {
                                 task.title,
                                 style: AppTextStyles.bodyMedium.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.onSurface,
+                                  color: AppColors.headingOf(context),
                                 ),
                               ),
                             ),
@@ -114,7 +114,7 @@ class TaskListTile extends StatelessWidget {
                                         primaryTarget,
                                       )
                                       ? AppColors.success
-                                      : AppColors.primary,
+                                      : AppColors.accentOf(context),
                                 ),
                               ),
                             if (showMenu)
@@ -178,7 +178,7 @@ class TaskListTile extends StatelessWidget {
                                                     target,
                                                   )
                                                   ? AppColors.success
-                                                  : AppColors.primary,
+                                                  : AppColors.accentOf(context),
                                             ),
                                             const SizedBox(width: 8),
                                             Text(
@@ -281,10 +281,10 @@ class TaskListTile extends StatelessWidget {
                                   : null,
                             ),
                             if (task.hasPullRequest)
-                              const _MetaChip(
+                              _MetaChip(
                                 icon: Icons.merge_type_rounded,
                                 label: 'PR',
-                                foreground: AppColors.primary,
+                                foreground: AppColors.accentOf(context),
                               ),
                           ],
                         ),
@@ -329,7 +329,7 @@ class _MetaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = foreground ?? AppColors.headingOf(context);
-    final bg = background ?? AppColors.surfaceContainerLow;
+    final bg = background ?? AppColors.pageOf(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

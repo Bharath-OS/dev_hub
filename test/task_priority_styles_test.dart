@@ -15,12 +15,28 @@ void main() {
       }
 
       final critical = TaskPriorityStyles.resolve(TaskPriority.critical);
-      expect(critical.accent, AppColors.error);
+      expect(critical.accent, AppColors.onErrorContainer);
       expect(critical.background, AppColors.errorContainer);
 
       final low = TaskPriorityStyles.resolve(TaskPriority.low);
-      expect(low.accent, AppColors.outline);
+      expect(low.accent, AppColors.onSurfaceVariant);
       expect(low.background, AppColors.quickActionGray);
+    });
+
+    test('dark resolve uses dark chip containers', () {
+      final critical = TaskPriorityStyles.resolveForBrightness(
+        TaskPriority.critical,
+        Brightness.dark,
+      );
+      expect(critical.accent, AppColors.darkError);
+      expect(critical.background, AppColors.darkCriticalContainer);
+
+      final low = TaskPriorityStyles.resolveForBrightness(
+        TaskPriority.low,
+        Brightness.dark,
+      );
+      expect(low.accent, AppColors.darkOnSurfaceVariant);
+      expect(low.background, AppColors.darkNeutralContainer);
     });
   });
 }

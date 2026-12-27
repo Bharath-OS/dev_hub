@@ -1,5 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Named foreground/background pair used by contrast tests.
+class AppColorContrastPair {
+  final String name;
+  final Color foreground;
+  final Color background;
+  final double minRatio;
+
+  const AppColorContrastPair({
+    required this.name,
+    required this.foreground,
+    required this.background,
+    this.minRatio = 4.5,
+  });
+}
+
 /// Clean and organized color palette for DevHub, strictly following design.md specs.
 class AppColors {
   AppColors._();
@@ -102,6 +117,36 @@ class AppColors {
   static const Color headingTextColor = Color(0xFF1B1B24);
   static const Color mutedTextColor = Color(0xFF464555);
 
+  // ── Dark theme tokens (single source — AppTheme.darkTheme reads these) ──
+  static const Color darkScaffold = Color(0xFF121318);
+  static const Color darkSurface = Color(0xFF1C1B22);
+  static const Color darkOnSurface = Color(0xFFE6E1E8);
+  static const Color darkOnSurfaceVariant = Color(0xFFC9C5D0);
+  static const Color darkOutline = Color(0xFF938F99);
+  static const Color darkOutlineVariant = Color(0xFF49454F);
+  static const Color darkPrimary = Color(0xFFC3C0FF);
+  static const Color darkOnPrimary = Color(0xFF1B1464);
+  static const Color darkPrimaryContainer = Color(0xFF3B4CCA);
+  static const Color darkOnPrimaryContainer = Color(0xFFDEE0FF);
+  static const Color darkSecondary = Color(0xFFC0C7D6);
+  static const Color darkOnSecondary = Color(0xFF151C27);
+  static const Color darkError = Color(0xFFFFB4AB);
+  static const Color darkOnError = Color(0xFF690005);
+  static const Color darkErrorContainer = Color(0xFF93000A);
+  static const Color darkOnErrorContainer = Color(0xFFFFDAD6);
+  static const Color darkSuccess = Color(0xFF6EE7B7);
+  static const Color darkSuccessContainer = Color(0xFF064E3B);
+  static const Color darkOnSuccessContainer = Color(0xFFA7F3D0);
+  static const Color darkWarning = Color(0xFFFCD34D);
+  static const Color darkWarningContainer = Color(0xFF3A2A10);
+  static const Color darkOnWarningContainer = Color(0xFFFDE68A);
+  static const Color darkInfo = Color(0xFF93C5FD);
+  static const Color darkInfoContainer = Color(0xFF1A2A3A);
+  static const Color darkOnInfoContainer = Color(0xFFBFDBFE);
+  static const Color darkNeutralContainer = Color(0xFF2A2A32);
+  static const Color darkCriticalContainer = Color(0xFF3A1A1A);
+  static const Color darkPillBackground = Color(0xFF2C2868);
+
   /// Theme-aware heading color so light text is used on dark surfaces.
   static Color headingOf(BuildContext context) =>
       Theme.of(context).colorScheme.onSurface;
@@ -125,6 +170,71 @@ class AppColors {
   /// High-contrast accent for percentages and progress labels.
   static Color accentOf(BuildContext context) =>
       Theme.of(context).colorScheme.primary;
+
+  /// Theme-aware error text/icon color.
+  static Color errorOf(BuildContext context) =>
+      Theme.of(context).colorScheme.error;
+
+  /// Theme-aware soft error banner fill.
+  static Color errorContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkErrorContainer
+      : errorContainer;
+
+  /// Theme-aware text/icon on [errorContainerOf].
+  static Color onErrorContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnErrorContainer
+      : onErrorContainer;
+
+  /// Theme-aware soft info banner fill.
+  static Color infoContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkInfoContainer
+      : infoContainer;
+
+  /// Theme-aware text/icon on [infoContainerOf].
+  static Color onInfoContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnInfoContainer
+      : onInfoContainer;
+
+  /// Theme-aware soft warning banner fill.
+  static Color warningContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkWarningContainer
+      : warningContainer;
+
+  /// Theme-aware text/icon on [warningContainerOf].
+  static Color onWarningContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnWarningContainer
+      : onWarningContainer;
+
+  /// Theme-aware soft success banner fill.
+  static Color successContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkSuccessContainer
+      : successContainer;
+
+  /// Theme-aware text/icon on [successContainerOf].
+  static Color onSuccessContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnSuccessContainer
+      : onSuccessContainer;
+
+  /// Soft accent pill / empty-state icon well.
+  static Color pillOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPillBackground
+      : pillBackground;
+
+  /// Soft selected-assignee / chip tint of the theme accent.
+  static Color accentSoftOf(BuildContext context) =>
+      accentOf(context).withValues(alpha: 0.16);
+
+  /// Field fill that sits slightly inset from a card/sheet.
+  static Color fieldOf(BuildContext context) => pageOf(context);
 
   // Gradients & Custom Widget Colors
   static const Color gradientColor = Color(0xFFD2CBFD);
@@ -214,4 +324,161 @@ class AppColors {
   static const Color chatPrApprovedHeader = successContainer;
   static const Color chatPrApprovedChip = successContainer;
   static const Color chatPrApprovedBorder = onSuccessContainer;
+
+  /// Documented fg/bg token pairs that must meet WCAG AA in both themes.
+  static List<AppColorContrastPair> contrastPairs(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return const [
+        AppColorContrastPair(
+          name: 'dark onSurface / surface',
+          foreground: darkOnSurface,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onSurfaceVariant / surface',
+          foreground: darkOnSurfaceVariant,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark primary / surface',
+          foreground: darkPrimary,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onPrimaryContainer / primaryContainer',
+          foreground: darkOnPrimaryContainer,
+          background: darkPrimaryContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark onPrimary / primary',
+          foreground: darkOnPrimary,
+          background: darkPrimary,
+        ),
+        AppColorContrastPair(
+          name: 'dark error / surface',
+          foreground: darkError,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onErrorContainer / errorContainer',
+          foreground: darkOnErrorContainer,
+          background: darkErrorContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark warning / surface',
+          foreground: darkWarning,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onWarningContainer / warningContainer',
+          foreground: darkOnWarningContainer,
+          background: darkWarningContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark info / surface',
+          foreground: darkInfo,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onInfoContainer / infoContainer',
+          foreground: darkOnInfoContainer,
+          background: darkInfoContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark onSuccessContainer / successContainer',
+          foreground: darkOnSuccessContainer,
+          background: darkSuccessContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark critical chip',
+          foreground: darkError,
+          background: darkCriticalContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark low-priority chip',
+          foreground: darkOnSurfaceVariant,
+          background: darkNeutralContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark onSurface / scaffold',
+          foreground: darkOnSurface,
+          background: darkScaffold,
+        ),
+        AppColorContrastPair(
+          name: 'white / primaryContainer',
+          foreground: white,
+          background: primaryContainer,
+        ),
+      ];
+    }
+
+    return const [
+      AppColorContrastPair(
+        name: 'onSurface / white',
+        foreground: onSurface,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'onSurfaceVariant / white',
+        foreground: onSurfaceVariant,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'heading / surfaceContainerLow',
+        foreground: headingTextColor,
+        background: surfaceContainerLow,
+      ),
+      AppColorContrastPair(
+        name: 'muted / surfaceContainerLow',
+        foreground: mutedTextColor,
+        background: surfaceContainerLow,
+      ),
+      AppColorContrastPair(
+        name: 'onPrimary / primary',
+        foreground: onPrimary,
+        background: primary,
+      ),
+      AppColorContrastPair(
+        name: 'onPrimaryFixed / primaryFixed',
+        foreground: onPrimaryFixed,
+        background: primaryFixed,
+      ),
+      AppColorContrastPair(
+        name: 'onErrorContainer / errorContainer',
+        foreground: onErrorContainer,
+        background: errorContainer,
+      ),
+      AppColorContrastPair(
+        name: 'onWarningContainer / warningContainer',
+        foreground: onWarningContainer,
+        background: warningContainer,
+      ),
+      AppColorContrastPair(
+        name: 'onInfoContainer / infoContainer',
+        foreground: onInfoContainer,
+        background: infoContainer,
+      ),
+      AppColorContrastPair(
+        name: 'onSuccessContainer / successContainer',
+        foreground: onSuccessContainer,
+        background: successContainer,
+      ),
+      AppColorContrastPair(
+        name: 'error / white',
+        foreground: error,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'primary / white',
+        foreground: primary,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'outline / white',
+        foreground: outline,
+        background: white,
+        minRatio: 3.0,
+      ),
+    ];
+  }
 }

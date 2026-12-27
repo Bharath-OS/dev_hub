@@ -66,7 +66,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
                 child: Material(
-                  color: AppColors.infoContainer,
+                  color: AppColors.infoContainerOf(context),
                   borderRadius: AppRadius.mdBorderRadius,
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -74,7 +74,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
                       'On web, GitHub cannot return to the app automatically after install. '
                       'When you are done on GitHub, come back to this tab and tap Refresh status.',
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.onInfoContainer,
+                        color: AppColors.onInfoContainerOf(context),
                       ),
                     ),
                   ),
@@ -86,7 +86,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
                 child: Text(
                   'Your install request was sent. Ask your organization admin to approve Dev Hub.',
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onInfoContainer,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ),
@@ -96,7 +96,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
                 child: Text(
                   widget.errorMessage!,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onErrorContainer,
+                    color: AppColors.errorOf(context),
                   ),
                 ),
               ),

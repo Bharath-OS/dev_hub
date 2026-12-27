@@ -376,7 +376,18 @@ class _StakeholderTile extends StatelessWidget {
       if (onResend != null)
         TextButton(
           onPressed: _resendOnCooldown ? null : onResend,
-          child: Text(_cooldownLabel ?? 'Resend'),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.accentOf(context),
+            disabledForegroundColor: AppColors.mutedOf(context),
+          ),
+          child: Text(
+            _cooldownLabel ?? 'Resend',
+            style: AppTextStyles.button.copyWith(
+              color: _resendOnCooldown
+                  ? AppColors.mutedOf(context)
+                  : AppColors.accentOf(context),
+            ),
+          ),
         ),
       if (onRevoke != null)
         TextButton(

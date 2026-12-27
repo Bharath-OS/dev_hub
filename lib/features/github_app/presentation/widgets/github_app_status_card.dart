@@ -219,7 +219,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
               Text(
                 'Finish install on GitHub, then tap Refresh status to link this workspace.',
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.onInfoContainer,
+                  color: AppColors.onInfoContainerOf(context),
                 ),
               ),
             ],
@@ -251,13 +251,13 @@ class GitHubAppStatusCard extends ConsumerWidget {
                             ? null
                             : () => _refresh(context, ref),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(color: AppColors.primary),
+                          foregroundColor: AppColors.accentOf(context),
+                          side: BorderSide(color: AppColors.accentOf(context)),
                         ),
                         child: Text(
                           'Refresh status',
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.primary,
+                            color: AppColors.accentOf(context),
                           ),
                         ),
                       ),

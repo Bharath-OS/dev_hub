@@ -561,7 +561,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                 );
 
             return Scaffold(
-              backgroundColor: AppColors.surfaceContainerLow,
+              backgroundColor: AppColors.pageOf(context),
               resizeToAvoidBottomInset: true,
               appBar: ChatAppBar(
                 team: widget.team,
@@ -620,13 +620,13 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                     ),
                   Expanded(
                     child: DecoratedBox(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            AppColors.surfaceContainerLow,
-                            AppColors.background,
+                            AppColors.pageOf(context),
+                            AppColors.cardOf(context),
                           ],
                         ),
                       ),

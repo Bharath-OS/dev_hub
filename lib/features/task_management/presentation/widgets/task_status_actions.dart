@@ -24,6 +24,8 @@ class TaskStatusActions extends StatelessWidget {
     if (transitions.isEmpty) return const SizedBox.shrink();
 
     final primary = TaskStatusWorkflow.primaryTransition(status);
+    final accent = AppColors.accentOf(context);
+    final border = AppColors.borderOf(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -32,7 +34,7 @@ class TaskStatusActions extends StatelessWidget {
           FilledButton.icon(
             onPressed: enabled ? () => onTransition(primary) : null,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: AppColors.primaryContainer,
               foregroundColor: AppColors.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             ),
@@ -51,12 +53,15 @@ class TaskStatusActions extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: enabled ? () => onTransition(target) : null,
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.border),
+                foregroundColor: accent,
+                side: BorderSide(color: border),
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
               ),
-              icon: Icon(_iconFor(target), size: 18),
-              label: Text(TaskStatusWorkflow.actionLabel(status, target)),
+              icon: Icon(_iconFor(target), size: 18, color: accent),
+              label: Text(
+                TaskStatusWorkflow.actionLabel(status, target),
+                style: AppTextStyles.bodyMedium.copyWith(color: accent),
+              ),
             ),
           );
         }),
