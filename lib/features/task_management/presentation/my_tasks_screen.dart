@@ -195,9 +195,22 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   }
 
   Future<void> _transitionTask(TasksEntity task, TaskStatus target) async {
-    final team = _teamFor(task);
+    var team = _teamFor(task);
     final username = _githubUsername;
-    if (team == null || username == null) return;
+    if (team == null) {
+      await _warmTeamCache();
+      if (!mounted) return;
+      team = _teamFor(task);
+    }
+    if (team == null || username == null) {
+      showAppError(
+        context,
+        null,
+        message:
+            "This task's workspace or team was deleted and can no longer be updated.",
+      );
+      return;
+    }
     final key = teamTasksKey(
       workspaceId: team.workspaceId,
       teamId: team.id.toString(),
@@ -239,9 +252,22 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   }
 
   Future<void> _delete(TasksEntity task) async {
-    final team = _teamFor(task);
+    var team = _teamFor(task);
     final username = _githubUsername;
-    if (team == null || username == null) return;
+    if (team == null) {
+      await _warmTeamCache();
+      if (!mounted) return;
+      team = _teamFor(task);
+    }
+    if (team == null || username == null) {
+      showAppError(
+        context,
+        null,
+        message:
+            "This task's workspace or team was deleted and can no longer be deleted.",
+      );
+      return;
+    }
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',

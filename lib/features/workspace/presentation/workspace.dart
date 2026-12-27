@@ -131,18 +131,10 @@ class _WorkspacePageState extends State<WorkspacePage> {
             } else if (state is WorkspaceActionFailure) {
               if (_deleteInProgress) {
                 _deleteInProgress = false;
-                showAppError(
-                  context,
-                  state.error,
-                  message: 'Could not delete workspace',
-                );
+                showAppError(context, state.error);
               } else if (_leaveInProgress) {
                 _leaveInProgress = false;
-                showAppError(
-                  context,
-                  state.error,
-                  message: 'Could not leave workspace',
-                );
+                showAppError(context, state.error);
               }
             } else {
               _deleteInProgress = false;

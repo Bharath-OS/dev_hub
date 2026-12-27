@@ -108,7 +108,6 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
       showAppError(
         context,
         ref.read(milestonesProvider(widget.workspace.id)).error,
-        message: 'Failed to delete milestone',
       );
     }
   }
@@ -124,7 +123,6 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
       showAppError(
         context,
         ref.read(milestonesProvider(widget.workspace.id)).error,
-        message: 'Failed to close milestone',
       );
     }
   }
@@ -140,7 +138,6 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
       showAppError(
         context,
         ref.read(milestonesProvider(widget.workspace.id)).error,
-        message: 'Failed to reopen milestone',
       );
     }
   }

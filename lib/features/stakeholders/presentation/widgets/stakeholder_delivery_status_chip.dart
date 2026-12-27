@@ -29,6 +29,12 @@ class StakeholderDeliveryStatusChip extends StatelessWidget {
         AppColors.onErrorContainer,
         Icons.error_outline_rounded,
       ),
+      StakeholderInviteDeliveryStatus.pending => (
+        'Pending',
+        AppColors.secondaryContainer,
+        AppColors.onSecondaryContainer,
+        Icons.mark_email_unread_outlined,
+      ),
       StakeholderInviteDeliveryStatus.sending ||
       StakeholderInviteDeliveryStatus.unknown => (
         'Sending',

@@ -56,6 +56,30 @@ def test_record_stakeholder_invite_delivery_writes_separate_collection():
 
 
 @patch("stakeholder_invites.send_stakeholder_invite_email", return_value=True)
+@patch(
+    "stakeholder_invites.record_stakeholder_invite_delivery",
+    side_effect=[False, True],
+)
+def test_deliver_still_sends_when_initial_record_fails(
+    mock_record: MagicMock, mock_send: MagicMock
+):
+    _deliver_stakeholder_invite_email(
+        workspace_id="ws1",
+        stakeholder_id="stk",
+        data={
+            "status": "pending",
+            "email": "a@b.com",
+            "inviteToken": "secret",
+            "workspaceName": "Alpha",
+            "invitedBy": {"firebaseUid": "u1", "displayName": "Jordan"},
+        },
+        db=MagicMock(),
+    )
+    mock_send.assert_called_once()
+    assert mock_record.call_count >= 2
+
+
+@patch("stakeholder_invites.send_stakeholder_invite_email", return_value=True)
 @patch("stakeholder_invites.record_stakeholder_invite_delivery")
 def test_deliver_records_sent_on_success(mock_record: MagicMock, mock_send: MagicMock):
     _deliver_stakeholder_invite_email(

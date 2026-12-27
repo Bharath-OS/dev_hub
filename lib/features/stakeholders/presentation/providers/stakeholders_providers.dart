@@ -42,3 +42,20 @@ final workspaceStakeholderInviteDeliveriesProvider = StreamProvider.autoDispose
       final datasource = ref.watch(stakeholderInviteDeliveryDatasourceProvider);
       return datasource.watchDeliveries(workspaceId: workspaceId);
     });
+
+/// Keys of delivery-failure snackbars already shown this app session
+/// (`stakeholderId|updatedAtMillis`) so reopening Stakeholders does not
+/// re-announce old failures.
+class AnnouncedStakeholderDeliveryFailureKeys extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => <String>{};
+
+  void markAnnounced(Iterable<String> keys) {
+    state = {...state, ...keys};
+  }
+}
+
+final announcedStakeholderDeliveryFailureKeysProvider =
+    NotifierProvider<AnnouncedStakeholderDeliveryFailureKeys, Set<String>>(
+      AnnouncedStakeholderDeliveryFailureKeys.new,
+    );

@@ -4,7 +4,15 @@ abstract final class StakeholderResendPolicy {
 
   static const Duration cooldown = Duration(minutes: 5);
 
-  static bool canResend({required DateTime? lastNotifiedAt, DateTime? now}) {
+  /// When [deliveryFailed] is true, cooldown is skipped so the user can retry
+  /// a failed send immediately. Server-side triggers have no cooldown either —
+  /// any `lastNotifiedAt` change re-sends.
+  static bool canResend({
+    required DateTime? lastNotifiedAt,
+    DateTime? now,
+    bool deliveryFailed = false,
+  }) {
+    if (deliveryFailed) return true;
     final anchor = lastNotifiedAt;
     if (anchor == null) return true;
     final clock = now ?? DateTime.now();
@@ -14,7 +22,9 @@ abstract final class StakeholderResendPolicy {
   static Duration? timeUntilResend({
     required DateTime? lastNotifiedAt,
     DateTime? now,
+    bool deliveryFailed = false,
   }) {
+    if (deliveryFailed) return null;
     if (lastNotifiedAt == null) return null;
     final clock = (now ?? DateTime.now()).toUtc();
     final elapsed = clock.difference(lastNotifiedAt.toUtc());

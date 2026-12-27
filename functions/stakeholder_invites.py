@@ -308,8 +308,12 @@ def record_stakeholder_invite_delivery(
     email: str = "",
     reason: str | None = None,
     db: Any | None = None,
-) -> None:
-    """Write send result to StakeholderInviteDeliveries (not Stakeholders)."""
+) -> bool:
+    """Write send result to StakeholderInviteDeliveries (not Stakeholders).
+
+    Returns True when the write succeeded. Callers must still send email even
+    when this returns False (log-only failure).
+    """
     client = db if db is not None else firestore.client()
     payload: dict[str, Any] = {
         "status": status,
@@ -321,9 +325,18 @@ def record_stakeholder_invite_delivery(
         payload["reason"] = _short_delivery_reason(reason)
     elif status == _DELIVERY_STATUS_SENT:
         payload["reason"] = None
-    client.collection("Workspaces").document(workspace_id).collection(
-        _DELIVERY_COLLECTION
-    ).document(stakeholder_id).set(payload, merge=True)
+    try:
+        client.collection("Workspaces").document(workspace_id).collection(
+            _DELIVERY_COLLECTION
+        ).document(stakeholder_id).set(payload, merge=True)
+        return True
+    except Exception as exc:  # noqa: BLE001 — never block email on receipt write
+        print(
+            f"Failed to record stakeholder invite delivery "
+            f"(workspace={workspace_id}, stakeholder={stakeholder_id}, "
+            f"status={status}): {_short_delivery_reason(exc)}"
+        )
+        return False
 
 
 def _deliver_stakeholder_invite_email(
@@ -351,6 +364,7 @@ def _deliver_stakeholder_invite_email(
         )
         return
 
+    # If the initial receipt write fails, still send the email.
     record_stakeholder_invite_delivery(
         workspace_id=workspace_id,
         stakeholder_id=stakeholder_id,

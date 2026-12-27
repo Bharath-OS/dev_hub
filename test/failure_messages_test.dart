@@ -68,7 +68,40 @@ void main() {
         Exception('boom\n#0      Foo.bar (package:dev_hub/x.dart:1:1)'),
       );
       expect(message, isNot(contains('package:')));
-      expect(message, 'Something went wrong. Please try again.');
+      expect(message, kGenericFailureMessage);
+    });
+
+    test('maps unrecognized raw text to generic fallback', () {
+      expect(
+        failureMessage(Exception('weird internal id: abc-123-xyz')),
+        kGenericFailureMessage,
+      );
+      expect(
+        failureMessage(
+          Failure('[cloud_firestore/unknown] Mysterious backend code'),
+        ),
+        kGenericFailureMessage,
+      );
+      expect(
+        failureMessage(Exception('Firebase internal error while writing')),
+        ServerFailure().message,
+      );
+    });
+
+    test('keeps short user-facing callable strings', () {
+      const copy =
+          'Dev Hub GitHub App is not installed on this organization yet.';
+      expect(failureMessage(copy), copy);
+      expect(failureMessage(Failure(copy)), copy);
+    });
+
+    test('hides stakeholder exceptions that embed document ids', () {
+      expect(
+        failureMessage(
+          Exception('Only pending invites can be resent (id: stk-denied)'),
+        ),
+        kGenericFailureMessage,
+      );
     });
 
     test('uses custom fallback when null', () {

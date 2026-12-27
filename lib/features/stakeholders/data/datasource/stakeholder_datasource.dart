@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/stakeholders/data/model/stakeholder_model.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_token.dart';
 
@@ -65,7 +66,6 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     String invitedByDisplayName = '',
     required List<String> emails,
   }) async {
-    final batch = _firestore.batch();
     final col = _col(workspaceId);
     final now = Timestamp.now();
     final invitedBy = <String, dynamic>{
@@ -74,20 +74,28 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
         'displayName': invitedByDisplayName.trim(),
     };
 
-    for (final email in emails) {
-      final ref = col.doc();
-      batch.set(ref, {
-        'email': email,
-        'status': 'pending',
-        'inviteToken': StakeholderInviteToken.generate(),
-        'workspaceName': workspaceName,
-        'invitedBy': invitedBy,
-        'invitedAt': now,
-        'lastNotifiedAt': now,
-      });
-    }
+    // Allocate doc ids before the write so a timed-out retry that reuses the
+    // same prepared batch shape does not invent new ids mid-flight.
+    final prepared =
+        <({DocumentReference<Map<String, dynamic>> ref, String email})>[
+          for (final email in emails) (ref: col.doc(), email: email),
+        ];
 
-    await batch.commit();
+    await withWriteTimeout(() async {
+      final batch = _firestore.batch();
+      for (final entry in prepared) {
+        batch.set(entry.ref, {
+          'email': entry.email,
+          'status': 'pending',
+          'inviteToken': StakeholderInviteToken.generate(),
+          'workspaceName': workspaceName,
+          'invitedBy': invitedBy,
+          'invitedAt': now,
+          'lastNotifiedAt': now,
+        });
+      }
+      await batch.commit();
+    });
   }
 
   @override
@@ -96,12 +104,14 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     required String stakeholderId,
   }) async {
     final now = Timestamp.now();
-    await _col(workspaceId).doc(stakeholderId).update({
-      'status': 'pending',
-      'inviteToken': StakeholderInviteToken.generate(),
-      'respondedAt': FieldValue.delete(),
-      'invitedAt': now,
-      'lastNotifiedAt': now,
+    await withWriteTimeout(() async {
+      await _col(workspaceId).doc(stakeholderId).update({
+        'status': 'pending',
+        'inviteToken': StakeholderInviteToken.generate(),
+        'respondedAt': FieldValue.delete(),
+        'invitedAt': now,
+        'lastNotifiedAt': now,
+      });
     });
   }
 
@@ -110,9 +120,11 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     required String workspaceId,
     required String stakeholderId,
   }) async {
-    await _col(
-      workspaceId,
-    ).doc(stakeholderId).update({'lastNotifiedAt': Timestamp.now()});
+    await withWriteTimeout(() async {
+      await _col(
+        workspaceId,
+      ).doc(stakeholderId).update({'lastNotifiedAt': Timestamp.now()});
+    });
   }
 
   @override
@@ -120,6 +132,8 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     required String workspaceId,
     required String stakeholderId,
   }) async {
-    await _col(workspaceId).doc(stakeholderId).delete();
+    await withWriteTimeout(() async {
+      await _col(workspaceId).doc(stakeholderId).delete();
+    });
   }
 }

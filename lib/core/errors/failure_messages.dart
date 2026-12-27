@@ -1,11 +1,14 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+
+const kGenericFailureMessage = 'Something went wrong. Please try again.';
 
 /// Maps [Failure]s and platform errors to short, human-readable copy.
-/// Never returns stack traces or raw exception dumps.
+/// Never returns stack traces, Firebase dumps, or unrecognized raw text.
 String failureMessage(
   Object? error, {
-  String fallback = 'Something went wrong. Please try again.',
+  String fallback = kGenericFailureMessage,
 }) {
   if (error == null) return fallback;
 
@@ -23,31 +26,38 @@ String failureMessage(
 
     final mapped = _messageFromRaw(error.message);
     if (mapped != null) return mapped;
-    final message = error.message.trim();
-    if (message.isNotEmpty && !_looksLikeStackOrDump(message)) {
-      return message;
+
+    if (_looksUserFacing(error.message)) {
+      return error.message.trim();
     }
+
+    _logUnmapped(error);
     return fallback;
   }
 
   if (error is FirebaseException) {
     return _messageFromFirebaseCode(error.code) ??
-        _safeDetail(error.message) ??
+        (_looksUserFacing(error.message ?? '')
+            ? error.message!.trim()
+            : null) ??
         fallback;
   }
 
-  final raw = error.toString();
+  final raw = error is String ? error : error.toString();
   final mapped = _messageFromRaw(raw);
   if (mapped != null) return mapped;
 
-  final cleaned = raw
-      .replaceFirst(RegExp(r'^Exception:\s*'), '')
-      .replaceFirst(RegExp(r'^Error:\s*'), '')
-      .trim();
-  if (cleaned.isNotEmpty && !_looksLikeStackOrDump(cleaned)) {
-    return cleaned;
+  // Plain strings from callables / AsyncError often already carry product copy.
+  if (_looksUserFacing(raw)) {
+    return raw.trim();
   }
+
+  _logUnmapped(error);
   return fallback;
+}
+
+void _logUnmapped(Object error) {
+  debugPrint('Unmapped app error (hidden from user): $error');
 }
 
 String? _messageFromFirebaseCode(String code) {
@@ -83,7 +93,9 @@ String? _messageFromFirebaseCode(String code) {
 
 String? _messageFromRaw(String raw) {
   final lower = raw.toLowerCase();
-  if (lower.contains('socketexception') ||
+  if (lower.contains('timeout') ||
+      lower.contains('timed out') ||
+      lower.contains('socketexception') ||
       lower.contains('network') ||
       lower.contains('offline') ||
       lower.contains('failed host lookup') ||
@@ -113,21 +125,32 @@ String? _messageFromRaw(String raw) {
       (lower.contains('fail') || lower.contains('error'))) {
     return PaymentFailure().message;
   }
-  if (lower.contains('internal') ||
+  if (lower.contains('internal error') ||
+      lower.contains('internal-error') ||
+      RegExp(r'\[cloud_[a-z]+/internal\]').hasMatch(lower) ||
       lower.contains('server error') ||
-      lower.contains('500') ||
-      lower.contains('502') ||
-      lower.contains('503')) {
+      RegExp(r'\b50[023]\b').hasMatch(lower)) {
     return ServerFailure().message;
   }
   return null;
 }
 
-String? _safeDetail(String? message) {
-  if (message == null) return null;
-  final trimmed = message.trim();
-  if (trimmed.isEmpty || _looksLikeStackOrDump(trimmed)) return null;
-  return trimmed;
+bool _looksUserFacing(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return false;
+  if (_looksLikeStackOrDump(trimmed)) return false;
+  if (RegExp(r'\[cloud_[a-z]+/[^\]]+\]').hasMatch(trimmed)) return false;
+  if (RegExp(r'\bException\b|\bError:\b|Instance of ').hasMatch(trimmed)) {
+    return false;
+  }
+  if (trimmed.contains('id:') && RegExp(r'\bid:\s*\S+').hasMatch(trimmed)) {
+    // Stakeholder exceptions that embed document ids.
+    if (trimmed.toLowerCase().contains('stakeholder') ||
+        trimmed.toLowerCase().contains('invite')) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool _looksLikeStackOrDump(String value) {

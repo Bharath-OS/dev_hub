@@ -214,22 +214,14 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
             } else if (actionState is LeftFromTheWorkspaceState) {
               _isLeaving = false;
               showAppSuccess(context, 'Left workspace');
-              Navigator.of(context).pop();
+              context.goHome();
             } else if (actionState is WorkspaceActionFailure) {
               if (_isDeleting) {
                 _isDeleting = false;
-                showAppError(
-                  context,
-                  actionState.error,
-                  message: 'Could not delete workspace',
-                );
+                showAppError(context, actionState.error);
               } else if (_isLeaving) {
                 _isLeaving = false;
-                showAppError(
-                  context,
-                  actionState.error,
-                  message: 'Could not leave workspace',
-                );
+                showAppError(context, actionState.error);
               }
             }
           },

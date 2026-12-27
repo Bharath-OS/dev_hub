@@ -12,6 +12,7 @@ import 'package:dev_hub/features/stakeholders/domain/usecases/reinvite_stakehold
 import 'package:dev_hub/features/stakeholders/domain/usecases/watch_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/presentation/pages/workspace_stakeholders_screen.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
+import 'package:dev_hub/features/stakeholders/presentation/widgets/stakeholder_delivery_status_chip.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -226,7 +227,12 @@ void main() {
     tester,
   ) async {
     final repo = _FakeStakeholderRepository(
-      Stream.value([_pending(id: 'stk-mail')]),
+      Stream.value([
+        _pending(
+          id: 'stk-mail',
+          lastNotifiedAt: DateTime.now().subtract(const Duration(seconds: 30)),
+        ),
+      ]),
     );
     final deliveryController =
         StreamController<List<StakeholderInviteDelivery>>.broadcast();
@@ -242,14 +248,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // No delivery doc yet → Sending.
+    // Fresh invite within grace → Sending.
     expect(find.text('Sending'), findsOneWidget);
 
     deliveryController.add([
-      const StakeholderInviteDelivery(
+      StakeholderInviteDelivery(
         stakeholderId: 'stk-mail',
         status: StakeholderInviteDeliveryStatus.failed,
         reason: 'Email authentication failed',
+        updatedAt: DateTime.utc(2026, 6, 1, 12),
       ),
     ]);
     await tester.pumpAndSettle();
@@ -258,4 +265,39 @@ void main() {
     expect(find.textContaining('Email authentication failed'), findsWidgets);
     expect(find.text('Resend'), findsOneWidget);
   });
+
+  testWidgets(
+    'stale pending invite without delivery shows Pending not Sending',
+    (tester) async {
+      final repo = _FakeStakeholderRepository(
+        Stream.value([
+          _pending(
+            id: 'stk-old',
+            lastNotifiedAt: DateTime.now().subtract(const Duration(hours: 1)),
+          ),
+        ]),
+      );
+
+      await tester.pumpWidget(
+        _host(
+          repo: repo,
+          deliveries: _FakeDeliveryDatasource(Stream.value(const [])),
+          child: WorkspaceStakeholdersScreen(workspace: _workspace()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sending'), findsNothing);
+      // Chip label (tab bar also says "Pending").
+      expect(find.text('Pending'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byType(StakeholderDeliveryStatusChip),
+          matching: find.text('Pending'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Failed'), findsNothing);
+    },
+  );
 }

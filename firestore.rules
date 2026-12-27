@@ -228,9 +228,9 @@ service cloud.firestore {
 
       // ----- Stakeholder invite email delivery receipts -----
       // Separate from Stakeholders portal contract. Server (Cloud Functions)
-      // writes only; workspace members may read so invite rows can show status.
+      // writes only; same audience as Stakeholders (workspace admins/owners).
       match /StakeholderInviteDeliveries/{stakeholderId} {
-        allow read, list: if isWorkspaceMember(workspaceId);
+        allow read, list: if isWorkspaceAdmin(workspaceId);
         allow create, update, delete: if false;
       }
 

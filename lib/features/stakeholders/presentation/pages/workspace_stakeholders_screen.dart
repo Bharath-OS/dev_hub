@@ -7,6 +7,7 @@ import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_invite_delivery.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_delivery_status_policy.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_resend_policy.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_list_filter.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
@@ -36,7 +37,7 @@ class _WorkspaceStakeholdersScreenState
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   static const _tabs = StakeholderStatus.values;
-  final Set<String> _announcedFailedIds = {};
+  bool _deliveryLoadErrorLogged = false;
 
   @override
   void initState() {
@@ -97,12 +98,16 @@ class _WorkspaceStakeholdersScreenState
     }
   }
 
-  Future<void> _resend(StakeholderEntity stakeholder) async {
+  Future<void> _resend(
+    StakeholderEntity stakeholder, {
+    bool deliveryFailed = false,
+  }) async {
     try {
       final useCase = ref.read(reinviteStakeholderUseCaseProvider);
       await useCase.resendPending(
         workspaceId: widget.workspace.id,
         stakeholder: stakeholder,
+        deliveryFailed: deliveryFailed,
       );
       if (mounted) {
         showAppSuccess(context, 'Invitation email sent again');
@@ -166,35 +171,42 @@ class _WorkspaceStakeholdersScreenState
   }
 
   void _announceDeliveryFailures(List<StakeholderInviteDelivery> deliveries) {
+    final announced = ref.read(announcedStakeholderDeliveryFailureKeysProvider);
+    final fresh = <StakeholderInviteDelivery>[];
     for (final delivery in deliveries) {
-      if (!delivery.isFailed) {
-        _announcedFailedIds.remove(delivery.stakeholderId);
-        continue;
-      }
-      if (_announcedFailedIds.contains(delivery.stakeholderId)) continue;
-      _announcedFailedIds.add(delivery.stakeholderId);
-      final reason = delivery.reason?.trim();
+      if (!delivery.isFailed) continue;
+      final key = deliveryFailureAnnouncementKey(delivery);
+      if (announced.contains(key)) continue;
+      fresh.add(delivery);
+    }
+    if (fresh.isEmpty) return;
+
+    ref
+        .read(announcedStakeholderDeliveryFailureKeysProvider.notifier)
+        .markAnnounced([
+          for (final d in fresh) deliveryFailureAnnouncementKey(d),
+        ]);
+
+    if (fresh.length == 1) {
+      final reason = fresh.first.reason?.trim();
       showAppError(
         context,
         null,
         message: reason != null && reason.isNotEmpty
             ? 'Invite email failed: $reason'
             : 'Invite email failed to send. Tap Resend to try again.',
+        replaceCurrent: false,
       );
+      return;
     }
-  }
 
-  StakeholderInviteDeliveryStatus _statusFor(
-    StakeholderEntity stakeholder,
-    Map<String, StakeholderInviteDelivery> byId,
-  ) {
-    final delivery = byId[stakeholder.id];
-    if (delivery != null) return delivery.status;
-    // Fresh pending invite — Cloud Function has not written a receipt yet.
-    if (stakeholder.status == StakeholderStatus.pending) {
-      return StakeholderInviteDeliveryStatus.sending;
-    }
-    return StakeholderInviteDeliveryStatus.unknown;
+    showAppError(
+      context,
+      null,
+      message:
+          '${fresh.length} invite emails failed to send. Tap Resend to try again.',
+      replaceCurrent: false,
+    );
   }
 
   @override
@@ -234,7 +246,16 @@ class _WorkspaceStakeholdersScreenState
     ref.listen<AsyncValue<List<StakeholderInviteDelivery>>>(
       workspaceStakeholderInviteDeliveriesProvider(widget.workspace.id),
       (previous, next) {
-        next.whenData(_announceDeliveryFailures);
+        next.when(
+          data: _announceDeliveryFailures,
+          loading: () {},
+          error: (e, _) {
+            if (!_deliveryLoadErrorLogged) {
+              _deliveryLoadErrorLogged = true;
+              debugPrint('Stakeholder invite delivery status unavailable: $e');
+            }
+          },
+        );
       },
     );
 
@@ -311,6 +332,15 @@ class _WorkspaceStakeholdersScreenState
           ),
         ),
         data: (all) {
+          // Treat load errors / missing rules as "no receipts" so we never
+          // stick on Sending forever before functions/rules are deployed.
+          if (asyncDeliveries.hasError && !_deliveryLoadErrorLogged) {
+            _deliveryLoadErrorLogged = true;
+            debugPrint(
+              'Stakeholder invite delivery status unavailable: '
+              '${asyncDeliveries.error}',
+            );
+          }
           final deliveries = asyncDeliveries.asData?.value ?? const [];
           final byId = {for (final d in deliveries) d.stakeholderId: d};
           return TabBarView(
@@ -343,19 +373,25 @@ class _WorkspaceStakeholdersScreenState
                     itemBuilder: (context, index) {
                       final stakeholder = list[index];
                       final delivery = byId[stakeholder.id];
-                      final deliveryStatus = _statusFor(stakeholder, byId);
+                      final deliveryStatus = status == StakeholderStatus.pending
+                          ? resolveStakeholderDeliveryChipStatus(
+                              stakeholder: stakeholder,
+                              delivery: delivery,
+                            )
+                          : null;
+                      final failed =
+                          deliveryStatus ==
+                          StakeholderInviteDeliveryStatus.failed;
                       return _StakeholderTile(
                         stakeholder: stakeholder,
                         wide: wide,
-                        deliveryStatus: status == StakeholderStatus.pending
-                            ? deliveryStatus
-                            : null,
+                        deliveryStatus: deliveryStatus,
                         deliveryReason: delivery?.reason,
                         onReinvite: status == StakeholderStatus.rejected
                             ? () => _reinvite(stakeholder)
                             : null,
                         onResend: status == StakeholderStatus.pending
-                            ? () => _resend(stakeholder)
+                            ? () => _resend(stakeholder, deliveryFailed: failed)
                             : null,
                         onRevoke: status == StakeholderStatus.pending
                             ? () => _confirmRevoke(stakeholder)
@@ -392,13 +428,18 @@ class _StakeholderTile extends StatelessWidget {
     this.onRevoke,
   });
 
+  bool get _deliveryFailed =>
+      deliveryStatus == StakeholderInviteDeliveryStatus.failed;
+
   bool get _resendOnCooldown => !StakeholderResendPolicy.canResend(
     lastNotifiedAt: stakeholder.lastNotifiedAt,
+    deliveryFailed: _deliveryFailed,
   );
 
   String? get _cooldownLabel {
     final remaining = StakeholderResendPolicy.timeUntilResend(
       lastNotifiedAt: stakeholder.lastNotifiedAt,
+      deliveryFailed: _deliveryFailed,
     );
     if (remaining == null) return null;
     if (remaining.inMinutes >= 1) {
@@ -411,16 +452,24 @@ class _StakeholderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final dateFmt = DateFormat.yMMMd().add_jm();
     final invited = dateFmt.format(stakeholder.invitedAt.toLocal());
-    final failed = deliveryStatus == StakeholderInviteDeliveryStatus.failed;
+    final failed = _deliveryFailed;
 
     final actions = <Widget>[
       if (onResend != null)
         TextButton(
           onPressed: _resendOnCooldown ? null : onResend,
+          // Material disables TextButtons at ~38% opacity — too faint.
+          // Use a full-opacity readable token for the cooldown label.
+          style: TextButton.styleFrom(
+            disabledForegroundColor: AppColors.headingOf(context),
+          ),
           child: Text(
-            failed && !_resendOnCooldown
-                ? 'Resend'
-                : (_cooldownLabel ?? 'Resend'),
+            _cooldownLabel ?? 'Resend',
+            style: _resendOnCooldown
+                ? AppTextStyles.button.copyWith(
+                    color: AppColors.headingOf(context),
+                  )
+                : null,
           ),
         ),
       if (onRevoke != null)

@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/account_section.dart';
@@ -22,10 +23,10 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _onRefresh(BuildContext context) async {
     final authBloc = context.read<AuthBloc>();
-    final state = authBloc.state;
-    if (state is! AuthenticatedState) return;
+    final user = userFromAuthState(authBloc.state);
+    if (user == null) return;
 
-    authBloc.add(AuthOrgVerification(state.user));
+    authBloc.add(AuthOrgVerification(user));
     final next = await authBloc.stream.firstWhere(
       (next) =>
           next is AuthOrgAdminSuccess ||

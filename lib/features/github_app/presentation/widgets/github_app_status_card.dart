@@ -96,22 +96,39 @@ class GitHubAppStatusCard extends ConsumerWidget {
       return;
     }
     final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(
+    final opened = await _launchGitHubUrl(context, uri);
+    if (!opened || !context.mounted) return;
+    if (kIsWeb) {
+      showAppFeedback(
+        context,
+        'After you finish on GitHub, return here and tap Refresh status.',
+      );
+    }
+  }
+
+  Future<bool> _launchGitHubUrl(BuildContext context, Uri uri) async {
+    try {
+      if (!await canLaunchUrl(uri)) {
+        if (context.mounted) {
+          showAppError(context, null, message: 'Could not open GitHub');
+        }
+        return false;
+      }
+      final launched = await launchUrl(
         uri,
         mode: kIsWeb
             ? LaunchMode.platformDefault
             : LaunchMode.externalApplication,
       );
-      if (!context.mounted) return;
-      if (kIsWeb) {
-        showAppFeedback(
-          context,
-          'After you finish on GitHub, return here and tap Refresh status.',
-        );
+      if (!launched && context.mounted) {
+        showAppError(context, null, message: 'Could not open GitHub');
       }
-    } else if (context.mounted) {
-      showAppError(context, null, message: 'Could not open GitHub');
+      return launched;
+    } catch (e) {
+      if (context.mounted) {
+        showAppError(context, e, message: 'Could not open GitHub');
+      }
+      return false;
     }
   }
 
@@ -134,16 +151,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
     final id = installation.installationId;
     if (id == null) return;
     final uri = Uri.parse('https://github.com/settings/installations/$id');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(
-        uri,
-        mode: kIsWeb
-            ? LaunchMode.platformDefault
-            : LaunchMode.externalApplication,
-      );
-    } else if (context.mounted) {
-      showAppError(context, null, message: 'Could not open GitHub');
-    }
+    await _launchGitHubUrl(context, uri);
   }
 
   @override

@@ -1,4 +1,9 @@
-enum StakeholderInviteDeliveryStatus { sending, sent, failed, unknown }
+/// Invite email delivery chip / receipt status.
+///
+/// [pending] is client-only: shown when a pending invite has no delivery
+/// receipt yet (and is past the short "Sending" grace). It is never written
+/// to Firestore.
+enum StakeholderInviteDeliveryStatus { sending, sent, failed, pending, unknown }
 
 class StakeholderInviteDelivery {
   final String stakeholderId;
