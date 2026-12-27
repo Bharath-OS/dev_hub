@@ -111,6 +111,20 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     messenger?.showSnackBar(SnackBar(content: Text(reason.userMessage)));
   }
 
+  Future<void> _dismissForListenError() async {
+    if (_closing || !mounted) return;
+    _closing = true;
+    _ringTimeout?.cancel();
+    await ref.read(callRingtoneServiceProvider).stop();
+    _clearOccupation();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    _popOnce();
+    messenger?.showSnackBar(
+      const SnackBar(content: Text(CallUserMessages.callListenLost)),
+    );
+  }
+
   Future<void> _recoverFromRespondFailure() async {
     if (!mounted) return;
     _closing = false;
@@ -137,6 +151,12 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   Widget build(BuildContext context) {
     ref.watch(activeTeamCallProvider(_callKey));
     ref.listen(activeTeamCallProvider(_callKey), (prev, next) {
+      if (next.hasError) {
+        if (_closing) return;
+        if (prev?.hasError ?? false) return;
+        unawaited(_dismissForListenError());
+        return;
+      }
       final call = next.asData?.value;
       if (call == null) return;
       final reason = CallLifecycle.reasonForRemoteStatus(call.status);

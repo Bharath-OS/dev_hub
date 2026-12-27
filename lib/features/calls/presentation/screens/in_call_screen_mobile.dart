@@ -42,7 +42,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   Duration _elapsed = Duration.zero;
   String? _error;
   bool _joining = true;
+  bool _joinFinished = false;
   bool _tearingDown = false;
+  CallEndReason? _endAfterJoin;
+  bool _listenLostAfterJoin = false;
   StreamSubscription<int?>? _remoteUidSub;
   StreamSubscription<CallRemoteOfflineEvent>? _remoteOfflineSub;
   bool _sawRemoteUser = false;
@@ -147,9 +150,19 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         });
       });
     } catch (e) {
-      setState(() => _error = CallUserMessages.joinFailure(e));
+      debugPrint('Call join failed (hidden raw): $e');
+      if (mounted && _endAfterJoin == null && !_listenLostAfterJoin) {
+        setState(() => _error = CallUserMessages.joinFailure(e));
+      }
     } finally {
-      if (mounted) setState(() => _joining = false);
+      _joinFinished = true;
+      if (mounted && _joining) setState(() => _joining = false);
+      // Terminal / listen loss while join was in flight — leave then close.
+      if (_listenLostAfterJoin) {
+        unawaited(_closeForListenLost());
+      } else if (_endAfterJoin != null) {
+        unawaited(_closeForRemote(_endAfterJoin!));
+      }
     }
   }
 
@@ -266,6 +279,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         if (_tearingDown) return;
         // Avoid spam if the provider keeps re-emitting the same error.
         if (prev?.hasError ?? false) return;
+        if (!_joinFinished) {
+          _listenLostAfterJoin = true;
+          return;
+        }
         unawaited(_closeForListenLost());
         return;
       }
@@ -273,6 +290,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       if (call == null) return;
       final reason = CallLifecycle.reasonForRemoteStatus(call.status);
       if (reason == null || _tearingDown) return;
+      if (!_joinFinished) {
+        _endAfterJoin = reason;
+        return;
+      }
       unawaited(_closeForRemote(reason));
     });
     final pendingReason = remoteCall == null
@@ -281,6 +302,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     if (pendingReason != null && !_tearingDown) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_tearingDown && mounted) {
+          if (!_joinFinished) {
+            _endAfterJoin = pendingReason;
+            return;
+          }
           unawaited(_closeForRemote(pendingReason));
         }
       });
@@ -447,17 +472,16 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     if (_tearingDown) return;
     _tearingDown = true;
     _timer?.cancel();
-    await _remoteUidSub?.cancel();
-    _remoteUidSub = null;
-
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final controller = ref.read(callSessionControllerProvider);
     final repo = ref.read(teamCallRepositoryProvider);
     final duration = _elapsed.inSeconds;
+    await _remoteUidSub?.cancel();
+    _remoteUidSub = null;
 
     _clearOccupation();
     if (mounted) _popCallRoute();
 
-    final messenger = mounted ? ScaffoldMessenger.maybeOf(context) : null;
     try {
       await controller.end();
     } catch (_) {

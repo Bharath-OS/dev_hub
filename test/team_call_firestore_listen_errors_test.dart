@@ -20,6 +20,24 @@ TeamCallModel _ringing(String id) => TeamCallModel(
 );
 
 void main() {
+  test('mergeRingingStreams emits when only invitee stream has data', () async {
+    final invitee = StreamController<List<TeamCallModel>>();
+    final legacy = StreamController<List<TeamCallModel>>();
+    final merged = TeamCallFirestoreDatasourceImpl.mergeRingingStreams([
+      invitee.stream,
+      legacy.stream,
+    ]);
+
+    final first = merged.first;
+    invitee.add([_ringing('group-invitee')]);
+    final list = await first.timeout(const Duration(seconds: 1));
+
+    expect(list.map((c) => c.id), ['group-invitee']);
+
+    await invitee.close();
+    await legacy.close();
+  });
+
   test('mergeRingingStreams forwards child stream errors to listeners', () async {
     final ok = StreamController<List<TeamCallModel>>();
     final bad = StreamController<List<TeamCallModel>>();
@@ -46,10 +64,24 @@ void main() {
   });
 
   test('mergeRingingStreams merges successful invitee + callee lists', () async {
-    final a = Stream.value([_ringing('invitee')]);
-    final b = Stream.value([_ringing('legacy')]);
-    final merged = TeamCallFirestoreDatasourceImpl.mergeRingingStreams([a, b]);
-    final list = await merged.first;
+    final a = StreamController<List<TeamCallModel>>();
+    final b = StreamController<List<TeamCallModel>>();
+    final merged = TeamCallFirestoreDatasourceImpl.mergeRingingStreams([
+      a.stream,
+      b.stream,
+    ]);
+    final both = merged.firstWhere(
+      (list) =>
+          list.any((c) => c.id == 'invitee') &&
+          list.any((c) => c.id == 'legacy'),
+    );
+
+    a.add([_ringing('invitee')]);
+    b.add([_ringing('legacy')]);
+    final list = await both.timeout(const Duration(seconds: 1));
     expect(list.map((c) => c.id), containsAll(['invitee', 'legacy']));
+
+    await a.close();
+    await b.close();
   });
 }

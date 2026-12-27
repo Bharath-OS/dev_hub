@@ -15,6 +15,13 @@ abstract final class CallUserMessages {
   static const joinServiceFailed = 'Could not connect to the call service.';
   static const agoraNotConfigured =
       'Agora App ID is not configured for this build.';
+  static const previewFailed =
+      'Camera preview unavailable. You can still place the call.';
+  static const cancelFailed = "Couldn't end the call. Try again.";
+  static const teamsLoadFailed =
+      'Could not load your teams. Check your connection and try again.';
+  static const pushOpenFailed =
+      "Couldn't open the incoming call. Try again from Calls.";
 
   /// Maps Cloud Functions failures by [FirebaseFunctionsException.code] only.
   static String joinFailure(Object error) {

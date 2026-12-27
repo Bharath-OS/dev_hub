@@ -108,6 +108,46 @@ void main() {
     expect(find.text('incoming'), findsOneWidget);
   });
 
+  testWidgets('releases claim and reports error when call load throws', (
+    tester,
+  ) async {
+    final claimed = <String>[];
+    final released = <String>[];
+    Object? failed;
+    final router = GoRouter(
+      initialLocation: AppRoutePaths.homeWorkspaces,
+      routes: [
+        GoRoute(
+          path: AppRoutePaths.homeWorkspaces,
+          builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await GoRouterNotificationRouteDispatcher(
+      router: router,
+      resolver: _DelayedCallResolver(
+        onLoad: () async => throw StateError('firestore unavailable'),
+      ),
+      firebaseUid: 'uid-1',
+      onIncomingCallClaimed: claimed.add,
+      onIncomingCallClaimReleased: released.add,
+      onIncomingCallOpenFailed: (e) => failed = e,
+    ).dispatch(
+      const IncomingCallNotificationIntent(
+        workspaceId: 'ws',
+        teamId: '1',
+        callId: 'call-fail',
+      ),
+    );
+
+    expect(claimed, ['call-fail']);
+    expect(released, ['call-fail']);
+    expect(failed, isA<StateError>());
+    expect(find.text('home'), findsOneWidget);
+  });
+
   testWidgets('suppresses incoming push when already in a call', (tester) async {
     final router = GoRouter(
       initialLocation: AppRoutePaths.homeWorkspaces,

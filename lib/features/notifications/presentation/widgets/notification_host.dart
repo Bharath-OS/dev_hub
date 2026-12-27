@@ -1,6 +1,8 @@
-import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/core/routing/router_scope.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
+import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
+import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/notifications/presentation/go_router_notification_route_dispatcher.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
@@ -66,6 +68,15 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
       },
       onIncomingCallClaimed: occupation.occupy,
       onIncomingCallClaimReleased: occupation.clearIf,
+      onIncomingCallOpenFailed: (error) {
+        debugPrint('Incoming push open failed (hidden raw): $error');
+        if (!mounted) return;
+        showAppError(
+          context,
+          error,
+          message: CallUserMessages.pushOpenFailed,
+        );
+      },
     );
     coordinator.bindDispatcher(dispatcher);
     coordinator.start();

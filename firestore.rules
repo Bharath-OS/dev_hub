@@ -354,11 +354,14 @@ service cloud.firestore {
     // Collection-group queries on Calls (app-wide incoming ringing listener).
     // LIST must align with the client query:
     //   collectionGroup('Calls').where('inviteeUids' | 'calleeUid' …)
-    // Requiring isWorkspaceMember(resource.data.workspaceId) on list would
-    // PERMISSION_DENIED (rules are not filters; membership is not in the query).
-    // Tradeoff: any authenticated caller/callee/invitee can list matching docs;
-    // path-scoped Calls still require workspace membership for get/list under
-    // Workspaces/{id}/Teams/{id}/Calls. Call docs already store workspaceId.
+    // Adding isWorkspaceMember(resource.data.workspaceId) on list would
+    // PERMISSION_DENIED (rules are not filters; membership is not in the
+    // query — same pattern as Tasks CG). A separate member-doc exists() check
+    // has the same problem: it is not part of the query constraints.
+    // Tradeoff (kept intentionally): any authenticated caller/callee/invitee
+    // can list matching ringing docs across workspaces; path-scoped Calls under
+    // Workspaces/{id}/Teams/{id}/Calls still require workspace membership;
+    // CG get also requires membership when workspaceId is present on the doc.
     match /{path=**}/Calls/{callId} {
       allow get: if request.auth != null
           && (

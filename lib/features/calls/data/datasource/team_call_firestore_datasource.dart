@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:async/async.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/combine_latest_lists.dart';
 import 'package:flutter/foundation.dart';
 
 abstract interface class TeamCallFirestoreDatasource {
@@ -96,18 +96,20 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     );
   }
 
-  /// Merges invitee + legacy-callee ringing streams; errors must propagate.
+  /// Merges invitee + legacy-callee ringing streams (combine-latest).
+  ///
+  /// Emits when **either** query updates so group invitees (inviteeUids only,
+  /// no calleeUid) still see the incoming UI. Errors must propagate.
   @visibleForTesting
   static Stream<List<TeamCallModel>> mergeRingingStreams(
     List<Stream<List<TeamCallModel>>> streams, {
     void Function(Object error, StackTrace stackTrace)? onError,
   }) {
-    return StreamZip(streams)
-        .map(TeamCallFirestoreDatasourceImpl._mergeRingingStatic)
-        .handleError((Object error, StackTrace stackTrace) {
-          onError?.call(error, stackTrace);
-          Error.throwWithStackTrace(error, stackTrace);
-        });
+    return combineLatestLists<TeamCallModel>(
+      streams,
+      merge: TeamCallFirestoreDatasourceImpl._mergeRingingStatic,
+      onError: onError,
+    );
   }
 
   static List<TeamCallModel> _mergeRingingStatic(
@@ -124,7 +126,7 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     return out.take(3).toList();
   }
 
-  Stream<List<TeamCallModel>> _zipRinging(
+  Stream<List<TeamCallModel>> _combineRinging(
     Stream<List<TeamCallModel>> a,
     Stream<List<TeamCallModel>> b,
   ) {
@@ -217,7 +219,7 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
           .limit(5),
     );
 
-    return _zipRinging(byInvitee, byLegacyCallee);
+    return _combineRinging(byInvitee, byLegacyCallee);
   }
 
   @override
@@ -238,7 +240,7 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
           .limit(5),
     );
 
-    return _zipRinging(byInvitee, byLegacyCallee);
+    return _combineRinging(byInvitee, byLegacyCallee);
   }
 
   @override

@@ -16,6 +16,7 @@ class GoRouterNotificationRouteDispatcher
     this.shouldSuppressIncoming,
     this.onIncomingCallClaimed,
     this.onIncomingCallClaimReleased,
+    this.onIncomingCallOpenFailed,
   });
 
   final GoRouter router;
@@ -30,6 +31,9 @@ class GoRouterNotificationRouteDispatcher
 
   /// Release claim if the call doc cannot be loaded.
   final void Function(String callId)? onIncomingCallClaimReleased;
+
+  /// Surface load failures after releasing the claim.
+  final void Function(Object error)? onIncomingCallOpenFailed;
 
   @override
   Future<void> dispatch(NotificationRouteIntent intent) async {
@@ -86,21 +90,26 @@ class GoRouterNotificationRouteDispatcher
     // Occupy / dedupe immediately so the Firestore host cannot double-open
     // while we await the call document.
     onIncomingCallClaimed?.call(callId);
-    final call = await resolver.loadCall(
-      workspaceId: workspaceId,
-      teamId: teamId,
-      callId: callId,
-    );
-    if (call == null) {
+    try {
+      final call = await resolver.loadCall(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        callId: callId,
+      );
+      if (call == null) {
+        onIncomingCallClaimReleased?.call(callId);
+        return;
+      }
+      unawaited(
+        router.push(
+          AppRoutePaths.callIncoming,
+          extra: CallRouteExtra(call: call, localFirebaseUid: firebaseUid),
+        ),
+      );
+    } catch (error) {
       onIncomingCallClaimReleased?.call(callId);
-      return;
+      onIncomingCallOpenFailed?.call(error);
     }
-    unawaited(
-      router.push(
-        AppRoutePaths.callIncoming,
-        extra: CallRouteExtra(call: call, localFirebaseUid: firebaseUid),
-      ),
-    );
   }
 
   Future<void> _openChat({

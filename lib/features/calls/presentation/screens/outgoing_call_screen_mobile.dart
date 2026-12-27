@@ -4,10 +4,12 @@ import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/calls/domain/call_constants.dart';
 import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
 import 'package:dev_hub/features/calls/domain/call_ringtone_service.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart'
@@ -43,6 +45,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   bool _timeoutHandled = false;
   bool _closing = false;
   bool _previewStarted = false;
+  String? _previewError;
   bool _keepOccupationOnDispose = false;
   CallRingtoneService? _ringtone;
   CallUiOccupationNotifier? _occupation;
@@ -88,9 +91,20 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
           appId: AgoraConfig.appId,
           mediaType: CallMediaType.video,
         );
-        if (mounted) setState(() => _previewStarted = true);
-      } catch (_) {
-        if (mounted) setState(() => _previewStarted = false);
+        if (mounted) {
+          setState(() {
+            _previewStarted = true;
+            _previewError = null;
+          });
+        }
+      } catch (e) {
+        debugPrint('Outgoing preview failed (hidden raw): $e');
+        if (mounted) {
+          setState(() {
+            _previewStarted = false;
+            _previewError = CallUserMessages.previewFailed;
+          });
+        }
       }
     }
   }
@@ -123,12 +137,26 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     if (_timeoutHandled || _closing || !mounted) return;
     _timeoutHandled = true;
     _closing = true;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     await _ringtoneService.stop();
-    await ref
-        .read(teamCallRepositoryProvider)
-        .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
+    var writeFailed = false;
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
+    } catch (e) {
+      debugPrint('Outgoing timeout write failed (hidden raw): $e');
+      writeFailed = true;
+    }
     _clearOccupation();
     if (!mounted) return;
+    if (writeFailed) {
+      _popOnce();
+      messenger?.showSnackBar(
+        const SnackBar(content: Text(CallUserMessages.timeoutWriteFailed)),
+      );
+      return;
+    }
     final message = widget.call.isGroupCall
         ? 'No one picked up, try calling again.'
         : 'The person hasn\'t picked up, try calling again.';
@@ -171,6 +199,12 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     final callAsync = ref.watch(activeTeamCallProvider(key));
 
     ref.listen(activeTeamCallProvider(key), (prev, next) {
+      if (next.hasError) {
+        if (_closing) return;
+        if (prev?.hasError ?? false) return;
+        unawaited(_dismissForListenError());
+        return;
+      }
       final call = next.asData?.value;
       if (call == null) return;
       if (call.status == TeamCallStatus.accepted && mounted) {
@@ -188,20 +222,19 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       _closing = true;
       unawaited(_ringtoneService.stop());
       _clearOccupation();
+      final messenger = ScaffoldMessenger.maybeOf(context);
       _popOnce();
       final message = call.isGroupCall && reason == CallEndReason.remoteDeclined
           ? 'No one joined the call'
           : reason.userMessage;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      messenger?.showSnackBar(SnackBar(content: Text(message)));
     });
 
     final statusLabel = callAsync.when(
       data: (c) =>
           c?.status == TeamCallStatus.ringing ? 'Ringing…' : 'Calling…',
       loading: () => 'Ringing…',
-      error: (_, _) => 'Ringing…',
+      error: (_, _) => CallUserMessages.callListenLost,
     );
 
     final title = widget.call.displayTitleForCaller();
@@ -266,6 +299,16 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (_previewError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _previewError!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
           ],
         ),
         bottom: CallBottomControlsBar(
@@ -315,13 +358,42 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     );
   }
 
+  Future<void> _dismissForListenError() async {
+    if (_closing || !mounted) return;
+    _closing = true;
+    await _ringtoneService.stop();
+    _clearOccupation();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    _popOnce();
+    messenger?.showSnackBar(
+      const SnackBar(content: Text(CallUserMessages.callListenLost)),
+    );
+  }
+
   Future<void> _cancelCall() async {
     if (_closing) return;
     _closing = true;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     await _ringtoneService.stop();
-    await ref
-        .read(teamCallRepositoryProvider)
-        .endCall(call: widget.call, terminalStatus: TeamCallStatus.ended);
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .endCall(call: widget.call, terminalStatus: TeamCallStatus.ended);
+    } catch (e) {
+      debugPrint('Outgoing cancel write failed (hidden raw): $e');
+      _clearOccupation();
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          message: CallUserMessages.cancelFailed,
+          messenger: messenger,
+        );
+      }
+      _popOnce();
+      return;
+    }
     _clearOccupation();
     _popOnce();
   }
