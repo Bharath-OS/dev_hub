@@ -379,13 +379,13 @@ Web is for **local browser QA**, not production. GitHub sign-in uses a Firebase 
 
 ```bash
 flutter run -d web-server --web-port=8080 \
-  --dart-define=AGORA_APP_ID=your_agora_app_id \
-  --dart-define=RAZORPAY_KEY_ID=your_razorpay_test_key
+  --dart-define=AGORA_APP_ID=your_agora_app_id
 
 flutter build web --release \
-  --dart-define=AGORA_APP_ID=your_agora_app_id \
-  --dart-define=RAZORPAY_KEY_ID=your_razorpay_test_key
+  --dart-define=AGORA_APP_ID=your_agora_app_id
 ```
+
+Razorpay checkout uses `keyId` from the Cloud Function `create_razorpay_subscription` (server secret `RAZORPAY_KEY_ID`). A client `--dart-define=RAZORPAY_KEY_ID=…` is optional fallback only and is not required for `flutter run` or CI builds.
 
 Add `localhost` (and your LAN origin if needed) under Firebase **Authentication → Authorized domains**. Optional: `FIREBASE_VAPID_KEY` for web push testing; omit to no-op FCM on web.
 
@@ -401,7 +401,7 @@ All sensitive configuration is handled through environment variables. Create a `
 | `GITHUB_CLIENT_SECRET` | GitHub OAuth App client secret | Same as above |
 | `GITHUB_WEBHOOK_SECRET` | Secret for validating webhook payloads | Create any strong random string |
 | `AGORA_APP_ID` | Agora project App ID | [Agora Console](https://console.agora.io/) |
-| `RAZORPAY_KEY_ID` | Razorpay API key (use test key during development) | [Razorpay Dashboard](https://dashboard.razorpay.com/) → Settings → API Keys |
+| `RAZORPAY_KEY_ID` | Razorpay API key — set as a **Firebase Functions secret** (not required as a Flutter dart-define) | [Razorpay Dashboard](https://dashboard.razorpay.com/) → Settings → API Keys |
 | `SUPABASE_URL` | Your Supabase project URL | Supabase Dashboard → Settings → API |
 | `SUPABASE_ANON_KEY` | Supabase anonymous key | Same as above |
 

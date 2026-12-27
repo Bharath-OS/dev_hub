@@ -1,3 +1,4 @@
+import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -7,7 +8,7 @@ class NoOpRazorpayPaymentGateway implements RazorpayPaymentGateway {
     required String planId,
     required String customerContact,
   }) async {
-    return left('Payments not configured yet');
+    return left(kPaymentsUnavailableMessage);
   }
 
   @override
@@ -16,7 +17,7 @@ class NoOpRazorpayPaymentGateway implements RazorpayPaymentGateway {
   ) async {
     return const RazorpayCheckoutResult(
       outcome: RazorpayCheckoutOutcome.notConfigured,
-      message: 'Payments not configured yet',
+      message: kPaymentsUnavailableMessage,
     );
   }
 }
