@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -9,9 +11,11 @@ import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_member
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/task_detail_close_guard.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_actions.dart';
 import 'package:dev_hub/features/task_management/providers/live_task_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
@@ -66,6 +70,18 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
   }
 
+  final _closeGuard = TaskDetailCloseGuard();
+
+  void _closeAfterDelete() {
+    final route = ModalRoute.of(context);
+    _closeGuard.closeOnce(
+      mounted: mounted,
+      isCurrent: route == null || route.isCurrent,
+      canPop: context.canPop(),
+      pop: () => context.pop(true),
+    );
+  }
+
   /// When the live doc disappears after a successful delete (or remote delete),
   /// leave the details route so the user is not stuck on a ghost Reopen screen.
   void _popIfTaskDeleted(AsyncValue<TasksEntity?> liveAsync) {
@@ -73,10 +89,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       data: (live) => live == null,
       orElse: () => false,
     );
-    if (!deleted || !mounted) return;
+    if (!deleted || !mounted || _closeGuard.isClosing) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (context.canPop()) context.pop(true);
+      _closeAfterDelete();
     });
   }
 
@@ -185,18 +200,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
-  String _deleteDescription(TasksEntity task) {
-    if (task.hasGitHubIssue) {
-      return 'This will close the GitHub issue as not planned and remove it from DevHub. Continue?';
-    }
-    return 'This will permanently remove the task from DevHub. Continue?';
-  }
-
   Future<void> _delete(TasksEntity task) async {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description: _deleteDescription(task),
+      description: taskDeleteDialogDescription(task),
     );
     if (confirmed != true || !mounted) return;
     final actor = _actor();
@@ -215,11 +223,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         );
     if (!mounted) return;
     if (success) {
-      // Leave details immediately so a deleted/closed stream update cannot
-      // keep this screen open with stale task data (e.g. Reopen).
-      if (context.canPop()) {
-        context.pop(true);
-      }
+      // Leave details immediately; [_closing] prevents a second pop when the
+      // live stream later emits null for the deleted doc.
+      _closeAfterDelete();
     } else {
       CustomSnackBar.show(
         context: context,
@@ -260,7 +266,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
-          onPressed: () => context.pop(),
+          onPressed: () => context.popOrGo(
+            AppRoutePaths.teamTasks(
+              workspaceId: widget.team.workspaceId,
+              teamId: widget.team.id.toString(),
+            ),
+          ),
         ),
         title: Text(
           'Task Details',

@@ -2,6 +2,8 @@ import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_acti
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
+import 'package:dev_hub/core/platform/is_web_platform.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,18 +37,21 @@ void main() {
       tester.view.devicePixelRatio = 1;
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            appBar: ChatAppBar(
-              team: _team(),
-              onCallTap: () {},
-              onVideoTap: () {},
-              onTasksTap: () {},
-              onKanbanTap: () {},
-              onToggleChatMute: () {},
-              onCallHistoryTap: () {},
-              onSearchTap: () {},
-              onInfoTap: () {},
+        ProviderScope(
+          overrides: [isWebPlatformProvider.overrideWithValue(false)],
+          child: MaterialApp(
+            home: Scaffold(
+              appBar: ChatAppBar(
+                team: _team(),
+                onCallTap: () {},
+                onVideoTap: () {},
+                onTasksTap: () {},
+                onKanbanTap: () {},
+                onToggleChatMute: () {},
+                onCallHistoryTap: () {},
+                onSearchTap: () {},
+                onInfoTap: () {},
+              ),
             ),
           ),
         ),

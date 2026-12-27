@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -9,6 +10,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
@@ -27,7 +29,6 @@ import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -183,9 +184,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description: task.hasGitHubIssue
-          ? 'This will close the GitHub issue as not planned and remove it from DevHub. Continue?'
-          : 'This will permanently remove the task from DevHub. Continue?',
+      description: taskDeleteDialogDescription(task),
     );
     if (confirmed != true || !mounted) return;
 
@@ -252,7 +251,12 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
-          onPressed: () => context.pop(),
+          onPressed: () => context.popOrGo(
+            AppRoutePaths.teamChat(
+              workspaceId: widget.team.workspaceId,
+              teamId: widget.team.id.toString(),
+            ),
+          ),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

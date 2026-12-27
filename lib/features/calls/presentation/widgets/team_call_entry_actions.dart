@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
-import 'package:flutter/foundation.dart';
+import 'package:dev_hub/core/platform/is_web_platform.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Labeled entry points to start a team voice or video call.
@@ -7,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// Used from team chat / team info and asserted by entry-point widget tests.
 /// On web, buttons stay visible but disabled with a mobile-only tooltip so
 /// they do not contradict the Calls tab placeholder.
-class TeamCallEntryActions extends StatelessWidget {
+class TeamCallEntryActions extends ConsumerWidget {
   static const voiceKey = Key('entry-start-voice-call');
   static const videoKey = Key('entry-start-video-call');
   static const voiceTooltip = 'Start voice call';
@@ -26,8 +27,8 @@ class TeamCallEntryActions extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final web = kIsWeb;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final web = ref.watch(isWebPlatformProvider);
     final color = iconColor ?? AppColors.headingOf(context);
     final muted = color.withValues(alpha: web ? 0.38 : 1);
     final style = IconButton.styleFrom(

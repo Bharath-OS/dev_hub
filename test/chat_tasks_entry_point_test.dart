@@ -1,7 +1,9 @@
+import 'package:dev_hub/core/platform/is_web_platform.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 TeamModel _team() => TeamModel(
   id: 1,
@@ -29,9 +31,12 @@ void main() {
   ) async {
     var opened = false;
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: ChatAppBar(team: _team(), onTasksTap: () => opened = true),
+      ProviderScope(
+        overrides: [isWebPlatformProvider.overrideWithValue(false)],
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: ChatAppBar(team: _team(), onTasksTap: () => opened = true),
+          ),
         ),
       ),
     );

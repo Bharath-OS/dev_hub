@@ -73,17 +73,22 @@ class IssueModel {
         .toList();
   }
 
-  static DateTime? _parseDate(dynamic value) => CalendarDate.tryParse(value);
+  /// Due dates → local calendar day for overdue comparisons.
+  static DateTime? _parseDueDate(dynamic value) => CalendarDate.tryParse(value);
 
-  /// Keeps string due dates as-is; normalizes Timestamp/DateTime to date-only.
+  /// Linked PR timestamps keep clock time (not date-only).
+  static DateTime? _parseDateTime(dynamic value) =>
+      CalendarDate.tryParseDateTime(value);
+
+  /// Preserve the historical stored string format for the stakeholder portal.
   static String? _dueDateStorageValue(dynamic value) {
     if (value == null) return null;
     if (value is String) {
       final trimmed = value.trim();
       return trimmed.isEmpty ? null : trimmed;
     }
-    final parsed = CalendarDate.tryParse(value);
-    return parsed == null ? null : CalendarDate.formatDateOnly(parsed);
+    final instant = CalendarDate.tryParseDateTime(value);
+    return instant?.toIso8601String();
   }
 
   static TaskLinkedPr? _parseLinkedPr(dynamic raw) {
@@ -99,7 +104,7 @@ class IssueModel {
       state: (map['state'] ?? 'open').toString(),
       merged: map['merged'] == true,
       authorLogin: (map['author_login'] ?? map['authorLogin'] ?? '').toString(),
-      updatedAt: _parseDate(map['updated_at'] ?? map['updatedAt']),
+      updatedAt: _parseDateTime(map['updated_at'] ?? map['updatedAt']),
     );
   }
 
@@ -273,7 +278,7 @@ class IssueModel {
       githubIssueNumber: githubIssueNumber,
       status: parsedStatus,
       createdAt: DateTime.tryParse(createdAt) ?? DateTime.now(),
-      dueDate: _parseDate(dueDate),
+      dueDate: _parseDueDate(dueDate),
       htmlUrl: htmlUrl,
       linkedPr: linkedPr,
       createdByLogin: createdByLogin,

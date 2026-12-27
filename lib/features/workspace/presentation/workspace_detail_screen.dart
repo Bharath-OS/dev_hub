@@ -2,6 +2,7 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
@@ -240,13 +241,6 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Team updated successfully'),
-                  backgroundColor: AppColors.success,
-                ),
-              );
-            } else if (teamsState is TeamDeletedState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Team deleted successfully'),
                   backgroundColor: AppColors.success,
                 ),
               );
@@ -603,7 +597,11 @@ class _WorkspaceTeamsTab extends StatelessWidget {
               ),
             ),
           ),
-        SliverToBoxAdapter(child: SizedBox(height: canCreateTeam ? 88 : 32)),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: fabListBottomPadding(context, hasFab: canCreateTeam),
+          ),
+        ),
       ],
     );
   }

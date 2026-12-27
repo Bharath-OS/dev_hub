@@ -2,6 +2,8 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -330,8 +332,8 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
         BlocListener<TeamsBloc, TeamsState>(
           listener: (context, state) {
             if (state is TeamDeletedState) {
-              // Show success on the messenger that survives route pops
-              // (sheet/dialog contexts are already gone on phone).
+              // Single success snackbar here (Workspace Details does not also
+              // toast on TeamDeletedState). Use AA contrast tokens.
               final messenger = ScaffoldMessenger.of(context);
               messenger.clearSnackBars();
               messenger.showSnackBar(
@@ -339,10 +341,10 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                   content: Text(
                     'Team deleted successfully',
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.white,
+                      color: AppColors.onSnackbarSuccess,
                     ),
                   ),
-                  backgroundColor: AppColors.success,
+                  backgroundColor: AppColors.snackbarSuccess,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -383,7 +385,12 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
               scrolledUnderElevation: 0,
               leading: IconButton(
                 icon: Icon(Icons.close, color: AppColors.headingOf(context)),
-                onPressed: () => context.pop(),
+                onPressed: () => context.popOrGo(
+                  AppRoutePaths.teamChat(
+                    workspaceId: _team.workspaceId,
+                    teamId: _team.id.toString(),
+                  ),
+                ),
               ),
               title: Text(
                 'Team info',

@@ -2,7 +2,6 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
-import 'package:dev_hub/core/utils/calendar_date.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -240,9 +239,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     final actorAvatarUrl = auth is AuthenticatedState
         ? auth.user.avatarUrl
         : null;
-    final dueDateIso = _selectedDueDate == null
-        ? null
-        : CalendarDate.formatDateOnly(_selectedDueDate!);
+    // Stakeholder portal contract: store ISO-8601 (historical format).
+    final dueDateIso = _selectedDueDate?.toIso8601String();
 
     final bool success;
     if (widget.isEditing) {

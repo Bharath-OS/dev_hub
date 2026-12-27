@@ -1,5 +1,10 @@
+import 'package:characters/characters.dart';
+
 /// Inserts zero-width spaces so long unbroken tokens (URLs, paths) wrap
 /// inside chat bubble max-width constraints instead of clipping the viewport.
+///
+/// Chunking uses [Characters] grapheme clusters so emoji / combining marks
+/// are never split mid-cluster.
 String breakLongChatTokens(String input, {int chunkSize = 24}) {
   if (input.isEmpty || chunkSize < 4) return input;
   final buffer = StringBuffer();
@@ -10,14 +15,16 @@ String breakLongChatTokens(String input, {int chunkSize = 24}) {
       buffer.write(part);
       continue;
     }
-    if (part.length <= chunkSize * 2) {
+    final graphemes = part.characters;
+    if (graphemes.length <= chunkSize * 2) {
       buffer.write(part);
       continue;
     }
-    for (var i = 0; i < part.length; i += chunkSize) {
-      final end = (i + chunkSize < part.length) ? i + chunkSize : part.length;
-      buffer.write(part.substring(i, end));
-      if (end < part.length) buffer.write('\u200B');
+    final list = graphemes.toList();
+    for (var i = 0; i < list.length; i += chunkSize) {
+      final end = (i + chunkSize < list.length) ? i + chunkSize : list.length;
+      buffer.write(list.sublist(i, end).join());
+      if (end < list.length) buffer.write('\u200B');
     }
   }
   return buffer.toString();

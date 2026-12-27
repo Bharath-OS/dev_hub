@@ -56,6 +56,11 @@ class AppColors {
   static const Color successContainer = Color(0xFFD1FAE5);
   static const Color onSuccessContainer = Color(0xFF065F46);
 
+  /// Snackbar / floating success surface (WCAG AA ≥4.5:1 with [onSnackbarSuccess]).
+  /// [success] (#10B981) on white text is only ~2.5:1 — use these for snackbars.
+  static const Color snackbarSuccess = Color(0xFF047857);
+  static const Color onSnackbarSuccess = Color(0xFFFFFFFF);
+
   // Warning
   static const Color warning = Color(0xFFF59E0B);
   static const Color onWarning = Color(0xFFFFFFFF);

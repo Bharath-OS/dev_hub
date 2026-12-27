@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/utils/calendar_date.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -63,5 +64,33 @@ void main() {
       expect(CalendarDate.tryParse(''), isNull);
       expect(CalendarDate.tryParse('not-a-date'), isNull);
     });
+
+    test('tryParseDateTime keeps clock time from ISO strings', () {
+      final parsed = CalendarDate.tryParseDateTime('2026-12-27T15:30:00.000');
+      expect(parsed, isNotNull);
+      expect(parsed!.hour, 15);
+      expect(parsed.minute, 30);
+    });
+
+    test('tryParse strips time for overdue calendar-day comparisons', () {
+      final parsed = CalendarDate.tryParse('2026-12-27T15:30:00.000');
+      expect(parsed, isNotNull);
+      expect(parsed!.hour, 0);
+      expect(parsed.minute, 0);
+    });
+
+    test(
+      'Timestamp uses real type check and keeps time for tryParseDateTime',
+      () {
+        final ts = Timestamp.fromDate(DateTime(2026, 12, 27, 15, 45));
+        final withTime = CalendarDate.tryParseDateTime(ts);
+        expect(withTime, isNotNull);
+        expect(withTime!.hour, 15);
+        expect(withTime.minute, 45);
+        final day = CalendarDate.tryParse(ts);
+        expect(day!.hour, 0);
+        expect(day.day, 27);
+      },
+    );
   });
 }

@@ -1,7 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 /// Calendar-day helpers for due dates (timezone-safe comparisons).
 ///
-/// Due dates are treated as **dates**, not timestamps. Stored values may be
-/// date-only (`yyyy-MM-dd`), ISO-8601 local/UTC, or Firestore Timestamps.
+/// Due dates are treated as **dates**, not timestamps, when comparing overdue.
+/// Stored values may be date-only (`yyyy-MM-dd`), ISO-8601, or Firestore
+/// Timestamps — parsing accepts all; writers keep the historical ISO format.
 class CalendarDate {
   CalendarDate._();
 
@@ -16,7 +19,7 @@ class CalendarDate {
     return dayOf(due).isBefore(dayOf(reference));
   }
 
-  /// Formats a calendar day as `yyyy-MM-dd` for stable Firestore storage.
+  /// Formats a calendar day as `yyyy-MM-dd` (display / comparison helpers).
   static String formatDateOnly(DateTime value) {
     final day = dayOf(value);
     final y = day.year.toString().padLeft(4, '0');
@@ -30,23 +33,18 @@ class CalendarDate {
   /// Date-only strings are interpreted as **local** calendar days (unlike
   /// [DateTime.parse], which treats `yyyy-MM-dd` as UTC).
   static DateTime? tryParse(dynamic value) {
-    if (value == null) return null;
-    if (value is DateTime) return dayOf(value);
+    final instant = tryParseDateTime(value);
+    return instant == null ? null : dayOf(instant);
+  }
 
-    // Firestore Timestamp (duck-typed to avoid a hard cloud_firestore import).
-    try {
-      final dynamic maybe = value;
-      if (maybe is Object && maybe.runtimeType.toString() == 'Timestamp') {
-        final toDate = (maybe as dynamic).toDate;
-        if (toDate is Function) {
-          final result = toDate();
-          if (result is DateTime) return dayOf(result);
-        }
-      }
-    } catch (_) {}
+  /// Parses timestamps / ISO strings **keeping clock time** (for PR updatedAt).
+  static DateTime? tryParseDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value.toLocal();
+    if (value is Timestamp) return value.toDate().toLocal();
 
     if (value is int) {
-      return dayOf(DateTime.fromMillisecondsSinceEpoch(value, isUtc: true));
+      return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true).toLocal();
     }
 
     final raw = value.toString().trim();
@@ -62,7 +60,6 @@ class CalendarDate {
     }
 
     final parsed = DateTime.tryParse(raw);
-    if (parsed == null) return null;
-    return dayOf(parsed);
+    return parsed?.toLocal();
   }
 }

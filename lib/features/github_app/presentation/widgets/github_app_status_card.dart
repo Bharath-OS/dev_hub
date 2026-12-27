@@ -117,13 +117,16 @@ class GitHubAppStatusCard extends ConsumerWidget {
     final error = await ref
         .read(githubAppActionsProvider.notifier)
         .refresh(workspaceId);
-    // Only feedback on this screen — skip if the user already navigated away.
+    // Drop feedback if this route is no longer current — the status card on
+    // whatever screen remains already reflects the refreshed install state.
     if (!context.mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
     if (error == null || error.isEmpty) {
       CustomSnackBar.show(
         context: context,
         message: 'GitHub App status refreshed',
-        color: AppColors.success,
+        color: AppColors.snackbarSuccess,
       );
       return;
     }

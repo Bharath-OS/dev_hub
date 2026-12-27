@@ -1,11 +1,13 @@
-/// Initials for avatars from a display name (spaces, emoji, empty-safe).
+import 'package:characters/characters.dart';
+
+/// Initials for avatars from a display name (spaces, emoji, non-ASCII safe).
 String entityInitials(String name, {String fallback = 'W'}) {
-  final cleaned = _stripLeadingNonAlphanumeric(name.trim());
+  final cleaned = _stripLeadingNonLetterOrDigit(name.trim());
   if (cleaned.isEmpty) return fallback;
 
   final parts = cleaned
       .split(RegExp(r'\s+'))
-      .map(_stripLeadingNonAlphanumeric)
+      .map(_stripLeadingNonLetterOrDigit)
       .where((p) => p.isNotEmpty)
       .toList();
   if (parts.isEmpty) return fallback;
@@ -17,8 +19,7 @@ String entityInitials(String name, {String fallback = 'W'}) {
     return ('$a$b').toUpperCase();
   }
 
-  final token = parts.first;
-  final chars = _graphemes(token);
+  final chars = parts.first.characters.toList();
   if (chars.isEmpty) return fallback;
   if (chars.length >= 2) {
     return '${chars[0]}${chars[1]}'.toUpperCase();
@@ -26,18 +27,12 @@ String entityInitials(String name, {String fallback = 'W'}) {
   return chars.first.toUpperCase();
 }
 
-String _stripLeadingNonAlphanumeric(String input) {
-  return input.replaceFirst(RegExp(r'^[^A-Za-z0-9]+'), '');
+String _stripLeadingNonLetterOrDigit(String input) {
+  // Keep letters/digits from any script; strip leading emoji/punctuation.
+  return input.replaceFirst(RegExp(r'^[^\p{L}\p{N}]+', unicode: true), '');
 }
 
 String _firstGrapheme(String input) {
-  final chars = _graphemes(input);
+  final chars = input.characters;
   return chars.isEmpty ? '' : chars.first;
-}
-
-/// Approximate grapheme split sufficient for Latin initials (avoids surrogates).
-List<String> _graphemes(String input) {
-  final runes = input.runes.toList();
-  if (runes.isEmpty) return const [];
-  return runes.map(String.fromCharCode).toList();
 }

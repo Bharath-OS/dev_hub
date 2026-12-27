@@ -7,6 +7,7 @@ import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
@@ -231,9 +232,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description: task.hasGitHubIssue
-          ? 'This will close the GitHub issue as not planned and remove it from DevHub. Continue?'
-          : 'This will permanently remove the task from DevHub. Continue?',
+      description: taskDeleteDialogDescription(task),
     );
     if (confirmed != true || !mounted) return;
     final key = teamTasksKey(

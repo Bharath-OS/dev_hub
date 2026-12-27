@@ -22,5 +22,11 @@ void main() {
       expect(entityInitials('   '), 'W');
       expect(entityInitials('🔥🔥', fallback: 'WS'), 'WS');
     });
+
+    test('Malayalam / non-ASCII graphemes', () {
+      // Malayalam vowel signs combine into the first grapheme (ക + ു → കു).
+      expect(entityInitials('രവി കുമാർ'), 'രകു');
+      expect(entityInitials('अजय शर्मा'), 'अश');
+    });
   });
 }

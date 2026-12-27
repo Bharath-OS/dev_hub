@@ -6,15 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('mapGitHubAppCallableError', () {
-    test('returns server message when present', () {
+    test('failed-precondition uses friendly install copy', () {
       final error = FirebaseFunctionsException(
         code: 'failed-precondition',
-        message:
-            'Dev Hub GitHub App is not installed on this organization yet.',
+        message: 'firebase_functions/failed-precondition INTERNAL',
       );
       expect(
         mapGitHubAppCallableError(error),
-        'Dev Hub GitHub App is not installed on this organization yet.',
+        contains('not installed on this organization'),
       );
     });
 
@@ -24,6 +23,18 @@ void main() {
         message: '',
       );
       expect(mapGitHubAppCallableError(error), contains('workspace admin'));
+    });
+
+    test('raw firebase dumps are replaced with generic friendly copy', () {
+      final error = FirebaseFunctionsException(
+        code: 'unknown',
+        message:
+            'FirebaseFunctionsException: [firebase_functions/internal] INTERNAL',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        'Could not complete that GitHub App action. Try again.',
+      );
     });
   });
 
