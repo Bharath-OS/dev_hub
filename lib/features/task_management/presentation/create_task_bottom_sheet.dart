@@ -291,12 +291,11 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     if (!mounted) return;
 
     if (success) {
-      CustomSnackBar.show(
+      CustomSnackBar.showSuccess(
         context: context,
         message: widget.isEditing
             ? 'Task updated successfully'
             : 'Task created successfully',
-        color: AppColors.success,
       );
       Navigator.of(context).pop(true);
     } else {

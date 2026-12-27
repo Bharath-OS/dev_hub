@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -18,7 +19,6 @@ import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
@@ -159,7 +159,8 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
-          onPressed: () => context.pop(),
+          onPressed: () =>
+              context.popOrGo(AppRoutePaths.workspace(widget.workspace.id)),
         ),
         title: Text(
           'Workspace info',

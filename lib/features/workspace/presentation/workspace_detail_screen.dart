@@ -4,7 +4,9 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
@@ -185,14 +187,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
     context.openTeamChat(team: team, workspace: workspace);
   }
 
-  String _teamAcronym(String name) {
-    if (name.trim().isEmpty) return 'T';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
-  }
+  String _teamAcronym(String name) => entityInitials(name, fallback: 'T');
 
   @override
   Widget build(BuildContext context) {
@@ -205,22 +200,19 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
             } else if (actionState is WorkspaceDeletedState) {
               if (_isDeleting) {
                 _isDeleting = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Workspace deleted successfully'),
-                    backgroundColor: AppColors.success,
-                  ),
+                CustomSnackBar.showSuccess(
+                  context: context,
+                  message: 'Workspace deleted successfully',
                 );
                 Navigator.of(context).pop();
               }
             } else if (actionState is WorkspaceActionFailure) {
               if (_isDeleting) {
                 _isDeleting = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(actionState.error),
-                    backgroundColor: AppColors.error,
-                  ),
+                CustomSnackBar.show(
+                  context: context,
+                  message: actionState.error,
+                  color: AppColors.error,
                 );
               }
             }
@@ -229,27 +221,20 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
         BlocListener<TeamsBloc, TeamsState>(
           listener: (context, teamsState) {
             if (teamsState is TeamCreatedState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    '${teamsState.team.name} Team created successfully',
-                  ),
-                  backgroundColor: AppColors.success,
-                ),
+              CustomSnackBar.showSuccess(
+                context: context,
+                message: '${teamsState.team.name} Team created successfully',
               );
             } else if (teamsState is TeamUpdatedState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Team updated successfully'),
-                  backgroundColor: AppColors.success,
-                ),
+              CustomSnackBar.showSuccess(
+                context: context,
+                message: 'Team updated successfully',
               );
             } else if (teamsState is TeamFailure) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(teamsState.message),
-                  backgroundColor: AppColors.error,
-                ),
+              CustomSnackBar.show(
+                context: context,
+                message: teamsState.message,
+                color: AppColors.error,
               );
             }
           },

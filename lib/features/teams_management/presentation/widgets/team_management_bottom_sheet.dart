@@ -3,6 +3,7 @@ import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dev_hub/shared/presentation/widgets/entity_avatar_upload_field.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -250,24 +251,19 @@ class _TeamManagementBottomSheetBodyState
           child: BlocConsumer<TeamsBloc, TeamsState>(
             listener: (context, state) {
               if (state is TeamCreatedState || state is TeamUpdatedState) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      state is TeamCreatedState
-                          ? '${state.team.name} Team is created successfully.'
-                          : 'Team is updated successfully.',
-                    ),
-                    backgroundColor: AppColors.success,
-                  ),
+                CustomSnackBar.showSuccess(
+                  context: context,
+                  message: state is TeamCreatedState
+                      ? '${state.team.name} Team is created successfully.'
+                      : 'Team is updated successfully.',
                 );
                 FocusScope.of(context).unfocus();
                 Navigator.of(context).pop();
               } else if (state is TeamFailure) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(state.message),
-                    backgroundColor: AppColors.error,
-                  ),
+                CustomSnackBar.show(
+                  context: context,
+                  message: state.message,
+                  color: AppColors.error,
                 );
               }
             },
@@ -286,8 +282,8 @@ class _TeamManagementBottomSheetBodyState
                         ? null
                         : () {
                             final name = _teamNameController.text.trim();
-                            final description =
-                                _teamDescriptionController.text.trim();
+                            final description = _teamDescriptionController.text
+                                .trim();
                             if (name.isEmpty) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
@@ -297,8 +293,7 @@ class _TeamManagementBottomSheetBodyState
                               return;
                             }
                             if (widget.isEditing) {
-                              final hasNameChanged =
-                                  name != widget.team!.name;
+                              final hasNameChanged = name != widget.team!.name;
                               final hasDescriptionChanged =
                                   description != widget.team!.description;
                               final hasNewImage = avatarFile != null;
@@ -326,8 +321,7 @@ class _TeamManagementBottomSheetBodyState
                                 ),
                               );
                             } else {
-                              final authState =
-                                  context.read<AuthBloc>().state;
+                              final authState = context.read<AuthBloc>().state;
                               final user = authState is AuthenticatedState
                                   ? authState.user
                                   : null;

@@ -74,11 +74,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
   void _closeAfterDelete() {
     final route = ModalRoute.of(context);
+    final listLocation = AppRoutePaths.teamTasks(
+      workspaceId: widget.team.workspaceId,
+      teamId: widget.team.id.toString(),
+    );
     _closeGuard.closeOnce(
       mounted: mounted,
       isCurrent: route == null || route.isCurrent,
       canPop: context.canPop(),
       pop: () => context.pop(true),
+      goFallback: () => context.go(listLocation),
     );
   }
 
@@ -186,11 +191,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         );
     if (!mounted) return;
     if (success) {
-      CustomSnackBar.show(
-        context: context,
-        message: label,
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: label);
     } else {
       CustomSnackBar.show(
         context: context,

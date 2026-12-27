@@ -1,4 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 
 /// Turns Cloud Functions errors into short, actionable copy for the GitHub App UI.
 ///
@@ -18,21 +19,12 @@ String mapGitHubAppCallableError(FirebaseFunctionsException error) {
       return 'Workspace not found.';
     default:
       final message = error.message?.trim();
-      if (message != null &&
-          message.isNotEmpty &&
-          !_looksLikeRawFirebaseMessage(message)) {
-        return message;
+      if (message != null && message.isNotEmpty) {
+        debugPrint('GitHub App callable error [${error.code}]: $message');
+      } else {
+        debugPrint('GitHub App callable error [${error.code}]');
       }
+      // Never surface raw server / INTERNAL text to users.
       return 'Could not complete that GitHub App action. Try again.';
   }
-}
-
-bool _looksLikeRawFirebaseMessage(String message) {
-  final lower = message.toLowerCase();
-  return lower.contains('firebase') ||
-      lower.contains('cloud_functions') ||
-      lower.contains('firebasefunctions') ||
-      lower.contains('exception') ||
-      lower.contains('stack') ||
-      message.length > 180;
 }

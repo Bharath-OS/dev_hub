@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -22,26 +23,33 @@ class NoOrganizationScreen extends StatelessWidget {
         listener: (context, state) {
           if (state is AuthOrgSuccess) {
             message = 'Successfully found an organization.';
-            color = AppColors.success;
+            color = AppColors.snackbarSuccess;
             context.goChooseOrg(state.user);
           } else if (state is AuthOrgAdminSuccess) {
-            color = AppColors.success;
+            color = AppColors.snackbarSuccess;
             message = 'Found an organization. Navigating to the main screen';
             context.goHome();
           } else if (state is AuthNoOrganization) {
             color = AppColors.error;
             message = 'Couldn\'t find any organizations. Try again later.';
           } else if (state is AuthOrgMember) {
-            message = 'Found an organization. Navigating you to the home screen';
-            color = AppColors.success;
+            message =
+                'Found an organization. Navigating you to the home screen';
+            color = AppColors.snackbarSuccess;
             context.goHome();
           } else if (state is AuthOrgError) {
             message = state.message;
             color = AppColors.error;
           }
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message), backgroundColor: color),
-          );
+          if (color == AppColors.snackbarSuccess) {
+            CustomSnackBar.showSuccess(context: context, message: message);
+          } else {
+            CustomSnackBar.show(
+              context: context,
+              message: message,
+              color: color,
+            );
+          }
         },
         child: SafeArea(
           child: Center(

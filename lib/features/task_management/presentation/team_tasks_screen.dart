@@ -164,11 +164,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       final doneMessage = TaskStatusWorkflow.isFinished(target)
           ? '$label — task finished'
           : label;
-      CustomSnackBar.show(
-        context: context,
-        message: doneMessage,
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: doneMessage);
     } else {
       final error =
           ref.read(tasksProvider(_tasksKey)).error ?? 'Failed to update status';
@@ -206,12 +202,11 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     if (!mounted) return;
 
     if (success) {
-      CustomSnackBar.show(
+      CustomSnackBar.showSuccess(
         context: context,
         message: task.hasGitHubIssue
             ? 'Issue closed as not planned and removed from DevHub'
             : 'Task removed from DevHub',
-        color: AppColors.success,
       );
     } else {
       final error =

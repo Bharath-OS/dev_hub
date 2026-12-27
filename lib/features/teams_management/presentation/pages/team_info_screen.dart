@@ -302,10 +302,9 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
         BlocListener<MembershipBloc, MembershipState>(
           listener: (context, state) {
             if (state is TeamMemberActionSuccess) {
-              CustomSnackBar.show(
+              CustomSnackBar.showSuccess(
                 context: context,
                 message: state.message,
-                color: AppColors.success,
               );
             } else if (state is TeamMemberActionFailure) {
               CustomSnackBar.show(
@@ -333,20 +332,10 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
           listener: (context, state) {
             if (state is TeamDeletedState) {
               // Single success snackbar here (Workspace Details does not also
-              // toast on TeamDeletedState). Use AA contrast tokens.
-              final messenger = ScaffoldMessenger.of(context);
-              messenger.clearSnackBars();
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Team deleted successfully',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.onSnackbarSuccess,
-                    ),
-                  ),
-                  backgroundColor: AppColors.snackbarSuccess,
-                  behavior: SnackBarBehavior.floating,
-                ),
+              // toast on TeamDeletedState).
+              CustomSnackBar.showSuccess(
+                context: context,
+                message: 'Team deleted successfully',
               );
               // Leave team info, then chat, back to workspace hub.
               context.pop();

@@ -36,6 +36,21 @@ void main() {
         'Could not complete that GitHub App action. Try again.',
       );
     });
+
+    test('unmapped INTERNAL code never returns raw server text', () {
+      final error = FirebaseFunctionsException(
+        code: 'internal',
+        message: 'Secret upstream stack trace for admins only',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        'Could not complete that GitHub App action. Try again.',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        isNot(contains('Secret upstream')),
+      );
+    });
   });
 
   group('GitHubAppRemoteDatasourceImpl', () {

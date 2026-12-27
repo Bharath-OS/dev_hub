@@ -55,10 +55,9 @@ class ProfileScreen extends StatelessWidget {
                 context.read<AuthBloc>().add(
                   AuthLocalProfilePatched(avatarUrl: state.user.avatarUrl),
                 );
-                CustomSnackBar.show(
+                CustomSnackBar.showSuccess(
                   context: context,
                   message: 'Profile picture updated.',
-                  color: AppColors.success,
                 );
               } else if (state is ProfilePictureUpdateFailure) {
                 CustomSnackBar.show(

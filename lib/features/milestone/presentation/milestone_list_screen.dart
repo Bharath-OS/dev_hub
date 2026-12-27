@@ -1,8 +1,9 @@
-import 'package:go_router/go_router.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -104,11 +105,18 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
         .read(milestonesProvider(widget.workspace.id).notifier)
         .delete(milestone.id);
     if (!mounted) return;
-    CustomSnackBar.show(
-      context: context,
-      message: ok ? 'Milestone deleted' : 'Failed to delete milestone',
-      color: ok ? AppColors.success : AppColors.error,
-    );
+    if (ok) {
+      CustomSnackBar.showSuccess(
+        context: context,
+        message: 'Milestone deleted',
+      );
+    } else {
+      CustomSnackBar.show(
+        context: context,
+        message: 'Failed to delete milestone',
+        color: AppColors.error,
+      );
+    }
   }
 
   Future<void> _closeMilestone(MilestoneEntity milestone) async {
@@ -116,11 +124,15 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
         .read(milestonesProvider(widget.workspace.id).notifier)
         .close(milestone.id);
     if (!mounted) return;
-    CustomSnackBar.show(
-      context: context,
-      message: ok ? 'Milestone closed' : 'Failed to close milestone',
-      color: ok ? AppColors.success : AppColors.error,
-    );
+    if (ok) {
+      CustomSnackBar.showSuccess(context: context, message: 'Milestone closed');
+    } else {
+      CustomSnackBar.show(
+        context: context,
+        message: 'Failed to close milestone',
+        color: AppColors.error,
+      );
+    }
   }
 
   Future<void> _reopenMilestone(MilestoneEntity milestone) async {
@@ -128,11 +140,18 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
         .read(milestonesProvider(widget.workspace.id).notifier)
         .reopen(milestone.id);
     if (!mounted) return;
-    CustomSnackBar.show(
-      context: context,
-      message: ok ? 'Milestone reopened' : 'Failed to reopen milestone',
-      color: ok ? AppColors.success : AppColors.error,
-    );
+    if (ok) {
+      CustomSnackBar.showSuccess(
+        context: context,
+        message: 'Milestone reopened',
+      );
+    } else {
+      CustomSnackBar.show(
+        context: context,
+        message: 'Failed to reopen milestone',
+        color: AppColors.error,
+      );
+    }
   }
 
   void _retryWatch() {
@@ -159,7 +178,8 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
             surfaceTintColor: AppColors.transparent,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back, color: AppColors.black),
-              onPressed: () => context.pop(),
+              onPressed: () =>
+                  context.popOrGo(AppRoutePaths.workspace(widget.workspace.id)),
             ),
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

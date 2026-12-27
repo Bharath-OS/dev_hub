@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_actions.dart';
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -58,16 +59,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  String _getAcronym(String name) {
-    if (name.isEmpty) return '';
-    final words = name.trim().split(RegExp(r'\s+'));
-    if (words.length >= 2) {
-      return '${words[0][0]}${words[1][0]}'.toUpperCase();
-    } else if (name.length >= 2) {
-      return name.substring(0, 2).toUpperCase();
-    }
-    return name.toUpperCase();
-  }
+  String _getAcronym(String name) => entityInitials(name, fallback: '');
 
   /// Below this width, Tasks/Kanban move into the ⋮ menu so the title can show.
   static const double compactActionsBreakpoint = 600;

@@ -210,11 +210,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         );
     if (!mounted) return;
     if (success) {
-      CustomSnackBar.show(
-        context: context,
-        message: label,
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: label);
       await _reload();
     } else {
       CustomSnackBar.show(
@@ -257,11 +253,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         );
     if (!mounted) return;
     if (success) {
-      CustomSnackBar.show(
-        context: context,
-        message: 'Task deleted',
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: 'Task deleted');
       await _reload();
     } else {
       CustomSnackBar.show(

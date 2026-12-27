@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -48,7 +49,7 @@ class _AuthScreenState extends State<AuthScreen>
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           String message = '';
-          Color color = AppColors.success;
+          Color color = AppColors.snackbarSuccess;
           if (state is AuthSuccess) {
             context.read<AuthBloc>().add(AuthOrgVerification(state.user));
             return;
@@ -74,12 +75,15 @@ class _AuthScreenState extends State<AuthScreen>
             color = AppColors.error;
           }
           if (message.isEmpty) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(message),
-              backgroundColor: color,
-            ),
-          );
+          if (color == AppColors.snackbarSuccess) {
+            CustomSnackBar.showSuccess(context: context, message: message);
+          } else {
+            CustomSnackBar.show(
+              context: context,
+              message: message,
+              color: color,
+            );
+          }
         },
         child: Stack(
           children: [

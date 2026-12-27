@@ -3,36 +3,70 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('TaskDetailCloseGuard only pops once', () {
+  test('TaskDetailCloseGuard only closes once', () {
     final guard = TaskDetailCloseGuard();
     var pops = 0;
-    void pop() => pops++;
+    var goes = 0;
 
     expect(
-      guard.closeOnce(mounted: true, isCurrent: true, canPop: true, pop: pop),
+      guard.closeOnce(
+        mounted: true,
+        isCurrent: true,
+        canPop: true,
+        pop: () => pops++,
+        goFallback: () => goes++,
+      ),
       isTrue,
     );
     expect(
-      guard.closeOnce(mounted: true, isCurrent: true, canPop: true, pop: pop),
+      guard.closeOnce(
+        mounted: true,
+        isCurrent: true,
+        canPop: true,
+        pop: () => pops++,
+        goFallback: () => goes++,
+      ),
       isFalse,
     );
     expect(pops, 1);
+    expect(goes, 0);
     expect(guard.isClosing, isTrue);
   });
 
-  test('TaskDetailCloseGuard skips when route is not current', () {
+  test('TaskDetailCloseGuard goes to fallback when cannot pop', () {
     final guard = TaskDetailCloseGuard();
     var pops = 0;
+    var goes = 0;
+    expect(
+      guard.closeOnce(
+        mounted: true,
+        isCurrent: true,
+        canPop: false,
+        pop: () => pops++,
+        goFallback: () => goes++,
+      ),
+      isTrue,
+    );
+    expect(pops, 0);
+    expect(goes, 1);
+  });
+
+  test('TaskDetailCloseGuard goes to fallback when route is not current', () {
+    final guard = TaskDetailCloseGuard();
+    var pops = 0;
+    var goes = 0;
     expect(
       guard.closeOnce(
         mounted: true,
         isCurrent: false,
         canPop: true,
         pop: () => pops++,
+        goFallback: () => goes++,
       ),
-      isFalse,
+      isTrue,
     );
     expect(pops, 0);
+    expect(goes, 1);
   });
 
   testWidgets('navigator stack: two close attempts leave previous route intact', (
@@ -67,6 +101,7 @@ void main() {
                                       ).canPop(),
                                       pop: () =>
                                           Navigator.of(detailContext).pop(),
+                                      goFallback: () {},
                                     );
                                   }
 

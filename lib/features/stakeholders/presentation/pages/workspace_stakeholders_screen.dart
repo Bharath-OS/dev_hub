@@ -2,6 +2,8 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/routing/authenticated_user.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
@@ -16,7 +18,6 @@ import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 class WorkspaceStakeholdersScreen extends ConsumerStatefulWidget {
@@ -187,7 +188,8 @@ class _WorkspaceStakeholdersScreenState
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => context.pop(),
+            onPressed: () =>
+                context.popOrGo(AppRoutePaths.workspace(widget.workspace.id)),
           ),
           title: const Text('Stakeholders'),
         ),
@@ -220,7 +222,8 @@ class _WorkspaceStakeholdersScreenState
         surfaceTintColor: AppColors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
+          onPressed: () =>
+              context.popOrGo(AppRoutePaths.workspace(widget.workspace.id)),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -4,6 +4,7 @@ import 'package:dev_hub/features/workspace/domain/entity/github_repository_entit
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dev_hub/shared/presentation/widgets/entity_avatar_upload_field.dart';
+import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dev_hub/features/subscription/presentation/workspace_creation_guard.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -433,27 +434,22 @@ class _WorkspaceManagementBottomSheetBodyState
           child: BlocConsumer<WorkspaceActionBloc, WorkspaceActionState>(
             listener: (context, state) {
               if (state is WorkspaceCreated) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Workspace created successfully!'),
-                    backgroundColor: AppColors.success,
-                  ),
+                CustomSnackBar.showSuccess(
+                  context: context,
+                  message: 'Workspace created successfully!',
                 );
                 Navigator.of(context).pop();
               } else if (state is WorkspaceEditedState) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Workspace updated successfully!'),
-                    backgroundColor: AppColors.success,
-                  ),
+                CustomSnackBar.showSuccess(
+                  context: context,
+                  message: 'Workspace updated successfully!',
                 );
                 Navigator.of(context).pop();
               } else if (state is WorkspaceActionFailure) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(state.error),
-                    backgroundColor: AppColors.error,
-                  ),
+                CustomSnackBar.show(
+                  context: context,
+                  message: state.error,
+                  color: AppColors.error,
                 );
               }
             },

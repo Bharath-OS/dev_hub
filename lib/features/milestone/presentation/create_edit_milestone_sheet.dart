@@ -124,10 +124,9 @@ class _CreateEditMilestoneSheetState
     if (!mounted) return;
 
     if (success) {
-      CustomSnackBar.show(
+      CustomSnackBar.showSuccess(
         context: context,
         message: widget.isEditing ? 'Milestone updated' : 'Milestone created',
-        color: AppColors.success,
       );
       Navigator.of(context).pop(true);
     } else {

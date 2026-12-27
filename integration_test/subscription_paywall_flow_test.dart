@@ -10,7 +10,6 @@ import 'package:dev_hub/features/subscription/domain/subscription_verify_result.
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:dev_hub/features/subscription/presentation/paywall/paywall_screen.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
-import 'package:dev_hub/features/subscription/presentation/providers/subscription_verify_notifier.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -133,10 +133,9 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             final successMessage = widget.team != null
                 ? 'Added ${state.successCount} member(s) to ${widget.team!.name}.'
                 : 'Added ${state.successCount} member(s) to this workspace.';
-            CustomSnackBar.show(
+            CustomSnackBar.showSuccess(
               context: context,
               message: successMessage,
-              color: AppColors.success,
             );
             Navigator.pop(context);
           } else {

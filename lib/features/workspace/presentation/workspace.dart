@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../shared/presentation/widgets/custom_bottom_sheet.dart';
+import '../../../shared/presentation/widgets/snack_bar.dart';
 
 class WorkspacePage extends StatefulWidget {
   const WorkspacePage({super.key});
@@ -138,20 +139,17 @@ class _WorkspacePageState extends State<WorkspacePage> {
               _deleteInProgress = true;
             } else if (state is WorkspaceDeletedState) {
               _deleteInProgress = false;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Workspace deleted successfully!'),
-                  backgroundColor: AppColors.success,
-                ),
+              CustomSnackBar.showSuccess(
+                context: context,
+                message: 'Workspace deleted successfully!',
               );
             } else if (state is WorkspaceActionFailure) {
               if (_deleteInProgress) {
                 _deleteInProgress = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(state.error),
-                    backgroundColor: AppColors.error,
-                  ),
+                CustomSnackBar.show(
+                  context: context,
+                  message: state.error,
+                  color: AppColors.error,
                 );
               }
             } else {
