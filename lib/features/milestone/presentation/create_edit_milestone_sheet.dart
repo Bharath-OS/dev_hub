@@ -120,7 +120,7 @@ class _CreateEditMilestoneSheetState
     if (!mounted) return;
 
     if (success) {
-      showAppSuccess(
+      showAppSuccessOnHost(
         context,
         widget.isEditing ? 'Milestone updated' : 'Milestone created',
       );

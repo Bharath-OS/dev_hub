@@ -13,13 +13,7 @@ String failureMessage(
   if (error == null) return fallback;
 
   if (error is Failure) {
-    if (error is NetworkFailure ||
-        error is PermissionFailure ||
-        error is NotFoundFailure ||
-        error is ServerFailure ||
-        error is PaymentCancelledFailure ||
-        error is PaymentFailure ||
-        error is ValidationFailure) {
+    if (_isTrustedFailure(error)) {
       final message = error.message.trim();
       return message.isEmpty ? fallback : message;
     }
@@ -27,33 +21,33 @@ String failureMessage(
     final mapped = _messageFromRaw(error.message);
     if (mapped != null) return mapped;
 
-    if (_looksUserFacing(error.message)) {
-      return error.message.trim();
-    }
-
     _logUnmapped(error);
     return fallback;
   }
 
   if (error is FirebaseException) {
-    return _messageFromFirebaseCode(error.code) ??
-        (_looksUserFacing(error.message ?? '')
-            ? error.message!.trim()
-            : null) ??
-        fallback;
+    return _messageFromFirebaseCode(error.code) ?? fallback;
   }
 
   final raw = error is String ? error : error.toString();
   final mapped = _messageFromRaw(raw);
   if (mapped != null) return mapped;
 
-  // Plain strings from callables / AsyncError often already carry product copy.
-  if (_looksUserFacing(raw)) {
-    return raw.trim();
-  }
-
   _logUnmapped(error);
   return fallback;
+}
+
+bool _isTrustedFailure(Failure error) {
+  return error is NetworkFailure ||
+      error is OfflineSyncFailure ||
+      error is PermissionFailure ||
+      error is NotFoundFailure ||
+      error is ServerFailure ||
+      error is PaymentCancelledFailure ||
+      error is PaymentFailure ||
+      error is ValidationFailure ||
+      error is AuthFailure ||
+      error is ProfileFailure;
 }
 
 void _logUnmapped(Object error) {
@@ -102,6 +96,9 @@ String? _messageFromRaw(String raw) {
       lower.contains('connection refused') ||
       lower.contains('network-request-failed') ||
       lower.contains('unavailable')) {
+    if (lower.contains('sync when') || lower.contains("you're offline")) {
+      return OfflineSyncFailure().message;
+    }
     return NetworkFailure().message;
   }
   if (lower.contains('permission-denied') ||
@@ -133,29 +130,4 @@ String? _messageFromRaw(String raw) {
     return ServerFailure().message;
   }
   return null;
-}
-
-bool _looksUserFacing(String value) {
-  final trimmed = value.trim();
-  if (trimmed.isEmpty) return false;
-  if (_looksLikeStackOrDump(trimmed)) return false;
-  if (RegExp(r'\[cloud_[a-z]+/[^\]]+\]').hasMatch(trimmed)) return false;
-  if (RegExp(r'\bException\b|\bError:\b|Instance of ').hasMatch(trimmed)) {
-    return false;
-  }
-  if (trimmed.contains('id:') && RegExp(r'\bid:\s*\S+').hasMatch(trimmed)) {
-    // Stakeholder exceptions that embed document ids.
-    if (trimmed.toLowerCase().contains('stakeholder') ||
-        trimmed.toLowerCase().contains('invite')) {
-      return false;
-    }
-  }
-  return true;
-}
-
-bool _looksLikeStackOrDump(String value) {
-  return value.contains('\n#') ||
-      value.contains('StackTrace') ||
-      value.contains('package:') ||
-      value.length > 280;
 }

@@ -35,6 +35,14 @@ class NetworkFailure extends Failure {
   ]);
 }
 
+/// Write timed out while offline; Firestore will sync the queued mutation.
+class OfflineSyncFailure extends Failure {
+  OfflineSyncFailure([
+    super.message =
+        "You're offline — the change will sync when you're back online",
+  ]);
+}
+
 class PermissionFailure extends Failure {
   PermissionFailure([super.message = 'You do not have permission to do that.']);
 }

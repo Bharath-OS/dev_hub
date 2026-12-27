@@ -120,23 +120,26 @@ class _WorkspacePageState extends State<WorkspacePage> {
           listener: (context, state) {
             if (state is WorkspaceDeletingState) {
               _deleteInProgress = true;
-            } else if (state is WorkspaceActionLoading) {
-              _leaveInProgress = true;
             } else if (state is WorkspaceDeletedState) {
               _deleteInProgress = false;
               showAppSuccess(context, 'Workspace deleted successfully!');
             } else if (state is LeftFromTheWorkspaceState) {
+              // Only snack when this route is current (leave from list card).
+              // Detail/info own the snackbar when leave starts there.
+              if (ModalRoute.of(context)?.isCurrent ?? false) {
+                showAppSuccess(context, 'Left workspace');
+              }
               _leaveInProgress = false;
-              showAppSuccess(context, 'Left workspace');
             } else if (state is WorkspaceActionFailure) {
               if (_deleteInProgress) {
                 _deleteInProgress = false;
                 showAppError(context, state.error);
-              } else if (_leaveInProgress) {
+              } else if ((ModalRoute.of(context)?.isCurrent ?? false) &&
+                  _leaveInProgress) {
                 _leaveInProgress = false;
                 showAppError(context, state.error);
               }
-            } else {
+            } else if (state is! WorkspaceActionLoading) {
               _deleteInProgress = false;
               _leaveInProgress = false;
             }

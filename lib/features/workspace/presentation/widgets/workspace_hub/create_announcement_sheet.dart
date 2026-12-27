@@ -59,7 +59,7 @@ class _CreateAnnouncementSheetState
         ),
       );
       if (mounted) {
-        showAppSuccess(context, 'Announcement posted');
+        showAppSuccessOnHost(context, 'Announcement posted');
         Navigator.of(context).pop();
       }
     } catch (e) {

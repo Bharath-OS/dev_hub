@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/search_user_tile.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/selected_user_tile.dart';
@@ -5,7 +7,6 @@ import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/domain/entitiy/org_member_preview_entity.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
-import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -133,7 +134,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             final successMessage = widget.team != null
                 ? 'Added ${state.successCount} member(s) to ${widget.team!.name}.'
                 : 'Added ${state.successCount} member(s) to this workspace.';
-            showAppSuccess(context, successMessage);
+            showAppSuccessOnHost(context, successMessage);
             Navigator.pop(context);
           } else {
             setState(() {
@@ -145,7 +146,10 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             });
             final failedMessages = state.results
                 .where((r) => !r.success)
-                .map((r) => '${r.username}: ${r.message}')
+                .map(
+                  (r) =>
+                      '${r.username}: ${failureMessage(r.message, fallback: 'Could not add member')}',
+                )
                 .join('\n');
             showAppError(
               context,
@@ -155,7 +159,14 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             );
           }
         } else if (state is InviteFailureState) {
-          showAppError(context, null, message: state.message);
+          showAppError(
+            context,
+            null,
+            message: failureMessage(
+              state.message,
+              fallback: 'Could not invite members. Please try again.',
+            ),
+          );
         }
       },
       child: BlocBuilder<MembershipBloc, MembershipState>(

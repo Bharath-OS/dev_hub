@@ -267,6 +267,40 @@ void main() {
   });
 
   testWidgets(
+    'delivery load failure shows non-blocking banner with retry',
+    (tester) async {
+      final repo = _FakeStakeholderRepository(
+        Stream.value([_pending(id: 'stk-1')]),
+      );
+      final deliveryController =
+          StreamController<List<StakeholderInviteDelivery>>.broadcast();
+      addTearDown(deliveryController.close);
+
+      await tester.pumpWidget(
+        _host(
+          repo: repo,
+          deliveries: _FakeDeliveryDatasource(deliveryController.stream),
+          child: WorkspaceStakeholdersScreen(workspace: _workspace()),
+        ),
+      );
+      await tester.pump();
+      deliveryController.addError(Exception('permission-denied'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Couldn't load delivery status"), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      // Stakeholders list remains visible under the banner.
+      expect(find.text('pending@example.com'), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      deliveryController.add(const []);
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't load delivery status"), findsNothing);
+    },
+  );
+
+  testWidgets(
     'stale pending invite without delivery shows Pending not Sending',
     (tester) async {
       final repo = _FakeStakeholderRepository(

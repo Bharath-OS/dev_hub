@@ -126,6 +126,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
       description: 'Do you really want to leave from this workspace?',
     );
     if (result != true || !mounted) return;
+    _leaveInProgress = true;
     context.read<WorkspaceActionBloc>().add(
       LeaveFromTheWorkspaceEvent(
         userId: '${auth.user.githubId}',
@@ -163,13 +164,14 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
 
     return BlocListener<WorkspaceActionBloc, WorkspaceActionState>(
       listener: (context, state) {
-        if (state is WorkspaceActionLoading) {
-          _leaveInProgress = true;
-        } else if (state is LeftFromTheWorkspaceState) {
+        if (state is LeftFromTheWorkspaceState) {
+          if (_leaveInProgress ||
+              (ModalRoute.of(context)?.isCurrent ?? false)) {
+            showAppSuccess(context, 'Left workspace');
+            // Leave the workspace stack entirely (info + detail), not just pop.
+            context.goHome();
+          }
           _leaveInProgress = false;
-          showAppSuccess(context, 'Left workspace');
-          // Leave the workspace stack entirely (info + detail), not just pop.
-          context.goHome();
         } else if (state is WorkspaceActionFailure && _leaveInProgress) {
           _leaveInProgress = false;
           showAppError(context, state.error);

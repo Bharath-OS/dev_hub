@@ -3,7 +3,7 @@ import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_invite_d
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.dart';
 
 /// How long a pending invite may show "Sending" when no delivery receipt exists
-/// yet (functions/rules not deployed, or write still in flight).
+/// yet (or a stored `sending` record has not advanced).
 const kStakeholderSendingGrace = Duration(minutes: 2);
 
 /// Resolves the chip status for a stakeholder invite row.
@@ -12,35 +12,45 @@ const kStakeholderSendingGrace = Duration(minutes: 2);
 /// flight): show [StakeholderInviteDeliveryStatus.sending] only within the
 /// short grace window after invite/resend, then fall back to
 /// [StakeholderInviteDeliveryStatus.pending] — never leave "Sending" forever.
-/// With a receipt, show Sent / Failed (or Sending while the server is mid-send).
+/// With a receipt, show Sent / Failed. A stored `sending` older than the grace
+/// window is treated as stale → Pending.
 StakeholderInviteDeliveryStatus? resolveStakeholderDeliveryChipStatus({
   required StakeholderEntity stakeholder,
   StakeholderInviteDelivery? delivery,
   DateTime? now,
 }) {
+  final clock = now ?? DateTime.now();
+
   if (delivery != null) {
     if (delivery.status == StakeholderInviteDeliveryStatus.unknown) {
-      // Treat unreadable/unknown receipts like "no record" for chip purposes.
-      return _statusWithoutDelivery(stakeholder, now);
+      return _statusWithoutDelivery(stakeholder, clock);
     }
     if (delivery.status == StakeholderInviteDeliveryStatus.pending) {
-      // Server never writes pending; normalize just in case.
       return StakeholderInviteDeliveryStatus.pending;
+    }
+    if (delivery.status == StakeholderInviteDeliveryStatus.sending) {
+      final updated = delivery.updatedAt;
+      if (updated != null) {
+        final age = clock.toUtc().difference(updated.toUtc());
+        if (age > kStakeholderSendingGrace) {
+          return StakeholderInviteDeliveryStatus.pending;
+        }
+      }
+      return StakeholderInviteDeliveryStatus.sending;
     }
     return delivery.status;
   }
 
-  return _statusWithoutDelivery(stakeholder, now);
+  return _statusWithoutDelivery(stakeholder, clock);
 }
 
 StakeholderInviteDeliveryStatus? _statusWithoutDelivery(
   StakeholderEntity stakeholder,
-  DateTime? now,
+  DateTime clock,
 ) {
   if (stakeholder.status != StakeholderStatus.pending) return null;
 
   final anchor = stakeholder.lastNotifiedAt ?? stakeholder.invitedAt;
-  final clock = now ?? DateTime.now();
   final age = clock.toUtc().difference(anchor.toUtc());
   if (age <= kStakeholderSendingGrace) {
     return StakeholderInviteDeliveryStatus.sending;
@@ -51,4 +61,18 @@ StakeholderInviteDeliveryStatus? _statusWithoutDelivery(
 String deliveryFailureAnnouncementKey(StakeholderInviteDelivery delivery) {
   final updated = delivery.updatedAt?.toUtc().millisecondsSinceEpoch ?? 0;
   return '${delivery.stakeholderId}|$updated';
+}
+
+/// Whether [stakeholder] is still inside the Sending grace window (for timers).
+bool stakeholderNeedsSendingGraceTicker({
+  required StakeholderEntity stakeholder,
+  StakeholderInviteDelivery? delivery,
+  DateTime? now,
+}) {
+  final status = resolveStakeholderDeliveryChipStatus(
+    stakeholder: stakeholder,
+    delivery: delivery,
+    now: now,
+  );
+  return status == StakeholderInviteDeliveryStatus.sending;
 }

@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -251,7 +252,7 @@ class _TeamManagementBottomSheetBodyState
           child: BlocConsumer<TeamsBloc, TeamsState>(
             listener: (context, state) {
               if (state is TeamCreatedState || state is TeamUpdatedState) {
-                showAppSuccess(
+                showAppSuccessOnHost(
                   context,
                   state is TeamCreatedState
                       ? '${state.team.name} Team is created successfully.'
@@ -260,7 +261,14 @@ class _TeamManagementBottomSheetBodyState
                 FocusScope.of(context).unfocus();
                 Navigator.of(context).pop();
               } else if (state is TeamFailure) {
-                showAppError(context, null, message: state.message);
+                showAppError(
+                  context,
+                  null,
+                  message: failureMessage(
+                    state.message,
+                    fallback: 'Could not save team. Please try again.',
+                  ),
+                );
               }
             },
             builder: (context, state) {

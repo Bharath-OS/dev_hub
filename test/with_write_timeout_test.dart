@@ -11,13 +11,19 @@ void main() {
     expect(value, 42);
   });
 
-  test('throws NetworkFailure when action hangs past timeout', () async {
+  test('throws OfflineSyncFailure when action hangs past timeout', () async {
     expect(
       () => withWriteTimeout(
         () => Future<void>.delayed(const Duration(seconds: 5)),
         timeout: const Duration(milliseconds: 20),
       ),
-      throwsA(isA<NetworkFailure>()),
+      throwsA(
+        isA<OfflineSyncFailure>().having(
+          (f) => f.message,
+          'message',
+          contains('sync when you'),
+        ),
+      ),
     );
   });
 }

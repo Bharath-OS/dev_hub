@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
+import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/milestone/data/models/milestone_model.dart';
 import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
 
@@ -69,11 +70,13 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
     required MilestoneModel milestone,
   }) async {
     try {
-      await _databaseService.create(
-        FirestoreParams(
-          collectionPath: _collectionPath(workspaceId),
-          id: milestone.id,
-          data: milestone.toFirestore(),
+      await withWriteTimeout(
+        () => _databaseService.create(
+          FirestoreParams(
+            collectionPath: _collectionPath(workspaceId),
+            id: milestone.id,
+            data: milestone.toFirestore(),
+          ),
         ),
       );
       return milestone;
@@ -93,11 +96,13 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
         ...data,
         'updatedAt': DateTime.now().toIso8601String(),
       };
-      await _databaseService.update(
-        FirestoreParams(
-          collectionPath: _collectionPath(workspaceId),
-          id: milestoneId,
-          data: payload,
+      await withWriteTimeout(
+        () => _databaseService.update(
+          FirestoreParams(
+            collectionPath: _collectionPath(workspaceId),
+            id: milestoneId,
+            data: payload,
+          ),
         ),
       );
       return await getMilestone(
@@ -115,10 +120,12 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
     required String milestoneId,
   }) async {
     try {
-      await _databaseService.delete(
-        FirestoreParams(
-          collectionPath: _collectionPath(workspaceId),
-          id: milestoneId,
+      await withWriteTimeout(
+        () => _databaseService.delete(
+          FirestoreParams(
+            collectionPath: _collectionPath(workspaceId),
+            id: milestoneId,
+          ),
         ),
       );
     } catch (error) {
@@ -230,11 +237,13 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
       final closed = (data['closedIssueCount'] as num?)?.toInt() ?? 0;
       final nextOpen = (open + openDelta).clamp(0, 1 << 30);
       final nextClosed = (closed + closedDelta).clamp(0, 1 << 30);
-      await ref.update({
-        'openIssueCount': nextOpen,
-        'closedIssueCount': nextClosed,
-        'updatedAt': DateTime.now().toIso8601String(),
-      });
+      await withWriteTimeout(
+        () => ref.update({
+          'openIssueCount': nextOpen,
+          'closedIssueCount': nextClosed,
+          'updatedAt': DateTime.now().toIso8601String(),
+        }),
+      );
 
       return await getMilestone(
         workspaceId: workspaceId,

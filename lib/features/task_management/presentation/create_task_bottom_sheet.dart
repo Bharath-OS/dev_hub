@@ -259,7 +259,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     if (!mounted) return;
 
     if (success) {
-      showAppSuccess(
+      showAppSuccessOnHost(
         context,
         widget.isEditing
             ? 'Task updated successfully'

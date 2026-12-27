@@ -5,7 +5,7 @@ import 'package:dev_hub/core/errors/failures.dart';
 const kDefaultWriteTimeout = Duration(seconds: 12);
 
 /// Bounds a user-initiated write/callable so offline hangs surface as
-/// [NetworkFailure] instead of freezing the UI.
+/// [OfflineSyncFailure] instead of freezing the UI.
 ///
 /// Prefer generating idempotent document ids *before* calling this so a
 /// user retry after timeout does not create duplicate docs.
@@ -16,6 +16,6 @@ Future<T> withWriteTimeout<T>(
   try {
     return await action().timeout(timeout);
   } on TimeoutException {
-    throw NetworkFailure();
+    throw OfflineSyncFailure();
   }
 }

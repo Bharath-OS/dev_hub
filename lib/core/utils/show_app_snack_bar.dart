@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/color_contrast.dart';
+import 'package:dev_hub/shared/presentation/widgets/host_scaffold_messenger.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppSnackKind { error, success, info }
@@ -73,23 +74,67 @@ void showAppSuccess(
   );
 }
 
+/// Shows success on the **host** scaffold messenger (outside a modal sheet).
+///
+/// Use after a sheet completes successfully so the snackbar is not disposed
+/// with the sheet's isolated [ScaffoldMessenger]. Prefer popping the sheet
+/// first, then calling this; when called from inside a sheet, the host
+/// messenger captured at [CustomBottomSheet.show] is used.
+void showAppSuccessOnHost(
+  BuildContext context,
+  String message, {
+  bool replaceCurrent = true,
+}) {
+  final trimmed = message.trim();
+  if (trimmed.isEmpty) return;
+
+  final host = HostScaffoldMessenger.maybeOf(context);
+  if (host != null) {
+    _showOnMessenger(
+      host,
+      trimmed,
+      kind: AppSnackKind.success,
+      replaceCurrent: replaceCurrent,
+    );
+    return;
+  }
+
+  showAppSuccess(context, trimmed, replaceCurrent: replaceCurrent);
+}
+
 /// Canonical snackbar with AppColors + AppTextStyles only.
 void showAppFeedback(
   BuildContext context,
   String message, {
   AppSnackKind kind = AppSnackKind.info,
   bool replaceCurrent = true,
+  ScaffoldMessengerState? messenger,
 }) {
   final trimmed = message.trim();
-  if (trimmed.isEmpty || !context.mounted) return;
+  if (trimmed.isEmpty) return;
+  if (messenger == null && !context.mounted) return;
 
+  final target = messenger ?? ScaffoldMessenger.of(context);
+  _showOnMessenger(
+    target,
+    trimmed,
+    kind: kind,
+    replaceCurrent: replaceCurrent,
+  );
+}
+
+void _showOnMessenger(
+  ScaffoldMessengerState messenger,
+  String message, {
+  required AppSnackKind kind,
+  required bool replaceCurrent,
+}) {
   final colors = appSnackColors(kind);
   assert(
     meetsWcagAaContrast(colors.foreground, colors.background),
     'App snackbar $kind must meet 4.5:1 contrast',
   );
 
-  final messenger = ScaffoldMessenger.of(context);
   if (replaceCurrent) {
     messenger.removeCurrentSnackBar();
   }
@@ -98,7 +143,7 @@ void showAppFeedback(
       backgroundColor: colors.background,
       behavior: SnackBarBehavior.floating,
       content: Text(
-        trimmed,
+        message,
         style: AppTextStyles.bodyCompact.copyWith(color: colors.foreground),
       ),
     ),

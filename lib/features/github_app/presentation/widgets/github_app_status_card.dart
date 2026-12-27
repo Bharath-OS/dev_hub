@@ -1,6 +1,8 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/errors/failures.dart';
+import 'package:dev_hub/core/utils/safe_launch_url.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
@@ -8,7 +10,6 @@ import 'package:dev_hub/shared/presentation/widgets/primary_button.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class GitHubAppStatusCard extends ConsumerWidget {
   final String workspaceId;
@@ -84,7 +85,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
     if (url == null || url.isEmpty) {
       final error = ref.read(githubAppActionsProvider).error;
       if (error != null) {
-        showAppError(context, error);
+        showAppError(context, _asDisplayFailure(error));
       } else {
         showAppError(
           context,
@@ -95,8 +96,11 @@ class GitHubAppStatusCard extends ConsumerWidget {
       }
       return;
     }
-    final uri = Uri.parse(url);
-    final opened = await _launchGitHubUrl(context, uri);
+    final opened = await safeLaunchUrl(
+      context,
+      url,
+      errorMessage: 'Could not open GitHub',
+    );
     if (!opened || !context.mounted) return;
     if (kIsWeb) {
       showAppFeedback(
@@ -106,30 +110,11 @@ class GitHubAppStatusCard extends ConsumerWidget {
     }
   }
 
-  Future<bool> _launchGitHubUrl(BuildContext context, Uri uri) async {
-    try {
-      if (!await canLaunchUrl(uri)) {
-        if (context.mounted) {
-          showAppError(context, null, message: 'Could not open GitHub');
-        }
-        return false;
-      }
-      final launched = await launchUrl(
-        uri,
-        mode: kIsWeb
-            ? LaunchMode.platformDefault
-            : LaunchMode.externalApplication,
-      );
-      if (!launched && context.mounted) {
-        showAppError(context, null, message: 'Could not open GitHub');
-      }
-      return launched;
-    } catch (e) {
-      if (context.mounted) {
-        showAppError(context, e, message: 'Could not open GitHub');
-      }
-      return false;
-    }
+  Object _asDisplayFailure(Object error) {
+    if (error is Failure) return error;
+    final text = error.toString().trim();
+    if (text.isEmpty) return error;
+    return ValidationFailure(text);
   }
 
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
@@ -141,7 +126,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
       showAppSuccess(context, 'GitHub App status refreshed');
       return;
     }
-    showAppError(context, error);
+    showAppError(context, ValidationFailure(error));
   }
 
   Future<void> _openInstallationSettings(
@@ -149,9 +134,17 @@ class GitHubAppStatusCard extends ConsumerWidget {
     GitHubAppInstallationEntity installation,
   ) async {
     final id = installation.installationId;
-    if (id == null) return;
-    final uri = Uri.parse('https://github.com/settings/installations/$id');
-    await _launchGitHubUrl(context, uri);
+    if (id == null) {
+      if (context.mounted) {
+        showAppError(context, null, message: 'Could not open GitHub');
+      }
+      return;
+    }
+    await safeLaunchUrl(
+      context,
+      'https://github.com/settings/installations/$id',
+      errorMessage: 'Could not open GitHub',
+    );
   }
 
   @override

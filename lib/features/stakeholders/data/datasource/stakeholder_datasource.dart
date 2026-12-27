@@ -3,6 +3,14 @@ import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/stakeholders/data/model/stakeholder_model.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_token.dart';
 
+/// Stable Firestore document id derived from a normalized email so invite
+/// creates are idempotent across client retries after a write timeout.
+String stakeholderDocIdForEmail(String email) {
+  final normalized = email.trim().toLowerCase();
+  final encoded = Uri.encodeComponent(normalized).replaceAll('%', '_');
+  return 'e_$encoded';
+}
+
 abstract interface class StakeholderDatasource {
   Stream<List<StakeholderModel>> watchStakeholders({
     required String workspaceId,
@@ -74,11 +82,15 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
         'displayName': invitedByDisplayName.trim(),
     };
 
-    // Allocate doc ids before the write so a timed-out retry that reuses the
-    // same prepared batch shape does not invent new ids mid-flight.
+    // Idempotent doc ids from normalized email so a timed-out client retry
+    // cannot create duplicate invite documents.
     final prepared =
         <({DocumentReference<Map<String, dynamic>> ref, String email})>[
-          for (final email in emails) (ref: col.doc(), email: email),
+          for (final email in emails)
+            (
+              ref: col.doc(stakeholderDocIdForEmail(email)),
+              email: email.trim().toLowerCase(),
+            ),
         ];
 
     await withWriteTimeout(() async {
@@ -92,7 +104,7 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
           'invitedBy': invitedBy,
           'invitedAt': now,
           'lastNotifiedAt': now,
-        });
+        }, SetOptions(merge: true));
       }
       await batch.commit();
     });

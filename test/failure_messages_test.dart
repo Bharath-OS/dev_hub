@@ -88,11 +88,16 @@ void main() {
       );
     });
 
-    test('keeps short user-facing callable strings', () {
+    test('unrecognized plain strings map to generic (no raw dumps)', () {
       const copy =
           'Dev Hub GitHub App is not installed on this organization yet.';
-      expect(failureMessage(copy), copy);
-      expect(failureMessage(Failure(copy)), copy);
+      expect(failureMessage(copy), kGenericFailureMessage);
+      expect(failureMessage(Failure(copy)), kGenericFailureMessage);
+      // Callers must wrap intentional product copy in a trusted Failure type.
+      expect(
+        failureMessage(ValidationFailure(copy)),
+        copy,
+      );
     });
 
     test('hides stakeholder exceptions that embed document ids', () {
@@ -108,10 +113,14 @@ void main() {
       expect(failureMessage(null, fallback: 'Nope'), 'Nope');
     });
 
-    test('keeps short AuthFailure messages', () {
+    test('keeps short AuthFailure and OfflineSyncFailure messages', () {
       expect(
         failureMessage(AuthFailure('GitHub sign-in was cancelled.')),
         'GitHub sign-in was cancelled.',
+      );
+      expect(
+        failureMessage(OfflineSyncFailure()),
+        contains('sync when you'),
       );
     });
   });

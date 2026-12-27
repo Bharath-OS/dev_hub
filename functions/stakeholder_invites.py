@@ -276,28 +276,36 @@ def _inviter_label(invited_by: Any) -> str:
     return "Someone"
 
 
-def _short_delivery_reason(exc: BaseException | str) -> str:
-    """User/ops-safe reason — never include credentials or long dumps."""
+def _delivery_reason_parts(exc: BaseException | str) -> tuple[str, str]:
+    """Map exceptions to (reasonCode, friendly reason) — never raw dumps."""
     text = str(exc).strip()
     lower = text.lower()
     if "not configured" in lower or "no email transport" in lower:
-        return "Email delivery is not configured"
+        return "not_configured", "Email delivery is not configured"
     if "authentication failed" in lower:
-        return "Email authentication failed"
+        return "smtp_auth_failed", "Email authentication failed"
     if "timed out" in lower or "timeout" in lower:
-        return "Email provider timed out"
-    if "connection failed" in lower:
-        return "Could not connect to email provider"
-    if "resend api error" in lower:
-        return "Email provider rejected the message"
+        return "timeout", "Email provider timed out"
+    if "connection failed" in lower or "connection refused" in lower:
+        return "connection_failed", "Could not connect to email provider"
+    if "resend api error" in lower or "provider rejected" in lower:
+        return "provider_rejected", "Email provider rejected the message"
     if "smtp send failed" in lower or "send failed" in lower:
-        return "Email send failed"
-    if "missing email" in lower or "invitetoken" in lower:
-        return "Invite is missing email or token"
-    # Cap length; drop anything that looks like a secret echo.
-    if "password" in lower or "api_key" in lower or "authorization" in lower:
-        return "Email send failed"
-    return (text[:120] if text else "Email send failed") or "Email send failed"
+        return "send_failed", "Email send failed"
+    if (
+        "missing email" in lower
+        or "invitetoken" in lower
+        or "missing email or token" in lower
+    ):
+        return "missing_invite_fields", "Invite is missing email or token"
+    # Unknown / secret-looking — keep details in logs only.
+    print(f"Unmapped stakeholder invite delivery error: {text[:500]}")
+    return "unknown", "Email send failed"
+
+
+def _short_delivery_reason(exc: BaseException | str) -> str:
+    """User/ops-safe reason — never include credentials or long dumps."""
+    return _delivery_reason_parts(exc)[1]
 
 
 def record_stakeholder_invite_delivery(
@@ -322,9 +330,12 @@ def record_stakeholder_invite_delivery(
     if email:
         payload["email"] = email.strip().lower()
     if reason:
-        payload["reason"] = _short_delivery_reason(reason)
+        code, friendly = _delivery_reason_parts(reason)
+        payload["reason"] = friendly
+        payload["reasonCode"] = code
     elif status == _DELIVERY_STATUS_SENT:
         payload["reason"] = None
+        payload["reasonCode"] = None
     try:
         client.collection("Workspaces").document(workspace_id).collection(
             _DELIVERY_COLLECTION

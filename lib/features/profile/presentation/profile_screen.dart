@@ -37,7 +37,7 @@ class ProfileScreen extends StatelessWidget {
     );
     if (!context.mounted) return;
     if (next is AuthOrgError) {
-      showAppError(context, next.message);
+      showAppError(context, next.message); // String → failureMessage mapping
     }
   }
 
@@ -69,7 +69,8 @@ class ProfileScreen extends StatelessWidget {
                 context.read<AuthBloc>().add(
                   AuthLocalProfilePatched(displayName: state.newUsername),
                 );
-                showAppSuccess(context, 'Display name updated');
+                // Success snackbar is shown by EditUsernameBottomSheetContent
+                // via showAppSuccessOnHost so it survives the sheet messenger.
               }
             },
           ),

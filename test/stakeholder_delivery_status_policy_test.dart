@@ -57,6 +57,36 @@ void main() {
     expect(status, StakeholderInviteDeliveryStatus.pending);
   });
 
+  test('stale stored sending record older than grace becomes Pending', () {
+    final status = resolveStakeholderDeliveryChipStatus(
+      stakeholder: _pending(
+        invitedAt: now.subtract(const Duration(hours: 1)),
+      ),
+      delivery: StakeholderInviteDelivery(
+        stakeholderId: 'stk',
+        status: StakeholderInviteDeliveryStatus.sending,
+        updatedAt: now.subtract(const Duration(minutes: 3)),
+      ),
+      now: now,
+    );
+    expect(status, StakeholderInviteDeliveryStatus.pending);
+  });
+
+  test('fresh stored sending record stays Sending', () {
+    final status = resolveStakeholderDeliveryChipStatus(
+      stakeholder: _pending(
+        invitedAt: now.subtract(const Duration(hours: 1)),
+      ),
+      delivery: StakeholderInviteDelivery(
+        stakeholderId: 'stk',
+        status: StakeholderInviteDeliveryStatus.sending,
+        updatedAt: now.subtract(const Duration(seconds: 30)),
+      ),
+      now: now,
+    );
+    expect(status, StakeholderInviteDeliveryStatus.sending);
+  });
+
   test('uses delivery record Sent / Failed when present', () {
     expect(
       resolveStakeholderDeliveryChipStatus(

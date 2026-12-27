@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/chat/data/models/message_model.dart';
 
 /// Firestore persistence under
@@ -70,7 +71,7 @@ class ChatFirestoreDatasourceImpl implements ChatFirestoreDatasource {
       teamId: message.teamId,
     ).doc(message.id);
 
-    await ref.set(message.toFirestore());
+    await withWriteTimeout(() => ref.set(message.toFirestore()));
 
     // Prefer client clock for immediate UI; stream will reconcile.
     return message;

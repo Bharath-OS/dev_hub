@@ -1,5 +1,6 @@
 import 'package:async/async.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 
@@ -56,7 +57,7 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     final ref = call.id.isEmpty
         ? _col(call.workspaceId, call.teamId).doc()
         : _col(call.workspaceId, call.teamId).doc(call.id);
-    await ref.set(call.toFirestore());
+    await withWriteTimeout(() => ref.set(call.toFirestore()));
     return ref.id;
   }
 
@@ -67,7 +68,9 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     required String callId,
     required Map<String, dynamic> fields,
   }) async {
-    await _col(workspaceId, teamId).doc(callId).update(fields);
+    await withWriteTimeout(
+      () => _col(workspaceId, teamId).doc(callId).update(fields),
+    );
   }
 
   @override
