@@ -218,3 +218,29 @@ final incomingTeamCallsProvider = StreamProvider.autoDispose
             calleeUid: key.calleeUid,
           );
     });
+
+/// App-wide ringing calls for the signed-in user (collection group).
+final globalIncomingRingingCallsProvider = StreamProvider.autoDispose
+    .family<List<TeamCallEntity>, String>((ref, calleeUid) {
+      if (calleeUid.isEmpty) return Stream.value(const []);
+      return ref
+          .watch(teamCallRepositoryProvider)
+          .watchIncomingRingingForUser(calleeUid);
+    });
+
+/// Non-null while any call UI (outgoing / incoming / in-call) is open.
+class CallUiOccupationNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void occupy(String callId) => state = callId;
+
+  void clearIf(String callId) {
+    if (state == callId) state = null;
+  }
+}
+
+final callUiOccupationProvider =
+    NotifierProvider<CallUiOccupationNotifier, String?>(
+      CallUiOccupationNotifier.new,
+    );

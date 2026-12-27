@@ -10,6 +10,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/features/calls/domain/agora_uid.dart';
 import 'package:dev_hub/features/calls/domain/call_engine.dart';
+import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
 import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
@@ -39,11 +40,36 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   Duration _elapsed = Duration.zero;
   String? _error;
   bool _joining = true;
+  bool _tearingDown = false;
+  StreamSubscription<int?>? _remoteUidSub;
+  bool _sawRemoteUser = false;
+
+  ActiveCallKey get _callKey => ActiveCallKey(
+    workspaceId: widget.call.workspaceId,
+    teamId: widget.call.teamId,
+    callId: widget.call.id,
+  );
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _joinRtc());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(callUiOccupationProvider.notifier).occupy(widget.call.id);
+      _joinRtc();
+      _listenRemoteUid();
+    });
+  }
+
+  void _listenRemoteUid() {
+    final engine = ref.read(callSessionControllerProvider).engine;
+    _remoteUidSub = engine.remoteUid.listen((uid) {
+      if (uid != null) {
+        _sawRemoteUser = true;
+        return;
+      }
+      if (!_sawRemoteUser || _tearingDown) return;
+      unawaited(_closeForRemote(CallEndReason.remoteLeftChannel));
+    });
   }
 
   Future<void> _joinRtc() async {
@@ -65,10 +91,12 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         channelName: widget.call.channelName,
         uid: rtcUid,
       );
+      // Prefer server-returned uid so client join always matches the token.
+      final joinUid = tokenResult.uid;
       await controller.join(
         token: tokenResult.token,
         channelId: widget.call.channelName,
-        uid: rtcUid,
+        uid: joinUid,
         mediaType: widget.call.mediaType,
         appId: tokenResult.appId.isNotEmpty
             ? tokenResult.appId
@@ -95,9 +123,60 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     }
   }
 
+  Future<void> _closeForRemote(CallEndReason reason) async {
+    if (_tearingDown || !mounted) return;
+    _tearingDown = true;
+    _timer?.cancel();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final message = reason.userMessage;
+    await _remoteUidSub?.cancel();
+    _remoteUidSub = null;
+
+    // Capture dependencies before pop — ref is unsafe after unmount.
+    final controller = ref.read(callSessionControllerProvider);
+    final repo = ref.read(teamCallRepositoryProvider);
+    final duration = _elapsed.inSeconds;
+
+    _clearOccupation();
+    if (!mounted) return;
+    // Pop first so the UI always closes even if teardown awaits hang.
+    _popCallRoute();
+    if (messenger != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+
+    try {
+      await controller.end();
+    } catch (_) {}
+    try {
+      await repo.endCall(
+        call: widget.call,
+        terminalStatus: reason.terminalStatus,
+        durationSeconds: duration > 0 ? duration : null,
+      );
+    } catch (_) {}
+  }
+
+  void _popCallRoute() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) router.pop();
+      return;
+    }
+    final nav = Navigator.maybeOf(context);
+    if (nav != null && nav.canPop()) {
+      nav.pop();
+    }
+  }
+
+  void _clearOccupation() {
+    ref.read(callUiOccupationProvider.notifier).clearIf(widget.call.id);
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
+    _remoteUidSub?.cancel();
     super.dispose();
   }
 
@@ -109,6 +188,29 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch keeps the subscription alive; listen reacts to terminal status.
+    final remoteCall = ref
+        .watch(activeTeamCallProvider(_callKey))
+        .asData
+        ?.value;
+    ref.listen(activeTeamCallProvider(_callKey), (prev, next) {
+      final call = next.asData?.value;
+      if (call == null) return;
+      final reason = CallLifecycle.reasonForRemoteStatus(call.status);
+      if (reason == null || _tearingDown) return;
+      unawaited(_closeForRemote(reason));
+    });
+    final pendingReason = remoteCall == null
+        ? null
+        : CallLifecycle.reasonForRemoteStatus(remoteCall.status);
+    if (pendingReason != null && !_tearingDown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_tearingDown && mounted) {
+          unawaited(_closeForRemote(pendingReason));
+        }
+      });
+    }
+
     final controller = ref.watch(callSessionControllerProvider);
     final remoteName = widget.localFirebaseUid == widget.call.callerUid
         ? widget.call.calleeName
@@ -262,18 +364,29 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   }
 
   Future<void> _endCall() async {
+    if (_tearingDown) return;
+    _tearingDown = true;
+    _timer?.cancel();
+    await _remoteUidSub?.cancel();
+    _remoteUidSub = null;
+
     final controller = ref.read(callSessionControllerProvider);
-    await controller.end();
+    final repo = ref.read(teamCallRepositoryProvider);
     final duration = _elapsed.inSeconds;
-    await ref
-        .read(teamCallRepositoryProvider)
-        .endCall(
-          call: widget.call,
-          terminalStatus: TeamCallStatus.ended,
-          durationSeconds: duration > 0 ? duration : null,
-        );
-    await controller.dispose();
-    if (mounted) context.pop();
+
+    _clearOccupation();
+    if (mounted) _popCallRoute();
+
+    try {
+      await controller.end();
+    } catch (_) {}
+    try {
+      await repo.endCall(
+        call: widget.call,
+        terminalStatus: TeamCallStatus.ended,
+        durationSeconds: duration > 0 ? duration : null,
+      );
+    } catch (_) {}
   }
 }
 
@@ -304,10 +417,10 @@ class _RemoteVideoPaneState extends State<_RemoteVideoPane> {
     final agora = widget.engine;
     if (agora is AgoraCallEngineImpl) {
       _remoteUid = agora.latestRemoteUid;
-      _remoteSub = agora.remoteUid.listen((uid) {
-        if (mounted) setState(() => _remoteUid = uid);
-      });
     }
+    _remoteSub = widget.engine.remoteUid.listen((uid) {
+      if (mounted) setState(() => _remoteUid = uid);
+    });
   }
 
   @override
@@ -477,10 +590,14 @@ class _IconBtn extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.callOnBackdropMuted,
+          // Keep label tappable for tests and accessibility.
+          GestureDetector(
+            onTap: onTap,
+            child: Text(
+              label,
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.callOnBackdropMuted,
+              ),
             ),
           ),
         ],

@@ -7,6 +7,8 @@ import time
 
 from firebase_functions import https_fn
 
+from agora_uid import agora_uid_from_firebase_auth
+
 
 def _build_rtc_token(
     app_id: str,
@@ -35,8 +37,13 @@ def _build_rtc_token(
 
 
 def issue_agora_rtc_token(req: https_fn.CallableRequest) -> dict:
-    """Returns { token, appId, uid } for the requested channel (testable core)."""
-    if not req.auth:
+    """Returns { token, appId, uid } for the requested channel (testable core).
+
+    Agora uid is always derived from the authenticated Firebase Auth uid so the
+    client join uid and token uid cannot diverge. Client-supplied ``uid`` is
+    ignored (accepted for backward compatibility with older payloads).
+    """
+    if not req.auth or not getattr(req.auth, "uid", None):
         raise https_fn.HttpsError("unauthenticated", "Sign in required.")
 
     app_id = (os.environ.get("AGORA_APP_ID") or "").strip()
@@ -52,10 +59,9 @@ def issue_agora_rtc_token(req: https_fn.CallableRequest) -> dict:
     if not channel_name:
         raise https_fn.HttpsError("invalid-argument", "channelName is required.")
 
-    uid_raw = data.get("uid", 0)
     try:
-        uid = int(uid_raw)
-    except (TypeError, ValueError) as exc:
+        uid = agora_uid_from_firebase_auth(req.auth.uid)
+    except ValueError as exc:
         raise https_fn.HttpsError("invalid-argument", "uid must be an integer") from exc
 
     token = _build_rtc_token(app_id, app_certificate, channel_name, uid)

@@ -5,6 +5,7 @@ import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/features/calls/domain/call_constants.dart';
+import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
 import 'package:dev_hub/features/calls/domain/call_ringtone_service.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
@@ -54,7 +55,14 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onReady());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(callUiOccupationProvider.notifier).occupy(widget.call.id);
+      _onReady();
+    });
+  }
+
+  void _clearOccupation() {
+    ref.read(callUiOccupationProvider.notifier).clearIf(widget.call.id);
   }
 
   @override
@@ -100,6 +108,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     await ref
         .read(teamCallRepositoryProvider)
         .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
+    _clearOccupation();
     if (!mounted) return;
     final message = widget.call.isGroupCall
         ? 'No one picked up, try calling again.'
@@ -147,24 +156,24 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       if (call == null) return;
       if (call.status == TeamCallStatus.accepted && mounted) {
         unawaited(_ringtoneService.stop());
+        // Keep occupation — in-call screen takes over the same call id.
         context.openActiveCall(
           call: call,
           localFirebaseUid: widget.localFirebaseUid,
         );
-      } else if (call.status == TeamCallStatus.declined && mounted) {
-        unawaited(_ringtoneService.stop());
-        context.pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              call.isGroupCall ? 'No one joined the call' : 'Call declined',
-            ),
-          ),
-        );
-      } else if (call.status == TeamCallStatus.missed && mounted) {
-        unawaited(_ringtoneService.stop());
-        context.pop();
+        return;
       }
+      final reason = CallLifecycle.reasonForRemoteStatus(call.status);
+      if (reason == null || !mounted) return;
+      unawaited(_ringtoneService.stop());
+      _clearOccupation();
+      context.pop();
+      final message = call.isGroupCall && reason == CallEndReason.remoteDeclined
+          ? 'No one joined the call'
+          : reason.userMessage;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     });
 
     final statusLabel = callAsync.when(
@@ -285,6 +294,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     await ref
         .read(teamCallRepositoryProvider)
         .endCall(call: widget.call, terminalStatus: TeamCallStatus.ended);
+    _clearOccupation();
     if (mounted) context.pop();
   }
 }

@@ -1,14 +1,22 @@
+import 'dart:async';
+
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/features/calls/data/datasource/agora_token_datasource.dart';
+import 'package:dev_hub/features/calls/data/datasource/start_team_call_datasource.dart';
+import 'package:dev_hub/features/calls/data/datasource/team_call_firestore_datasource.dart';
+import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
+import 'package:dev_hub/features/calls/data/repository/team_call_repository_impl.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/calls/domain/failures/start_team_call_failure.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/screens/in_call_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -36,6 +44,94 @@ class _FakeAgoraTokenDatasource implements AgoraTokenDatasource {
     }
     return AgoraTokenResult(token: 'rtc-token', appId: 'test-app-id', uid: uid);
   }
+}
+
+class _FakeStartDatasource implements StartTeamCallDatasource {
+  @override
+  Future<Either<StartTeamCallFailure, TeamCallEntity>> startCall({
+    required String workspaceId,
+    required String teamId,
+    required CallMediaType mediaType,
+    required TeamCallInviteMode inviteMode,
+    String? teamDisplayName,
+    List<String> calleeGithubIds = const [],
+    String? calleeDisplayName,
+  }) async => throw UnimplementedError();
+}
+
+class _ControllableCallFirestore implements TeamCallFirestoreDatasource {
+  _ControllableCallFirestore(this._entity)
+    : _controller = StreamController<TeamCallModel?>.broadcast(sync: true) {
+    _controller.onListen = () => _controller.add(_model(_entity));
+  }
+
+  TeamCallEntity _entity;
+  final StreamController<TeamCallModel?> _controller;
+
+  void emit(TeamCallEntity entity) {
+    _entity = entity;
+    _controller.add(_model(entity));
+  }
+
+  TeamCallModel _model(TeamCallEntity c) => TeamCallModel(
+    id: c.id,
+    workspaceId: c.workspaceId,
+    teamId: c.teamId,
+    channelName: c.channelName,
+    callerUid: c.callerUid,
+    callerName: c.callerName,
+    calleeUid: c.calleeUid,
+    calleeName: c.calleeName,
+    mediaType: c.mediaType,
+    status: c.status,
+    createdAt: c.createdAt,
+    answeredAt: c.answeredAt,
+  );
+
+  @override
+  Future<String> createCall(TeamCallModel call) async => call.id;
+
+  @override
+  Future<void> updateCall({
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+    required Map<String, dynamic> fields,
+  }) async {}
+
+  @override
+  Future<bool> updateCallIfActive({
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+    required Map<String, dynamic> fields,
+  }) async => true;
+
+  @override
+  Stream<TeamCallModel?> watchCall({
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+  }) => _controller.stream;
+
+  @override
+  Stream<List<TeamCallModel>> watchCallHistory({
+    required String workspaceId,
+    required String teamId,
+    required String participantUid,
+    int limit = 30,
+  }) => const Stream.empty();
+
+  @override
+  Stream<List<TeamCallModel>> watchIncomingRinging({
+    required String workspaceId,
+    required String teamId,
+    required String calleeUid,
+  }) => const Stream.empty();
+
+  @override
+  Stream<List<TeamCallModel>> watchIncomingRingingForUser(String calleeUid) =>
+      const Stream.empty();
 }
 
 UserEntity _testUser() {
@@ -70,6 +166,18 @@ TeamCallEntity _voiceCall() {
   );
 }
 
+List<dynamic> _baseOverrides({
+  required MockCallEngine engine,
+  required TeamCallRepository repo,
+  AgoraTokenDatasource? token,
+}) => [
+  callEngineFactoryProvider.overrideWithValue(() => engine),
+  agoraTokenDatasourceProvider.overrideWithValue(
+    token ?? _FakeAgoraTokenDatasource(),
+  ),
+  teamCallRepositoryProvider.overrideWithValue(repo),
+];
+
 Widget _wrap({
   required Widget child,
   required List overrides,
@@ -86,11 +194,15 @@ Widget _wrap({
 
 void main() {
   late _MockAuthBloc auth;
+  late _ControllableCallFirestore firestore;
+  late TeamCallRepository repo;
 
   setUp(() {
     auth = _MockAuthBloc();
     when(() => auth.state).thenReturn(AuthSuccess(_testUser()));
     when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+    firestore = _ControllableCallFirestore(_voiceCall());
+    repo = TeamCallRepository(firestore, _FakeStartDatasource());
   });
 
   testWidgets('shows Agora configuration error without dart-define app id', (
@@ -106,12 +218,11 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         auth: auth,
-        overrides: [
-          callEngineFactoryProvider.overrideWithValue(() => MockCallEngine()),
-          agoraTokenDatasourceProvider.overrideWithValue(
-            _FakeAgoraTokenDatasource(requiresConfiguredAppId: true),
-          ),
-        ],
+        overrides: _baseOverrides(
+          engine: MockCallEngine(),
+          repo: repo,
+          token: _FakeAgoraTokenDatasource(requiresConfiguredAppId: true),
+        ),
         child: InCallScreen(call: _voiceCall(), localFirebaseUid: 'local-uid'),
       ),
     );
@@ -134,12 +245,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         auth: auth,
-        overrides: [
-          callEngineFactoryProvider.overrideWithValue(() => engine),
-          agoraTokenDatasourceProvider.overrideWithValue(
-            _FakeAgoraTokenDatasource(),
-          ),
-        ],
+        overrides: _baseOverrides(engine: engine, repo: repo),
         child: InCallScreen(call: _voiceCall(), localFirebaseUid: 'local-uid'),
       ),
     );
@@ -157,12 +263,11 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         auth: auth,
-        overrides: [
-          callEngineFactoryProvider.overrideWithValue(() => MockCallEngine()),
-          agoraTokenDatasourceProvider.overrideWithValue(
-            _FakeAgoraTokenDatasource(fail: true),
-          ),
-        ],
+        overrides: _baseOverrides(
+          engine: MockCallEngine(),
+          repo: repo,
+          token: _FakeAgoraTokenDatasource(fail: true),
+        ),
         child: InCallScreen(call: _voiceCall(), localFirebaseUid: 'local-uid'),
       ),
     );

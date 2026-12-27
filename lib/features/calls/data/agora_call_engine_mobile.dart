@@ -10,15 +10,22 @@ class AgoraCallEngineImpl implements CallEngine {
       StreamController.broadcast();
   final StreamController<int?> _remoteUid = StreamController.broadcast();
   int? _latestRemoteUid;
+  bool _left = false;
+  bool _disposed = false;
+  Future<void>? _leaveInFlight;
 
   @override
   Stream<CallConnectionQuality> get connectionQuality => _quality.stream;
 
+  @override
   Stream<int?> get remoteUid => _remoteUid.stream;
 
   int? get latestRemoteUid => _latestRemoteUid;
 
   Future<RtcEngine> _ensureEngine(String appId) async {
+    if (_disposed) {
+      throw StateError('Call engine already disposed');
+    }
     if (_engine != null) return _engine!;
     final engine = createAgoraRtcEngine();
     await engine.initialize(
@@ -31,21 +38,23 @@ class AgoraCallEngineImpl implements CallEngine {
       RtcEngineEventHandler(
         onNetworkQuality: (connection, remoteUid, txQuality, rxQuality) {
           final q = _mapQuality(rxQuality.index);
-          _quality.add(q);
+          if (!_quality.isClosed) _quality.add(q);
         },
         onConnectionStateChanged: (connection, state, reason) {
           if (state == ConnectionStateType.connectionStateDisconnected) {
-            _quality.add(CallConnectionQuality.disconnected);
+            if (!_quality.isClosed) {
+              _quality.add(CallConnectionQuality.disconnected);
+            }
           }
         },
         onUserJoined: (connection, remoteUid, elapsed) {
           _latestRemoteUid = remoteUid;
-          _remoteUid.add(remoteUid);
+          if (!_remoteUid.isClosed) _remoteUid.add(remoteUid);
         },
         onUserOffline: (connection, remoteUid, reason) {
           if (_latestRemoteUid == remoteUid) {
             _latestRemoteUid = null;
-            _remoteUid.add(null);
+            if (!_remoteUid.isClosed) _remoteUid.add(null);
           }
         },
       ),
@@ -83,6 +92,7 @@ class AgoraCallEngineImpl implements CallEngine {
     required String appId,
   }) async {
     final engine = await _ensureEngine(appId);
+    _left = false;
     await engine.enableAudio();
     if (mediaType == CallMediaType.video) {
       await engine.enableVideo();
@@ -99,13 +109,28 @@ class AgoraCallEngineImpl implements CallEngine {
         clientRoleType: ClientRoleType.clientRoleBroadcaster,
       ),
     );
-    _quality.add(CallConnectionQuality.good);
+    if (!_quality.isClosed) _quality.add(CallConnectionQuality.good);
   }
 
   @override
-  Future<void> leaveChannel() async {
-    await _engine?.leaveChannel();
-    _quality.add(CallConnectionQuality.disconnected);
+  Future<void> leaveChannel() {
+    if (_left || _disposed) return Future.value();
+    final inFlight = _leaveInFlight;
+    if (inFlight != null) return inFlight;
+
+    final future = () async {
+      try {
+        await _engine?.leaveChannel();
+        if (!_quality.isClosed) {
+          _quality.add(CallConnectionQuality.disconnected);
+        }
+      } finally {
+        _left = true;
+        _leaveInFlight = null;
+      }
+    }();
+    _leaveInFlight = future;
+    return future;
   }
 
   @override
@@ -134,10 +159,14 @@ class AgoraCallEngineImpl implements CallEngine {
 
   @override
   Future<void> dispose() async {
-    await _quality.close();
-    await _remoteUid.close();
-    await _engine?.release();
+    if (_disposed) return;
+    _disposed = true;
+    await leaveChannel();
+    if (!_quality.isClosed) await _quality.close();
+    if (!_remoteUid.isClosed) await _remoteUid.close();
+    final engine = _engine;
     _engine = null;
+    await engine?.release();
   }
 
   /// Local preview / diagnostics (in-call UI only).

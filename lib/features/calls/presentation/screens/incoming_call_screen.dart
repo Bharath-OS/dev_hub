@@ -28,8 +28,13 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(callUiOccupationProvider.notifier).occupy(widget.call.id);
       ref.read(callRingtoneServiceProvider).playIncomingRingtone();
     });
+  }
+
+  void _clearOccupation() {
+    ref.read(callUiOccupationProvider.notifier).clearIf(widget.call.id);
   }
 
   @override
@@ -107,6 +112,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
           response: status,
           localFirebaseUid: widget.localFirebaseUid,
         );
+    _clearOccupation();
     if (mounted) context.pop();
   }
 
@@ -120,6 +126,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
           localFirebaseUid: widget.localFirebaseUid,
         );
     if (!mounted) return;
+    // Keep occupation — in-call screen owns the same call id.
     context.openActiveCall(
       call: widget.call.copyWith(status: TeamCallStatus.accepted),
       localFirebaseUid: widget.localFirebaseUid,

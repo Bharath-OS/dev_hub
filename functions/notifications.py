@@ -241,6 +241,7 @@ def _send_push(
     title: str,
     body: str,
     data: dict[str, str] | None = None,
+    android_config: messaging.AndroidConfig | None = None,
 ) -> int:
     unique = list(dict.fromkeys(t for t in tokens if t))
     if not unique:
@@ -248,12 +249,13 @@ def _send_push(
         return 0
 
     payload_data = {k: str(v) for k, v in (data or {}).items()}
+    android = android_config or messaging.AndroidConfig(priority="high")
     messages = [
         messaging.Message(
             token=token,
             notification=messaging.Notification(title=title, body=body),
             data=payload_data,
-            android=messaging.AndroidConfig(priority="high"),
+            android=android,
         )
         for token in unique
     ]
@@ -263,6 +265,34 @@ def _send_push(
         f"success={response.success_count} failure={response.failure_count}"
     )
     return response.success_count
+
+
+def _incoming_call_android_config() -> messaging.AndroidConfig:
+    """High-priority heads-up delivery for ringing calls."""
+    return messaging.AndroidConfig(
+        priority="high",
+        notification=messaging.AndroidNotification(
+            priority="max",
+            sound="default",
+            default_vibrate_timings=True,
+            visibility="public",
+        ),
+    )
+
+
+def build_incoming_call_push_data(
+    *,
+    workspace_id: str,
+    team_id: str,
+    call_id: str,
+) -> dict[str, str]:
+    """Pure helper for incoming-call FCM data payloads (unit-tested)."""
+    return {
+        "type": "incoming_call",
+        "workspaceId": workspace_id,
+        "teamId": team_id,
+        "callId": call_id,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -597,10 +627,10 @@ def on_team_call_ringing(
             tokens=tokens,
             title=title,
             body=body,
-            data={
-                "type": "incoming_call",
-                "workspaceId": workspace_id,
-                "teamId": team_id,
-                "callId": call_id,
-            },
+            data=build_incoming_call_push_data(
+                workspace_id=workspace_id,
+                team_id=team_id,
+                call_id=call_id,
+            ),
+            android_config=_incoming_call_android_config(),
         )

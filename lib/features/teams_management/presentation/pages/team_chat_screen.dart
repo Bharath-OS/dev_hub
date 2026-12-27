@@ -22,7 +22,6 @@ import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_team_members_bloc/watch_team_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
-import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_history_sheet.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/team_call_recipient_picker_sheet.dart';
@@ -60,7 +59,6 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   bool _searchOpen = false;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-  String? _handledIncomingCallId;
   late final MediaBloc _mediaBloc;
 
   @override
@@ -498,31 +496,6 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         ? widget.team.name
         : 'Frontend Team';
     final user = _authUser();
-
-    // Must run in ConsumerState.build — not inside nested BlocBuilder builders.
-    if (user != null) {
-      ref.listen(
-        incomingTeamCallsProvider(
-          IncomingCallKey(
-            workspaceId: widget.team.workspaceId,
-            teamId: widget.team.id.toString(),
-            calleeUid: user.id,
-          ),
-        ),
-        (prev, next) {
-          final ringing = next.asData?.value ?? const [];
-          if (ringing.isEmpty) return;
-          final call = ringing.first;
-          if (_handledIncomingCallId == call.id) return;
-          _handledIncomingCallId = call.id;
-          TeamCallStarter.openIncoming(
-            context: context,
-            call: call,
-            localFirebaseUid: user.id,
-          );
-        },
-      );
-    }
 
     return BlocListener<WatchTeamMembersBloc, WatchTeamMembersState>(
       listener: (context, state) {

@@ -23,11 +23,14 @@ class TeamCallStarter {
     final result = await permissions.ensureForCall(mediaType);
     if (!context.mounted) return;
     if (!result.granted) {
+      final needsCamera = mediaType == CallMediaType.video;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             result.permanentlyDenied
-                ? 'Enable microphone${mediaType == CallMediaType.video ? ' and camera' : ''} in system settings to place calls.'
+                ? 'Enable microphone${needsCamera ? ' and camera' : ''} in system settings to place calls.'
+                : needsCamera
+                ? 'Microphone and camera permission are required for video calls.'
                 : 'Microphone permission is required for calls.',
           ),
         ),
@@ -40,8 +43,7 @@ class TeamCallStarter {
     if (selection.inviteMode == TeamCallInviteMode.oneToOne &&
         selection.selectedMembers.length == 1) {
       final m = selection.selectedMembers.first;
-      singleDisplay =
-          m.memberName.isNotEmpty ? m.memberName : m.githubUsername;
+      singleDisplay = m.memberName.isNotEmpty ? m.memberName : m.githubUsername;
     }
 
     final repo = ref.read(teamCallRepositoryProvider);
@@ -59,9 +61,9 @@ class TeamCallStarter {
 
     await startResult.fold(
       (failure) async {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(failure.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(failure.message)));
       },
       (call) async {
         await context.openOutgoingCall(
