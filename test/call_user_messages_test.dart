@@ -3,10 +3,28 @@ import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('maps FirebaseFunctionsException to friendly join copy', () {
+  test('maps FirebaseFunctionsException by code only (ignores message)', () {
     expect(
       CallUserMessages.joinFailure(
-        FirebaseFunctionsException(code: 'internal', message: ''),
+        FirebaseFunctionsException(
+          code: 'unavailable',
+          message: 'raw server dump that must not appear',
+        ),
+      ),
+      CallUserMessages.joinFailed,
+    );
+    expect(
+      CallUserMessages.joinFailure(
+        FirebaseFunctionsException(
+          code: 'internal',
+          message: 'short but still internal',
+        ),
+      ),
+      CallUserMessages.joinServiceFailed,
+    );
+    expect(
+      CallUserMessages.joinFailure(
+        FirebaseFunctionsException(code: 'permission-denied', message: 'nope'),
       ),
       CallUserMessages.joinServiceFailed,
     );

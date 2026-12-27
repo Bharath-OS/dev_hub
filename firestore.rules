@@ -319,18 +319,32 @@ service cloud.firestore {
                 );
           }
 
+          // Clients may only touch lifecycle fields — never caller/callee/workspace.
+          function callUpdateKeysAllowed() {
+            return request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly([
+                  'status',
+                  'answeredAt',
+                  'endedAt',
+                  'durationSeconds',
+                  'participantResponses'
+                ]);
+          }
+
           allow read: if isWorkspaceMember(workspaceId);
 
           // Created only by the start_team_call Cloud Function (Admin SDK).
           allow create: if false;
 
-          allow update: if isWorkspaceMember(workspaceId) && (
-            isCallInvitee()
-            || (
-              request.auth.uid == resource.data.callerUid
-              && request.auth.uid == request.resource.data.callerUid
-            )
-          );
+          allow update: if isWorkspaceMember(workspaceId)
+              && callUpdateKeysAllowed()
+              && (
+                isCallInvitee()
+                || (
+                  request.auth.uid == resource.data.callerUid
+                  && request.auth.uid == request.resource.data.callerUid
+                )
+              );
 
           allow delete: if isWorkspaceAdmin(workspaceId);
         }
@@ -338,9 +352,30 @@ service cloud.firestore {
     }
 
     // Collection-group queries on Calls (app-wide incoming ringing listener).
-    // Path-wildcard match; read only for caller / callee / invitees.
+    // LIST must align with the client query:
+    //   collectionGroup('Calls').where('inviteeUids' | 'calleeUid' …)
+    // Requiring isWorkspaceMember(resource.data.workspaceId) on list would
+    // PERMISSION_DENIED (rules are not filters; membership is not in the query).
+    // Tradeoff: any authenticated caller/callee/invitee can list matching docs;
+    // path-scoped Calls still require workspace membership for get/list under
+    // Workspaces/{id}/Teams/{id}/Calls. Call docs already store workspaceId.
     match /{path=**}/Calls/{callId} {
-      allow read: if request.auth != null
+      allow get: if request.auth != null
+          && (
+            request.auth.uid == resource.data.callerUid
+            || request.auth.uid == resource.data.calleeUid
+            || (
+              resource.data.inviteeUids is list
+              && request.auth.uid in resource.data.inviteeUids
+            )
+          )
+          && (
+            !('workspaceId' in resource.data)
+            || resource.data.workspaceId == ''
+            || isWorkspaceMember(string(resource.data.workspaceId))
+          );
+
+      allow list: if request.auth != null
           && (
             request.auth.uid == resource.data.callerUid
             || request.auth.uid == resource.data.calleeUid
@@ -349,6 +384,7 @@ service cloud.firestore {
               && request.auth.uid in resource.data.inviteeUids
             )
           );
+
       allow write: if false;
     }
   }

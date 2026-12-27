@@ -1,13 +1,113 @@
+import 'dart:async';
+
 import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/notifications/domain/notification_deep_link_resolver.dart';
 import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart';
 import 'package:dev_hub/features/notifications/presentation/go_router_notification_route_dispatcher.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../integration_test/helpers/fake_notification_deep_link_resolver.dart';
 
+class _DelayedCallResolver implements NotificationDeepLinkResolver {
+  _DelayedCallResolver({required this.onLoad});
+
+  final Future<TeamCallEntity?> Function() onLoad;
+
+  @override
+  Future<TeamCallEntity?> loadCall({
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+  }) => onLoad();
+
+  @override
+  Future<WorkspaceEntity?> loadWorkspace(String workspaceId) async => null;
+
+  @override
+  Future<TeamEntity?> loadTeam({
+    required String workspaceId,
+    required String teamId,
+  }) async => null;
+
+  @override
+  Future<TasksEntity?> loadTask({
+    required String workspaceId,
+    required String teamId,
+    required String taskId,
+  }) async => null;
+}
+
 void main() {
+  testWidgets('claims callId for occupation before awaiting call load', (
+    tester,
+  ) async {
+    final claimed = <String>[];
+    final router = GoRouter(
+      initialLocation: AppRoutePaths.homeWorkspaces,
+      routes: [
+        GoRoute(
+          path: AppRoutePaths.homeWorkspaces,
+          builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+        GoRoute(
+          path: AppRoutePaths.callIncoming,
+          builder: (_, _) => const Scaffold(body: Text('incoming')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    final loadStarted = Completer<void>();
+    final releaseLoad = Completer<TeamCallEntity?>();
+    final dispatchFuture = GoRouterNotificationRouteDispatcher(
+      router: router,
+      resolver: _DelayedCallResolver(
+        onLoad: () {
+          loadStarted.complete();
+          return releaseLoad.future;
+        },
+      ),
+      firebaseUid: 'uid-1',
+      onIncomingCallClaimed: claimed.add,
+    ).dispatch(
+      const IncomingCallNotificationIntent(
+        workspaceId: 'ws',
+        teamId: '1',
+        callId: 'call-claim',
+      ),
+    );
+
+    await loadStarted.future;
+    // Claim must happen before load resolves.
+    expect(claimed, ['call-claim']);
+
+    releaseLoad.complete(
+      TeamCallEntity(
+        id: 'call-claim',
+        workspaceId: 'ws',
+        teamId: '1',
+        channelName: 'ch',
+        callerUid: 'caller',
+        callerName: 'Caller',
+        calleeUid: 'uid-1',
+        calleeName: 'You',
+        mediaType: CallMediaType.voice,
+        status: TeamCallStatus.ringing,
+        createdAt: DateTime.utc(2026, 6, 1),
+      ),
+    );
+    await dispatchFuture;
+    await tester.pumpAndSettle();
+    expect(find.text('incoming'), findsOneWidget);
+  });
+
   testWidgets('suppresses incoming push when already in a call', (tester) async {
     final router = GoRouter(
       initialLocation: AppRoutePaths.homeWorkspaces,

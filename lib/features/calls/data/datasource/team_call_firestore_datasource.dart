@@ -76,22 +76,43 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     debugPrintStack(stackTrace: stackTrace);
   }
 
+  /// Log then rethrow so StreamProviders / UI can surface retry UI.
+  Never _forwardListenError(Object error, StackTrace stackTrace) {
+    _logListenError(error, stackTrace);
+    Error.throwWithStackTrace(error, stackTrace);
+  }
+
+  Stream<T> _withForwardedErrors<T>(Stream<T> stream) {
+    return stream.handleError(_forwardListenError);
+  }
+
   Stream<List<TeamCallModel>> _mapQuery(Query<Map<String, dynamic>> query) {
-    return query
-        .snapshots()
-        .map(
-          (snap) => snap.docs
-              .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
-              .toList(),
-        )
+    return _withForwardedErrors(
+      query.snapshots().map(
+        (snap) => snap.docs
+            .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
+            .toList(),
+      ),
+    );
+  }
+
+  /// Merges invitee + legacy-callee ringing streams; errors must propagate.
+  @visibleForTesting
+  static Stream<List<TeamCallModel>> mergeRingingStreams(
+    List<Stream<List<TeamCallModel>>> streams, {
+    void Function(Object error, StackTrace stackTrace)? onError,
+  }) {
+    return StreamZip(streams)
+        .map(TeamCallFirestoreDatasourceImpl._mergeRingingStatic)
         .handleError((Object error, StackTrace stackTrace) {
-          _logListenError(error, stackTrace);
-          // Re-throw so StreamProvider / UI can surface a retry snackbar.
+          onError?.call(error, stackTrace);
           Error.throwWithStackTrace(error, stackTrace);
         });
   }
 
-  List<TeamCallModel> _mergeRinging(List<List<TeamCallModel>> lists) {
+  static List<TeamCallModel> _mergeRingingStatic(
+    List<List<TeamCallModel>> lists,
+  ) {
     final merged = <String, TeamCallModel>{};
     for (final list in lists) {
       for (final call in list) {
@@ -101,6 +122,16 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     final out = merged.values.toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return out.take(3).toList();
+  }
+
+  Stream<List<TeamCallModel>> _zipRinging(
+    Stream<List<TeamCallModel>> a,
+    Stream<List<TeamCallModel>> b,
+  ) {
+    return mergeRingingStreams([
+      a,
+      b,
+    ], onError: _logListenError);
   }
 
   @override
@@ -155,13 +186,12 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     required String teamId,
     required String callId,
   }) {
-    return _doc(workspaceId, teamId, callId)
-        .snapshots()
-        .map((snap) {
-          if (!snap.exists || snap.data() == null) return null;
-          return TeamCallModel.fromFirestore(snap.id, snap.data()!);
-        })
-        .handleError(_logListenError);
+    return _withForwardedErrors(
+      _doc(workspaceId, teamId, callId).snapshots().map((snap) {
+        if (!snap.exists || snap.data() == null) return null;
+        return TeamCallModel.fromFirestore(snap.id, snap.data()!);
+      }),
+    );
   }
 
   @override
@@ -187,10 +217,7 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
           .limit(5),
     );
 
-    return StreamZip([
-      byInvitee,
-      byLegacyCallee,
-    ]).map(_mergeRinging).handleError(_logListenError);
+    return _zipRinging(byInvitee, byLegacyCallee);
   }
 
   @override
@@ -211,10 +238,7 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
           .limit(5),
     );
 
-    return StreamZip([
-      byInvitee,
-      byLegacyCallee,
-    ]).map(_mergeRinging).handleError(_logListenError);
+    return _zipRinging(byInvitee, byLegacyCallee);
   }
 
   @override
@@ -224,21 +248,22 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     required String participantUid,
     int limit = 30,
   }) {
-    return _col(workspaceId, teamId)
-        .orderBy('createdAt', descending: true)
-        .limit(limit)
-        .snapshots()
-        .map(
-          (snap) => snap.docs
-              .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
-              .where(
-                (c) =>
-                    c.callerUid == participantUid ||
-                    c.calleeUid == participantUid ||
-                    c.inviteeUids.contains(participantUid),
-              )
-              .toList(),
-        )
-        .handleError(_logListenError);
+    return _withForwardedErrors(
+      _col(workspaceId, teamId)
+          .orderBy('createdAt', descending: true)
+          .limit(limit)
+          .snapshots()
+          .map(
+            (snap) => snap.docs
+                .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
+                .where(
+                  (c) =>
+                      c.callerUid == participantUid ||
+                      c.calleeUid == participantUid ||
+                      c.inviteeUids.contains(participantUid),
+                )
+                .toList(),
+          ),
+    );
   }
 }

@@ -51,6 +51,7 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
     _boundUserId = userId;
 
     final coordinator = ref.read(pushNotificationCoordinatorProvider);
+    final occupation = ref.read(callUiOccupationProvider.notifier);
     final dispatcher = GoRouterNotificationRouteDispatcher(
       router: RouterScope.of(context),
       resolver: ref.read(notificationDeepLinkResolverProvider),
@@ -63,6 +64,8 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
           incomingCallId: callId,
         );
       },
+      onIncomingCallClaimed: occupation.occupy,
+      onIncomingCallClaimReleased: occupation.clearIf,
     );
     coordinator.bindDispatcher(dispatcher);
     coordinator.start();

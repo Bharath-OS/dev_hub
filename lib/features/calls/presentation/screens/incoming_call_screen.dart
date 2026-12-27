@@ -43,6 +43,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _occupation = ref.read(callUiOccupationProvider.notifier);
+      // May already be occupied by push/host — occupy is idempotent for same id.
       _occupation!.occupy(widget.call.id);
       ref.read(callRingtoneServiceProvider).playIncomingRingtone();
       _armRingTimeout();
@@ -50,6 +51,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   }
 
   void _armRingTimeout() {
+    _ringTimeout?.cancel();
     final elapsed = DateTime.now().difference(widget.call.createdAt);
     final remaining = CallConstants.ringingTimeout - elapsed;
     final delay = remaining.isNegative ? Duration.zero : remaining;
@@ -60,19 +62,26 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     if (_closing || !mounted) return;
     _closing = true;
     await ref.read(callRingtoneServiceProvider).stop();
+    var writeFailed = false;
     try {
       await ref
           .read(teamCallRepositoryProvider)
           .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
     } catch (_) {
-      // Still dismiss UI; transactional write may race with accept.
+      writeFailed = true;
     }
     _clearOccupation();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     _popOnce();
     messenger?.showSnackBar(
-      SnackBar(content: Text(CallEndReason.missed.userMessage)),
+      SnackBar(
+        content: Text(
+          writeFailed
+              ? CallUserMessages.timeoutWriteFailed
+              : CallEndReason.missed.userMessage,
+        ),
+      ),
     );
   }
 
@@ -100,6 +109,18 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     _popOnce();
     messenger?.showSnackBar(SnackBar(content: Text(reason.userMessage)));
+  }
+
+  Future<void> _recoverFromRespondFailure() async {
+    if (!mounted) return;
+    _closing = false;
+    await ref.read(callRingtoneServiceProvider).playIncomingRingtone();
+    // Keep / restart ringing timeout so the call still times out after failure.
+    _armRingTimeout();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text(CallUserMessages.respondFailed)),
+    );
   }
 
   @override
@@ -200,11 +221,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
             localFirebaseUid: widget.localFirebaseUid,
           );
     } catch (_) {
-      if (!mounted) return;
-      _closing = false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(CallUserMessages.respondFailed)),
-      );
+      await _recoverFromRespondFailure();
       return;
     }
     _clearOccupation();
@@ -225,11 +242,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
             localFirebaseUid: widget.localFirebaseUid,
           );
     } catch (_) {
-      if (!mounted) return;
-      _closing = false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(CallUserMessages.respondFailed)),
-      );
+      await _recoverFromRespondFailure();
       return;
     }
     if (!mounted) return;

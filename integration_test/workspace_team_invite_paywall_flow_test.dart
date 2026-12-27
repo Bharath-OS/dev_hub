@@ -75,6 +75,12 @@ void main() {
   testWidgets(
     'hub quick actions reach team create and invite; paywall on 4th workspace',
     (tester) async {
+      // Tall phone viewport — Linux desktop defaults are too short for sheets.
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final workspace = IntegrationFixtures.workspace();
       final auth = _MockAuthBloc();
       final teams = _MockTeamsBloc();

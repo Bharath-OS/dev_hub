@@ -127,6 +127,8 @@ class _IncomingCallHostState extends ConsumerState<IncomingCallHost> {
           error: (error, stackTrace) {
             debugPrint('Incoming call listener error: $error');
             debugPrintStack(stackTrace: stackTrace);
+            // First error only — Riverpod auto-retry must not spam snackbars.
+            if (prev?.hasError ?? false) return;
             _showListenError(uid);
           },
           loading: () {},

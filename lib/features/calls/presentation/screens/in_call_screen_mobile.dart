@@ -153,6 +153,33 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     }
   }
 
+  Future<void> _closeForListenLost() async {
+    if (_tearingDown || !mounted) return;
+    _tearingDown = true;
+    _timer?.cancel();
+    _dropRejoinTimer?.cancel();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await _remoteUidSub?.cancel();
+    _remoteUidSub = null;
+    await _remoteOfflineSub?.cancel();
+    _remoteOfflineSub = null;
+
+    final controller = ref.read(callSessionControllerProvider);
+    _clearOccupation();
+    if (!mounted) return;
+    _popCallRoute();
+    messenger?.showSnackBar(
+      const SnackBar(content: Text(CallUserMessages.callListenLost)),
+    );
+    try {
+      await controller.end();
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text(CallUserMessages.leaveFailed)),
+      );
+    }
+  }
+
   Future<void> _closeForRemote(CallEndReason reason) async {
     if (_tearingDown || !mounted) return;
     _tearingDown = true;
@@ -235,6 +262,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         .asData
         ?.value;
     ref.listen(activeTeamCallProvider(_callKey), (prev, next) {
+      if (next.hasError) {
+        if (_tearingDown) return;
+        // Avoid spam if the provider keeps re-emitting the same error.
+        if (prev?.hasError ?? false) return;
+        unawaited(_closeForListenLost());
+        return;
+      }
       final call = next.asData?.value;
       if (call == null) return;
       final reason = CallLifecycle.reasonForRemoteStatus(call.status);

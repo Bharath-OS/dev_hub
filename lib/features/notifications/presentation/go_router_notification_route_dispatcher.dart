@@ -14,6 +14,8 @@ class GoRouterNotificationRouteDispatcher
     required this.resolver,
     required this.firebaseUid,
     this.shouldSuppressIncoming,
+    this.onIncomingCallClaimed,
+    this.onIncomingCallClaimReleased,
   });
 
   final GoRouter router;
@@ -22,6 +24,12 @@ class GoRouterNotificationRouteDispatcher
 
   /// Dedupe with the app-wide incoming listener / active call UI.
   final bool Function(String callId)? shouldSuppressIncoming;
+
+  /// Mark call handled immediately when the push is received (before load).
+  final void Function(String callId)? onIncomingCallClaimed;
+
+  /// Release claim if the call doc cannot be loaded.
+  final void Function(String callId)? onIncomingCallClaimReleased;
 
   @override
   Future<void> dispatch(NotificationRouteIntent intent) async {
@@ -75,14 +83,18 @@ class GoRouterNotificationRouteDispatcher
     required String callId,
   }) async {
     if (shouldSuppressIncoming?.call(callId) == true) return;
+    // Occupy / dedupe immediately so the Firestore host cannot double-open
+    // while we await the call document.
+    onIncomingCallClaimed?.call(callId);
     final call = await resolver.loadCall(
       workspaceId: workspaceId,
       teamId: teamId,
       callId: callId,
     );
-    if (call == null) return;
-    // Re-check after await — host may have opened the same call.
-    if (shouldSuppressIncoming?.call(callId) == true) return;
+    if (call == null) {
+      onIncomingCallClaimReleased?.call(callId);
+      return;
+    }
     unawaited(
       router.push(
         AppRoutePaths.callIncoming,
