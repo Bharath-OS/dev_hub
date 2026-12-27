@@ -21,17 +21,11 @@ void main() {
         TaskStatusWorkflow.firestoreStateFor(TaskStatus.completed),
         'completed',
       );
-      expect(
-        TaskStatusWorkflow.firestoreStateFor(TaskStatus.closed),
-        'closed',
-      );
+      expect(TaskStatusWorkflow.firestoreStateFor(TaskStatus.closed), 'closed');
     });
 
     test('parses current and legacy Firestore state strings', () {
-      expect(
-        TaskStatusWorkflow.fromFirestoreState('open'),
-        TaskStatus.created,
-      );
+      expect(TaskStatusWorkflow.fromFirestoreState('open'), TaskStatus.created);
       expect(
         TaskStatusWorkflow.fromFirestoreState('created'),
         TaskStatus.created,
@@ -95,12 +89,14 @@ void main() {
         isTrue,
       );
       expect(
-        TaskStatusWorkflow.canTransition(
-          TaskStatus.closed,
-          TaskStatus.inProgress,
-        ),
+        TaskStatusWorkflow.canTransition(TaskStatus.closed, TaskStatus.started),
         isTrue,
       );
+    });
+
+    test('UI labels treat legacy Closed as Completed', () {
+      expect(TaskStatusWorkflow.label(TaskStatus.closed), 'Completed');
+      expect(TaskStatusWorkflow.label(TaskStatus.completed), 'Completed');
     });
 
     test('blocks invalid transitions', () {
@@ -115,6 +111,13 @@ void main() {
         TaskStatusWorkflow.canTransition(
           TaskStatus.completed,
           TaskStatus.closed,
+        ),
+        isFalse,
+      );
+      expect(
+        TaskStatusWorkflow.canTransition(
+          TaskStatus.closed,
+          TaskStatus.inProgress,
         ),
         isFalse,
       );

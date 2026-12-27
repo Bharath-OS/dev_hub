@@ -6,7 +6,7 @@ The workspace hub shows **task progress** across every team in the workspace. Mi
 
 Let:
 
-- `done` = tasks in **Completed** or **Closed**
+- `done` = tasks in **Completed** (including legacy Firestore `closed`)
 - `review` = tasks in **Started** or **In Progress**
 - `total` = all tasks loaded for the workspace’s teams
 

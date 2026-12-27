@@ -28,6 +28,9 @@ def chat_message_push_tokens(
     return list(dict.fromkeys(t for t in team_member_tokens if t))
 
 
+_TERMINAL_STATES = frozenset({"closed", "completed"})
+
+
 def should_notify_task_completed(
     *,
     before_data: dict[str, Any],
@@ -38,7 +41,9 @@ def should_notify_task_completed(
         return False
     before_state = str(before_data.get("state") or "").lower()
     after_state = str(after_data.get("state") or "").lower()
-    if after_state != "closed" or before_state == "closed":
+    if after_state not in _TERMINAL_STATES:
+        return False
+    if before_state in _TERMINAL_STATES:
         return False
     return True
 
@@ -48,10 +53,10 @@ def should_notify_issue_reopened(
     before_data: dict[str, Any],
     after_data: dict[str, Any],
 ) -> bool:
-    """GitHub issue `reopened` maps task state closed → open (not manual workflow)."""
+    """GitHub issue `reopened` maps task terminal state → open (not manual workflow)."""
     before_state = str(before_data.get("state") or "").lower()
     after_state = str(after_data.get("state") or "").lower()
-    return before_state == "closed" and after_state == "open"
+    return before_state in _TERMINAL_STATES and after_state == "open"
 
 
 def tokens_for_assignees(

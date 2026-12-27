@@ -282,10 +282,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         : const <WorkspaceEntity>[];
 
     final liveTasks = _liveTasks(state.tasks);
-    final filtered = applyTaskFilters(
-      tasks: liveTasks,
+    final workspaceScoped = _workspaceFilterId == null
+        ? liveTasks
+        : liveTasks.where((t) => t.workspaceId == _workspaceFilterId).toList();
+    // List view filters; Kanban keeps every (workspace-scoped) task and
+    // scroll-highlights instead.
+    final listFiltered = applyTaskFilters(
+      tasks: workspaceScoped,
       statusFilter: _filter,
-      workspaceId: _workspaceFilterId,
     );
 
     return BlocListener<WorkspaceBloc, WorkspaceState>(
@@ -383,7 +387,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                   await _warmTeamCache();
                   await _reload();
                 },
-                child: _buildBody(state, filtered),
+                child: _buildBody(state, workspaceScoped, listFiltered),
               ),
             ),
           ],
@@ -392,7 +396,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     );
   }
 
-  Widget _buildBody(MyTasksState state, List<TasksEntity> filtered) {
+  Widget _buildBody(
+    MyTasksState state,
+    List<TasksEntity> workspaceScoped,
+    List<TasksEntity> listFiltered,
+  ) {
     if (state.isLoading && state.tasks.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
@@ -419,7 +427,82 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         ],
       );
     }
-    if (filtered.isEmpty) {
+
+    final username = _githubUsername ?? '';
+    final githubId = _githubId ?? '';
+
+    if (_boardView) {
+      if (workspaceScoped.isEmpty) {
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            SizedBox(height: MediaQuery.of(context).size.height * 0.2),
+            Icon(
+              Icons.assignment_turned_in_outlined,
+              size: 48,
+              color: AppColors.mutedOf(context),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'No tasks here',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.title.copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Assigned tasks will show up here.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.mutedOf(context),
+              ),
+            ),
+          ],
+        );
+      }
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: constraints.maxHeight,
+              child: TaskKanbanBoard(
+                tasks: workspaceScoped,
+                focusFilter: _filter,
+                canMove: (task) {
+                  final team = _teamFor(task);
+                  if (team == null) return false;
+                  return AccessControl.canTransitionTaskStatus(
+                    task: task,
+                    team: team,
+                    githubId: githubId,
+                    githubUsername: username,
+                    workspace: _workspaceFor(task.workspaceId),
+                  );
+                },
+                onOpen: _openDetail,
+                onMove: _transitionTask,
+                onRejected: (message) {
+                  CustomSnackBar.show(
+                    context: context,
+                    message: message,
+                    color: AppColors.error,
+                  );
+                },
+                onOverdueEmpty: () {
+                  CustomSnackBar.show(
+                    context: context,
+                    message: 'No overdue tasks',
+                    color: AppColors.info,
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    if (listFiltered.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
@@ -447,45 +530,6 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       );
     }
 
-    final username = _githubUsername ?? '';
-    final githubId = _githubId ?? '';
-
-    if (_boardView) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: SizedBox(
-              height: constraints.maxHeight,
-              child: TaskKanbanBoard(
-                tasks: filtered,
-                canMove: (task) {
-                  final team = _teamFor(task);
-                  if (team == null) return false;
-                  return AccessControl.canTransitionTaskStatus(
-                    task: task,
-                    team: team,
-                    githubId: githubId,
-                    githubUsername: username,
-                    workspace: _workspaceFor(task.workspaceId),
-                  );
-                },
-                onOpen: _openDetail,
-                onMove: _transitionTask,
-                onRejected: (message) {
-                  CustomSnackBar.show(
-                    context: context,
-                    message: message,
-                    color: AppColors.error,
-                  );
-                },
-              ),
-            ),
-          );
-        },
-      );
-    }
-
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
@@ -496,10 +540,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         AppSpacing.md,
         AppSpacing.lg + mainShellScrollBottomPadding(context),
       ),
-      itemCount: filtered.length,
+      itemCount: listFiltered.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
       itemBuilder: (context, index) {
-        final task = filtered[index];
+        final task = listFiltered[index];
         final team = _teamFor(task);
         final canEdit =
             team != null &&

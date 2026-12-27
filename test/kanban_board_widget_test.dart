@@ -19,7 +19,7 @@ TasksEntity _task(String id, String title, TaskStatus status) {
 }
 
 void main() {
-  testWidgets('board shows the five current status columns and places cards', (
+  testWidgets('board shows four columns and places Closed under Completed', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1400, 900));
@@ -46,9 +46,8 @@ void main() {
     expect(find.text('Started'), findsOneWidget);
     expect(find.text('In Progress'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
-    expect(find.text('Closed'), findsOneWidget);
-    expect(find.text('PR opened'), findsNothing);
-    expect(find.text('Merged'), findsNothing);
+    expect(find.text('Closed'), findsNothing);
+    expect(find.byKey(const Key('kanban-column-closed')), findsNothing);
 
     expect(
       find.descendant(
@@ -66,7 +65,7 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byKey(const Key('kanban-column-closed')),
+        of: find.byKey(const Key('kanban-column-completed')),
         matching: find.text('Merged work'),
       ),
       findsOneWidget,
@@ -97,48 +96,11 @@ void main() {
     expect(find.text('Start work'), findsOneWidget);
     expect(find.text('Mark in progress'), findsOneWidget);
     expect(find.text('Mark completed'), findsNothing);
-    expect(find.text('Closed'), findsWidgets);
+    expect(find.text('Closed'), findsNothing);
 
     await tester.tap(find.text('Start work'));
     await tester.pumpAndSettle();
     expect(movedTo, TaskStatus.started);
-  });
-
-  testWidgets('dropping onto Closed is rejected with the merge rule', (
-    tester,
-  ) async {
-    String? rejected;
-    TaskStatus? movedTo;
-    await tester.binding.setSurfaceSize(const Size(1200, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: TaskKanbanBoard(
-            tasks: [_task('1', 'Write brief', TaskStatus.inProgress)],
-            canMove: (_) => true,
-            onOpen: (_) {},
-            onMove: (_, target) => movedTo = target,
-            onRejected: (message) => rejected = message,
-          ),
-        ),
-      ),
-    );
-
-    final card = tester.getCenter(find.byKey(const Key('kanban-card-1')));
-    final closed = tester.getCenter(
-      find.byKey(const Key('kanban-column-closed')),
-    );
-    final gesture = await tester.startGesture(card);
-    await tester.pump(const Duration(milliseconds: 600));
-    await gesture.moveTo(closed);
-    await tester.pump();
-    await gesture.up();
-    await tester.pumpAndSettle();
-
-    expect(movedTo, isNull);
-    expect(rejected, contains('pull request'));
   });
 
   testWidgets('board is horizontally scrollable at 360px width', (
@@ -160,11 +122,11 @@ void main() {
       ),
     );
 
-    final horizontalList = find.byWidgetPredicate(
-      (widget) =>
-          widget is ListView && widget.scrollDirection == Axis.horizontal,
+    expect(find.byKey(const Key('kanban-board-scroll')), findsOneWidget);
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.byKey(const Key('kanban-board-scroll')),
     );
-    expect(horizontalList, findsOneWidget);
+    expect(scroll.scrollDirection, Axis.horizontal);
     expect(find.text('Narrow'), findsOneWidget);
   });
 
