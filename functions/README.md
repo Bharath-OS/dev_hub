@@ -22,16 +22,26 @@ Invite link format (portal):
 
 ### Stakeholder email secrets / env
 
+Prefer free **SMTP** (e.g. Gmail app password). Resend is optional fallback.
+See [docs/stakeholder-invite-email-setup.md](../docs/stakeholder-invite-email-setup.md).
+
 | Name | Required | Notes |
 |------|----------|--------|
-| `RESEND_API_KEY` | **Yes** (production) | Firebase secret; Bearer token for [Resend](https://resend.com/docs/api-reference/emails/send-email) |
-| `STAKEHOLDER_INVITE_FROM_EMAIL` | No | Default `DevHub Stakeholders <invites@devhub-stakeholders.web.app>` — must be a verified Resend sender |
+| `SMTP_USERNAME` | For SMTP | Firebase secret; sender login (e.g. Gmail address) |
+| `SMTP_PASSWORD` | For SMTP | Firebase secret; Gmail app password (not account password) |
+| `SMTP_HOST` | No | Default `smtp.gmail.com` |
+| `SMTP_PORT` | No | Default `587` (STARTTLS) |
+| `STAKEHOLDER_INVITE_FROM_EMAIL` | No | Default `Dev Hub <{SMTP_USERNAME}>` when using SMTP |
+| `RESEND_API_KEY` | Fallback only | Used only when SMTP credentials are missing |
 | `STAKEHOLDER_PORTAL_BASE_URL` | No | Default `https://devhub-stakeholders.web.app` |
 
 ```bash
-firebase functions:secrets:set RESEND_API_KEY
+firebase functions:secrets:set SMTP_USERNAME
+firebase functions:secrets:set SMTP_PASSWORD
+# Optional fallback:
+# firebase functions:secrets:set RESEND_API_KEY
 # Optional non-secret params (Firebase params / .env for emulator):
-# STAKEHOLDER_INVITE_FROM_EMAIL, STAKEHOLDER_PORTAL_BASE_URL
+# SMTP_HOST, SMTP_PORT, STAKEHOLDER_INVITE_FROM_EMAIL, STAKEHOLDER_PORTAL_BASE_URL
 ```
 
 Deploy only stakeholder triggers:

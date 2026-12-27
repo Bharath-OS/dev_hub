@@ -1,17 +1,26 @@
-"""Firestore-triggered stakeholder invite emails (Resend HTTP API)."""
+"""Firestore-triggered stakeholder invite emails (SMTP preferred, Resend fallback)."""
 
 from __future__ import annotations
 
 import os
-from typing import Any
+import smtplib
+from email.message import EmailMessage
+from typing import Any, Literal
 from urllib.parse import urlencode
 
 import requests
 from firebase_functions import firestore_fn, options
 
 _DEFAULT_PORTAL_BASE = "https://devhub-stakeholders.web.app"
-_DEFAULT_FROM_EMAIL = "DevHub Stakeholders <invites@devhub-stakeholders.web.app>"
+_DEFAULT_RESEND_FROM_EMAIL = (
+    "DevHub Stakeholders <invites@devhub-stakeholders.web.app>"
+)
+_DEFAULT_SMTP_HOST = "smtp.gmail.com"
+_DEFAULT_SMTP_PORT = 587
+_DEFAULT_FROM_DISPLAY_NAME = "Dev Hub"
 _RESEND_API_URL = "https://api.resend.com/emails"
+
+Transport = Literal["smtp", "resend"]
 
 
 def stakeholder_invite_url(
@@ -83,6 +92,33 @@ def build_stakeholder_invite_email(
     }
 
 
+def _smtp_credentials() -> tuple[str, str]:
+    username = (os.environ.get("SMTP_USERNAME") or "").strip()
+    password = (os.environ.get("SMTP_PASSWORD") or "").strip()
+    return username, password
+
+
+def select_stakeholder_invite_transport() -> Transport | None:
+    """Prefer SMTP when both credentials are set; otherwise Resend; else None."""
+    username, password = _smtp_credentials()
+    if username and password:
+        return "smtp"
+    if (os.environ.get("RESEND_API_KEY") or "").strip():
+        return "resend"
+    return None
+
+
+def resolve_stakeholder_invite_from_email(*, smtp_username: str = "") -> str:
+    """Resolve From header. Explicit env wins; SMTP defaults to 'Dev Hub <username>'."""
+    explicit = (os.environ.get("STAKEHOLDER_INVITE_FROM_EMAIL") or "").strip()
+    if explicit:
+        return explicit
+    user = (smtp_username or "").strip()
+    if user:
+        return f"{_DEFAULT_FROM_DISPLAY_NAME} <{user}>"
+    return _DEFAULT_RESEND_FROM_EMAIL
+
+
 def send_stakeholder_invite_via_resend(
     *,
     api_key: str,
@@ -115,6 +151,108 @@ def send_stakeholder_invite_via_resend(
         raise RuntimeError(
             f"Resend API error {response.status_code}: {response.text[:500]}"
         )
+
+
+def send_stakeholder_invite_via_smtp(
+    *,
+    host: str,
+    port: int,
+    username: str,
+    password: str,
+    from_email: str,
+    to_email: str,
+    subject: str,
+    html: str,
+    text: str,
+) -> None:
+    user = (username or "").strip()
+    pwd = (password or "").strip()
+    if not user or not pwd:
+        raise RuntimeError("SMTP_USERNAME and SMTP_PASSWORD are required")
+
+    message = EmailMessage()
+    message["From"] = from_email
+    message["To"] = to_email
+    message["Subject"] = subject
+    message.set_content(text)
+    message.add_alternative(html, subtype="html")
+
+    try:
+        with smtplib.SMTP(host, port, timeout=30) as smtp:
+            smtp.starttls()
+            try:
+                smtp.login(user, pwd)
+            except smtplib.SMTPAuthenticationError:
+                raise RuntimeError("SMTP authentication failed") from None
+            except Exception as exc:
+                # Never include raw exception text — providers may echo credentials.
+                detail = str(exc).lower()
+                if "auth" in detail or "password" in detail:
+                    raise RuntimeError("SMTP authentication failed") from None
+                raise RuntimeError("SMTP send failed") from None
+            smtp.send_message(message)
+    except RuntimeError:
+        raise
+    except TimeoutError:
+        raise RuntimeError("SMTP connection failed: timed out") from None
+    except OSError:
+        raise RuntimeError("SMTP connection failed") from None
+    except smtplib.SMTPException:
+        raise RuntimeError("SMTP send failed") from None
+
+
+def send_stakeholder_invite_email(
+    *,
+    to_email: str,
+    subject: str,
+    html: str,
+    text: str,
+) -> bool:
+    """Send via SMTP when configured, else Resend.
+
+    Returns True when a message was handed to a transport. Logs and returns
+    False (no crash) when neither SMTP nor Resend is configured.
+    """
+    transport = select_stakeholder_invite_transport()
+    if transport is None:
+        print(
+            "Skip stakeholder invite email: no email transport configured "
+            "(set SMTP_USERNAME+SMTP_PASSWORD or RESEND_API_KEY)"
+        )
+        return False
+
+    if transport == "smtp":
+        username, password = _smtp_credentials()
+        host = (os.environ.get("SMTP_HOST") or _DEFAULT_SMTP_HOST).strip() or _DEFAULT_SMTP_HOST
+        port_raw = (os.environ.get("SMTP_PORT") or str(_DEFAULT_SMTP_PORT)).strip()
+        try:
+            port = int(port_raw)
+        except ValueError:
+            port = _DEFAULT_SMTP_PORT
+        from_email = resolve_stakeholder_invite_from_email(smtp_username=username)
+        send_stakeholder_invite_via_smtp(
+            host=host,
+            port=port,
+            username=username,
+            password=password,
+            from_email=from_email,
+            to_email=to_email,
+            subject=subject,
+            html=html,
+            text=text,
+        )
+        return True
+
+    from_email = resolve_stakeholder_invite_from_email()
+    send_stakeholder_invite_via_resend(
+        api_key=os.environ.get("RESEND_API_KEY", ""),
+        from_email=from_email,
+        to_email=to_email,
+        subject=subject,
+        html=html,
+        text=text,
+    )
+    return True
 
 
 def _inviter_label(invited_by: Any) -> str:
@@ -157,28 +295,31 @@ def _deliver_stakeholder_invite_email(
         inviter_label=inviter_label,
         invite_url=invite_url,
     )
-    from_email = (
-        os.environ.get("STAKEHOLDER_INVITE_FROM_EMAIL") or _DEFAULT_FROM_EMAIL
-    ).strip()
 
-    send_stakeholder_invite_via_resend(
-        api_key=os.environ.get("RESEND_API_KEY", ""),
-        from_email=from_email,
+    sent = send_stakeholder_invite_email(
         to_email=payload["to"],
         subject=payload["subject"],
         html=payload["html"],
         text=payload["text"],
     )
-    print(
-        f"Sent stakeholder invite email to {to_email} "
-        f"(workspace={workspace_id}, stakeholder={stakeholder_id})"
-    )
+    if sent:
+        print(
+            f"Sent stakeholder invite email to {to_email} "
+            f"(workspace={workspace_id}, stakeholder={stakeholder_id})"
+        )
+
+
+_STAKEHOLDER_EMAIL_SECRETS = [
+    "RESEND_API_KEY",
+    "SMTP_USERNAME",
+    "SMTP_PASSWORD",
+]
 
 
 @firestore_fn.on_document_created(
     document="Workspaces/{workspaceId}/Stakeholders/{stakeholderId}",
     memory=options.MemoryOption.MB_256,
-    secrets=["RESEND_API_KEY"],
+    secrets=_STAKEHOLDER_EMAIL_SECRETS,
 )
 def on_stakeholder_invite_created(
     event: firestore_fn.Event[firestore_fn.DocumentSnapshot | None],
@@ -198,7 +339,7 @@ def on_stakeholder_invite_created(
 @firestore_fn.on_document_updated(
     document="Workspaces/{workspaceId}/Stakeholders/{stakeholderId}",
     memory=options.MemoryOption.MB_256,
-    secrets=["RESEND_API_KEY"],
+    secrets=_STAKEHOLDER_EMAIL_SECRETS,
 )
 def on_stakeholder_invite_updated(
     event: firestore_fn.Event[

@@ -94,7 +94,7 @@ def test_resend_api_missing_key():
         )
 
 
-@patch("stakeholder_invites.send_stakeholder_invite_via_resend")
+@patch("stakeholder_invites.send_stakeholder_invite_email")
 def test_deliver_skips_missing_token(mock_send: MagicMock):
     _deliver_stakeholder_invite_email(
         workspace_id="ws",
@@ -104,8 +104,8 @@ def test_deliver_skips_missing_token(mock_send: MagicMock):
     mock_send.assert_not_called()
 
 
-@patch("stakeholder_invites.send_stakeholder_invite_via_resend")
-def test_deliver_calls_resend(mock_send: MagicMock):
+@patch("stakeholder_invites.send_stakeholder_invite_email")
+def test_deliver_calls_transport(mock_send: MagicMock):
     _deliver_stakeholder_invite_email(
         workspace_id="ws1",
         stakeholder_id="stk",
