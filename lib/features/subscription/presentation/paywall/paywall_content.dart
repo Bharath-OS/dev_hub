@@ -26,6 +26,7 @@ class PaywallContent extends StatelessWidget {
   final PaywallUiPhase phase;
   final String? statusMessage;
   final String? errorMessage;
+  final String? phoneErrorText;
   final bool showPhoneField;
   final TextEditingController phoneController;
   final UserBillingSnapshot? existingProBilling;
@@ -42,6 +43,7 @@ class PaywallContent extends StatelessWidget {
     required this.phase,
     required this.statusMessage,
     required this.errorMessage,
+    this.phoneErrorText,
     required this.showPhoneField,
     required this.phoneController,
     this.existingProBilling,
@@ -216,12 +218,17 @@ class PaywallContent extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           TextField(
+                            key: const Key('paywall-phone-field'),
                             controller: phoneController,
                             keyboardType: TextInputType.phone,
                             enabled: !busy,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText:
                                   'Country code included, e.g. +919876543210',
+                              errorText: phoneErrorText,
+                              errorStyle: AppTextStyles.caption.copyWith(
+                                color: AppColors.error,
+                              ),
                             ),
                           ),
                         ],
@@ -233,6 +240,8 @@ class PaywallContent extends StatelessWidget {
                             style: AppTextStyles.body.copyWith(
                               color: phase == PaywallUiPhase.success
                                   ? AppColors.success
+                                  : phase == PaywallUiPhase.error
+                                  ? AppColors.error
                                   : AppColors.headingOf(context),
                             ),
                           ),

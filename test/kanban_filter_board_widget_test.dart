@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/kanban_board.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_kanban_board.dart';
@@ -57,7 +58,13 @@ class _FilterableTasksHarnessState extends State<_FilterableTasksHarness> {
             TaskStatusFilterChips(
               selected: _filter,
               tasks: widget.tasks,
-              onSelected: (filter) => setState(() => _filter = filter),
+              onSelected: (filter) => setState(() {
+                _filter = filter;
+                // Mirror tasks screens: leave Overdue clears the empty hint.
+                if (filter != TaskListFilter.overdue) {
+                  _snackbar = null;
+                }
+              }),
             ),
             if (_snackbar != null)
               Text(key: const Key('overdue-empty-hint'), _snackbar!),
@@ -252,6 +259,96 @@ void main() {
     expect(find.byKey(const Key('overdue-empty-hint')), findsOneWidget);
     expect(find.byKey(const Key('kanban-card-a')), findsOneWidget);
     expect(find.byKey(const Key('kanban-card-b')), findsOneWidget);
+  });
+
+  testWidgets('tapping All clears the No overdue tasks hint', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final noOverdue = [
+      _task('a', TaskStatus.created, dueDate: today),
+      _task('b', TaskStatus.completed, dueDate: yesterday),
+    ];
+    await tester.pumpWidget(_FilterableTasksHarness(tasks: noOverdue));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('Overdue ·'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('overdue-empty-hint')), findsOneWidget);
+    expect(find.text('No overdue tasks'), findsOneWidget);
+
+    await tester.tap(find.textContaining('All ·'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('overdue-empty-hint')), findsNothing);
+    expect(find.text('No overdue tasks'), findsNothing);
+  });
+
+  testWidgets(
+    'Open scrolls to In Progress when that is the first open column with cards',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final onlyProgress = [
+        _task('progress-only', TaskStatus.inProgress),
+        _task('done', TaskStatus.completed),
+      ];
+      await tester.pumpWidget(_FilterableTasksHarness(tasks: onlyProgress));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.textContaining('Open ·'));
+      await tester.tap(find.textContaining('Open ·'));
+      await tester.pumpAndSettle();
+
+      expect(_columnHighlighted(tester, TaskStatus.created), isTrue);
+      expect(_columnHighlighted(tester, TaskStatus.started), isTrue);
+      expect(_columnHighlighted(tester, TaskStatus.inProgress), isTrue);
+      expect(_columnHighlighted(tester, TaskStatus.completed), isFalse);
+
+      final progressRect = tester.getRect(_column(TaskStatus.inProgress));
+      expect(progressRect.left < 360, isTrue);
+      expect(progressRect.left >= 0, isTrue);
+    },
+  );
+
+  testWidgets('Kanban column lists reserve FAB-height bottom padding', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () {},
+            label: const Text('Create Task'),
+          ),
+          body: TaskKanbanBoard(
+            tasks: [
+              for (var i = 0; i < 8; i++) _task('card-$i', TaskStatus.created),
+            ],
+            canMove: (_) => true,
+            onOpen: (_) {},
+            onMove: (_, _) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final listViews = tester.widgetList<ListView>(
+      find.descendant(
+        of: _column(TaskStatus.created),
+        matching: find.byType(ListView),
+      ),
+    );
+    expect(listViews, isNotEmpty);
+    final padding = listViews.first.padding!.resolve(TextDirection.ltr);
+    expect(
+      padding.bottom,
+      greaterThanOrEqualTo(AppHeights.fabHeight + AppSpacing.md),
+    );
   });
 
   testWidgets('List view still filters; chip selection persists across views', (

@@ -36,14 +36,58 @@ void main() {
       );
     });
 
-    test('Open highlights Created/Started/In Progress', () {
-      expect(KanbanFocus.highlightedColumns(TaskListFilter.open), {
-        TaskStatus.created,
-        TaskStatus.started,
-        TaskStatus.inProgress,
-      });
+    test(
+      'Open highlights Created/Started/In Progress via shared predicate',
+      () {
+        expect(KanbanFocus.highlightedColumns(TaskListFilter.open), {
+          TaskStatus.created,
+          TaskStatus.started,
+          TaskStatus.inProgress,
+        });
+        expect(
+          KanbanFocus.highlightedColumns(TaskListFilter.open),
+          TaskOpenPredicate.openColumns,
+        );
+        for (final status in KanbanFocus.highlightedColumns(
+          TaskListFilter.open,
+        )) {
+          expect(TaskOpenPredicate.matchesStatus(status), isTrue);
+        }
+        expect(TaskOpenPredicate.matchesStatus(TaskStatus.completed), isFalse);
+        expect(TaskOpenPredicate.matchesStatus(TaskStatus.closed), isFalse);
+        expect(
+          KanbanFocus.scrollTarget(
+            filter: TaskListFilter.open,
+            tasks: const [],
+          ),
+          TaskStatus.created,
+        );
+      },
+    );
+
+    test('Open scrolls to first open column that has cards', () {
       expect(
-        KanbanFocus.scrollTarget(filter: TaskListFilter.open, tasks: const []),
+        KanbanFocus.scrollTarget(
+          filter: TaskListFilter.open,
+          tasks: [_task('only-progress', TaskStatus.inProgress)],
+        ),
+        TaskStatus.inProgress,
+      );
+      expect(
+        KanbanFocus.scrollTarget(
+          filter: TaskListFilter.open,
+          tasks: [
+            _task('started', TaskStatus.started),
+            _task('progress', TaskStatus.inProgress),
+          ],
+        ),
+        TaskStatus.started,
+      );
+      expect(
+        KanbanFocus.scrollTarget(
+          filter: TaskListFilter.open,
+          tasks: [_task('done', TaskStatus.completed)],
+        ),
         TaskStatus.created,
       );
     });
