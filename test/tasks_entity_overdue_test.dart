@@ -18,22 +18,44 @@ TasksEntity _task({TaskStatus status = TaskStatus.created, DateTime? dueDate}) {
 
 void main() {
   group('TasksEntity.isOverdue', () {
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
+    final yesterday = today.subtract(const Duration(days: 1));
+
     test('is false when due today for an open task', () {
-      final today = DateTime.now();
       expect(_task(dueDate: today).isOverdue, isFalse);
     });
 
     test('is true when due before today and not finished', () {
-      final yesterday = DateTime.now().subtract(const Duration(days: 1));
       expect(_task(dueDate: yesterday).isOverdue, isTrue);
     });
 
     test('is false when completed even if due date passed', () {
-      final yesterday = DateTime.now().subtract(const Duration(days: 3));
       expect(
         _task(status: TaskStatus.completed, dueDate: yesterday).isOverdue,
         isFalse,
       );
+    });
+
+    test('is false when legacy Closed even if due date passed', () {
+      expect(
+        _task(status: TaskStatus.closed, dueDate: yesterday).isOverdue,
+        isFalse,
+      );
+    });
+
+    test('compares UTC-stored due dates on the local calendar day', () {
+      // Midnight local yesterday encoded as UTC must still count as overdue.
+      final localYesterday = yesterday;
+      final asUtc = DateTime.utc(
+        localYesterday.year,
+        localYesterday.month,
+        localYesterday.day,
+      );
+      expect(_task(dueDate: asUtc).isOverdue, isTrue);
     });
   });
 }

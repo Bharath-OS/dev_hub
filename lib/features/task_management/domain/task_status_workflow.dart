@@ -5,7 +5,8 @@ import 'package:dev_hub/features/task_management/params/issue_params.dart';
 ///
 /// Manual path: Created → Started or In Progress → Completed.
 /// GitHub path: a linked pull request moves the task to In Progress, and a
-/// merge moves it to Closed. Those webhook writes do not go through this class.
+/// merge or issue close moves it to Completed. Legacy Firestore `closed`
+/// values are still read and treated like Completed in the UI.
 class TaskStatusWorkflow {
   TaskStatusWorkflow._();
 
@@ -22,7 +23,8 @@ class TaskStatusWorkflow {
       TaskStatus.created,
     },
     TaskStatus.completed: {TaskStatus.started},
-    TaskStatus.closed: {TaskStatus.inProgress},
+    // Legacy Closed reopens the same way as Completed.
+    TaskStatus.closed: {TaskStatus.started},
   };
 
   static bool isFinished(TaskStatus status) {
@@ -50,17 +52,18 @@ class TaskStatusWorkflow {
       TaskStatus.started => TaskStatus.completed,
       TaskStatus.inProgress => TaskStatus.completed,
       TaskStatus.completed => TaskStatus.started,
-      TaskStatus.closed => TaskStatus.inProgress,
+      TaskStatus.closed => TaskStatus.started,
     };
   }
 
+  /// UI label — legacy Closed displays as Completed (no Closed section).
   static String label(TaskStatus status) {
     return switch (status) {
       TaskStatus.created => 'Created',
       TaskStatus.started => 'Started',
       TaskStatus.inProgress => 'In Progress',
       TaskStatus.completed => 'Completed',
-      TaskStatus.closed => 'Closed',
+      TaskStatus.closed => 'Completed',
     };
   }
 
@@ -75,7 +78,7 @@ class TaskStatusWorkflow {
       (TaskStatus.inProgress, TaskStatus.created) => 'Move to Created',
       (TaskStatus.inProgress, TaskStatus.started) => 'Mark started',
       (TaskStatus.completed, TaskStatus.started) => 'Reopen',
-      (TaskStatus.closed, TaskStatus.inProgress) => 'Reopen',
+      (TaskStatus.closed, TaskStatus.started) => 'Reopen',
       _ => 'Update status',
     };
   }

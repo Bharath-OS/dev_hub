@@ -20,7 +20,8 @@ def build_issue_task_patch(
     new_state: str | None = None
 
     if action == "closed":
-        new_state = "closed"
+        # Completed (not legacy Closed) so Kanban/filter chips stay aligned.
+        new_state = "completed"
         message = f"closed issue #{number} on GitHub"
     elif action == "reopened":
         new_state = "open"

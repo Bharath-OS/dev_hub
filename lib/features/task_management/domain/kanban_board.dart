@@ -38,12 +38,12 @@ class KanbanMoveResult {
   }
 }
 
-/// Groups tasks into the current status columns and applies the same
-/// move rules as [TaskStatusWorkflow].
+/// Groups tasks into Kanban columns and applies the same move rules as
+/// [TaskStatusWorkflow].
 ///
 /// Manual path: Created → Started or In Progress → Completed.
-/// GitHub path: a linked pull request moves the task to In Progress, and a
-/// merge moves it to Closed. The board does not set Closed by drag.
+/// Legacy Firestore `closed` values display in the Completed column. The board
+/// never offers Closed as a drag target.
 class KanbanBoard {
   KanbanBoard._();
 
@@ -52,11 +52,18 @@ class KanbanBoard {
     TaskStatus.started,
     TaskStatus.inProgress,
     TaskStatus.completed,
-    TaskStatus.closed,
   ];
 
+  /// Maps a stored status onto the column that should show it.
+  ///
+  /// Legacy `closed` docs share the Completed column so filter chips, counts,
+  /// and the board stay aligned.
+  static TaskStatus columnFor(TaskStatus status) {
+    return status == TaskStatus.closed ? TaskStatus.completed : status;
+  }
+
   static String columnLabel(TaskStatus status) {
-    return TaskStatusWorkflow.label(status);
+    return TaskStatusWorkflow.label(columnFor(status));
   }
 
   static Map<TaskStatus, List<TasksEntity>> group(List<TasksEntity> tasks) {
@@ -64,7 +71,8 @@ class KanbanBoard {
       for (final status in columns) status: <TasksEntity>[],
     };
     for (final task in tasks) {
-      grouped[task.status]?.add(task);
+      final column = columnFor(task.status);
+      grouped[column]?.add(task);
     }
     return grouped;
   }
@@ -73,13 +81,15 @@ class KanbanBoard {
     required TasksEntity task,
     required TaskStatus target,
   }) {
-    if (task.status == target) {
+    if (target == TaskStatus.closed) {
+      return KanbanMoveResult.rejected('Use Completed instead of Closed.');
+    }
+    if (columnFor(task.status) == columnFor(target) && task.status != target) {
+      // Legacy Closed already displays as Completed — treat as no-op.
       return KanbanMoveResult.ignored();
     }
-    if (target == TaskStatus.closed) {
-      return KanbanMoveResult.rejected(
-        'Closed is set when the linked pull request is merged.',
-      );
+    if (task.status == target) {
+      return KanbanMoveResult.ignored();
     }
     if (!TaskStatusWorkflow.canTransition(task.status, target)) {
       return KanbanMoveResult.rejected(

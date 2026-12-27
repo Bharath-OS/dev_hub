@@ -231,7 +231,8 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   Widget build(BuildContext context) {
     final tasksState = ref.watch(tasksProvider(_tasksKey));
     final teamName = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
-    final filtered = applyTaskFilters(
+    // List view filters; Kanban keeps every task and scroll-highlights instead.
+    final listFiltered = applyTaskFilters(
       tasks: tasksState.tasks,
       statusFilter: _filter,
     );
@@ -368,7 +369,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                 child: RefreshIndicator(
                   color: AppColors.primary,
                   onRefresh: _refresh,
-                  child: _buildBody(tasksState, filtered),
+                  child: _buildBody(tasksState, listFiltered),
                 ),
               ),
             ],
@@ -385,7 +386,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     );
   }
 
-  Widget _buildBody(TasksState tasksState, List<TasksEntity> filtered) {
+  Widget _buildBody(TasksState tasksState, List<TasksEntity> listFiltered) {
     if (tasksState.isLoading && tasksState.tasks.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
@@ -415,62 +416,17 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       );
     }
 
-    if (filtered.isEmpty) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(height: MediaQuery.of(context).size.height * 0.2),
-          Center(
-            child: Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: AppColors.primaryFixed,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.assignment_outlined,
-                size: 36,
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            tasksState.tasks.isEmpty ? 'No tasks yet' : 'No matching tasks',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.title.copyWith(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.headingOf(context),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            tasksState.tasks.isEmpty
-                ? 'Create a task to track work for this team.'
-                : 'Try a different filter.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.mutedOf(context),
-            ),
-          ),
-        ],
-      );
-    }
-
     final actor = _actor();
     final workspace = _workspace();
     final members = _members();
 
     if (_boardView) {
+      if (tasksState.tasks.isEmpty) {
+        return _emptyTasksBody(
+          title: 'No tasks yet',
+          subtitle: 'Create a task to track work for this team.',
+        );
+      }
       return LayoutBuilder(
         builder: (context, constraints) {
           return SingleChildScrollView(
@@ -478,7 +434,8 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             child: SizedBox(
               height: constraints.maxHeight,
               child: TaskKanbanBoard(
-                tasks: filtered,
+                tasks: tasksState.tasks,
+                focusFilter: _filter,
                 canMove: (task) => AccessControl.canTransitionTaskStatus(
                   task: task,
                   team: widget.team,
@@ -496,10 +453,26 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                     color: AppColors.error,
                   );
                 },
+                onOverdueEmpty: () {
+                  CustomSnackBar.show(
+                    context: context,
+                    message: 'No overdue tasks',
+                    color: AppColors.info,
+                  );
+                },
               ),
             ),
           );
         },
+      );
+    }
+
+    if (listFiltered.isEmpty) {
+      return _emptyTasksBody(
+        title: tasksState.tasks.isEmpty ? 'No tasks yet' : 'No matching tasks',
+        subtitle: tasksState.tasks.isEmpty
+            ? 'Create a task to track work for this team.'
+            : 'Try a different filter.',
       );
     }
 
@@ -513,10 +486,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         AppSpacing.md,
         100,
       ),
-      itemCount: filtered.length,
+      itemCount: listFiltered.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
       itemBuilder: (context, index) {
-        final task = filtered[index];
+        final task = listFiltered[index];
         final canEdit = AccessControl.canEditOrCompleteTask(
           task: task,
           team: widget.team,
@@ -552,6 +525,55 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           onDelete: canDelete ? () => _confirmDeleteTask(task) : null,
         );
       },
+    );
+  }
+
+  Widget _emptyTasksBody({required String title, required String subtitle}) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: MediaQuery.of(context).size.height * 0.2),
+        Center(
+          child: Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: AppColors.primaryFixed,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.assignment_outlined,
+              size: 36,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.title.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: AppColors.headingOf(context),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.caption.copyWith(
+            color: AppColors.mutedOf(context),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -37,6 +37,10 @@ def test_issue_reopened_detection():
         before_data={"state": "closed"},
         after_data={"state": "open"},
     )
+    assert should_notify_issue_reopened(
+        before_data={"state": "completed"},
+        after_data={"state": "open"},
+    )
     assert not should_notify_issue_reopened(
         before_data={"state": "in_progress"},
         after_data={"state": "open"},
@@ -55,6 +59,14 @@ def test_task_completed_skipped_when_closed_via_pr_merge():
     assert should_notify_task_completed(
         before_data={"state": "in_progress"},
         after_data={"state": "closed"},
+    )
+    assert should_notify_task_completed(
+        before_data={"state": "in_progress"},
+        after_data={"state": "completed"},
+    )
+    assert not should_notify_task_completed(
+        before_data={"state": "completed"},
+        after_data={"state": "completed"},
     )
 
 
