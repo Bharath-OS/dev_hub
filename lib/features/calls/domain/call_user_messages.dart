@@ -22,6 +22,14 @@ abstract final class CallUserMessages {
       'Could not load your teams. Check your connection and try again.';
   static const pushOpenFailed =
       "Couldn't open the incoming call. Try again from Calls.";
+  static const callEnded = 'This call has ended';
+  static const teamsPartialLoadFailed =
+      "Couldn't load some teams. Pull to refresh or tap Retry.";
+  static const startFailed =
+      'Could not start the call. Check your connection and try again.';
+  static const startServiceFailed = 'Could not start the call. Try again.';
+  static const startPermissionFailed =
+      'You do not have permission to start this call.';
 
   /// Maps Cloud Functions failures by [FirebaseFunctionsException.code] only.
   static String joinFailure(Object error) {
@@ -33,5 +41,22 @@ abstract final class CallUserMessages {
       };
     }
     return joinFailed;
+  }
+
+  /// Maps start_team_call Cloud Functions failures by code (never raw message).
+  static String startFailure(Object error) {
+    if (error is FirebaseFunctionsException) {
+      return switch (error.code) {
+        'unavailable' || 'deadline-exceeded' || 'resource-exhausted' =>
+          startFailed,
+        'permission-denied' || 'unauthenticated' => startPermissionFailed,
+        'not-found' =>
+          'That team or teammate could not be found. Try again.',
+        'invalid-argument' || 'failed-precondition' =>
+          'Could not start the call. Check your selection and try again.',
+        _ => startServiceFailed,
+      };
+    }
+    return startServiceFailed;
   }
 }

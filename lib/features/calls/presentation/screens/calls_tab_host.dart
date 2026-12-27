@@ -24,6 +24,7 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
   Map<String, String> _teamLabels = const {};
   bool _loadingTeams = false;
   bool _teamsLoadFailed = false;
+  bool _teamsPartialFailure = false;
 
   String? get _participantUid {
     final auth = context.read<AuthBloc>().state;
@@ -63,6 +64,7 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
     setState(() {
       _loadingTeams = true;
       _teamsLoadFailed = false;
+      _teamsPartialFailure = false;
     });
 
     final getTeams = ref.read(getTeamsUseCaseProvider);
@@ -112,8 +114,10 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
       _teamKeys = keys;
       _teamLabels = labels;
       _loadingTeams = false;
-      // Only surface error when we got nothing useful.
+      // Full-screen error only when we got nothing useful.
       _teamsLoadFailed = anyFailure && keys.isEmpty;
+      // Non-blocking banner when some workspaces failed but others loaded.
+      _teamsPartialFailure = anyFailure && keys.isNotEmpty;
     });
   }
 
@@ -127,13 +131,54 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
       listener: (_, _) => _reloadTeams(),
       child: _teamsLoadFailed
           ? _TeamsLoadError(onRetry: _reloadTeams)
-          : CallsTabScreen(
-              participantUid: _participantUid ?? '',
-              teamHistoryKeys: _loadingTeams && _teamKeys.isEmpty
-                  ? const []
-                  : _teamKeys,
-              teamLabels: _teamLabels,
+          : Column(
+              children: [
+                if (_teamsPartialFailure)
+                  _TeamsPartialFailureBanner(onRetry: _reloadTeams),
+                Expanded(
+                  child: CallsTabScreen(
+                    participantUid: _participantUid ?? '',
+                    teamHistoryKeys: _loadingTeams && _teamKeys.isEmpty
+                        ? const []
+                        : _teamKeys,
+                    teamLabels: _teamLabels,
+                  ),
+                ),
+              ],
             ),
+    );
+  }
+}
+
+class _TeamsPartialFailureBanner extends StatelessWidget {
+  const _TeamsPartialFailureBanner({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.errorContainer,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  CallUserMessages.teamsPartialLoadFailed,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
+                ),
+              ),
+              TextButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

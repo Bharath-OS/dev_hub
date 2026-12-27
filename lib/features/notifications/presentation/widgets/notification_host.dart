@@ -77,6 +77,14 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
           message: CallUserMessages.pushOpenFailed,
         );
       },
+      onIncomingCallMissing: () {
+        if (!mounted) return;
+        showAppSnackBar(
+          context: context,
+          message: CallUserMessages.callEnded,
+          kind: AppSnackKind.info,
+        );
+      },
     );
     coordinator.bindDispatcher(dispatcher);
     coordinator.start();

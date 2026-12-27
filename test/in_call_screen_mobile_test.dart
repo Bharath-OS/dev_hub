@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/core/config/agora_config.dart';
@@ -279,4 +277,36 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'Agora-not-configured marks join finished (error UI, not stuck joining)',
+    (tester) async {
+      if (AgoraConfig.isConfigured) {
+        markTestSkipped('AGORA_APP_ID is set for this test run');
+      }
+      addTearDown(tester.view.resetPhysicalSize);
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+
+      await tester.pumpWidget(
+        _wrap(
+          auth: auth,
+          overrides: _baseOverrides(
+            engine: MockCallEngine(),
+            repo: repo,
+            token: _FakeAgoraTokenDatasource(requiresConfiguredAppId: true),
+          ),
+          child: InCallScreen(call: _voiceCall(), localFirebaseUid: 'local-uid'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Early Agora return used to skip _joinFinished; error UI proves the
+      // try/finally path completed (joining spinner is gone).
+      expect(find.textContaining('Agora App ID'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('End'), findsOneWidget);
+    },
+  );
+
 }

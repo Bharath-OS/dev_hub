@@ -24,6 +24,9 @@ class MockCallEngine implements CallEngine {
   bool _disposed = false;
   final Set<int> _remoteUids = <int>{};
 
+  /// When set, [joinChannel] waits until this completes (cancel-during-join tests).
+  Completer<void>? joinGate;
+
   @override
   Stream<CallConnectionQuality> get connectionQuality => _quality.stream;
 
@@ -93,6 +96,8 @@ class MockCallEngine implements CallEngine {
     required CallMediaType mediaType,
     required String appId,
   }) async {
+    final gate = joinGate;
+    if (gate != null) await gate.future;
     joinCount++;
     _left = false;
     _quality.add(CallConnectionQuality.good);

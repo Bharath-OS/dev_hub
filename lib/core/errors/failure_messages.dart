@@ -4,10 +4,26 @@ import 'package:flutter/foundation.dart';
 
 const kGenericFailureMessage = 'Something went wrong. Please try again.';
 
+/// True for offline write timeouts / unavailable network so optimistic UI can
+/// keep the local value and snackbars can prefer the "will sync" copy.
+bool isOfflineSyncError(Object? error) {
+  if (error is OfflineSyncFailure) return true;
+  if (error is FirebaseException) {
+    switch (error.code) {
+      case 'unavailable':
+      case 'deadline-exceeded':
+      case 'network-request-failed':
+        return true;
+    }
+  }
+  final mapped = failureMessage(error);
+  return mapped == OfflineSyncFailure().message;
+}
+
 /// Maps [Failure]s and platform errors to short, human-readable copy.
 /// Never returns stack traces, Firebase dumps, or unrecognized raw text.
 ///
-/// Compatible with PR #65 error-feedback helpers.
+/// Compatible with PR #65 error-feedback helpers (same entrypoint + fallback).
 String failureMessage(
   Object? error, {
   String fallback = kGenericFailureMessage,

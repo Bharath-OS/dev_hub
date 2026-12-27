@@ -1,12 +1,17 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/errors/failures.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppSnackKind { error, success, info }
 
-/// Shared in-app feedback. Prefer [showAppError] / [showAppSuccess] over
-/// ad-hoc [SnackBar]s. Compatible with PR #65 error-feedback helpers.
+/// Shared, reusable in-app feedback. Prefer [showAppError] / [showAppSuccess]
+/// over ad-hoc [SnackBar]s so contrast and copy stay consistent.
+///
+/// Signature aligned with PR #65 (`cursor/error-feedback-99b2`): [showAppError]
+/// has no `messenger` param. Surviving-pop call sites use
+/// [showAppFeedbackOnMessenger].
 void showAppSnackBar({
   required String message,
   required BuildContext context,
@@ -16,17 +21,18 @@ void showAppSnackBar({
   showAppFeedback(context, message, kind: kind, replaceCurrent: replaceCurrent);
 }
 
-/// Shows mapped, user-facing error copy for any [Failure] / platform error.
+/// Shows a mapped, user-facing error for any [Failure] / platform error.
 ///
 /// [message] overrides mapped copy when non-empty (use only for already
-/// friendly strings). Raw errors are logged inside [failureMessage].
+/// friendly strings), except when [error] is an offline write timeout —
+/// then the offline "will sync" copy always wins so call sites with fixed
+/// action text stay consistent.
 void showAppError(
   BuildContext context,
   Object? error, {
   String fallback = kGenericFailureMessage,
   String? message,
   bool replaceCurrent = true,
-  ScaffoldMessengerState? messenger,
 }) {
   final mapped = failureMessage(error, fallback: fallback);
   final offline = OfflineSyncFailure().message;
@@ -40,10 +46,10 @@ void showAppError(
     text,
     kind: AppSnackKind.error,
     replaceCurrent: replaceCurrent,
-    messenger: messenger,
   );
 }
 
+/// Confirms a successful action when the UI would otherwise stay silent.
 void showAppSuccess(
   BuildContext context,
   String message, {
@@ -57,42 +63,61 @@ void showAppSuccess(
   );
 }
 
+/// Canonical snackbar with [AppColors] + [AppTextStyles] only.
+///
+/// Signature matches PR #65 (`showAppFeedback(context, message, {kind})`).
 void showAppFeedback(
   BuildContext context,
   String message, {
   AppSnackKind kind = AppSnackKind.info,
   bool replaceCurrent = true,
-  ScaffoldMessengerState? messenger,
 }) {
   final trimmed = message.trim();
-  if (trimmed.isEmpty) return;
-  if (messenger == null && !context.mounted) return;
+  if (trimmed.isEmpty || !context.mounted) return;
+  showAppFeedbackOnMessenger(
+    ScaffoldMessenger.of(context),
+    trimmed,
+    kind: kind,
+    replaceCurrent: replaceCurrent,
+  );
+}
 
-  final target = messenger ?? ScaffoldMessenger.of(context);
+/// Shows feedback on a captured [ScaffoldMessengerState] (e.g. after route pop).
+/// Additive helper for call screens; not required by PR #65.
+void showAppFeedbackOnMessenger(
+  ScaffoldMessengerState messenger,
+  String message, {
+  AppSnackKind kind = AppSnackKind.info,
+  bool replaceCurrent = true,
+}) {
+  final trimmed = message.trim();
+  if (trimmed.isEmpty || !messenger.mounted) return;
+
+  final Color background;
+  final Color foreground;
+  switch (kind) {
+    case AppSnackKind.error:
+      background = AppColors.error;
+      foreground = AppColors.onError;
+    case AppSnackKind.success:
+      background = AppColors.success;
+      foreground = AppColors.onSuccess;
+    case AppSnackKind.info:
+      background = AppColors.info;
+      foreground = AppColors.onInfo;
+  }
+
   if (replaceCurrent) {
-    target.removeCurrentSnackBar();
+    messenger.removeCurrentSnackBar();
   }
-  Color? background;
-  TextStyle? style;
-  if (messenger == null || context.mounted) {
-    final scheme = Theme.of(context).colorScheme;
-    background = switch (kind) {
-      AppSnackKind.error => scheme.error,
-      AppSnackKind.success => scheme.primary,
-      AppSnackKind.info => null,
-    };
-    style = kind == AppSnackKind.info
-        ? null
-        : TextStyle(
-            color: kind == AppSnackKind.error
-                ? scheme.onError
-                : scheme.onPrimary,
-          );
-  }
-  target.showSnackBar(
+  messenger.showSnackBar(
     SnackBar(
       backgroundColor: background,
-      content: Text(trimmed, style: style),
+      behavior: SnackBarBehavior.floating,
+      content: Text(
+        trimmed,
+        style: AppTextStyles.bodyCompact.copyWith(color: foreground),
+      ),
     ),
   );
 }
@@ -100,13 +125,5 @@ void showAppFeedback(
 bool _isOfflineWriteFeedback(Object? error, String mapped) {
   if (error is OfflineSyncFailure) return true;
   if (mapped == OfflineSyncFailure().message) return true;
-  if (error is FirebaseException) {
-    switch (error.code) {
-      case 'unavailable':
-      case 'deadline-exceeded':
-      case 'network-request-failed':
-        return true;
-    }
-  }
   return false;
 }

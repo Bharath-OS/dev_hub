@@ -108,6 +108,44 @@ void main() {
     expect(find.text('incoming'), findsOneWidget);
   });
 
+  testWidgets('releases claim and reports ended when call doc is missing', (
+    tester,
+  ) async {
+    final claimed = <String>[];
+    final released = <String>[];
+    var missing = false;
+    final router = GoRouter(
+      initialLocation: AppRoutePaths.homeWorkspaces,
+      routes: [
+        GoRoute(
+          path: AppRoutePaths.homeWorkspaces,
+          builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await GoRouterNotificationRouteDispatcher(
+      router: router,
+      resolver: _DelayedCallResolver(onLoad: () async => null),
+      firebaseUid: 'uid-1',
+      onIncomingCallClaimed: claimed.add,
+      onIncomingCallClaimReleased: released.add,
+      onIncomingCallMissing: () => missing = true,
+    ).dispatch(
+      const IncomingCallNotificationIntent(
+        workspaceId: 'ws',
+        teamId: '1',
+        callId: 'call-gone',
+      ),
+    );
+
+    expect(claimed, ['call-gone']);
+    expect(released, ['call-gone']);
+    expect(missing, isTrue);
+    expect(find.text('home'), findsOneWidget);
+  });
+
   testWidgets('releases claim and reports error when call load throws', (
     tester,
   ) async {

@@ -17,6 +17,7 @@ class GoRouterNotificationRouteDispatcher
     this.onIncomingCallClaimed,
     this.onIncomingCallClaimReleased,
     this.onIncomingCallOpenFailed,
+    this.onIncomingCallMissing,
   });
 
   final GoRouter router;
@@ -34,6 +35,9 @@ class GoRouterNotificationRouteDispatcher
 
   /// Surface load failures after releasing the claim.
   final void Function(Object error)? onIncomingCallOpenFailed;
+
+  /// Call doc missing (ended / deleted) after releasing the claim.
+  final void Function()? onIncomingCallMissing;
 
   @override
   Future<void> dispatch(NotificationRouteIntent intent) async {
@@ -98,6 +102,7 @@ class GoRouterNotificationRouteDispatcher
       );
       if (call == null) {
         onIncomingCallClaimReleased?.call(callId);
+        onIncomingCallMissing?.call();
         return;
       }
       unawaited(

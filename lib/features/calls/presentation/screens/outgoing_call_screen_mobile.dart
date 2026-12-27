@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:dev_hub/core/config/agora_config.dart';
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
@@ -304,8 +306,8 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
               Text(
                 _previewError!,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
+                style: AppTextStyles.bodyCompact.copyWith(
+                  color: AppColors.error,
                 ),
               ),
             ],
@@ -383,13 +385,14 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     } catch (e) {
       debugPrint('Outgoing cancel write failed (hidden raw): $e');
       _clearOccupation();
-      if (mounted) {
-        showAppError(
-          context,
-          e,
-          message: CallUserMessages.cancelFailed,
-          messenger: messenger,
+      if (messenger != null) {
+        showAppFeedbackOnMessenger(
+          messenger,
+          CallUserMessages.cancelFailed,
+          kind: AppSnackKind.error,
         );
+      } else if (mounted) {
+        showAppError(context, e, message: CallUserMessages.cancelFailed);
       }
       _popOnce();
       return;

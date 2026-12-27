@@ -36,4 +36,31 @@ void main() {
       CallUserMessages.joinFailed,
     );
   });
+
+  test('maps start_team_call FirebaseFunctionsException by code only', () {
+    expect(
+      CallUserMessages.startFailure(
+        FirebaseFunctionsException(
+          code: 'unavailable',
+          message: 'raw Cloud Functions dump that must not appear',
+        ),
+      ),
+      CallUserMessages.startFailed,
+    );
+    expect(
+      CallUserMessages.startFailure(
+        FirebaseFunctionsException(
+          code: 'permission-denied',
+          message: 'INTERNAL_TRACE',
+        ),
+      ),
+      CallUserMessages.startPermissionFailed,
+    );
+    expect(
+      CallUserMessages.startFailure(
+        FirebaseFunctionsException(code: 'internal', message: 'boom'),
+      ),
+      CallUserMessages.startServiceFailed,
+    );
+  });
 }

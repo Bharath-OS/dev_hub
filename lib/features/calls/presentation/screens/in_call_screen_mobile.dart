@@ -15,6 +15,7 @@ import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/calls/domain/in_call_join_guard.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,10 +43,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   Duration _elapsed = Duration.zero;
   String? _error;
   bool _joining = true;
-  bool _joinFinished = false;
   bool _tearingDown = false;
-  CallEndReason? _endAfterJoin;
-  bool _listenLostAfterJoin = false;
+  final InCallJoinGuard _joinGuard = InCallJoinGuard();
   StreamSubscription<int?>? _remoteUidSub;
   StreamSubscription<CallRemoteOfflineEvent>? _remoteOfflineSub;
   bool _sawRemoteUser = false;
@@ -111,19 +110,20 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   Future<void> _joinRtc() async {
     final tokenDatasource = ref.read(agoraTokenDatasourceProvider);
-
-    if (tokenDatasource.requiresConfiguredAppId && !AgoraConfig.isConfigured) {
-      setState(() {
-        _error = CallUserMessages.agoraNotConfigured;
-        _joining = false;
-      });
-      return;
-    }
-
     final controller = ref.read(callSessionControllerProvider);
-    final rtcUid = agoraUidFromFirebaseAuth(widget.localFirebaseUid);
 
     try {
+      if (tokenDatasource.requiresConfiguredAppId && !AgoraConfig.isConfigured) {
+        if (mounted) {
+          setState(() {
+            _error = CallUserMessages.agoraNotConfigured;
+            _joining = false;
+          });
+        }
+        return;
+      }
+
+      final rtcUid = agoraUidFromFirebaseAuth(widget.localFirebaseUid);
       final tokenResult = await tokenDatasource.fetchRtcToken(
         channelName: widget.call.channelName,
         uid: rtcUid,
@@ -139,6 +139,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
             ? tokenResult.appId
             : AgoraConfig.appId,
       );
+      // End tapped while join was in flight — leave immediately.
+      if (_joinGuard.shouldLeaveImmediatelyAfterJoin) {
+        try {
+          await controller.end();
+        } catch (_) {}
+        return;
+      }
       final startedAt = widget.call.answeredAt ?? DateTime.now();
       _elapsed = DateTime.now().difference(startedAt);
       if (_elapsed.isNegative) _elapsed = Duration.zero;
@@ -151,17 +158,22 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       });
     } catch (e) {
       debugPrint('Call join failed (hidden raw): $e');
-      if (mounted && _endAfterJoin == null && !_listenLostAfterJoin) {
+      if (mounted &&
+          !_joinGuard.joinCancelled &&
+          _joinGuard.endAfterJoin == null &&
+          !_joinGuard.listenLostAfterJoin) {
         setState(() => _error = CallUserMessages.joinFailure(e));
       }
     } finally {
-      _joinFinished = true;
+      _joinGuard.markJoinFinished();
       if (mounted && _joining) setState(() => _joining = false);
-      // Terminal / listen loss while join was in flight — leave then close.
-      if (_listenLostAfterJoin) {
+      if (_joinGuard.shouldCloseForListenLost) {
         unawaited(_closeForListenLost());
-      } else if (_endAfterJoin != null) {
-        unawaited(_closeForRemote(_endAfterJoin!));
+      } else if (_joinGuard.shouldCloseForRemoteEnd) {
+        final reason = _joinGuard.endAfterJoin;
+        if (reason is CallEndReason) {
+          unawaited(_closeForRemote(reason));
+        }
       }
     }
   }
@@ -279,8 +291,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         if (_tearingDown) return;
         // Avoid spam if the provider keeps re-emitting the same error.
         if (prev?.hasError ?? false) return;
-        if (!_joinFinished) {
-          _listenLostAfterJoin = true;
+        if (!_joinGuard.joinFinished) {
+          _joinGuard.markListenLostWhileJoining();
           return;
         }
         unawaited(_closeForListenLost());
@@ -290,8 +302,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       if (call == null) return;
       final reason = CallLifecycle.reasonForRemoteStatus(call.status);
       if (reason == null || _tearingDown) return;
-      if (!_joinFinished) {
-        _endAfterJoin = reason;
+      if (!_joinGuard.joinFinished) {
+        _joinGuard.markRemoteEndWhileJoining(reason);
         return;
       }
       unawaited(_closeForRemote(reason));
@@ -302,8 +314,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     if (pendingReason != null && !_tearingDown) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_tearingDown && mounted) {
-          if (!_joinFinished) {
-            _endAfterJoin = pendingReason;
+          if (!_joinGuard.joinFinished) {
+            _joinGuard.markRemoteEndWhileJoining(pendingReason);
             return;
           }
           unawaited(_closeForRemote(pendingReason));
@@ -471,6 +483,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   Future<void> _endCall() async {
     if (_tearingDown) return;
     _tearingDown = true;
+    _joinGuard.markJoinCancelled();
     _timer?.cancel();
     final messenger = ScaffoldMessenger.maybeOf(context);
     final controller = ref.read(callSessionControllerProvider);
