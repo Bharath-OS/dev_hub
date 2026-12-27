@@ -1,5 +1,9 @@
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/notifications/domain/notification_preferences.dart';
+import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/features/profile/data/profile_push_preferences_providers.dart';
+import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +85,39 @@ class _NotificationPreferencesSectionState
     }
   }
 
+  Future<void> _openSettings() async {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthenticatedState) return;
+
+    NotificationPreferences initial = NotificationPreferences(
+      pushEnabled: _pushEnabled ?? true,
+    );
+    try {
+      initial = await ref
+          .read(notificationPreferencesRepositoryProvider)
+          .load(auth.user.id);
+    } catch (_) {
+      // Fall back to the in-memory push value already shown on Profile.
+    }
+    if (!mounted) return;
+
+    await showNotificationPreferencesSheet(
+      context: context,
+      userId: auth.user.id,
+      initial: initial,
+    );
+    if (!mounted) return;
+    await _load();
+  }
+
+  BoxDecoration _cardDecoration(BuildContext context) {
+    return BoxDecoration(
+      color: AppColors.cardOf(context),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.borderOf(context)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -96,81 +133,44 @@ class _NotificationPreferencesSectionState
         const SizedBox(height: 12),
         Container(
           key: const ValueKey('profile-entry-settings'),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.borderOf(context)),
+          decoration: _cardDecoration(context),
+          child: ProfileTileItem(
+            icon: Icons.settings_outlined,
+            title: 'Settings',
+            subtitle: 'Notifications and account preferences',
+            onTap: _openSettings,
           ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.settings_outlined,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Settings',
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.headingOf(context),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Notifications and account preferences',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.mutedOf(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          key: const ValueKey('profile-entry-push-notifications'),
+          decoration: _cardDecoration(context),
+          child: Material(
+            color: AppColors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: SwitchListTile(
+              secondary: const Icon(
+                Icons.notifications_outlined,
+                color: AppColors.primary,
+              ),
+              title: Text(
+                'Push notifications',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.headingOf(context),
                 ),
               ),
-              Divider(height: 1, color: AppColors.borderOf(context)),
-              Material(
-                color: AppColors.transparent,
-                child: SwitchListTile(
-                  secondary: const Icon(
-                    Icons.notifications_outlined,
-                    color: AppColors.primary,
-                  ),
-                  title: Text(
-                    'Push notifications',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.headingOf(context),
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Workspace updates, mentions, and task activity',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedOf(context),
-                    ),
-                  ),
-                  value: _pushEnabled ?? true,
-                  onChanged: _loading || _saving ? null : _onChanged,
-                  activeThumbColor: AppColors.onPrimary,
-                  activeTrackColor: AppColors.primary,
+              subtitle: Text(
+                'Workspace updates, mentions, and task activity',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.mutedOf(context),
                 ),
               ),
-            ],
+              value: _pushEnabled ?? true,
+              onChanged: _loading || _saving ? null : _onChanged,
+              activeThumbColor: AppColors.onPrimary,
+              activeTrackColor: AppColors.primary,
+            ),
           ),
         ),
       ],

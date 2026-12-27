@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Main-shell AppBar action that opens notification preferences.
+///
+/// Always renders the bell so it stays discoverable on every shell tab and
+/// viewport width — including while auth is still restoring after a reload.
 class MainShellNotificationsHost extends ConsumerStatefulWidget {
   const MainShellNotificationsHost({super.key});
 
@@ -20,26 +23,16 @@ class _MainShellNotificationsHostState
   NotificationPreferences _prefs = const NotificationPreferences();
   String? _userId;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _maybeLoad();
-  }
-
-  void _maybeLoad() {
-    AuthBloc authBloc;
-    try {
-      authBloc = context.read<AuthBloc>();
-    } catch (_) {
+  void _syncUser(AuthState state) {
+    final user = state is AuthenticatedState ? state.user : null;
+    if (user == null) {
+      if (_userId != null) {
+        setState(() => _userId = null);
+      }
       return;
     }
-    final user = switch (authBloc.state) {
-      AuthenticatedState(:final user) => user,
-      _ => null,
-    };
-    if (user == null) return;
     if (_userId == user.id) return;
-    _userId = user.id;
+    setState(() => _userId = user.id);
     _load(user.id);
   }
 
@@ -47,7 +40,7 @@ class _MainShellNotificationsHostState
     final prefs = await ref
         .read(notificationPreferencesRepositoryProvider)
         .load(userId);
-    if (!mounted) return;
+    if (!mounted || _userId != userId) return;
     setState(() => _prefs = prefs);
     ref
         .read(pushNotificationCoordinatorProvider)
@@ -67,10 +60,23 @@ class _MainShellNotificationsHostState
 
   @override
   Widget build(BuildContext context) {
-    if (_userId == null) return const SizedBox.shrink();
-    return MainShellNotificationsEntryButton(
-      pushEnabled: _prefs.pushEnabled,
-      onOpenPreferences: _open,
+    return BlocConsumer<AuthBloc, AuthState>(
+      listener: (context, state) => _syncUser(state),
+      builder: (context, state) {
+        // Cover the initial state: listener does not fire for the first value.
+        final user = state is AuthenticatedState ? state.user : null;
+        if (user != null && _userId != user.id) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _syncUser(context.read<AuthBloc>().state);
+          });
+        }
+
+        return MainShellNotificationsEntryButton(
+          pushEnabled: _prefs.pushEnabled,
+          onOpenPreferences: user != null && _userId != null ? _open : null,
+        );
+      },
     );
   }
 }
