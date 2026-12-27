@@ -172,7 +172,9 @@ def _subscription_write(
         subscription["razorpayPlanId"] = razorpay_plan_id
     if period:
         subscription["period"] = period
-    _db().collection("Users").document(uid).set({"subscription": subscription}, merge=True)
+    _db().collection("Users").document(uid).set(
+        {"subscription": subscription}, merge=True
+    )
 
 
 def list_subscription_plans_handler(req: https_fn.CallableRequest) -> dict[str, Any]:
@@ -187,7 +189,9 @@ def list_subscription_plans_handler(req: https_fn.CallableRequest) -> dict[str, 
     return {"configured": True, "keyId": key_id, "plans": plans}
 
 
-def create_razorpay_subscription_handler(req: https_fn.CallableRequest) -> dict[str, Any]:
+def create_razorpay_subscription_handler(
+    req: https_fn.CallableRequest,
+) -> dict[str, Any]:
     if not req.auth or not req.auth.uid:
         raise https_fn.HttpsError(
             https_fn.FunctionsErrorCode.UNAUTHENTICATED,
@@ -278,6 +282,157 @@ def create_razorpay_subscription(req: https_fn.CallableRequest) -> dict[str, Any
     return create_razorpay_subscription_handler(req)
 
 
+def _stored_subscription(uid: str) -> dict[str, Any]:
+    snap = _db().collection("Users").document(uid).get()
+    if not snap.exists:
+        return {}
+    data = snap.to_dict() or {}
+    subscription = data.get("subscription")
+    return subscription if isinstance(subscription, dict) else {}
+
+
+def _fetch_razorpay_subscription(
+    subscription_id: str, *, key_id: str, key_secret: str
+) -> dict[str, Any]:
+    response = requests.get(
+        f"https://api.razorpay.com/v1/subscriptions/{subscription_id}",
+        auth=(key_id, key_secret),
+        timeout=30,
+    )
+    if response.status_code >= 400:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.INTERNAL,
+            "Could not verify subscription",
+        )
+    data = response.json()
+    if not isinstance(data, dict):
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.INTERNAL,
+            "Could not verify subscription",
+        )
+    return data
+
+
+def _verify_checkout_signature(
+    *,
+    payment_id: str,
+    subscription_id: str,
+    signature: str,
+    key_secret: str,
+) -> None:
+    expected = hmac.new(
+        key_secret.encode(),
+        f"{payment_id}|{subscription_id}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected, signature):
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            "Invalid payment signature",
+        )
+
+
+def _plan_status_from_razorpay(rz_status: str) -> tuple[str, str] | None:
+    """Map Razorpay subscription status → (plan, status). None = leave pending."""
+    status = rz_status.strip().lower()
+    if status in {"active", "authenticated"}:
+        return "pro", "active"
+    if status in {"cancelled", "halted"}:
+        return "free", "cancelled"
+    if status == "completed":
+        return "free", "expired"
+    return None
+
+
+def verify_razorpay_subscription_handler(
+    req: https_fn.CallableRequest,
+) -> dict[str, Any]:
+    if not req.auth or not req.auth.uid:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.UNAUTHENTICATED,
+            "Sign in required",
+        )
+
+    key_id, key_secret = _razorpay_keys()
+    if not key_id or not key_secret:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Payments not configured yet",
+        )
+
+    uid = req.auth.uid
+    data = req.data if isinstance(req.data, dict) else {}
+    payment_id = str(data.get("razorpay_payment_id") or "").strip()
+    client_subscription_id = str(data.get("razorpay_subscription_id") or "").strip()
+    signature = str(data.get("razorpay_signature") or "").strip()
+
+    stored = _stored_subscription(uid)
+    stored_subscription_id = str(stored.get("razorpaySubscriptionId") or "").strip()
+
+    # Prefer server-stored id for signature (Razorpay Subscriptions docs).
+    signature_subscription_id = stored_subscription_id or client_subscription_id
+    fetch_subscription_id = client_subscription_id or stored_subscription_id
+
+    if signature:
+        if not payment_id or not signature_subscription_id:
+            raise https_fn.HttpsError(
+                https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                "Payment details incomplete",
+            )
+        _verify_checkout_signature(
+            payment_id=payment_id,
+            subscription_id=signature_subscription_id,
+            signature=signature,
+            key_secret=key_secret,
+        )
+
+    if not fetch_subscription_id:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "No subscription to verify",
+        )
+
+    entity = _fetch_razorpay_subscription(
+        fetch_subscription_id, key_id=key_id, key_secret=key_secret
+    )
+    notes = entity.get("notes") or {}
+    note_uid = str(notes.get("firebaseUid") or "").strip()
+    if note_uid != uid:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+            "Subscription does not belong to this account",
+        )
+
+    sub_id = str(entity.get("id") or fetch_subscription_id).strip()
+    plan_id = str(entity.get("plan_id") or "").strip()
+    rz_status = str(entity.get("status") or "").strip()
+    mapped = _plan_status_from_razorpay(rz_status)
+
+    if mapped is None:
+        current_plan = str(stored.get("plan") or "free").strip() or "free"
+        current_status = str(stored.get("status") or "pending").strip() or "pending"
+        return {"plan": current_plan, "status": current_status}
+
+    plan, status = mapped
+    period = _plan_period_for_id(plan_id) if plan_id else ""
+    _subscription_write(
+        uid,
+        plan=plan,
+        status=status,
+        subscription_id=sub_id or None,
+        razorpay_plan_id=plan_id or None,
+        period=period or None,
+    )
+    return {"plan": plan, "status": status}
+
+
+@https_fn.on_call(
+    secrets=["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"],
+)
+def verify_razorpay_subscription(req: https_fn.CallableRequest) -> dict[str, Any]:
+    return verify_razorpay_subscription_handler(req)
+
+
 def razorpay_webhook_handler(req: https_fn.Request) -> https_fn.Response:
     secret = (os.environ.get("RAZORPAY_WEBHOOK_SECRET") or "").strip()
     if not secret:
@@ -295,11 +450,7 @@ def razorpay_webhook_handler(req: https_fn.Request) -> https_fn.Response:
         return https_fn.Response("Bad payload", status=400)
 
     event_name = str(event.get("event", ""))
-    entity = (
-        event.get("payload", {})
-        .get("subscription", {})
-        .get("entity", {})
-    )
+    entity = event.get("payload", {}).get("subscription", {}).get("entity", {})
     uid = str((entity.get("notes") or {}).get("firebaseUid", "")).strip()
     sub_id = str(entity.get("id", "")).strip()
     plan_id = str(entity.get("plan_id", "")).strip()

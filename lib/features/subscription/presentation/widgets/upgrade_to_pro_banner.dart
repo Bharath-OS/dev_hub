@@ -18,6 +18,20 @@ class UpgradeToProBanner extends ConsumerWidget {
     final uid = auth is AuthenticatedState ? auth.user.id : '';
     final billing = ref.watch(userBillingSnapshotProvider(uid));
 
+    ref.listen(userBillingSnapshotProvider(uid), (previous, next) {
+      next.whenData((snapshot) {
+        if (!snapshot.needsPendingVerification || uid.isEmpty) return;
+        ref
+            .read(subscriptionVerifyProvider.notifier)
+            .reconcilePendingIfNeeded(uid: uid, snapshot: snapshot)
+            .then((verified) {
+              if (verified?.isProActive == true) {
+                ref.invalidate(userBillingSnapshotProvider(uid));
+              }
+            });
+      });
+    });
+
     final show = billing.maybeWhen(
       data: (s) => s.plan != SubscriptionPlan.pro,
       orElse: () => true,

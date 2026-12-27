@@ -6,13 +6,16 @@ import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/data/datasource/user_billing_firestore_datasource.dart';
 import 'package:dev_hub/features/subscription/data/repository/subscription_plans_repository.dart';
+import 'package:dev_hub/features/subscription/data/repository/subscription_verify_repository.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_verify_result.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:dev_hub/features/subscription/presentation/paywall/paywall_screen.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +23,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers/subscription_test_doubles.dart';
 
 class _MockAuthBloc extends Mock implements AuthBloc {}
+
+class _MockVerifyRepo extends Mock implements SubscriptionVerifyRepository {}
+
+_MockVerifyRepo _pendingVerifyRepo() {
+  final repo = _MockVerifyRepo();
+  when(
+    () => repo.verify(
+      razorpayPaymentId: any(named: 'razorpayPaymentId'),
+      razorpaySubscriptionId: any(named: 'razorpaySubscriptionId'),
+      razorpaySignature: any(named: 'razorpaySignature'),
+    ),
+  ).thenAnswer(
+    (_) async =>
+        right(const SubscriptionVerifyResult(plan: 'free', status: 'pending')),
+  );
+  return repo;
+}
 
 UserEntity _testUser({SubscriptionInfo? subscription}) => UserEntity(
   id: 'user-1',
@@ -82,6 +102,9 @@ void main() {
           subscriptionPlansRepositoryProvider.overrideWithValue(
             SubscriptionPlansRepository(datasource: callable),
           ),
+          subscriptionVerifyRepositoryProvider.overrideWithValue(
+            _pendingVerifyRepo(),
+          ),
           userBillingDatasourceProvider.overrideWithValue(
             UserBillingFirestoreDatasource.forStream(billingController.stream),
           ),
@@ -104,7 +127,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('plan will update'), findsOneWidget);
+    expect(find.textContaining('Activating your Pro plan'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsWidgets);
 
     billingController.add(
@@ -228,6 +251,9 @@ void main() {
           overrides: [
             subscriptionPlansRepositoryProvider.overrideWithValue(
               SubscriptionPlansRepository(datasource: callable),
+            ),
+            subscriptionVerifyRepositoryProvider.overrideWithValue(
+              _pendingVerifyRepo(),
             ),
             userBillingDatasourceProvider.overrideWithValue(
               UserBillingFirestoreDatasource.forStream(

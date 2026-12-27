@@ -14,6 +14,7 @@ enum PaywallUiPhase {
   loadingPlans,
   ready,
   paying,
+  verifying,
   activating,
   success,
   error,
@@ -33,6 +34,7 @@ class PaywallContent extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onRetryLoad;
   final VoidCallback onRestoreStatus;
+  final VoidCallback? onRetryVerify;
   final ValueChanged<String> onPlanSelected;
   final VoidCallback onSubscribe;
 
@@ -50,6 +52,7 @@ class PaywallContent extends StatelessWidget {
     required this.onClose,
     required this.onRetryLoad,
     required this.onRestoreStatus,
+    this.onRetryVerify,
     required this.onPlanSelected,
     required this.onSubscribe,
   });
@@ -84,7 +87,9 @@ class PaywallContent extends StatelessWidget {
         ? '…'
         : '${SubscriptionPriceFormatter.formatInrFromPaise(selected.amountPaise)}${SubscriptionPriceFormatter.periodSuffix(selected.period)}';
     final busy =
-        phase == PaywallUiPhase.paying || phase == PaywallUiPhase.activating;
+        phase == PaywallUiPhase.paying ||
+        phase == PaywallUiPhase.verifying ||
+        phase == PaywallUiPhase.activating;
     final dateFormat = DateFormat.yMMMd();
 
     return SafeArea(
@@ -257,7 +262,8 @@ class PaywallContent extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (phase == PaywallUiPhase.activating)
+                if (phase == PaywallUiPhase.activating ||
+                    phase == PaywallUiPhase.verifying)
                   const Padding(
                     padding: EdgeInsets.only(bottom: 12),
                     child: LinearProgressIndicator(minHeight: 3),
@@ -278,6 +284,12 @@ class PaywallContent extends StatelessWidget {
                               : 'Subscribe for $ctaPrice',
                         ),
                 ),
+                if (phase == PaywallUiPhase.error && onRetryVerify != null)
+                  TextButton(
+                    key: const Key('paywall-retry-verify'),
+                    onPressed: onRetryVerify,
+                    child: const Text('Retry verification'),
+                  ),
                 if (!_alreadyPro)
                   TextButton(
                     onPressed: busy ? null : onRestoreStatus,

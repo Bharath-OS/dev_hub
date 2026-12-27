@@ -7,6 +7,8 @@ import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+export 'package:dev_hub/features/subscription/presentation/providers/subscription_verify_notifier.dart';
+
 final userBillingDatasourceProvider = Provider<UserBillingFirestoreDatasource>(
   (ref) => UserBillingFirestoreDatasource(),
 );

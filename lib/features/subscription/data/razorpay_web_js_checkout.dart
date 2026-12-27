@@ -5,6 +5,12 @@ import 'package:dev_hub/features/subscription/domain/razorpay_checkout_options.d
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 
 typedef RazorpayWebHandler = void Function();
+typedef RazorpayWebSuccessHandler =
+    void Function({
+      String? paymentId,
+      String? subscriptionId,
+      String? signature,
+    });
 
 @JS('Razorpay')
 extension type RazorpayJs._(JSObject _) implements JSObject {
@@ -17,7 +23,7 @@ extension type RazorpayJs._(JSObject _) implements JSObject {
 class RazorpayWebJsCheckout {
   void open({
     required RazorpayCheckoutRequest request,
-    required RazorpayWebHandler onSuccess,
+    required RazorpayWebSuccessHandler onSuccess,
     required void Function(String? message) onError,
     required RazorpayWebHandler onExternal,
   }) {
@@ -36,8 +42,12 @@ class RazorpayWebJsCheckout {
 
     instance.on(
       'payment.success'.toJS,
-      () {
-        onSuccess();
+      (JSAny? response) {
+        onSuccess(
+          paymentId: _stringProp(response, 'razorpay_payment_id'),
+          subscriptionId: _stringProp(response, 'razorpay_subscription_id'),
+          signature: _stringProp(response, 'razorpay_signature'),
+        );
       }.toJS,
     );
     instance.on(
@@ -67,5 +77,16 @@ class RazorpayWebJsCheckout {
       }
     }
     return 'Payment failed';
+  }
+
+  String? _stringProp(JSAny? response, String key) {
+    if (response case JSObject obj) {
+      final value = obj.getProperty(key.toJS);
+      if (value?.isA<JSString>() ?? false) {
+        final text = (value! as JSString).toDart.trim();
+        return text.isEmpty ? null : text;
+      }
+    }
+    return null;
   }
 }

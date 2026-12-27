@@ -31,8 +31,17 @@ enum RazorpayCheckoutOutcome {
 class RazorpayCheckoutResult {
   final RazorpayCheckoutOutcome outcome;
   final String? message;
+  final String? paymentId;
+  final String? subscriptionId;
+  final String? signature;
 
-  const RazorpayCheckoutResult({required this.outcome, this.message});
+  const RazorpayCheckoutResult({
+    required this.outcome,
+    this.message,
+    this.paymentId,
+    this.subscriptionId,
+    this.signature,
+  });
 }
 
 abstract interface class RazorpayPaymentGateway {

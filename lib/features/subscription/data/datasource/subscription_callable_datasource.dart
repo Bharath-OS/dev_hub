@@ -21,4 +21,27 @@ class SubscriptionCallableDatasource {
     });
     return Map<String, dynamic>.from(result.data as Map);
   }
+
+  Future<Map<String, dynamic>> verifyRazorpaySubscription({
+    String? razorpayPaymentId,
+    String? razorpaySubscriptionId,
+    String? razorpaySignature,
+  }) async {
+    final callable = _functions.httpsCallable('verify_razorpay_subscription');
+    final payload = <String, dynamic>{};
+    final paymentId = razorpayPaymentId?.trim();
+    final subscriptionId = razorpaySubscriptionId?.trim();
+    final signature = razorpaySignature?.trim();
+    if (paymentId != null && paymentId.isNotEmpty) {
+      payload['razorpay_payment_id'] = paymentId;
+    }
+    if (subscriptionId != null && subscriptionId.isNotEmpty) {
+      payload['razorpay_subscription_id'] = subscriptionId;
+    }
+    if (signature != null && signature.isNotEmpty) {
+      payload['razorpay_signature'] = signature;
+    }
+    final result = await callable.call<Map<String, dynamic>>(payload);
+    return Map<String, dynamic>.from(result.data as Map);
+  }
 }

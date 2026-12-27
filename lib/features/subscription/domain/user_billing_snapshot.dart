@@ -5,6 +5,7 @@ class UserBillingSnapshot {
   final SubscriptionPlan plan;
   final String status;
   final int workspacesCreatedCount;
+  final String? razorpaySubscriptionId;
   final DateTime? renewsAt;
   final DateTime? cancelledAt;
 
@@ -12,9 +13,15 @@ class UserBillingSnapshot {
     required this.plan,
     required this.status,
     required this.workspacesCreatedCount,
+    this.razorpaySubscriptionId,
     this.renewsAt,
     this.cancelledAt,
   });
+
+  bool get needsPendingVerification =>
+      status == 'pending' &&
+      razorpaySubscriptionId != null &&
+      razorpaySubscriptionId!.isNotEmpty;
 
   factory UserBillingSnapshot.free({int workspacesCreatedCount = 0}) {
     return UserBillingSnapshot(
@@ -37,6 +44,7 @@ class UserBillingSnapshot {
       plan: SubscriptionPlanX.fromWire(subscription.plan),
       status: subscription.status,
       workspacesCreatedCount: workspacesCreatedCount,
+      razorpaySubscriptionId: subscription.razorpaySubscriptionId,
       renewsAt: subscription.renewsAt,
       cancelledAt: subscription.cancelledAt,
     );
