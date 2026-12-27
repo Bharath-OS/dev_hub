@@ -2,16 +2,33 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/errors/failures.dart';
+import 'package:dev_hub/core/utils/color_contrast.dart';
+import 'package:dev_hub/shared/presentation/widgets/host_scaffold_messenger.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppSnackKind { error, success, info }
 
+/// Background / foreground pairs that meet WCAG AA (≥ 4.5:1).
+({Color background, Color foreground}) appSnackColors(AppSnackKind kind) {
+  switch (kind) {
+    case AppSnackKind.error:
+      return (background: AppColors.error, foreground: AppColors.onError);
+    case AppSnackKind.success:
+      // Darker green than AppColors.success so white text stays ≥ 4.5:1.
+      return (
+        background: AppColors.onSuccessContainer,
+        foreground: AppColors.white,
+      );
+    case AppSnackKind.info:
+      return (
+        background: AppColors.onInfoContainer,
+        foreground: AppColors.white,
+      );
+  }
+}
+
 /// Shared, reusable in-app feedback. Prefer [showAppError] / [showAppSuccess]
 /// over ad-hoc [SnackBar]s so contrast and copy stay consistent.
-///
-/// Signature aligned with PR #65 (`cursor/error-feedback-99b2`): [showAppError]
-/// has no `messenger` param. Surviving-pop call sites use
-/// [showAppFeedbackOnMessenger].
 void showAppSnackBar({
   required String message,
   required BuildContext context,
@@ -63,67 +80,111 @@ void showAppSuccess(
   );
 }
 
-/// Canonical snackbar with [AppColors] + [AppTextStyles] only.
+/// Shows success on the **host** scaffold messenger (outside a modal sheet).
 ///
-/// Signature matches PR #65 (`showAppFeedback(context, message, {kind})`).
+/// Use after a sheet completes successfully so the snackbar is not disposed
+/// with the sheet's isolated [ScaffoldMessenger]. Prefer popping the sheet
+/// first, then calling this; when called from inside a sheet, the host
+/// messenger captured at [CustomBottomSheet.show] is used.
+void showAppSuccessOnHost(
+  BuildContext context,
+  String message, {
+  bool replaceCurrent = true,
+}) {
+  final trimmed = message.trim();
+  if (trimmed.isEmpty) return;
+
+  final host = HostScaffoldMessenger.maybeOf(context);
+  if (host != null) {
+    _showOnMessenger(
+      host,
+      trimmed,
+      kind: AppSnackKind.success,
+      replaceCurrent: replaceCurrent,
+    );
+    return;
+  }
+
+  showAppSuccess(context, trimmed, replaceCurrent: replaceCurrent);
+}
+
+/// Schedules a success snack on the root/host messenger for after the current
+/// route pops. SnackBars are route-scoped; showing before [Navigator.pop] on
+/// a detail page (especially phone widths) clears the snack with the route.
+///
+/// Call this **before** popping; the snack appears on the screen that remains.
+void showAppSuccessSurvivingPop(
+  BuildContext context,
+  String message, {
+  bool replaceCurrent = true,
+}) {
+  final trimmed = message.trim();
+  if (trimmed.isEmpty) return;
+
+  final messenger =
+      HostScaffoldMessenger.maybeOf(context) ?? ScaffoldMessenger.of(context);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!messenger.mounted) return;
+    _showOnMessenger(
+      messenger,
+      trimmed,
+      kind: AppSnackKind.success,
+      replaceCurrent: replaceCurrent,
+    );
+  });
+}
+
+/// Canonical snackbar with AppColors + AppTextStyles only.
 void showAppFeedback(
   BuildContext context,
   String message, {
   AppSnackKind kind = AppSnackKind.info,
   bool replaceCurrent = true,
+  ScaffoldMessengerState? messenger,
 }) {
   final trimmed = message.trim();
-  if (trimmed.isEmpty || !context.mounted) return;
-  showAppFeedbackOnMessenger(
-    ScaffoldMessenger.of(context),
+  if (trimmed.isEmpty) return;
+  if (messenger == null && !context.mounted) return;
+
+  final target = messenger ?? ScaffoldMessenger.of(context);
+  _showOnMessenger(
+    target,
     trimmed,
     kind: kind,
     replaceCurrent: replaceCurrent,
   );
 }
 
-/// Shows feedback on a captured [ScaffoldMessengerState] (e.g. after route pop).
-/// Additive helper for call screens; not required by PR #65.
-void showAppFeedbackOnMessenger(
+/// True for offline write timeouts / unavailable network so fixed action copy
+/// does not hide the "will sync" message.
+bool _isOfflineWriteFeedback(Object? error, String mapped) {
+  if (isOfflineSyncError(error)) return true;
+  return mapped == OfflineSyncFailure().message;
+}
+
+void _showOnMessenger(
   ScaffoldMessengerState messenger,
   String message, {
-  AppSnackKind kind = AppSnackKind.info,
-  bool replaceCurrent = true,
+  required AppSnackKind kind,
+  required bool replaceCurrent,
 }) {
-  final trimmed = message.trim();
-  if (trimmed.isEmpty || !messenger.mounted) return;
-
-  final Color background;
-  final Color foreground;
-  switch (kind) {
-    case AppSnackKind.error:
-      background = AppColors.error;
-      foreground = AppColors.onError;
-    case AppSnackKind.success:
-      background = AppColors.success;
-      foreground = AppColors.onSuccess;
-    case AppSnackKind.info:
-      background = AppColors.info;
-      foreground = AppColors.onInfo;
-  }
+  final colors = appSnackColors(kind);
+  assert(
+    meetsWcagAaContrast(colors.foreground, colors.background),
+    'App snackbar $kind must meet 4.5:1 contrast',
+  );
 
   if (replaceCurrent) {
     messenger.removeCurrentSnackBar();
   }
   messenger.showSnackBar(
     SnackBar(
-      backgroundColor: background,
+      backgroundColor: colors.background,
       behavior: SnackBarBehavior.floating,
       content: Text(
-        trimmed,
-        style: AppTextStyles.bodyCompact.copyWith(color: foreground),
+        message,
+        style: AppTextStyles.bodyCompact.copyWith(color: colors.foreground),
       ),
     ),
   );
-}
-
-bool _isOfflineWriteFeedback(Object? error, String mapped) {
-  if (error is OfflineSyncFailure) return true;
-  if (mapped == OfflineSyncFailure().message) return true;
-  return false;
 }

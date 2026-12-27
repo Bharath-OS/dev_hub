@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,7 +51,7 @@ void main() {
 
     expect(find.text('Saved'), findsOneWidget);
     final snack = tester.widget<SnackBar>(find.byType(SnackBar));
-    expect(snack.backgroundColor, AppColors.success);
+    expect(snack.backgroundColor, AppColors.onSuccessContainer);
   });
 
   testWidgets('showAppError prefers explicit message over raw error', (
@@ -83,7 +84,7 @@ void main() {
   });
 
   testWidgets(
-    'showAppFeedbackOnMessenger works after the route that captured it pops',
+    'showAppError prefers offline sync copy over fixed action message',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -91,31 +92,12 @@ void main() {
             body: Builder(
               builder: (context) {
                 return TextButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => Scaffold(
-                          body: Builder(
-                            builder: (inner) {
-                              return TextButton(
-                                onPressed: () {
-                                  final captured = ScaffoldMessenger.of(inner);
-                                  Navigator.of(inner).pop();
-                                  showAppFeedbackOnMessenger(
-                                    captured,
-                                    'Ended after pop',
-                                    kind: AppSnackKind.error,
-                                  );
-                                },
-                                child: const Text('pop-fail'),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  child: const Text('open'),
+                  onPressed: () => showAppError(
+                    context,
+                    OfflineSyncFailure(),
+                    message: 'Could not post announcement',
+                  ),
+                  child: const Text('offline'),
                 );
               },
             ),
@@ -123,12 +105,61 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('pop-fail'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('offline'));
+      await tester.pump();
 
-      expect(find.text('Ended after pop'), findsOneWidget);
+      expect(find.textContaining('will sync'), findsOneWidget);
+      expect(find.text('Could not post announcement'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'chat mute timeout/unavailable shows offline will-sync not fixed copy',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return Column(
+                  children: [
+                    TextButton(
+                      onPressed: () => showAppError(
+                        context,
+                        OfflineSyncFailure(),
+                        message: 'Could not update chat mute',
+                      ),
+                      child: const Text('mute-timeout'),
+                    ),
+                    TextButton(
+                      onPressed: () => showAppError(
+                        context,
+                        FirebaseException(
+                          plugin: 'cloud_firestore',
+                          code: 'unavailable',
+                          message: 'client is offline',
+                        ),
+                        message: 'Could not update chat mute',
+                      ),
+                      child: const Text('mute-unavailable'),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('mute-timeout'));
+      await tester.pump();
+      expect(find.textContaining('will sync'), findsOneWidget);
+      expect(find.text('Could not update chat mute'), findsNothing);
+
+      await tester.tap(find.text('mute-unavailable'));
+      await tester.pump();
+      expect(find.textContaining('will sync'), findsOneWidget);
+      expect(find.text('Could not update chat mute'), findsNothing);
     },
   );
 }

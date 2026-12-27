@@ -22,8 +22,6 @@ bool isOfflineSyncError(Object? error) {
 
 /// Maps [Failure]s and platform errors to short, human-readable copy.
 /// Never returns stack traces, Firebase dumps, or unrecognized raw text.
-///
-/// Compatible with PR #65 error-feedback helpers (same entrypoint + fallback).
 String failureMessage(
   Object? error, {
   String fallback = kGenericFailureMessage,

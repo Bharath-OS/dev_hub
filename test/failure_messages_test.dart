@@ -68,18 +68,86 @@ void main() {
         Exception('boom\n#0      Foo.bar (package:dev_hub/x.dart:1:1)'),
       );
       expect(message, isNot(contains('package:')));
-      expect(message, 'Something went wrong. Please try again.');
+      expect(message, kGenericFailureMessage);
+    });
+
+    test('maps unrecognized raw text to generic fallback', () {
+      expect(
+        failureMessage(Exception('weird internal id: abc-123-xyz')),
+        kGenericFailureMessage,
+      );
+      expect(
+        failureMessage(
+          Failure('[cloud_firestore/unknown] Mysterious backend code'),
+        ),
+        kGenericFailureMessage,
+      );
+      expect(
+        failureMessage(Exception('Firebase internal error while writing')),
+        ServerFailure().message,
+      );
+    });
+
+    test('unrecognized plain strings map to generic (no raw dumps)', () {
+      const copy =
+          'Dev Hub GitHub App is not installed on this organization yet.';
+      expect(failureMessage(copy), kGenericFailureMessage);
+      expect(failureMessage(Failure(copy)), kGenericFailureMessage);
+      // Callers must wrap intentional product copy in a trusted Failure type.
+      expect(
+        failureMessage(ValidationFailure(copy)),
+        copy,
+      );
+    });
+
+    test('hides stakeholder exceptions that embed document ids', () {
+      expect(
+        failureMessage(
+          Exception('Only pending invites can be resent (id: stk-denied)'),
+        ),
+        kGenericFailureMessage,
+      );
     });
 
     test('uses custom fallback when null', () {
       expect(failureMessage(null, fallback: 'Nope'), 'Nope');
     });
 
-    test('keeps short AuthFailure messages', () {
+    test('keeps short AuthFailure and OfflineSyncFailure messages', () {
       expect(
         failureMessage(AuthFailure('GitHub sign-in was cancelled.')),
         'GitHub sign-in was cancelled.',
       );
+      expect(
+        failureMessage(OfflineSyncFailure()),
+        contains('sync when you'),
+      );
+    });
+  });
+
+  group('isOfflineSyncError', () {
+    test('true for OfflineSyncFailure and unavailable Firebase codes', () {
+      expect(isOfflineSyncError(OfflineSyncFailure()), isTrue);
+      expect(
+        isOfflineSyncError(
+          FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+        ),
+        isTrue,
+      );
+      expect(
+        isOfflineSyncError(
+          FirebaseException(
+            plugin: 'cloud_firestore',
+            code: 'deadline-exceeded',
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('false for permission and generic errors', () {
+      expect(isOfflineSyncError(PermissionFailure()), isFalse);
+      expect(isOfflineSyncError(Exception('boom')), isFalse);
     });
   });
 }

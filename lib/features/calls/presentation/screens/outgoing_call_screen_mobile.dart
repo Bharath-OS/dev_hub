@@ -386,11 +386,21 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       debugPrint('Outgoing cancel write failed (hidden raw): $e');
       _clearOccupation();
       if (messenger != null) {
-        showAppFeedbackOnMessenger(
-          messenger,
-          CallUserMessages.cancelFailed,
-          kind: AppSnackKind.error,
-        );
+        // Messenger captured before await — do not touch BuildContext here.
+        messenger
+          ..removeCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+              content: Text(
+                CallUserMessages.cancelFailed,
+                style: AppTextStyles.bodyCompact.copyWith(
+                  color: AppColors.onError,
+                ),
+              ),
+            ),
+          );
       } else if (mounted) {
         showAppError(context, e, message: CallUserMessages.cancelFailed);
       }

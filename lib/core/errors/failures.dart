@@ -1,21 +1,23 @@
-class Failure implements Exception{
+/// Domain failure hierarchy. Prefer typed failures so presentation can map
+/// them to short, user-facing copy without leaking raw exception text.
+class Failure implements Exception {
   final String message;
 
-  Failure([this.message = "Unexpected error occurred"]);
+  Failure([this.message = 'Unexpected error occurred']);
 
   @override
   String toString() => message;
 }
 
-class AuthFailure extends Failure{
+class AuthFailure extends Failure {
   AuthFailure(super.message);
 }
 
-class LogFailure extends Failure{
+class LogFailure extends Failure {
   LogFailure(super.message);
 }
 
-class ProfileFailure extends Failure{
+class ProfileFailure extends Failure {
   ProfileFailure(super.message);
 }
 
