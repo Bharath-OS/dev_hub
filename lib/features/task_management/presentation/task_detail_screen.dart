@@ -66,6 +66,20 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
   }
 
+  /// When the live doc disappears after a successful delete (or remote delete),
+  /// leave the details route so the user is not stuck on a ghost Reopen screen.
+  void _popIfTaskDeleted(AsyncValue<TasksEntity?> liveAsync) {
+    final deleted = liveAsync.maybeWhen(
+      data: (live) => live == null,
+      orElse: () => false,
+    );
+    if (!deleted || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (context.canPop()) context.pop(true);
+    });
+  }
+
   WorkspaceEntity? _workspace() {
     final state = context.read<WorkspaceBloc>().state;
     if (state is! WorkspaceDisplayState) return null;
@@ -171,12 +185,18 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
+  String _deleteDescription(TasksEntity task) {
+    if (task.hasGitHubIssue) {
+      return 'This will close the GitHub issue as not planned and remove it from DevHub. Continue?';
+    }
+    return 'This will permanently remove the task from DevHub. Continue?';
+  }
+
   Future<void> _delete(TasksEntity task) async {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description:
-          'This will close the GitHub issue as not planned and remove it from DevHub. Continue?',
+      description: _deleteDescription(task),
     );
     if (confirmed != true || !mounted) return;
     final actor = _actor();
@@ -195,7 +215,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         );
     if (!mounted) return;
     if (success) {
-      context.pop(true);
+      // Leave details immediately so a deleted/closed stream update cannot
+      // keep this screen open with stale task data (e.g. Reopen).
+      if (context.canPop()) {
+        context.pop(true);
+      }
     } else {
       CustomSnackBar.show(
         context: context,
@@ -215,6 +239,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final liveAsync = ref.watch(liveTaskProvider(_liveTaskKey));
+    _popIfTaskDeleted(liveAsync);
     final task = _resolveTask(liveAsync);
     final activitiesAsync = ref.watch(
       taskActivitiesProvider(
@@ -424,9 +449,15 @@ class _HeaderCard extends StatelessWidget {
               children: task.assignees
                   .map(
                     (a) => Chip(
-                      label: Text('@${a.githubUsername}'),
-                      backgroundColor: AppColors.pageOf(context),
-                      side: BorderSide.none,
+                      label: Text(
+                        '@${a.githubUsername}',
+                        style: AppTextStyles.caption.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.headingOf(context),
+                        ),
+                      ),
+                      backgroundColor: AppColors.secondaryContainerOf(context),
+                      side: BorderSide(color: AppColors.borderOf(context)),
                       visualDensity: VisualDensity.compact,
                     ),
                   )

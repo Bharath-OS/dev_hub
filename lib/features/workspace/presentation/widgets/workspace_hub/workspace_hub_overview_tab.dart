@@ -111,6 +111,7 @@ class WorkspaceHubOverviewTab extends ConsumerWidget {
           progress: activeMilestone?.progress ?? 0,
           milestoneName: activeMilestone?.title ?? 'No active milestone',
           remainingTasks: remainingOpen,
+          linkedTaskCount: activeMilestone?.totalIssueCount ?? 0,
           hasMilestone: activeMilestone != null,
           isOverdue: activeMilestone?.isOverdue ?? false,
           onViewAll: onViewMilestones,

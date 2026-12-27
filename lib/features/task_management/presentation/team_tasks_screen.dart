@@ -2,6 +2,7 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -182,8 +183,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description:
-          'This will close the GitHub issue as not planned and remove it from DevHub. Continue?',
+      description: task.hasGitHubIssue
+          ? 'This will close the GitHub issue as not planned and remove it from DevHub. Continue?'
+          : 'This will permanently remove the task from DevHub. Continue?',
     );
     if (confirmed != true || !mounted) return;
 
@@ -207,7 +209,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     if (success) {
       CustomSnackBar.show(
         context: context,
-        message: 'Issue closed as not planned and removed from DevHub',
+        message: task.hasGitHubIssue
+            ? 'Issue closed as not planned and removed from DevHub'
+            : 'Task removed from DevHub',
         color: AppColors.success,
       );
     } else {
@@ -487,11 +491,11 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.sm,
         AppSpacing.md,
-        100,
+        fabListBottomPadding(context, hasFab: _canCreateTask),
       ),
       itemCount: listFiltered.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),

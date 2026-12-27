@@ -24,11 +24,13 @@ TeamModel _team() => TeamModel(
 );
 
 void main() {
-  testWidgets('team chat app bar exposes labeled Kanban entry at 390px', (
+  testWidgets('team chat app bar exposes Kanban in overflow at 390px', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
     var openedKanban = false;
     await tester.pumpWidget(
@@ -43,12 +45,15 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const Key('entry-team-kanban')), findsOneWidget);
-    expect(find.text('Kanban'), findsOneWidget);
-    expect(find.byIcon(Icons.view_kanban_rounded), findsOneWidget);
+    expect(find.byKey(const Key('entry-team-kanban')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('entry-team-kanban')));
-    await tester.pump();
+    await tester.tap(find.byTooltip('More team options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kanban board'), findsOneWidget);
+    expect(find.byIcon(Icons.view_kanban_rounded), findsWidgets);
+
+    await tester.tap(find.text('Kanban board'));
+    await tester.pumpAndSettle();
     expect(openedKanban, isTrue);
   });
 }

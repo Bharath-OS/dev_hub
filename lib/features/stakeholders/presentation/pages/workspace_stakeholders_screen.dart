@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
 import 'package:dev_hub/core/routing/authenticated_user.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
@@ -306,7 +307,7 @@ class _WorkspaceStakeholdersScreenState
                       horizontalPadding,
                       AppSpacing.md,
                       horizontalPadding,
-                      AppSpacing.xxl,
+                      fabListBottomPadding(context, hasFab: !wide),
                     ),
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),

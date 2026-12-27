@@ -24,7 +24,9 @@ class TaskStatusFilterChips extends StatelessWidget {
       width: double.infinity,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
+        // Clip so chips cannot paint past the viewport after horizontal scroll
+        // (looked "magnified/cut off" on phone Overview → Tasks/Kanban).
+        clipBehavior: Clip.hardEdge,
         child: Row(
           children: [
             for (

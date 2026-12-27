@@ -3,15 +3,13 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/presentation/utils/chat_bubble_layout.dart';
+import 'package:dev_hub/features/chat/presentation/utils/chat_text_wrapping.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ChatTextMessageBubble extends StatelessWidget {
   final ChatMessage message;
 
-  const ChatTextMessageBubble({
-    super.key,
-    required this.message,
-  });
+  const ChatTextMessageBubble({super.key, required this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -57,9 +55,9 @@ class ChatTextMessageBubble extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                message.text ?? '',
+                breakLongChatTokens(message.text ?? ''),
                 softWrap: true,
-                overflow: TextOverflow.visible,
+                overflow: TextOverflow.clip,
                 style: AppTextStyles.bodyCompact.copyWith(
                   color: AppColors.onPrimary,
                   height: 1.35,
@@ -138,9 +136,9 @@ class ChatTextMessageBubble extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          message.text ?? '',
+                          breakLongChatTokens(message.text ?? ''),
                           softWrap: true,
-                          overflow: TextOverflow.visible,
+                          overflow: TextOverflow.clip,
                           style: AppTextStyles.bodyCompact.copyWith(
                             color: AppColors.headingOf(context),
                             height: 1.4,
@@ -176,7 +174,8 @@ class ChatTextMessageBubble extends StatelessWidget {
         width: 36,
         height: 36,
         color: AppColors.chatAvatarFill,
-        child: message.senderAvatarUrl != null &&
+        child:
+            message.senderAvatarUrl != null &&
                 message.senderAvatarUrl!.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: message.senderAvatarUrl!,

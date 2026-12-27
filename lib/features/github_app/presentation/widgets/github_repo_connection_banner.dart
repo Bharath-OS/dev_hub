@@ -83,12 +83,21 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
                 ),
               ),
               if (action != null)
-                TextButton(
-                  onPressed: action,
-                  child: Text(
-                    actionLabel,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.primary,
+                Flexible(
+                  child: TextButton(
+                    onPressed: action,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      actionLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                 ),

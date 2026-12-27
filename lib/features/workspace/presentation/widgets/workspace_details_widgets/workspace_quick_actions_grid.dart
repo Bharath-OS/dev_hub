@@ -171,8 +171,13 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
                 crossAxisCount: crossAxisCount,
                 crossAxisSpacing: AppSpacing.sm + 4,
                 mainAxisSpacing: AppSpacing.sm + 4,
-                // Wider tiles on phones so short labels stay readable.
-                childAspectRatio: width < 400 ? 1.55 : 1.45,
+                // Phones: slightly taller for readability. Wide screens: flatter
+                // tiles so desktop Overview Quick Actions are not oversized.
+                childAspectRatio: width < 400
+                    ? 1.55
+                    : width >= 900
+                    ? 3.2
+                    : 1.75,
               ),
               itemBuilder: (context, index) =>
                   _QuickActionTile(item: actions[index]),

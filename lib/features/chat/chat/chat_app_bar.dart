@@ -3,6 +3,7 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_actions.dart';
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -67,11 +68,16 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     return name.toUpperCase();
   }
 
+  /// Below this width, Tasks/Kanban move into the ⋮ menu so the title can show.
+  static const double compactActionsBreakpoint = 600;
+
   @override
   Widget build(BuildContext context) {
     final displayName = teamTitle ?? team?.name ?? 'Team';
     final acronym = _getAcronym(displayName);
     final count = memberCount ?? team?.memberCount ?? 0;
+    final width = MediaQuery.sizeOf(context).width;
+    final compactActions = width < compactActionsBreakpoint;
 
     final heading = AppColors.headingOf(context);
     final muted = AppColors.mutedOf(context);
@@ -84,7 +90,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         icon: Icon(Icons.arrow_back, color: heading, size: 24),
         onPressed: () => context.pop(),
       ),
-      leadingWidth: 44,
+      leadingWidth: 40,
       titleSpacing: 0,
       title: GestureDetector(
         onTap: onInfoTap,
@@ -92,8 +98,8 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
                 color: AppColors.chatTeamAvatarFill,
                 shape: BoxShape.circle,
@@ -112,17 +118,18 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: AppColors.chatSenderLabel,
                         fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                        fontSize: 13,
                       ),
                     ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
+                    key: const Key('chat-app-bar-title'),
                     displayName,
                     style: AppTextStyles.title.copyWith(
                       fontSize: 16,
@@ -130,6 +137,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                       color: heading,
                     ),
                     maxLines: 1,
+                    softWrap: false,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
@@ -140,6 +148,8 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                       fontWeight: FontWeight.w400,
                       color: muted,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -148,7 +158,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
-        if (onTasksTap != null)
+        if (!compactActions && onTasksTap != null)
           TextButton.icon(
             key: const Key('entry-team-tasks'),
             onPressed: onTasksTap,
@@ -167,7 +177,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
-        if (onKanbanTap != null)
+        if (!compactActions && onKanbanTap != null)
           TextButton.icon(
             key: const Key('entry-team-kanban'),
             onPressed: onKanbanTap,
@@ -236,7 +246,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               icon: Icons.search,
               label: 'Search in Chat',
             ),
-            if (onCallHistoryTap != null)
+            if (onCallHistoryTap != null && !kIsWeb)
               _menuItem(
                 value: 'call_history',
                 icon: Icons.history,

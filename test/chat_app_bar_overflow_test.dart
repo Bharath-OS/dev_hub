@@ -55,8 +55,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(ChatAppBar), findsOneWidget);
-      expect(find.byKey(const Key('entry-team-tasks')), findsOneWidget);
-      expect(find.byKey(const Key('entry-team-kanban')), findsOneWidget);
+      // At 390, Tasks/Kanban move into the overflow menu for title space.
+      expect(find.byKey(const Key('entry-team-tasks')), findsNothing);
+      expect(find.byKey(const Key('entry-team-kanban')), findsNothing);
       expect(find.byKey(TeamCallEntryActions.voiceKey), findsOneWidget);
       expect(find.byKey(TeamCallEntryActions.videoKey), findsOneWidget);
       // Mute stays a labeled overflow entry (not a third toolbar IconButton).
@@ -64,6 +65,8 @@ void main() {
 
       await tester.tap(find.byTooltip('More team options'));
       await tester.pumpAndSettle();
+      expect(find.text('View Tasks'), findsOneWidget);
+      expect(find.text('Kanban board'), findsOneWidget);
       expect(
         find.text(TeamNotificationsEntryButton.muteTooltip),
         findsOneWidget,

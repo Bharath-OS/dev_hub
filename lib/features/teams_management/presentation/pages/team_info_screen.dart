@@ -330,6 +330,22 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
         BlocListener<TeamsBloc, TeamsState>(
           listener: (context, state) {
             if (state is TeamDeletedState) {
+              // Show success on the messenger that survives route pops
+              // (sheet/dialog contexts are already gone on phone).
+              final messenger = ScaffoldMessenger.of(context);
+              messenger.clearSnackBars();
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Team deleted successfully',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.white,
+                    ),
+                  ),
+                  backgroundColor: AppColors.success,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
               // Leave team info, then chat, back to workspace hub.
               context.pop();
               if (context.mounted) context.pop();

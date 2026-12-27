@@ -2,6 +2,7 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/calendar_date.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -39,6 +40,9 @@ class CreateTaskBottomSheet extends ConsumerStatefulWidget {
 class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+  final FocusNode _titleFocus = FocusNode();
+  final GlobalKey _titleFieldKey = GlobalKey();
+  final GlobalKey _assigneesFieldKey = GlobalKey();
 
   final List<MemberEntity> _selectedAssignees = [];
   TaskPriority _selectedPriority = TaskPriority.high;
@@ -116,7 +120,29 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
+    _titleFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _scrollToFirstInvalidField({
+    required bool titleInvalid,
+    required bool assigneesInvalid,
+  }) async {
+    final targetKey = titleInvalid
+        ? _titleFieldKey
+        : (assigneesInvalid ? _assigneesFieldKey : null);
+    final ctx = targetKey?.currentContext;
+    if (ctx != null) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 280),
+        alignment: 0.1,
+        curve: Curves.easeOut,
+      );
+    }
+    if (titleInvalid && mounted) {
+      _titleFocus.requestFocus();
+    }
   }
 
   void _toggleAssignee(MemberEntity member) {
@@ -149,7 +175,13 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       _titleError = titleError;
       _assigneeError = assigneeError;
     });
-    if (titleError != null || assigneeError != null) return;
+    if (titleError != null || assigneeError != null) {
+      await _scrollToFirstInvalidField(
+        titleInvalid: titleError != null,
+        assigneesInvalid: assigneeError != null,
+      );
+      return;
+    }
 
     final team = widget.team;
     final owner = team.resolvedOwner;
@@ -208,7 +240,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     final actorAvatarUrl = auth is AuthenticatedState
         ? auth.user.avatarUrl
         : null;
-    final dueDateIso = _selectedDueDate?.toIso8601String();
+    final dueDateIso = _selectedDueDate == null
+        ? null
+        : CalendarDate.formatDateOnly(_selectedDueDate!);
 
     final bool success;
     if (widget.isEditing) {
@@ -379,45 +413,53 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
 
   Widget _buildTitleField() {
     return Column(
+      key: _titleFieldKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildRequiredLabel('Task Title'),
         const SizedBox(height: AppSpacing.sm),
-        SizedBox(
-          height: AppHeights.inputHeight,
-          child: TextField(
-            controller: _titleController,
-            onChanged: (_) => setState(() {
-              _titleError = CreateTaskFormRules.titleValidationMessage(
-                _titleController.text,
-              );
-            }),
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.headingOf(context),
+        TextField(
+          controller: _titleController,
+          focusNode: _titleFocus,
+          onChanged: (_) => setState(() {
+            _titleError = CreateTaskFormRules.titleValidationMessage(
+              _titleController.text,
+            );
+          }),
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: AppColors.headingOf(context),
+          ),
+          decoration: InputDecoration(
+            errorText: _titleError,
+            errorMaxLines: 2,
+            hintText: 'e.g. Implement login screen',
+            hintStyle: AppTextStyles.body.copyWith(
+              color: AppColors.mutedOf(context),
             ),
-            decoration: InputDecoration(
-              errorText: _titleError,
-              hintText: 'e.g. Implement login screen',
-              hintStyle: AppTextStyles.body.copyWith(
-                color: AppColors.mutedOf(context),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
+            ),
+            filled: true,
+            fillColor: AppColors.pageOf(context),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdBorderRadius,
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdBorderRadius,
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
               ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.md,
-              ),
-              filled: true,
-              fillColor: AppColors.pageOf(context),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: AppRadius.mdBorderRadius,
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: AppRadius.mdBorderRadius,
-                borderSide: const BorderSide(
-                  color: AppColors.primary,
-                  width: 1.5,
-                ),
-              ),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdBorderRadius,
+              borderSide: const BorderSide(color: AppColors.error),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdBorderRadius,
+              borderSide: const BorderSide(color: AppColors.error, width: 1.5),
             ),
           ),
         ),
@@ -475,6 +517,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
 
   Widget _buildAssigneeSection() {
     return Column(
+      key: _assigneesFieldKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildRequiredLabel('Assignees'),
@@ -764,20 +807,27 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             ),
           ),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _pickDueDate,
                 icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(label),
+                label: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.headingOf(context),
                   side: const BorderSide(color: AppColors.border),
+                  minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
-                    vertical: 14,
+                    vertical: AppSpacing.sm,
                   ),
                   alignment: Alignment.centerLeft,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ),

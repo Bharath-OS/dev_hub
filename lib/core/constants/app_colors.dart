@@ -122,6 +122,12 @@ class AppColors {
   static Color borderOf(BuildContext context) =>
       Theme.of(context).colorScheme.outlineVariant;
 
+  /// Chip / soft fill with readable contrast against [pageOf] / [cardOf].
+  static Color secondaryContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF2F3540)
+      : secondaryContainer;
+
   /// High-contrast accent for percentages and progress labels.
   static Color accentOf(BuildContext context) =>
       Theme.of(context).colorScheme.primary;
@@ -147,10 +153,13 @@ class AppColors {
 
   /// Workspace hub tasks tab (dark-mode pill tokens).
   static const Color hubTasksHeaderDark = Color(0xFF2C2868);
+
   /// Light lavender foreground/on-header text for dark-mode task chips
   /// (not a surface fill — kept for contrast on [hubTasksHeaderDark]).
   static const Color hubTasksOnHeaderDark = Color(0xFFE8E6FF);
-  @Deprecated('Use hubTasksOnHeaderDark — this is a light foreground, not a surface')
+  @Deprecated(
+    'Use hubTasksOnHeaderDark — this is a light foreground, not a surface',
+  )
   static const Color hubTasksSurfaceDark = hubTasksOnHeaderDark;
   static const Color hubTasksAccentDark = Color(0xFFC3C0FF);
 

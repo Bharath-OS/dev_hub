@@ -231,8 +231,9 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description:
-          'This will close the GitHub issue as not planned and remove it from DevHub. Continue?',
+      description: task.hasGitHubIssue
+          ? 'This will close the GitHub issue as not planned and remove it from DevHub. Continue?'
+          : 'This will permanently remove the task from DevHub. Continue?',
     );
     if (confirmed != true || !mounted) return;
     final key = teamTasksKey(

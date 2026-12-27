@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
@@ -38,15 +39,7 @@ class WorkspaceDetailAppBar extends ConsumerWidget
     this.leaveGithubUsername = '',
   });
 
-  String _getInitials(String name) {
-    if (name.trim().isEmpty) return 'WS';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    if (name.length >= 2) return name.substring(0, 2).toUpperCase();
-    return name.toUpperCase();
-  }
+  String _getInitials(String name) => entityInitials(name, fallback: 'WS');
 
   String _connectedRepoLabel() {
     if (workspace.repositoryName.isEmpty) return 'No repository linked';

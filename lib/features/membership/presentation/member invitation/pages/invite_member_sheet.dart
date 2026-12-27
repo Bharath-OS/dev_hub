@@ -170,67 +170,67 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         builder: (context, state) {
           final isInviting = state is InvitingMembersState;
 
-          return SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(context),
-                const SizedBox(height: AppSpacing.lg),
+          // Parent [CustomBottomSheet] already scrolls and pads keyboard/safe
+          // area — avoid a nested ScrollView that clips the trailing checkbox.
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(context),
+              const SizedBox(height: AppSpacing.lg),
 
-                // Organization Member Filter Field
-                _buildSearchSection(),
-                const SizedBox(height: AppSpacing.xs),
+              // Organization Member Filter Field
+              _buildSearchSection(),
+              const SizedBox(height: AppSpacing.xs),
 
-                // Always-visible Organization Members List
-                Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxHeight: 250),
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardOf(context),
-                    borderRadius: AppRadius.mdBorderRadius,
-                    border: Border.all(color: AppColors.borderOf(context)),
-                  ),
-                  child: _buildSearchResultsContent(),
+              // Always-visible Organization Members List
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxHeight: 250),
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                decoration: BoxDecoration(
+                  color: AppColors.cardOf(context),
+                  borderRadius: AppRadius.mdBorderRadius,
+                  border: Border.all(color: AppColors.borderOf(context)),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                child: _buildSearchResultsContent(),
+              ),
+              const SizedBox(height: AppSpacing.lg),
 
-                // Selected Users List
-                _buildSelectedUsersSection(),
-                const SizedBox(height: AppSpacing.lg),
+              // Selected Users List
+              _buildSelectedUsersSection(),
+              const SizedBox(height: AppSpacing.lg),
 
-                // Optional Personal Message Text Field
-                _buildMessageField(),
-                const SizedBox(height: AppSpacing.xl),
+              // Optional Personal Message Text Field
+              _buildMessageField(),
+              const SizedBox(height: AppSpacing.xl),
 
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _grantRepoAccess,
-                  onChanged: isInviting
-                      ? null
-                      : (value) =>
-                            setState(() => _grantRepoAccess = value ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(
-                    'Also grant GitHub repository access',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.headingOf(context),
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Leave this off to add the person in Dev Hub only.',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.secondary,
-                    ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _grantRepoAccess,
+                onChanged: isInviting
+                    ? null
+                    : (value) =>
+                          setState(() => _grantRepoAccess = value ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  'Also grant GitHub repository access',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.headingOf(context),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                subtitle: Text(
+                  'Leave this off to add the person in Dev Hub only.',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.mutedOf(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
 
-                // Send Invite Primary Button
-                _buildSendInviteButton(isInviting),
-              ],
-            ),
+              // Send Invite Primary Button
+              _buildSendInviteButton(isInviting),
+            ],
           );
         },
       ),

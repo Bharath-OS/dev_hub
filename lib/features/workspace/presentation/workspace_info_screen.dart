@@ -4,6 +4,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
@@ -49,15 +50,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
     }
   }
 
-  String _initials(String name) {
-    if (name.trim().isEmpty) return 'WS';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    if (name.length >= 2) return name.substring(0, 2).toUpperCase();
-    return name.toUpperCase();
-  }
+  String _initials(String name) => entityInitials(name, fallback: 'WS');
 
   String get _repoLabel {
     final repo = widget.workspace.repositoryName;
