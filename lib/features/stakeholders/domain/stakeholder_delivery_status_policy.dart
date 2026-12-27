@@ -30,11 +30,13 @@ StakeholderInviteDeliveryStatus? resolveStakeholderDeliveryChipStatus({
     }
     if (delivery.status == StakeholderInviteDeliveryStatus.sending) {
       final updated = delivery.updatedAt;
-      if (updated != null) {
-        final age = clock.toUtc().difference(updated.toUtc());
-        if (age > kStakeholderSendingGrace) {
-          return StakeholderInviteDeliveryStatus.pending;
-        }
+      // No timestamp → treat as Pending (cannot prove we're still in flight).
+      if (updated == null) {
+        return StakeholderInviteDeliveryStatus.pending;
+      }
+      final age = clock.toUtc().difference(updated.toUtc());
+      if (age > kStakeholderSendingGrace) {
+        return StakeholderInviteDeliveryStatus.pending;
       }
       return StakeholderInviteDeliveryStatus.sending;
     }

@@ -38,10 +38,13 @@ class ChatRepositoryImpl implements ChatRepository {
         return left(Failure('Message cannot be empty'));
       }
 
-      final id = remoteDatasource.generateId(
-        workspaceId: params.workspaceId,
-        teamId: params.teamId,
-      );
+      final provided = params.messageId?.trim();
+      final id = (provided != null && provided.isNotEmpty)
+          ? provided
+          : remoteDatasource.generateId(
+              workspaceId: params.workspaceId,
+              teamId: params.teamId,
+            );
       final now = DateTime.now();
       final model = MessageModel(
         id: id,
@@ -57,6 +60,8 @@ class ChatRepositoryImpl implements ChatRepository {
       );
       final saved = await remoteDatasource.sendTextMessage(model);
       return right(saved.toEntity());
+    } on Failure catch (error) {
+      return left(error);
     } catch (error) {
       return left(Failure(error.toString()));
     }
@@ -71,10 +76,13 @@ class ChatRepositoryImpl implements ChatRepository {
         return left(Failure('Attachment is missing'));
       }
 
-      final id = remoteDatasource.generateId(
-        workspaceId: params.workspaceId,
-        teamId: params.teamId,
-      );
+      final provided = params.messageId?.trim();
+      final id = (provided != null && provided.isNotEmpty)
+          ? provided
+          : remoteDatasource.generateId(
+              workspaceId: params.workspaceId,
+              teamId: params.teamId,
+            );
       final model = MessageModel(
         id: id,
         workspaceId: params.workspaceId,
@@ -99,6 +107,8 @@ class ChatRepositoryImpl implements ChatRepository {
       );
       final saved = await remoteDatasource.sendTextMessage(model);
       return right(saved.toEntity());
+    } on Failure catch (error) {
+      return left(error);
     } catch (error) {
       return left(Failure(error.toString()));
     }

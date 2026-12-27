@@ -133,11 +133,13 @@ class _WorkspacePageState extends State<WorkspacePage> {
             } else if (state is WorkspaceActionFailure) {
               if (_deleteInProgress) {
                 _deleteInProgress = false;
-                showAppError(context, state.error);
+                // Bloc already mapped via failureMessage; pass as message so
+                // remapping a friendly string does not fall back to generic.
+                showAppError(context, state.error, message: state.error);
               } else if ((ModalRoute.of(context)?.isCurrent ?? false) &&
                   _leaveInProgress) {
                 _leaveInProgress = false;
-                showAppError(context, state.error);
+                showAppError(context, state.error, message: state.error);
               }
             } else if (state is! WorkspaceActionLoading) {
               _deleteInProgress = false;
@@ -249,6 +251,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
                                 userRole: user!.currentRole ?? 'member',
                                 userId: user!.githubId.toString(),
                                 gitHubUsername: user!.githubUsername,
+                                onLeaveRequested: () {
+                                  _leaveInProgress = true;
+                                },
                               )
                       else if (state is WorkspaceFailure)
                         SliverFillRemaining(
@@ -286,12 +291,14 @@ class _WorkspaceListSliver extends StatelessWidget {
   final String userRole;
   final String userId;
   final String gitHubUsername;
+  final VoidCallback onLeaveRequested;
 
   const _WorkspaceListSliver({
     required this.workspaces,
     required this.userRole,
     required this.userId,
     required this.gitHubUsername,
+    required this.onLeaveRequested,
   });
 
   @override
@@ -340,6 +347,7 @@ class _WorkspaceListSliver extends StatelessWidget {
                     userRole: userRole,
                     userId: userId,
                     gitHubUsername: gitHubUsername,
+                    onLeaveRequested: onLeaveRequested,
                   ),
                   if (!isLast)
                     Divider(
@@ -389,6 +397,7 @@ class _WorkspaceListSliver extends StatelessWidget {
                 userRole: userRole,
                 userId: userId,
                 gitHubUsername: gitHubUsername,
+                onLeaveRequested: onLeaveRequested,
               ),
             );
           },

@@ -87,6 +87,20 @@ void main() {
     expect(status, StakeholderInviteDeliveryStatus.sending);
   });
 
+  test('sending record without timestamp is treated as Pending', () {
+    final status = resolveStakeholderDeliveryChipStatus(
+      stakeholder: _pending(
+        invitedAt: now.subtract(const Duration(hours: 1)),
+      ),
+      delivery: const StakeholderInviteDelivery(
+        stakeholderId: 'stk',
+        status: StakeholderInviteDeliveryStatus.sending,
+      ),
+      now: now,
+    );
+    expect(status, StakeholderInviteDeliveryStatus.pending);
+  });
+
   test('uses delivery record Sent / Failed when present', () {
     expect(
       resolveStakeholderDeliveryChipStatus(

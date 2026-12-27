@@ -284,7 +284,7 @@ void main() {
         ),
       );
       await tester.pump();
-      deliveryController.addError(Exception('permission-denied'));
+      deliveryController.addError(Exception('unavailable'));
       await tester.pumpAndSettle();
 
       expect(find.text("Couldn't load delivery status"), findsOneWidget);
@@ -297,6 +297,45 @@ void main() {
       deliveryController.add(const []);
       await tester.pumpAndSettle();
       expect(find.text("Couldn't load delivery status"), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'delivery permission-denied hides banner and keeps Pending chips',
+    (tester) async {
+      final repo = _FakeStakeholderRepository(
+        Stream.value([
+          _pending(
+            id: 'stk-1',
+            lastNotifiedAt: DateTime.now().subtract(const Duration(hours: 1)),
+          ),
+        ]),
+      );
+      final deliveryController =
+          StreamController<List<StakeholderInviteDelivery>>.broadcast();
+      addTearDown(deliveryController.close);
+
+      await tester.pumpWidget(
+        _host(
+          repo: repo,
+          deliveries: _FakeDeliveryDatasource(deliveryController.stream),
+          child: WorkspaceStakeholdersScreen(workspace: _workspace()),
+        ),
+      );
+      await tester.pump();
+      deliveryController.addError(Exception('permission-denied'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Couldn't load delivery status"), findsNothing);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('pending@example.com'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StakeholderDeliveryStatusChip),
+          matching: find.text('Pending'),
+        ),
+        findsOneWidget,
+      );
     },
   );
 

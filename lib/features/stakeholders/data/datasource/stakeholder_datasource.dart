@@ -3,14 +3,6 @@ import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/stakeholders/data/model/stakeholder_model.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_token.dart';
 
-/// Stable Firestore document id derived from a normalized email so invite
-/// creates are idempotent across client retries after a write timeout.
-String stakeholderDocIdForEmail(String email) {
-  final normalized = email.trim().toLowerCase();
-  final encoded = Uri.encodeComponent(normalized).replaceAll('%', '_');
-  return 'e_$encoded';
-}
-
 abstract interface class StakeholderDatasource {
   Stream<List<StakeholderModel>> watchStakeholders({
     required String workspaceId,
@@ -53,6 +45,13 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
         .collection('Stakeholders');
   }
 
+  CollectionReference<Map<String, dynamic>> _deliveryCol(String workspaceId) {
+    return _firestore
+        .collection('Workspaces')
+        .doc(workspaceId)
+        .collection('StakeholderInviteDeliveries');
+  }
+
   @override
   Stream<List<StakeholderModel>> watchStakeholders({
     required String workspaceId,
@@ -64,6 +63,28 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
       models.sort((a, b) => b.invitedAt.compareTo(a.invitedAt));
       return models;
     });
+  }
+
+  /// Finds an existing invite for [normalizedEmail] (case-insensitive match
+  /// already applied by caller). Prefer pending, else any remaining doc.
+  Future<QueryDocumentSnapshot<Map<String, dynamic>>?> _existingInviteForEmail({
+    required CollectionReference<Map<String, dynamic>> col,
+    required String normalizedEmail,
+  }) async {
+    final snap = await col
+        .where('email', isEqualTo: normalizedEmail)
+        .limit(5)
+        .get();
+    if (snap.docs.isEmpty) return null;
+    QueryDocumentSnapshot<Map<String, dynamic>>? pending;
+    for (final doc in snap.docs) {
+      final status = (doc.data()['status'] ?? '').toString();
+      if (status == 'pending') {
+        pending = doc;
+        break;
+      }
+    }
+    return pending ?? snap.docs.first;
   }
 
   @override
@@ -82,29 +103,76 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
         'displayName': invitedByDisplayName.trim(),
     };
 
-    // Idempotent doc ids from normalized email so a timed-out client retry
-    // cannot create duplicate invite documents.
-    final prepared =
-        <({DocumentReference<Map<String, dynamic>> ref, String email})>[
-          for (final email in emails)
-            (
-              ref: col.doc(stakeholderDocIdForEmail(email)),
-              email: email.trim().toLowerCase(),
-            ),
-        ];
+    // Resolve targets *before* the write timeout so a retry after timeout
+    // reuses the same pending doc / token instead of minting duplicates.
+    // Doc ids stay auto-generated (portal invite-link contract).
+    final writes =
+        <({DocumentReference<Map<String, dynamic>> ref, Map<String, dynamic> data})>[];
 
-    await withWriteTimeout(() async {
-      final batch = _firestore.batch();
-      for (final entry in prepared) {
-        batch.set(entry.ref, {
-          'email': entry.email,
+    for (final raw in emails) {
+      final email = raw.trim().toLowerCase();
+      if (email.isEmpty) continue;
+
+      final existing = await _existingInviteForEmail(
+        col: col,
+        normalizedEmail: email,
+      );
+
+      if (existing != null) {
+        final status = (existing.data()['status'] ?? '').toString();
+        if (status == 'pending') {
+          // Timeout/retry-safe: bump notify time only — keep id + token.
+          writes.add((
+            ref: existing.reference,
+            data: {
+              'lastNotifiedAt': now,
+              'workspaceName': workspaceName,
+              'invitedBy': invitedBy,
+            },
+          ));
+          continue;
+        }
+        if (status == 'accepted') {
+          // Already a stakeholder — do not create a second invite.
+          continue;
+        }
+        // rejected (or other): reopen as pending with a fresh token.
+        writes.add((
+          ref: existing.reference,
+          data: {
+            'email': email,
+            'status': 'pending',
+            'inviteToken': StakeholderInviteToken.generate(),
+            'workspaceName': workspaceName,
+            'invitedBy': invitedBy,
+            'invitedAt': now,
+            'lastNotifiedAt': now,
+            'respondedAt': FieldValue.delete(),
+          },
+        ));
+        continue;
+      }
+
+      writes.add((
+        ref: col.doc(),
+        data: {
+          'email': email,
           'status': 'pending',
           'inviteToken': StakeholderInviteToken.generate(),
           'workspaceName': workspaceName,
           'invitedBy': invitedBy,
           'invitedAt': now,
           'lastNotifiedAt': now,
-        }, SetOptions(merge: true));
+        },
+      ));
+    }
+
+    if (writes.isEmpty) return;
+
+    await withWriteTimeout(() async {
+      final batch = _firestore.batch();
+      for (final write in writes) {
+        batch.set(write.ref, write.data, SetOptions(merge: true));
       }
       await batch.commit();
     });
@@ -145,7 +213,11 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     required String stakeholderId,
   }) async {
     await withWriteTimeout(() async {
-      await _col(workspaceId).doc(stakeholderId).delete();
+      final batch = _firestore.batch();
+      batch.delete(_col(workspaceId).doc(stakeholderId));
+      // Clear delivery receipt so a later re-invite does not show stale status.
+      batch.delete(_deliveryCol(workspaceId).doc(stakeholderId));
+      await batch.commit();
     });
   }
 }

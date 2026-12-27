@@ -243,10 +243,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       );
       await _reload();
     } else {
-      CustomSnackBar.show(
-        context: context,
-        message: ref.read(tasksProvider(key)).error ?? 'Failed',
-        color: AppColors.error,
+      showAppError(
+        context,
+        ref.read(tasksProvider(key)).error,
+        fallback: 'Could not update the task. Please try again.',
       );
     }
   }
@@ -304,10 +304,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       );
       await _reload();
     } else {
-      CustomSnackBar.show(
-        context: context,
-        message: ref.read(tasksProvider(key)).error ?? 'Failed to delete',
-        color: AppColors.error,
+      showAppError(
+        context,
+        ref.read(tasksProvider(key)).error,
+        fallback: 'Could not delete the task. Please try again.',
       );
     }
   }
@@ -526,11 +526,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                 onOpen: _openDetail,
                 onMove: _transitionTask,
                 onRejected: (message) {
-                  CustomSnackBar.show(
-                    context: context,
-                    message: message,
-                    color: AppColors.error,
-                  );
+                  showAppError(context, message);
                 },
                 onOverdueEmpty: () {
                   CustomSnackBar.show(

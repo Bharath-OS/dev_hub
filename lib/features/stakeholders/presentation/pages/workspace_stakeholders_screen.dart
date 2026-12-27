@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -41,7 +42,23 @@ class _WorkspaceStakeholdersScreenState
   late final TabController _tabController;
   static const _tabs = StakeholderStatus.values;
   bool _deliveryLoadErrorLogged = false;
+  bool _deliveryPermissionDenied = false;
   Timer? _sendingGraceTicker;
+
+  /// True when the delivery-records stream failed with permission-denied
+  /// (common before the new read rule is deployed). Soft-fail: hide banner,
+  /// treat deliveries as empty so chips stay Pending.
+  static bool isDeliveryPermissionDenied(Object? error) {
+    if (error == null) return false;
+    if (error is FirebaseException && error.code == 'permission-denied') {
+      return true;
+    }
+    if (error is PermissionFailure) return true;
+    final raw = error.toString().toLowerCase();
+    return raw.contains('permission-denied') ||
+        raw.contains('permission_denied') ||
+        raw.contains('missing or insufficient permissions');
+  }
 
   @override
   void initState() {
@@ -192,7 +209,12 @@ class _WorkspaceStakeholdersScreenState
         stakeholder: stakeholder,
       );
       if (mounted) {
-        showAppSuccess(context, 'Invitation revoked');
+        // Queue behind any visible delivery-failure snackbar.
+        showAppSuccess(
+          context,
+          'Invitation revoked',
+          replaceCurrent: false,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -311,12 +333,45 @@ class _WorkspaceStakeholdersScreenState
           },
           loading: () {},
           error: (e, _) {
+            final denied = isDeliveryPermissionDenied(e);
+            if (denied != _deliveryPermissionDenied) {
+              setState(() => _deliveryPermissionDenied = denied);
+            }
             if (!_deliveryLoadErrorLogged) {
               _deliveryLoadErrorLogged = true;
-              debugPrint('Stakeholder invite delivery status unavailable: $e');
+              debugPrint(
+                denied
+                    ? 'Stakeholder invite delivery status unavailable '
+                        '(permission-denied; rules may not be deployed yet): $e'
+                    : 'Stakeholder invite delivery status unavailable: $e',
+              );
             }
           },
         );
+      },
+    );
+
+    // Deliveries may arrive before the stakeholder list; re-evaluate when
+    // stakeholders load so pending failures are announced.
+    ref.listen<AsyncValue<List<StakeholderEntity>>>(
+      workspaceStakeholdersProvider(widget.workspace.id),
+      (previous, next) {
+        next.whenData((stakeholders) {
+          final deliveries =
+              ref
+                  .read(
+                    workspaceStakeholderInviteDeliveriesProvider(
+                      widget.workspace.id,
+                    ),
+                  )
+                  .asData
+                  ?.value;
+          if (deliveries == null) return;
+          _announceDeliveryFailures(
+            deliveries,
+            stakeholders: stakeholders,
+          );
+        });
       },
     );
 
@@ -397,9 +452,15 @@ class _WorkspaceStakeholdersScreenState
           final byId = {for (final d in deliveries) d.stakeholderId: d};
           _syncSendingGraceTicker(stakeholders: all, byId: byId);
 
+          final deliveryDenied = asyncDeliveries.hasError &&
+              (isDeliveryPermissionDenied(asyncDeliveries.error) ||
+                  _deliveryPermissionDenied);
+
           return Column(
             children: [
-              if (asyncDeliveries.hasError)
+              // Keep Retry banner for unexpected errors; permission-denied is
+              // expected until delivery-record rules deploy — stay quiet.
+              if (asyncDeliveries.hasError && !deliveryDenied)
                 Material(
                   color: AppColors.errorContainer,
                   child: ListTile(

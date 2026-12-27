@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
 import 'package:dev_hub/features/chat/domain/usecases/send_media_message_usecase.dart';
 import 'package:dev_hub/features/chat/domain/usecases/send_text_message_usecase.dart';
@@ -16,6 +17,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final SendTextMessageUseCase sendTextMessageUseCase;
   final SendMediaMessageUseCase sendMediaMessageUseCase;
   StreamSubscription<List<MessageEntity>>? _messagesSub;
+  int _clientMessageSeq = 0;
+
+  /// Stable client-side id assigned before the first write so retries reuse it.
+  String _allocateClientMessageId() {
+    _clientMessageSeq += 1;
+    return 'c_${DateTime.now().toUtc().microsecondsSinceEpoch}_$_clientMessageSeq';
+  }
 
   ChatBloc({
     required this.watchMessagesUseCase,
@@ -93,6 +101,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(current.copyWith(isSending: true, clearSendError: true));
     }
 
+    final messageId = (event.messageId != null && event.messageId!.isNotEmpty)
+        ? event.messageId!
+        : _allocateClientMessageId();
+
     final result = await sendTextMessageUseCase(
       SendTextMessageParams(
         workspaceId: event.workspaceId,
@@ -101,6 +113,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         senderName: event.senderName,
         senderAvatarUrl: event.senderAvatarUrl,
         text: event.text,
+        messageId: messageId,
       ),
     );
 
@@ -111,7 +124,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           emit(
             loaded.copyWith(
               isSending: false,
-              sendError: failure.message,
+              sendError: failureMessage(failure),
               pendingRetry: ChatFailedTextSend(
                 SendTextMessageParams(
                   workspaceId: event.workspaceId,
@@ -120,6 +133,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
                   senderName: event.senderName,
                   senderAvatarUrl: event.senderAvatarUrl,
                   text: event.text,
+                  messageId: messageId,
                 ),
               ),
             ),
@@ -150,6 +164,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(current.copyWith(isSending: true, clearSendError: true));
     }
 
+    final messageId = (event.messageId != null && event.messageId!.isNotEmpty)
+        ? event.messageId!
+        : _allocateClientMessageId();
+
     final result = await sendMediaMessageUseCase(
       SendMediaMessageParams(
         workspaceId: event.workspaceId,
@@ -163,6 +181,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         fileSizeBytes: event.fileSizeBytes,
         mimeType: event.mimeType,
         durationMs: event.durationMs,
+        messageId: messageId,
       ),
     );
 
@@ -173,7 +192,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           emit(
             loaded.copyWith(
               isSending: false,
-              sendError: failure.message,
+              sendError: failureMessage(failure),
               pendingRetry: ChatFailedMediaSend(
                 SendMediaMessageParams(
                   workspaceId: event.workspaceId,
@@ -187,6 +206,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
                   fileSizeBytes: event.fileSizeBytes,
                   mimeType: event.mimeType,
                   durationMs: event.durationMs,
+                  messageId: messageId,
                 ),
               ),
             ),
@@ -224,6 +244,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           senderName: pending.params.senderName,
           senderAvatarUrl: pending.params.senderAvatarUrl,
           text: pending.params.text,
+          messageId: pending.params.messageId,
         ),
       );
     } else if (pending is ChatFailedMediaSend) {
@@ -241,6 +262,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           fileSizeBytes: p.fileSizeBytes,
           mimeType: p.mimeType,
           durationMs: p.durationMs,
+          messageId: p.messageId,
         ),
       );
     }

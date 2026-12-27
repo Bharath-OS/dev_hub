@@ -4,7 +4,7 @@ import 'package:dev_hub/features/notifications/presentation/providers/notificati
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/features/profile/data/profile_push_preferences_providers.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -49,10 +49,10 @@ class _NotificationPreferencesSectionState
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      CustomSnackBar.show(
-        context: context,
+      showAppError(
+        context,
+        e,
         message: 'Could not load notification settings.',
-        color: AppColors.error,
       );
     }
   }
@@ -73,10 +73,10 @@ class _NotificationPreferencesSectionState
     } catch (e) {
       if (!mounted) return;
       setState(() => _pushEnabled = !value);
-      CustomSnackBar.show(
-        context: context,
+      showAppError(
+        context,
+        e,
         message: 'Could not save notification preference.',
-        color: AppColors.error,
       );
     } finally {
       if (mounted) {

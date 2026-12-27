@@ -1,8 +1,10 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/color_contrast.dart';
 import 'package:dev_hub/shared/presentation/widgets/host_scaffold_messenger.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppSnackKind { error, success, info }
@@ -39,8 +41,10 @@ void showAppSnackBar({
 
 /// Shows a mapped, user-facing error for any [Failure] / platform error.
 ///
-/// [message] fully overrides mapped copy when non-empty (use only for already
-/// friendly strings). Otherwise [error] is mapped via [failureMessage].
+/// [message] overrides mapped copy when non-empty (use only for already
+/// friendly strings), except when [error] is an offline write timeout —
+/// then the offline "will sync" copy always wins so call sites with fixed
+/// action text stay consistent.
 void showAppError(
   BuildContext context,
   Object? error, {
@@ -48,10 +52,13 @@ void showAppError(
   String? message,
   bool replaceCurrent = true,
 }) {
+  final mapped = failureMessage(error, fallback: fallback);
+  final offline = OfflineSyncFailure().message;
+  final isOfflineSync = _isOfflineWriteFeedback(error, mapped);
   final override = message?.trim();
-  final text = (override != null && override.isNotEmpty)
-      ? override
-      : failureMessage(error, fallback: fallback);
+  final text = isOfflineSync
+      ? offline
+      : ((override != null && override.isNotEmpty) ? override : mapped);
   showAppFeedback(
     context,
     text,
@@ -102,6 +109,32 @@ void showAppSuccessOnHost(
   showAppSuccess(context, trimmed, replaceCurrent: replaceCurrent);
 }
 
+/// Schedules a success snack on the root/host messenger for after the current
+/// route pops. SnackBars are route-scoped; showing before [Navigator.pop] on
+/// a detail page (especially phone widths) clears the snack with the route.
+///
+/// Call this **before** popping; the snack appears on the screen that remains.
+void showAppSuccessSurvivingPop(
+  BuildContext context,
+  String message, {
+  bool replaceCurrent = true,
+}) {
+  final trimmed = message.trim();
+  if (trimmed.isEmpty) return;
+
+  final messenger =
+      HostScaffoldMessenger.maybeOf(context) ?? ScaffoldMessenger.of(context);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!messenger.mounted) return;
+    _showOnMessenger(
+      messenger,
+      trimmed,
+      kind: AppSnackKind.success,
+      replaceCurrent: replaceCurrent,
+    );
+  });
+}
+
 /// Canonical snackbar with AppColors + AppTextStyles only.
 void showAppFeedback(
   BuildContext context,
@@ -121,6 +154,22 @@ void showAppFeedback(
     kind: kind,
     replaceCurrent: replaceCurrent,
   );
+}
+
+/// True for offline write timeouts / unavailable network so fixed action copy
+/// does not hide the "will sync" message.
+bool _isOfflineWriteFeedback(Object? error, String mapped) {
+  if (error is OfflineSyncFailure) return true;
+  if (mapped == OfflineSyncFailure().message) return true;
+  if (error is FirebaseException) {
+    switch (error.code) {
+      case 'unavailable':
+      case 'deadline-exceeded':
+      case 'network-request-failed':
+        return true;
+    }
+  }
+  return false;
 }
 
 void _showOnMessenger(

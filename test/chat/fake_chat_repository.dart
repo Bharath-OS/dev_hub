@@ -68,8 +68,11 @@ class FakeChatRepository implements ChatRepository {
       return left(Failure('Network error'));
     }
 
+    final id = (params.messageId != null && params.messageId!.isNotEmpty)
+        ? params.messageId!
+        : 'msg-${_messages.length + 1}';
     final entity = MessageEntity(
-      id: 'msg-${_messages.length + 1}',
+      id: id,
       workspaceId: params.workspaceId,
       teamId: params.teamId,
       senderId: params.senderId,
@@ -98,8 +101,11 @@ class FakeChatRepository implements ChatRepository {
       return left(Failure('Upload failed'));
     }
 
+    final id = (params.messageId != null && params.messageId!.isNotEmpty)
+        ? params.messageId!
+        : 'media-${_messages.length + 1}';
     final entity = MessageEntity(
-      id: 'media-${_messages.length + 1}',
+      id: id,
       workspaceId: params.workspaceId,
       teamId: params.teamId,
       senderId: params.senderId,

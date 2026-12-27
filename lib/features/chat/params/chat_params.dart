@@ -15,6 +15,8 @@ class SendTextMessageParams {
   final String senderName;
   final String? senderAvatarUrl;
   final String text;
+  /// Client-assigned doc id so offline timeout + retry reuses the same write.
+  final String? messageId;
 
   const SendTextMessageParams({
     required this.workspaceId,
@@ -23,6 +25,7 @@ class SendTextMessageParams {
     required this.senderName,
     required this.text,
     this.senderAvatarUrl,
+    this.messageId,
   });
 }
 
@@ -39,6 +42,8 @@ class SendMediaMessageParams {
   final int fileSizeBytes;
   final String mimeType;
   final int? durationMs;
+  /// Client-assigned doc id so offline timeout + retry reuses the same write.
+  final String? messageId;
 
   const SendMediaMessageParams({
     required this.workspaceId,
@@ -52,6 +57,7 @@ class SendMediaMessageParams {
     required this.mimeType,
     this.senderAvatarUrl,
     this.durationMs,
+    this.messageId,
   });
 }
 

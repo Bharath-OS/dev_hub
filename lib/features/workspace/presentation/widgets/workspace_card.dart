@@ -20,6 +20,9 @@ class WorkspaceCard extends StatelessWidget {
   final String userRole;
   final String userId;
   final String gitHubUsername;
+  /// Called when the user confirms Leave from this list card, before the
+  /// leave event is dispatched (so the list page can own failure snacks).
+  final VoidCallback? onLeaveRequested;
 
   const WorkspaceCard({
     super.key,
@@ -31,6 +34,7 @@ class WorkspaceCard extends StatelessWidget {
     required this.userRole,
     required this.userId,
     required this.gitHubUsername,
+    this.onLeaveRequested,
   });
 
   String _initials(String name) {
@@ -179,6 +183,7 @@ class WorkspaceCard extends StatelessWidget {
                             'Do you really want to leave from this workspace?',
                       );
                       if (context.mounted && result == true) {
+                        onLeaveRequested?.call();
                         context.read<WorkspaceActionBloc>().add(
                           LeaveFromTheWorkspaceEvent(
                             userId: userId,
