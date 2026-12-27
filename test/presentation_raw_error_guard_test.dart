@@ -28,6 +28,12 @@ void main() {
       RegExp(r'Could not .*: \$e'),
       // AsyncValue / error builders: message: error.toString()
       RegExp(r'message:\s*(?:error|e)\.toString\(\)'),
+      // Wrapping raw dumps in ValidationFailure makes them trusted and shown.
+      RegExp(r'ValidationFailure\s*\(\s*(?:error|e)\.toString\(\)'),
+      RegExp(r"""ValidationFailure\s*\(\s*'\$e'\s*\)"""),
+      RegExp(r'''ValidationFailure\s*\(\s*"\$e"\s*\)'''),
+      RegExp(r"""ValidationFailure\s*\(\s*'[^']*\$e[^']*'\s*\)"""),
+      RegExp(r'''ValidationFailure\s*\(\s*"[^"]*\$e[^"]*"\s*\)'''),
     ];
 
     final violations = <String>[];

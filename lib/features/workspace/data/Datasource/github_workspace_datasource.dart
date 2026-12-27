@@ -61,9 +61,12 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
             .map((item) => Map<String, dynamic>.from(item))
             .toList();
       } on FirebaseFunctionsException catch (error) {
-        throw Failure(
-          error.message ??
-              'Install the Dev Hub GitHub App on this organization, then refresh the repository list.',
+        final message = error.message?.trim();
+        // Intentional product copy — ValidationFailure keeps it trusted.
+        throw ValidationFailure(
+          (message != null && message.isNotEmpty)
+              ? message
+              : 'Install the Dev Hub GitHub App on this organization, then refresh the repository list.',
         );
       }
     };
@@ -75,7 +78,7 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
     required String accessToken,
   }) async {
     if (orgName.trim().isEmpty) {
-      throw Failure('Choose an organization first.');
+      throw ValidationFailure('Choose an organization first.');
     }
     final repos = await _listRepositories(orgName.trim());
     return repos.map(RepositoryModel.fromMap).toList();

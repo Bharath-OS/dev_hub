@@ -2,6 +2,7 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -410,7 +411,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Text(
-              tasksState.error!,
+              failureMessage(
+                tasksState.error,
+                fallback: 'Could not load tasks. Please try again.',
+              ),
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(color: AppColors.error),
             ),

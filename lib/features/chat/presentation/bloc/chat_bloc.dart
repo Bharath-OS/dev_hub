@@ -116,6 +116,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         senderAvatarUrl: event.senderAvatarUrl,
         text: event.text,
         messageId: messageId,
+        isRetry: event.isRetry,
       ),
     );
 
@@ -184,6 +185,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         mimeType: event.mimeType,
         durationMs: event.durationMs,
         messageId: messageId,
+        isRetry: event.isRetry,
       ),
     );
 
@@ -247,6 +249,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           senderAvatarUrl: pending.params.senderAvatarUrl,
           text: pending.params.text,
           messageId: pending.params.messageId,
+          isRetry: true,
         ),
       );
     } else if (pending is ChatFailedMediaSend) {
@@ -265,6 +268,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           mimeType: p.mimeType,
           durationMs: p.durationMs,
           messageId: p.messageId,
+          isRetry: true,
         ),
       );
     }

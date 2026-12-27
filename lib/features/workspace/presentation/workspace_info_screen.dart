@@ -3,6 +3,7 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
@@ -482,7 +483,11 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                 else if (membersState is WatchMembersFailure)
                   _InfoCard(
                     child: Text(
-                      membersState.message,
+                      failureMessage(
+                        membersState.message,
+                        fallback:
+                            'Could not load members. Please try again.',
+                      ),
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.error,
                       ),

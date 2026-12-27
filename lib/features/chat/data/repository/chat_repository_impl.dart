@@ -58,7 +58,10 @@ class ChatRepositoryImpl implements ChatRepository {
         createdAt: now,
         status: 'sent',
       );
-      final saved = await remoteDatasource.sendTextMessage(model);
+      final saved = await remoteDatasource.sendTextMessage(
+        model,
+        isRetry: params.isRetry,
+      );
       return right(saved.toEntity());
     } on Failure catch (error) {
       return left(error);
@@ -105,7 +108,10 @@ class ChatRepositoryImpl implements ChatRepository {
         mimeType: params.mimeType,
         durationMs: params.durationMs,
       );
-      final saved = await remoteDatasource.sendTextMessage(model);
+      final saved = await remoteDatasource.sendTextMessage(
+        model,
+        isRetry: params.isRetry,
+      );
       return right(saved.toEntity());
     } on Failure catch (error) {
       return left(error);

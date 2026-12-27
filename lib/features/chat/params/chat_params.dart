@@ -17,6 +17,8 @@ class SendTextMessageParams {
   final String text;
   /// Client-assigned doc id so offline timeout + retry reuses the same write.
   final String? messageId;
+  /// When true, check server existence before writing (retry path only).
+  final bool isRetry;
 
   const SendTextMessageParams({
     required this.workspaceId,
@@ -26,6 +28,7 @@ class SendTextMessageParams {
     required this.text,
     this.senderAvatarUrl,
     this.messageId,
+    this.isRetry = false,
   });
 }
 
@@ -44,6 +47,8 @@ class SendMediaMessageParams {
   final int? durationMs;
   /// Client-assigned doc id so offline timeout + retry reuses the same write.
   final String? messageId;
+  /// When true, check server existence before writing (retry path only).
+  final bool isRetry;
 
   const SendMediaMessageParams({
     required this.workspaceId,
@@ -58,6 +63,7 @@ class SendMediaMessageParams {
     this.senderAvatarUrl,
     this.durationMs,
     this.messageId,
+    this.isRetry = false,
   });
 }
 

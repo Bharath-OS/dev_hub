@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/chat/data/datasource/chat_firestore_datasource.dart';
 import 'package:dev_hub/features/chat/data/models/message_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,25 @@ MessageModel _message({
     text: 'hello',
     createdAt: DateTime.utc(2026, 3, 1),
     status: 'sent',
+  );
+}
+
+/// Mirrors first-send vs retry routing in [ChatFirestoreDatasourceImpl].
+Future<MessageModel> _sendForTest({
+  required MessageModel message,
+  required bool isRetry,
+  required Future<({bool exists, Map<String, dynamic>? data})> Function()
+      readServerDoc,
+  required Future<void> Function(MessageModel message) create,
+}) async {
+  if (!isRetry) {
+    await create(message);
+    return message;
+  }
+  return retryChatMessageCreateOrReuse(
+    message: message,
+    readServerDoc: readServerDoc,
+    create: create,
   );
 }
 
@@ -55,10 +75,32 @@ void main() {
     });
   });
 
-  group('sendChatMessageCreateOrReuse', () {
+  group('first send (no server read)', () {
+    test('queues create without reading server', () async {
+      var readCalls = 0;
+      var createCalls = 0;
+
+      await _sendForTest(
+        message: _message(),
+        isRetry: false,
+        readServerDoc: () async {
+          readCalls++;
+          return (exists: false, data: null);
+        },
+        create: (_) async {
+          createCalls++;
+        },
+      );
+
+      expect(readCalls, 0);
+      expect(createCalls, 1);
+    });
+  });
+
+  group('retryChatMessageCreateOrReuse', () {
     test('skips create when server doc exists for same sender', () async {
       var createCalls = 0;
-      final result = await sendChatMessageCreateOrReuse(
+      final result = await retryChatMessageCreateOrReuse(
         message: _message(),
         readServerDoc: () async => (
           exists: true,
@@ -76,7 +118,7 @@ void main() {
     test('creates when server doc is missing', () async {
       var createCalls = 0;
       MessageModel? created;
-      final result = await sendChatMessageCreateOrReuse(
+      final result = await retryChatMessageCreateOrReuse(
         message: _message(),
         readServerDoc: () async => (exists: false, data: null),
         create: (m) async {
@@ -90,18 +132,61 @@ void main() {
       expect(created?.text, 'hello');
     });
 
-    test('creates when server get throws (offline)', () async {
+    test('keeps pending (no write) when server check fails offline', () async {
       var createCalls = 0;
-      await sendChatMessageCreateOrReuse(
+      await expectLater(
+        () => retryChatMessageCreateOrReuse(
+          message: _message(),
+          readServerDoc: () async {
+            throw Exception('unavailable');
+          },
+          create: (_) async {
+            createCalls++;
+          },
+        ),
+        throwsA(isA<OfflineSyncFailure>()),
+      );
+      expect(createCalls, 0);
+    });
+
+    test('retry path reads then creates when missing', () async {
+      var readCalls = 0;
+      var createCalls = 0;
+
+      await _sendForTest(
         message: _message(),
+        isRetry: true,
         readServerDoc: () async {
-          throw Exception('unavailable');
+          readCalls++;
+          return (exists: false, data: null);
         },
         create: (_) async {
           createCalls++;
         },
       );
+
+      expect(readCalls, 1);
       expect(createCalls, 1);
+    });
+
+    test('retry path reads and skips create when exists', () async {
+      var readCalls = 0;
+      var createCalls = 0;
+
+      await _sendForTest(
+        message: _message(),
+        isRetry: true,
+        readServerDoc: () async {
+          readCalls++;
+          return (exists: true, data: {'senderId': 'u1'});
+        },
+        create: (_) async {
+          createCalls++;
+        },
+      );
+
+      expect(readCalls, 1);
+      expect(createCalls, 0);
     });
   });
 }

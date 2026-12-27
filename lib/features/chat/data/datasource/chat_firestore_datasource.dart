@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/chat/data/models/message_model.dart';
+
+/// Short bound for the retry-only server existence check.
+const kChatRetryServerCheckTimeout = Duration(seconds: 3);
 
 /// Firestore persistence under
 /// `Workspaces/{workspaceId}/Teams/{teamId}/Messages`.
@@ -10,7 +16,13 @@ abstract interface class ChatFirestoreDatasource {
     required String teamId,
   });
 
-  Future<MessageModel> sendTextMessage(MessageModel message);
+  /// Persists [message]. First sends write immediately (offline-queued).
+  /// Retries ([isRetry]) check the server doc first so a synced offline write
+  /// is not rewritten as an UPDATE (member rules are create-only).
+  Future<MessageModel> sendTextMessage(
+    MessageModel message, {
+    bool isRetry = false,
+  });
 
   String generateId({
     required String workspaceId,
@@ -30,27 +42,27 @@ bool chatMessageAlreadyPersistedBySender({
   return (data['senderId'] ?? '').toString() == senderId;
 }
 
-/// Create-or-reuse send used by [ChatFirestoreDatasourceImpl.sendTextMessage].
-///
-/// [readServerDoc] should use `Source.server`. When the doc exists with the
-/// same sender, skips [create] so retries do not hit update-only rules.
-Future<MessageModel> sendChatMessageCreateOrReuse({
+/// Retry-only create-or-reuse. When the server check cannot complete (offline /
+/// timeout), throws [OfflineSyncFailure] and does **not** write — keeps the
+/// message pending instead of queuing an illegal UPDATE.
+Future<MessageModel> retryChatMessageCreateOrReuse({
   required MessageModel message,
   required Future<({bool exists, Map<String, dynamic>? data})> Function()
       readServerDoc,
   required Future<void> Function(MessageModel message) create,
 }) async {
+  late final ({bool exists, Map<String, dynamic>? data}) existing;
   try {
-    final existing = await readServerDoc();
-    if (chatMessageAlreadyPersistedBySender(
-      exists: existing.exists,
-      data: existing.data,
-      senderId: message.senderId,
-    )) {
-      return message;
-    }
+    existing = await readServerDoc();
   } catch (_) {
-    // Server get failed (offline / unavailable) — fall through to create.
+    throw OfflineSyncFailure();
+  }
+  if (chatMessageAlreadyPersistedBySender(
+    exists: existing.exists,
+    data: existing.data,
+    senderId: message.senderId,
+  )) {
+    return message;
   }
   await create(message);
   return message;
@@ -103,17 +115,28 @@ class ChatFirestoreDatasourceImpl implements ChatFirestoreDatasource {
   }
 
   @override
-  Future<MessageModel> sendTextMessage(MessageModel message) async {
+  Future<MessageModel> sendTextMessage(
+    MessageModel message, {
+    bool isRetry = false,
+  }) async {
     final ref = _collection(
       workspaceId: message.workspaceId,
       teamId: message.teamId,
     ).doc(message.id);
 
+    if (!isRetry) {
+      // First send: write immediately so offline clients queue the create.
+      await withWriteTimeout(() => ref.set(message.toFirestore()));
+      return message;
+    }
+
     return withWriteTimeout(
-      () => sendChatMessageCreateOrReuse(
+      () => retryChatMessageCreateOrReuse(
         message: message,
         readServerDoc: () async {
-          final snap = await ref.get(const GetOptions(source: Source.server));
+          final snap = await ref
+              .get(const GetOptions(source: Source.server))
+              .timeout(kChatRetryServerCheckTimeout);
           return (exists: snap.exists, data: snap.data());
         },
         create: (m) => ref.set(m.toFirestore()),

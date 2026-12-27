@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failures.dart' as failures;
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,9 +73,10 @@ class _AuthScreenState extends State<AuthScreen>
             showAppSuccess(context, 'Organization verified successfully!');
             context.goHome();
           } else if (state is AuthOrgError) {
-            showAppError(context, state.message);
+            // Bloc stores curated AuthFailure / friendly copy — keep trusted.
+            showAppError(context, failures.AuthFailure(state.message));
           } else if (state is AuthFailure) {
-            showAppError(context, state.message);
+            showAppError(context, failures.AuthFailure(state.message));
           }
         },
         child: Stack(

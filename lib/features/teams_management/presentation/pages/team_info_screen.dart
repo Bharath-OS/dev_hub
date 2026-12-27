@@ -2,7 +2,6 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
-import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
@@ -303,7 +302,8 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
             if (state is TeamMemberActionSuccess) {
               showAppSuccess(context, state.message);
             } else if (state is TeamMemberActionFailure) {
-              showAppError(context, ValidationFailure(state.message));
+              // Bloc stores failureMessage-mapped copy — preserve as override.
+              showAppError(context, null, message: state.message);
             } else if (state is InviteMemberSuccess &&
                 state.failureCount == 0) {
               // Team members stream updates itself; snackbar comes from sheet.
@@ -327,7 +327,8 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
               context.pop();
               if (context.mounted) context.pop();
             } else if (state is TeamFailure) {
-              showAppError(context, ValidationFailure(state.message));
+              // TeamsBloc already maps via failureMessage — preserve copy.
+              showAppError(context, null, message: state.message);
             }
           },
         ),
