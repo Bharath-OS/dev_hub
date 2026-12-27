@@ -226,6 +226,14 @@ service cloud.firestore {
         allow delete: if isWorkspaceAdmin(workspaceId);
       }
 
+      // ----- Stakeholder invite email delivery receipts -----
+      // Separate from Stakeholders portal contract. Server (Cloud Functions)
+      // writes only; workspace members may read so invite rows can show status.
+      match /StakeholderInviteDeliveries/{stakeholderId} {
+        allow read, list: if isWorkspaceMember(workspaceId);
+        allow create, update, delete: if false;
+      }
+
       // ----- Invitations (nested) -----
       // invitation.uid is the invitee's GitHub ID.
       match /Invitations/{invitationId} {

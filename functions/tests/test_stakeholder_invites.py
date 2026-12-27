@@ -94,18 +94,22 @@ def test_resend_api_missing_key():
         )
 
 
+@patch("stakeholder_invites.record_stakeholder_invite_delivery")
 @patch("stakeholder_invites.send_stakeholder_invite_email")
-def test_deliver_skips_missing_token(mock_send: MagicMock):
+def test_deliver_skips_missing_token(mock_send: MagicMock, mock_record: MagicMock):
     _deliver_stakeholder_invite_email(
         workspace_id="ws",
         stakeholder_id="id",
         data={"status": "pending", "email": "a@b.com", "inviteToken": ""},
+        db=MagicMock(),
     )
     mock_send.assert_not_called()
+    assert mock_record.call_args.kwargs["status"] == "failed"
 
 
-@patch("stakeholder_invites.send_stakeholder_invite_email")
-def test_deliver_calls_transport(mock_send: MagicMock):
+@patch("stakeholder_invites.record_stakeholder_invite_delivery")
+@patch("stakeholder_invites.send_stakeholder_invite_email", return_value=True)
+def test_deliver_calls_transport(mock_send: MagicMock, mock_record: MagicMock):
     _deliver_stakeholder_invite_email(
         workspace_id="ws1",
         stakeholder_id="stk",
@@ -116,6 +120,8 @@ def test_deliver_calls_transport(mock_send: MagicMock):
             "workspaceName": "Alpha",
             "invitedBy": {"firebaseUid": "u1", "displayName": "Jordan"},
         },
+        db=MagicMock(),
     )
     mock_send.assert_called_once()
+    assert any(c.kwargs["status"] == "sent" for c in mock_record.call_args_list)
     assert "Alpha" in mock_send.call_args.kwargs["subject"]

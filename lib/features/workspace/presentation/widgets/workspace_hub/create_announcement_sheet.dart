@@ -1,6 +1,6 @@
-import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_announcement_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_hub_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,9 +40,7 @@ class _CreateAnnouncementSheetState
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
     if (title.isEmpty || body.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Title and message are required')),
-      );
+      showAppError(context, null, message: 'Title and message are required');
       return;
     }
 
@@ -60,15 +58,13 @@ class _CreateAnnouncementSheetState
           createdByName: widget.authorName,
         ),
       );
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) {
+        showAppSuccess(context, 'Announcement posted');
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not post announcement: $e'),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        showAppError(context, e, message: 'Could not post announcement');
       }
     } finally {
       if (mounted) setState(() => _submitting = false);

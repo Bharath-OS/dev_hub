@@ -1,6 +1,10 @@
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'dart:async';
+
+import 'package:dev_hub/features/stakeholders/data/datasource/stakeholder_invite_delivery_datasource.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
+import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_invite_delivery.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.dart';
 import 'package:dev_hub/features/stakeholders/domain/repository/stakeholder_repository.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
@@ -103,7 +107,22 @@ StakeholderEntity _pending({required String id, DateTime? lastNotifiedAt}) {
   );
 }
 
-Widget _host({required Widget child, required StakeholderRepository repo}) {
+class _FakeDeliveryDatasource implements StakeholderInviteDeliveryDatasource {
+  _FakeDeliveryDatasource([this._stream = const Stream.empty()]);
+
+  final Stream<List<StakeholderInviteDelivery>> _stream;
+
+  @override
+  Stream<List<StakeholderInviteDelivery>> watchDeliveries({
+    required String workspaceId,
+  }) => _stream;
+}
+
+Widget _host({
+  required Widget child,
+  required StakeholderRepository repo,
+  StakeholderInviteDeliveryDatasource? deliveries,
+}) {
   final auth = _MockAuthBloc();
   final user = _adminUser();
   when(() => auth.state).thenReturn(AuthSuccess(user));
@@ -119,6 +138,9 @@ Widget _host({required Widget child, required StakeholderRepository repo}) {
       ),
       reinviteStakeholderUseCaseProvider.overrideWithValue(
         ReinviteStakeholderUseCase(repo),
+      ),
+      stakeholderInviteDeliveryDatasourceProvider.overrideWithValue(
+        deliveries ?? _FakeDeliveryDatasource(Stream.value(const [])),
       ),
     ],
     child: BlocProvider<AuthBloc>.value(
@@ -198,5 +220,42 @@ void main() {
       find.textContaining('You do not have permission to revoke'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('pending invite shows Sending then Failed with snackbar', (
+    tester,
+  ) async {
+    final repo = _FakeStakeholderRepository(
+      Stream.value([_pending(id: 'stk-mail')]),
+    );
+    final deliveryController =
+        StreamController<List<StakeholderInviteDelivery>>.broadcast();
+
+    addTearDown(deliveryController.close);
+
+    await tester.pumpWidget(
+      _host(
+        repo: repo,
+        deliveries: _FakeDeliveryDatasource(deliveryController.stream),
+        child: WorkspaceStakeholdersScreen(workspace: _workspace()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // No delivery doc yet → Sending.
+    expect(find.text('Sending'), findsOneWidget);
+
+    deliveryController.add([
+      const StakeholderInviteDelivery(
+        stakeholderId: 'stk-mail',
+        status: StakeholderInviteDeliveryStatus.failed,
+        reason: 'Email authentication failed',
+      ),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Failed'), findsWidgets);
+    expect(find.textContaining('Email authentication failed'), findsWidgets);
+    expect(find.text('Resend'), findsOneWidget);
   });
 }

@@ -1,11 +1,13 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_validation.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
+import 'package:dev_hub/features/stakeholders/presentation/stakeholder_mutation_errors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -66,17 +68,13 @@ class _InviteStakeholdersSheetState
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppColors.error),
-    );
+    showAppError(context, null, message: message);
   }
 
   Future<void> _sendInvites() async {
     _commitInput();
     if (_emails.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Add at least one email')));
+      showAppError(context, null, message: 'Add at least one email');
       return;
     }
 
@@ -113,7 +111,7 @@ class _InviteStakeholdersSheetState
       }
     } catch (e) {
       if (mounted) {
-        _showError('Could not send invites: $e');
+        _showError(friendlyStakeholderMutationError(e, action: 'send invites'));
       }
     } finally {
       if (mounted) setState(() => _submitting = false);

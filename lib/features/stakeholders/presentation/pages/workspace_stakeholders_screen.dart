@@ -3,13 +3,16 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/authenticated_user.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
+import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_invite_delivery.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_resend_policy.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_list_filter.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
 import 'package:dev_hub/features/stakeholders/presentation/stakeholder_mutation_errors.dart';
 import 'package:dev_hub/features/stakeholders/presentation/widgets/invite_stakeholders_sheet.dart';
+import 'package:dev_hub/features/stakeholders/presentation/widgets/stakeholder_delivery_status_chip.dart';
 import 'package:dev_hub/features/stakeholders/presentation/widgets/stakeholder_tab_empty_state.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
@@ -33,6 +36,7 @@ class _WorkspaceStakeholdersScreenState
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   static const _tabs = StakeholderStatus.values;
+  final Set<String> _announcedFailedIds = {};
 
   @override
   void initState() {
@@ -71,9 +75,7 @@ class _WorkspaceStakeholdersScreenState
       ),
     );
     if (sent == true && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Invitation emails queued')));
+      showAppSuccess(context, 'Invitation emails queued');
     }
   }
 
@@ -82,17 +84,14 @@ class _WorkspaceStakeholdersScreenState
       final useCase = ref.read(reinviteStakeholderUseCaseProvider);
       await useCase(workspaceId: widget.workspace.id, stakeholder: stakeholder);
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Re-invite sent')));
+        showAppSuccess(context, 'Re-invite sent');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Re-invite failed: $e'),
-            backgroundColor: AppColors.error,
-          ),
+        showAppError(
+          context,
+          e,
+          message: friendlyStakeholderMutationError(e, action: 're-invite'),
         );
       }
     }
@@ -106,26 +105,18 @@ class _WorkspaceStakeholdersScreenState
         stakeholder: stakeholder,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invitation email sent again')),
-        );
+        showAppSuccess(context, 'Invitation email sent again');
       }
     } on StakeholderResendCooldownException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        showAppError(context, e, message: e.toString());
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Resend failed: $e'),
-            backgroundColor: AppColors.error,
-          ),
+        showAppError(
+          context,
+          e,
+          message: friendlyStakeholderMutationError(e, action: 'resend'),
         );
       }
     }
@@ -161,22 +152,49 @@ class _WorkspaceStakeholdersScreenState
         stakeholder: stakeholder,
       );
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Invitation revoked')));
+        showAppSuccess(context, 'Invitation revoked');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              friendlyStakeholderMutationError(e, action: 'revoke'),
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        showAppError(
+          context,
+          e,
+          message: friendlyStakeholderMutationError(e, action: 'revoke'),
         );
       }
     }
+  }
+
+  void _announceDeliveryFailures(List<StakeholderInviteDelivery> deliveries) {
+    for (final delivery in deliveries) {
+      if (!delivery.isFailed) {
+        _announcedFailedIds.remove(delivery.stakeholderId);
+        continue;
+      }
+      if (_announcedFailedIds.contains(delivery.stakeholderId)) continue;
+      _announcedFailedIds.add(delivery.stakeholderId);
+      final reason = delivery.reason?.trim();
+      showAppError(
+        context,
+        null,
+        message: reason != null && reason.isNotEmpty
+            ? 'Invite email failed: $reason'
+            : 'Invite email failed to send. Tap Resend to try again.',
+      );
+    }
+  }
+
+  StakeholderInviteDeliveryStatus _statusFor(
+    StakeholderEntity stakeholder,
+    Map<String, StakeholderInviteDelivery> byId,
+  ) {
+    final delivery = byId[stakeholder.id];
+    if (delivery != null) return delivery.status;
+    // Fresh pending invite — Cloud Function has not written a receipt yet.
+    if (stakeholder.status == StakeholderStatus.pending) {
+      return StakeholderInviteDeliveryStatus.sending;
+    }
+    return StakeholderInviteDeliveryStatus.unknown;
   }
 
   @override
@@ -208,7 +226,17 @@ class _WorkspaceStakeholdersScreenState
     final asyncStakeholders = ref.watch(
       workspaceStakeholdersProvider(widget.workspace.id),
     );
+    final asyncDeliveries = ref.watch(
+      workspaceStakeholderInviteDeliveriesProvider(widget.workspace.id),
+    );
     final scheme = Theme.of(context).colorScheme;
+
+    ref.listen<AsyncValue<List<StakeholderInviteDelivery>>>(
+      workspaceStakeholderInviteDeliveriesProvider(widget.workspace.id),
+      (previous, next) {
+        next.whenData(_announceDeliveryFailures);
+      },
+    );
 
     return Scaffold(
       backgroundColor: AppColors.pageOf(context),
@@ -276,13 +304,15 @@ class _WorkspaceStakeholdersScreenState
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Text(
-              'Could not load stakeholders: $e',
+              'Could not load stakeholders. Please try again.',
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(color: AppColors.error),
             ),
           ),
         ),
         data: (all) {
+          final deliveries = asyncDeliveries.asData?.value ?? const [];
+          final byId = {for (final d in deliveries) d.stakeholderId: d};
           return TabBarView(
             controller: _tabController,
             children: _tabs.map((status) {
@@ -312,9 +342,15 @@ class _WorkspaceStakeholdersScreenState
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final stakeholder = list[index];
+                      final delivery = byId[stakeholder.id];
+                      final deliveryStatus = _statusFor(stakeholder, byId);
                       return _StakeholderTile(
                         stakeholder: stakeholder,
                         wide: wide,
+                        deliveryStatus: status == StakeholderStatus.pending
+                            ? deliveryStatus
+                            : null,
+                        deliveryReason: delivery?.reason,
                         onReinvite: status == StakeholderStatus.rejected
                             ? () => _reinvite(stakeholder)
                             : null,
@@ -340,6 +376,8 @@ class _WorkspaceStakeholdersScreenState
 class _StakeholderTile extends StatelessWidget {
   final StakeholderEntity stakeholder;
   final bool wide;
+  final StakeholderInviteDeliveryStatus? deliveryStatus;
+  final String? deliveryReason;
   final VoidCallback? onReinvite;
   final VoidCallback? onResend;
   final VoidCallback? onRevoke;
@@ -347,6 +385,8 @@ class _StakeholderTile extends StatelessWidget {
   const _StakeholderTile({
     required this.stakeholder,
     required this.wide,
+    this.deliveryStatus,
+    this.deliveryReason,
     this.onReinvite,
     this.onResend,
     this.onRevoke,
@@ -371,12 +411,17 @@ class _StakeholderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final dateFmt = DateFormat.yMMMd().add_jm();
     final invited = dateFmt.format(stakeholder.invitedAt.toLocal());
+    final failed = deliveryStatus == StakeholderInviteDeliveryStatus.failed;
 
     final actions = <Widget>[
       if (onResend != null)
         TextButton(
           onPressed: _resendOnCooldown ? null : onResend,
-          child: Text(_cooldownLabel ?? 'Resend'),
+          child: Text(
+            failed && !_resendOnCooldown
+                ? 'Resend'
+                : (_cooldownLabel ?? 'Resend'),
+          ),
         ),
       if (onRevoke != null)
         TextButton(
@@ -390,6 +435,47 @@ class _StakeholderTile extends StatelessWidget {
         TextButton(onPressed: onReinvite, child: const Text('Re-invite')),
     ];
 
+    final meta = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          stakeholder.email,
+          style: AppTextStyles.body.copyWith(
+            fontWeight: FontWeight.w600,
+            color: AppColors.headingOf(context),
+          ),
+          maxLines: wide ? 2 : 3,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Invited $invited',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.mutedOf(context),
+              ),
+            ),
+            if (deliveryStatus != null)
+              StakeholderDeliveryStatusChip(
+                status: deliveryStatus!,
+                reason: deliveryReason,
+              ),
+          ],
+        ),
+        if (failed && (deliveryReason?.isNotEmpty ?? false)) ...[
+          const SizedBox(height: 4),
+          Text(
+            deliveryReason!,
+            style: AppTextStyles.captionSmall.copyWith(color: AppColors.error),
+          ),
+        ],
+      ],
+    );
+
     return Material(
       color: AppColors.cardOf(context),
       borderRadius: AppRadius.mdBorderRadius,
@@ -402,51 +488,14 @@ class _StakeholderTile extends StatelessWidget {
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          stakeholder.email,
-                          style: AppTextStyles.body.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.headingOf(context),
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Invited $invited',
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.mutedOf(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: meta),
                   ...actions,
                 ],
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    stakeholder.email,
-                    style: AppTextStyles.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.headingOf(context),
-                    ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Invited $invited',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedOf(context),
-                    ),
-                  ),
+                  meta,
                   if (actions.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Wrap(spacing: 4, children: actions),

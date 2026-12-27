@@ -4,6 +4,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
@@ -48,6 +49,7 @@ class WorkspaceDetailScreen extends ConsumerStatefulWidget {
 class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
     with SingleTickerProviderStateMixin {
   bool _isDeleting = false;
+  bool _isLeaving = false;
   String? _loadedTasksForTeamsSignature;
   late final TabController _tabController;
 
@@ -201,25 +203,32 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
           listener: (context, actionState) {
             if (actionState is WorkspaceDeletingState) {
               _isDeleting = true;
+            } else if (actionState is WorkspaceActionLoading) {
+              _isLeaving = true;
             } else if (actionState is WorkspaceDeletedState) {
               if (_isDeleting) {
                 _isDeleting = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Workspace deleted successfully'),
-                    backgroundColor: AppColors.success,
-                  ),
-                );
+                showAppSuccess(context, 'Workspace deleted successfully');
                 Navigator.of(context).pop();
               }
+            } else if (actionState is LeftFromTheWorkspaceState) {
+              _isLeaving = false;
+              showAppSuccess(context, 'Left workspace');
+              Navigator.of(context).pop();
             } else if (actionState is WorkspaceActionFailure) {
               if (_isDeleting) {
                 _isDeleting = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(actionState.error),
-                    backgroundColor: AppColors.error,
-                  ),
+                showAppError(
+                  context,
+                  actionState.error,
+                  message: 'Could not delete workspace',
+                );
+              } else if (_isLeaving) {
+                _isLeaving = false;
+                showAppError(
+                  context,
+                  actionState.error,
+                  message: 'Could not leave workspace',
                 );
               }
             }

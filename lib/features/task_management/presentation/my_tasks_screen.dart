@@ -5,6 +5,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
@@ -171,9 +172,22 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     await _reload();
   }
 
-  void _openEdit(TasksEntity task) {
-    final team = _teamFor(task);
-    if (team == null) return;
+  Future<void> _openEdit(TasksEntity task) async {
+    var team = _teamFor(task);
+    if (team == null) {
+      await _warmTeamCache();
+      if (!mounted) return;
+      team = _teamFor(task);
+    }
+    if (team == null) {
+      showAppError(
+        context,
+        null,
+        message:
+            "This task's workspace or team was deleted and can no longer be edited.",
+      );
+      return;
+    }
     CustomBottomSheet.show(
       context: context,
       child: CreateTaskBottomSheet(team: team, task: task),

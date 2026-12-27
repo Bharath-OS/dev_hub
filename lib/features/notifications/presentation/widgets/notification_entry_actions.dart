@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/notifications/domain/notification_preferences.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -110,6 +111,7 @@ class _NotificationPreferencesSheetState
   }
 
   Future<void> _setPushEnabled(bool enabled) async {
+    final previous = _pushEnabled;
     setState(() {
       _pushEnabled = enabled;
       _saving = true;
@@ -123,6 +125,15 @@ class _NotificationPreferencesSheetState
           .updateForegroundPreferences(
             widget.initial.copyWith(pushEnabled: enabled),
           );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _pushEnabled = previous);
+        showAppError(
+          context,
+          e,
+          message: 'Could not update notification preferences',
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

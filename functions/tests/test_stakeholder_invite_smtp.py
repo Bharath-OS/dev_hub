@@ -254,8 +254,11 @@ def test_dispatch_logs_and_skips_when_unconfigured(
     assert "not configured" in captured.lower() or "no email transport" in captured.lower()
 
 
-@patch("stakeholder_invites.send_stakeholder_invite_email")
-def test_deliver_uses_transport_abstraction(mock_send: MagicMock):
+@patch("stakeholder_invites.record_stakeholder_invite_delivery")
+@patch("stakeholder_invites.send_stakeholder_invite_email", return_value=True)
+def test_deliver_uses_transport_abstraction(
+    mock_send: MagicMock, mock_record: MagicMock
+):
     _deliver_stakeholder_invite_email(
         workspace_id="ws1",
         stakeholder_id="stk",
@@ -266,8 +269,10 @@ def test_deliver_uses_transport_abstraction(mock_send: MagicMock):
             "workspaceName": "Alpha",
             "invitedBy": {"firebaseUid": "u1", "displayName": "Jordan"},
         },
+        db=MagicMock(),
     )
     mock_send.assert_called_once()
     assert mock_send.call_args.kwargs["to_email"] == "a@b.com"
     assert "Alpha" in mock_send.call_args.kwargs["subject"]
     assert "secret" in mock_send.call_args.kwargs["html"]
+    assert any(c.kwargs["status"] == "sent" for c in mock_record.call_args_list)

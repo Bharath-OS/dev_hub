@@ -17,6 +17,7 @@ import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.
         CallScreenBody;
 import 'package:dev_hub/features/calls/presentation/widgets/call_timeout_dialog.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -97,9 +98,15 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     if (_timeoutHandled || !mounted) return;
     _timeoutHandled = true;
     await _ringtoneService.stop();
-    await ref
-        .read(teamCallRepositoryProvider)
-        .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
+    } catch (e) {
+      if (mounted) {
+        showAppError(context, e, message: 'Could not mark the call as missed');
+      }
+    }
     if (!mounted) return;
     final message = widget.call.isGroupCall
         ? 'No one picked up, try calling again.'
@@ -171,7 +178,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       data: (c) =>
           c?.status == TeamCallStatus.ringing ? 'Ringing…' : 'Calling…',
       loading: () => 'Ringing…',
-      error: (_, _) => 'Ringing…',
+      error: (_, _) => 'Call status unavailable',
     );
 
     final title = widget.call.displayTitleForCaller();
@@ -282,9 +289,15 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
 
   Future<void> _cancelCall() async {
     await _ringtoneService.stop();
-    await ref
-        .read(teamCallRepositoryProvider)
-        .endCall(call: widget.call, terminalStatus: TeamCallStatus.ended);
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .endCall(call: widget.call, terminalStatus: TeamCallStatus.ended);
+    } catch (e) {
+      if (mounted) {
+        showAppError(context, e, message: 'Could not cancel the call');
+      }
+    }
     if (mounted) context.pop();
   }
 }

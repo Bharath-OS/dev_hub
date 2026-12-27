@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/layout/main_shell_scroll_padding.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
@@ -28,6 +29,7 @@ class WorkspacePage extends StatefulWidget {
 
 class _WorkspacePageState extends State<WorkspacePage> {
   bool _deleteInProgress = false;
+  bool _leaveInProgress = false;
   UserEntity? user;
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
@@ -118,26 +120,33 @@ class _WorkspacePageState extends State<WorkspacePage> {
           listener: (context, state) {
             if (state is WorkspaceDeletingState) {
               _deleteInProgress = true;
+            } else if (state is WorkspaceActionLoading) {
+              _leaveInProgress = true;
             } else if (state is WorkspaceDeletedState) {
               _deleteInProgress = false;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Workspace deleted successfully!'),
-                  backgroundColor: AppColors.success,
-                ),
-              );
+              showAppSuccess(context, 'Workspace deleted successfully!');
+            } else if (state is LeftFromTheWorkspaceState) {
+              _leaveInProgress = false;
+              showAppSuccess(context, 'Left workspace');
             } else if (state is WorkspaceActionFailure) {
               if (_deleteInProgress) {
                 _deleteInProgress = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(state.error),
-                    backgroundColor: AppColors.error,
-                  ),
+                showAppError(
+                  context,
+                  state.error,
+                  message: 'Could not delete workspace',
+                );
+              } else if (_leaveInProgress) {
+                _leaveInProgress = false;
+                showAppError(
+                  context,
+                  state.error,
+                  message: 'Could not leave workspace',
                 );
               }
             } else {
               _deleteInProgress = false;
+              _leaveInProgress = false;
             }
           },
           child: BlocListener<AuthBloc, AuthState>(

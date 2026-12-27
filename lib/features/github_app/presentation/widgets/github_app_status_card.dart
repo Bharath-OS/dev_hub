@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/shared/presentation/widgets/primary_button.dart';
@@ -82,13 +83,16 @@ class GitHubAppStatusCard extends ConsumerWidget {
     if (!context.mounted) return;
     if (url == null || url.isEmpty) {
       final error = ref.read(githubAppActionsProvider).error;
-      final message = error is String
-          ? error
-          : (error?.toString() ??
-                'Could not start GitHub App setup. Only workspace admins can connect it.');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      if (error != null) {
+        showAppError(context, error);
+      } else {
+        showAppError(
+          context,
+          null,
+          message:
+              'Could not start GitHub App setup. Only workspace admins can connect it.',
+        );
+      }
       return;
     }
     final uri = Uri.parse(url);
@@ -101,14 +105,13 @@ class GitHubAppStatusCard extends ConsumerWidget {
       );
       if (!context.mounted) return;
       if (kIsWeb) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'After you finish on GitHub, return here and tap Refresh status.',
-            ),
-          ),
+        showAppFeedback(
+          context,
+          'After you finish on GitHub, return here and tap Refresh status.',
         );
       }
+    } else if (context.mounted) {
+      showAppError(context, null, message: 'Could not open GitHub');
     }
   }
 
@@ -116,11 +119,16 @@ class GitHubAppStatusCard extends ConsumerWidget {
     final error = await ref
         .read(githubAppActionsProvider.notifier)
         .refresh(workspaceId);
-    if (!context.mounted || error == null || error.isEmpty) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    if (!context.mounted) return;
+    if (error == null || error.isEmpty) {
+      showAppSuccess(context, 'GitHub App status refreshed');
+      return;
+    }
+    showAppError(context, error);
   }
 
   Future<void> _openInstallationSettings(
+    BuildContext context,
     GitHubAppInstallationEntity installation,
   ) async {
     final id = installation.installationId;
@@ -133,6 +141,8 @@ class GitHubAppStatusCard extends ConsumerWidget {
             ? LaunchMode.platformDefault
             : LaunchMode.externalApplication,
       );
+    } else if (context.mounted) {
+      showAppError(context, null, message: 'Could not open GitHub');
     }
   }
 
@@ -268,7 +278,10 @@ class GitHubAppStatusCard extends ConsumerWidget {
                       TextButton(
                         onPressed: isLoading
                             ? null
-                            : () => _openInstallationSettings(installation),
+                            : () => _openInstallationSettings(
+                                context,
+                                installation,
+                              ),
                         child: Text(
                           'Accept permissions on GitHub',
                           style: AppTextStyles.bodyMedium.copyWith(
@@ -280,7 +293,10 @@ class GitHubAppStatusCard extends ConsumerWidget {
                       TextButton(
                         onPressed: isLoading
                             ? null
-                            : () => _openInstallationSettings(installation),
+                            : () => _openInstallationSettings(
+                                context,
+                                installation,
+                              ),
                         child: Text(
                           useShortLabels
                               ? 'Grant repo access'

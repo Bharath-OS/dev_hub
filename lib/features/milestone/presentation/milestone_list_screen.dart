@@ -4,6 +4,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -14,7 +15,6 @@ import 'package:dev_hub/features/milestone/presentation/widgets/milestone_list_t
 import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,15 +99,18 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    final ok = await ref
-        .read(milestonesProvider(widget.workspace.id).notifier)
-        .delete(milestone.id);
+    final notifier = ref.read(milestonesProvider(widget.workspace.id).notifier);
+    final ok = await notifier.delete(milestone.id);
     if (!mounted) return;
-    CustomSnackBar.show(
-      context: context,
-      message: ok ? 'Milestone deleted' : 'Failed to delete milestone',
-      color: ok ? AppColors.success : AppColors.error,
-    );
+    if (ok) {
+      showAppSuccess(context, 'Milestone deleted');
+    } else {
+      showAppError(
+        context,
+        ref.read(milestonesProvider(widget.workspace.id)).error,
+        message: 'Failed to delete milestone',
+      );
+    }
   }
 
   Future<void> _closeMilestone(MilestoneEntity milestone) async {
@@ -115,11 +118,15 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
         .read(milestonesProvider(widget.workspace.id).notifier)
         .close(milestone.id);
     if (!mounted) return;
-    CustomSnackBar.show(
-      context: context,
-      message: ok ? 'Milestone closed' : 'Failed to close milestone',
-      color: ok ? AppColors.success : AppColors.error,
-    );
+    if (ok) {
+      showAppSuccess(context, 'Milestone closed');
+    } else {
+      showAppError(
+        context,
+        ref.read(milestonesProvider(widget.workspace.id)).error,
+        message: 'Failed to close milestone',
+      );
+    }
   }
 
   Future<void> _reopenMilestone(MilestoneEntity milestone) async {
@@ -127,11 +134,15 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
         .read(milestonesProvider(widget.workspace.id).notifier)
         .reopen(milestone.id);
     if (!mounted) return;
-    CustomSnackBar.show(
-      context: context,
-      message: ok ? 'Milestone reopened' : 'Failed to reopen milestone',
-      color: ok ? AppColors.success : AppColors.error,
-    );
+    if (ok) {
+      showAppSuccess(context, 'Milestone reopened');
+    } else {
+      showAppError(
+        context,
+        ref.read(milestonesProvider(widget.workspace.id)).error,
+        message: 'Failed to reopen milestone',
+      );
+    }
   }
 
   void _retryWatch() {

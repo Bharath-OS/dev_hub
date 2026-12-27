@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -12,11 +13,7 @@ class MemberOnlyScreen extends StatelessWidget {
   final UserEntity user;
   final GitHubOrgInfo? selectedOrg;
 
-  const MemberOnlyScreen({
-    super.key,
-    required this.user,
-    this.selectedOrg,
-  });
+  const MemberOnlyScreen({super.key, required this.user, this.selectedOrg});
 
   String get _activeOrgName {
     if (selectedOrg != null && selectedOrg!.login.isNotEmpty) {
@@ -81,7 +78,10 @@ class MemberOnlyScreen extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout_rounded, color: AppColors.mutedTextColor),
+            icon: const Icon(
+              Icons.logout_rounded,
+              color: AppColors.mutedTextColor,
+            ),
             tooltip: 'Sign Out',
             onPressed: () => _confirmSignOut(context),
           ),
@@ -103,12 +103,9 @@ class MemberOnlyScreen extends StatelessWidget {
               ),
             );
           } else if (state is AuthOrgError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: AppColors.error,
-              ),
-            );
+            showAppError(context, state.message);
+          } else if (state is AuthFailure) {
+            showAppError(context, state.message);
           } else if (state is AuthLogoutSuccess) {
             context.goAuth();
           }
@@ -215,7 +212,9 @@ class MemberOnlyScreen extends StatelessWidget {
                     // Secondary Action: Switch Organization
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(AppHeights.buttonHeight),
+                        minimumSize: const Size.fromHeight(
+                          AppHeights.buttonHeight,
+                        ),
                         side: const BorderSide(color: AppColors.border),
                         shape: RoundedRectangleBorder(
                           borderRadius: AppRadius.mdBorderRadius,
