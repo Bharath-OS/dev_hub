@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
@@ -24,6 +25,14 @@ class IncomingCallScreen extends ConsumerStatefulWidget {
 }
 
 class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
+  bool _closing = false;
+
+  ActiveCallKey get _callKey => ActiveCallKey(
+    workspaceId: widget.call.workspaceId,
+    teamId: widget.call.teamId,
+    callId: widget.call.id,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +46,17 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     ref.read(callUiOccupationProvider.notifier).clearIf(widget.call.id);
   }
 
+  Future<void> _dismissForRemote(CallEndReason reason) async {
+    if (_closing || !mounted) return;
+    _closing = true;
+    await ref.read(callRingtoneServiceProvider).stop();
+    _clearOccupation();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    context.pop();
+    messenger?.showSnackBar(SnackBar(content: Text(reason.userMessage)));
+  }
+
   @override
   void dispose() {
     unawaited(ref.read(callRingtoneServiceProvider).stop());
@@ -45,6 +65,15 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(activeTeamCallProvider(_callKey));
+    ref.listen(activeTeamCallProvider(_callKey), (prev, next) {
+      final call = next.asData?.value;
+      if (call == null) return;
+      final reason = CallLifecycle.reasonForRemoteStatus(call.status);
+      if (reason == null) return;
+      unawaited(_dismissForRemote(reason));
+    });
+
     final theme = Theme.of(context);
     final mediaLabel = widget.call.mediaType == CallMediaType.video
         ? 'video'
@@ -104,6 +133,8 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   }
 
   Future<void> _respond(TeamCallStatus status) async {
+    if (_closing) return;
+    _closing = true;
     await ref.read(callRingtoneServiceProvider).stop();
     await ref
         .read(teamCallRepositoryProvider)
@@ -117,6 +148,8 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   }
 
   Future<void> _accept() async {
+    if (_closing) return;
+    _closing = true;
     await ref.read(callRingtoneServiceProvider).stop();
     await ref
         .read(teamCallRepositoryProvider)
