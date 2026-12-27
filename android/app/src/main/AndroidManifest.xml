@@ -48,10 +48,33 @@
          https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <!--
+         Razorpay UPI Intent on Android 11+ (API 30 / targetSdkVersion 30+):
+         package visibility must declare UPI apps / the upi scheme, or Checkout
+         hides UPI because the SDK cannot see installed UPI apps.
+
+         Docs:
+         - https://razorpay.com/docs/payments/payment-gateway/android-integration/standard/payment-methods
+           (UPI Intent Support: Target SDK Version 30+ — package entries)
+         - https://razorpay.com/docs/payments/payment-gateway/features/quickbuy/embedded/android
+           (queries intent with android.intent.action.VIEW + data scheme upi)
+         - https://razorpay.com/docs/payments/payment-methods/upi/supported-apps
+           (package names for Primary apps)
+    -->
     <queries>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Detect installed UPI apps via the upi:// scheme (Android 11+). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="upi"/>
+        </intent>
+        <!-- Primary UPI apps called out by Razorpay Standard Checkout docs. -->
+        <package android:name="com.google.android.apps.nbu.paisa.user"/>
+        <package android:name="com.phonepe.app"/>
+        <package android:name="net.one97.paytm"/>
+        <package android:name="in.org.npci.upiapp"/>
     </queries>
 </manifest>
