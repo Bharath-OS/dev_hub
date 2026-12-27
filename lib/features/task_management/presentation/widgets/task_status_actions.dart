@@ -34,9 +34,7 @@ class TaskStatusActions extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.onPrimary,
-              padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.sm,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             ),
             icon: Icon(_iconFor(primary), color: AppColors.onPrimary),
             label: Text(
@@ -71,7 +69,7 @@ class TaskStatusActions extends StatelessWidget {
       TaskStatus.started => Icons.play_arrow_rounded,
       TaskStatus.inProgress => Icons.timelapse_rounded,
       TaskStatus.completed => Icons.check_circle_outline,
-      TaskStatus.closed => Icons.lock_outline,
+      TaskStatus.closed => Icons.check_circle_outline,
       TaskStatus.created => Icons.inbox_outlined,
     };
   }

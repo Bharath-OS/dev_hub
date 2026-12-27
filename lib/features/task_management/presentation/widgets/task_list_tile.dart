@@ -305,7 +305,7 @@ class TaskListTile extends StatelessWidget {
       TaskStatus.started => Icons.play_arrow_rounded,
       TaskStatus.inProgress => Icons.timelapse_rounded,
       TaskStatus.completed => Icons.check_circle_outline,
-      TaskStatus.closed => Icons.lock_outline,
+      TaskStatus.closed => Icons.check_circle_outline,
       TaskStatus.created => Icons.inbox_outlined,
     };
   }

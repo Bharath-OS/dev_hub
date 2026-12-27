@@ -18,36 +18,40 @@ TasksEntity _task(String id, TaskStatus status) {
 
 void main() {
   group('KanbanBoard', () {
-    test('columns are the current task statuses only', () {
+    test('columns exclude Closed; Closed maps into Completed', () {
       expect(KanbanBoard.columns, [
         TaskStatus.created,
         TaskStatus.started,
         TaskStatus.inProgress,
         TaskStatus.completed,
-        TaskStatus.closed,
       ]);
       expect(KanbanBoard.columns.map(KanbanBoard.columnLabel).toList(), [
         'Created',
         'Started',
         'In Progress',
         'Completed',
-        'Closed',
       ]);
+      expect(KanbanBoard.columnFor(TaskStatus.closed), TaskStatus.completed);
+      expect(KanbanBoard.columnFor(TaskStatus.completed), TaskStatus.completed);
     });
 
-    test('groups tasks into their status columns', () {
+    test('groups legacy Closed tasks into the Completed column', () {
       final grouped = KanbanBoard.group([
         _task('a', TaskStatus.created),
         _task('b', TaskStatus.inProgress),
         _task('c', TaskStatus.closed),
         _task('d', TaskStatus.created),
+        _task('e', TaskStatus.completed),
       ]);
 
+      expect(grouped.containsKey(TaskStatus.closed), isFalse);
       expect(grouped[TaskStatus.created]!.map((t) => t.id), ['a', 'd']);
       expect(grouped[TaskStatus.started], isEmpty);
       expect(grouped[TaskStatus.inProgress]!.single.id, 'b');
-      expect(grouped[TaskStatus.completed], isEmpty);
-      expect(grouped[TaskStatus.closed]!.single.id, 'c');
+      expect(grouped[TaskStatus.completed]!.map((t) => t.id).toSet(), {
+        'e',
+        'c',
+      });
     });
 
     test('allows the same manual moves as the status workflow', () {
@@ -91,34 +95,42 @@ void main() {
       expect(sameColumn.ignored, isTrue);
     });
 
-    test('does not let a drag set Closed; merge is the GitHub path', () {
+    test('does not offer Closed as a drag target', () {
       for (final status in [
         TaskStatus.created,
         TaskStatus.started,
         TaskStatus.inProgress,
         TaskStatus.completed,
+        TaskStatus.closed,
       ]) {
         final result = KanbanBoard.evaluateMove(
           task: _task('a', status),
           target: TaskStatus.closed,
         );
         expect(result.isAllowed, isFalse, reason: status.name);
-        expect(result.message, contains('pull request'));
       }
     });
 
-    test('reopens a merged task only back to In Progress', () {
-      final reopen = KanbanBoard.evaluateMove(
+    test('reopens legacy Closed tasks the same way as Completed', () {
+      final fromClosed = KanbanBoard.evaluateMove(
         task: _task('a', TaskStatus.closed),
-        target: TaskStatus.inProgress,
+        target: TaskStatus.started,
       );
-      expect(reopen.isAllowed, isTrue);
+      expect(fromClosed.isAllowed, isTrue);
 
-      final toCompleted = KanbanBoard.evaluateMove(
+      final fromCompleted = KanbanBoard.evaluateMove(
+        task: _task('a', TaskStatus.completed),
+        target: TaskStatus.started,
+      );
+      expect(fromCompleted.isAllowed, isTrue);
+    });
+
+    test('dropping onto Completed from same display column is ignored', () {
+      final result = KanbanBoard.evaluateMove(
         task: _task('a', TaskStatus.closed),
         target: TaskStatus.completed,
       );
-      expect(toCompleted.isAllowed, isFalse);
+      expect(result.ignored, isTrue);
     });
   });
 }

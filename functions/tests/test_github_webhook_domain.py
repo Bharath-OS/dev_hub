@@ -40,13 +40,13 @@ def test_pr_opened_sets_in_progress():
     assert patch["linked_pr"]["number"] == 99
 
 
-def test_pr_merged_sets_closed():
+def test_pr_merged_sets_completed():
     payload = load_fixture("pr_merged.json")
     patch, activity = build_pr_task_patch(
         action="closed",
         pr=payload["pull_request"],
     )
-    assert patch["state"] == "closed"
+    assert patch["state"] == "completed"
     assert patch.get("closedViaPullRequest") is True
     assert activity["type"] == "prMerged"
 
@@ -61,13 +61,13 @@ def test_pr_closed_unmerged_sets_in_progress():
     assert activity["type"] == "prClosed"
 
 
-def test_issue_closed_sets_closed_state():
+def test_issue_closed_sets_completed_state():
     payload = load_fixture("issue_closed.json")
     patch, activity = build_issue_task_patch(
         action="closed",
         issue=payload["issue"],
     )
-    assert patch["state"] == "closed"
+    assert patch["state"] == "completed"
     assert activity["type"] == "statusChanged"
 
 

@@ -1,19 +1,8 @@
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 
-enum TaskPriority {
-  critical,
-  high,
-  medium,
-  low,
-}
+enum TaskPriority { critical, high, medium, low }
 
-enum TaskStatus {
-  created,
-  started,
-  inProgress,
-  completed,
-  closed,
-}
+enum TaskStatus { created, started, inProgress, completed, closed }
 
 /// Denormalized GitHub PR snapshot stored on the task document.
 class TaskLinkedPr {
@@ -93,10 +82,15 @@ class TasksEntity {
   bool get isFinished =>
       status == TaskStatus.completed || status == TaskStatus.closed;
 
-  /// Open task past its own [dueDate].
+  /// Open task past its own [dueDate] on the local calendar day.
+  ///
+  /// Uses [DateTime.toLocal] so UTC-stored midnights compare as the user's
+  /// calendar day (tests run with `TZ=Asia/Kolkata`). Finished tasks are never
+  /// overdue.
   bool get isOverdue {
     if (isFinished || dueDate == null) return false;
-    final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
+    final localDue = dueDate!.toLocal();
+    final due = DateTime(localDue.year, localDue.month, localDue.day);
     final today = DateTime.now();
     final todayDate = DateTime(today.year, today.month, today.day);
     return due.isBefore(todayDate);

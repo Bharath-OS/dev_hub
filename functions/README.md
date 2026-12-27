@@ -120,8 +120,8 @@ export GITHUB_WEBHOOK_SECRET=your-strong-secret
 
 | GitHub action | Firestore `state` | Activity `type` |
 |---------------|-------------------|-----------------|
-| opened / reopened | `in_review` | `prOpened` |
-| closed + merged | `closed` | `prMerged` |
+| opened / reopened | `in_progress` | `prOpened` |
+| closed + merged | `completed` | `prMerged` |
 | closed, not merged | `in_progress` | `prClosed` |
 | synchronize / edited | (linked_pr only) | `updated` |
 
@@ -131,7 +131,7 @@ export GITHUB_WEBHOOK_SECRET=your-strong-secret
 
 | Action | `state` | Activity |
 |--------|---------|----------|
-| closed | `closed` | `statusChanged` |
+| closed | `completed` | `statusChanged` |
 | reopened / opened | `open` | `statusChanged` |
 
 Teams are resolved via collection-group query on `linked repo full name` and `linked repo id` (rename-safe).
