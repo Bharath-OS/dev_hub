@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CustomSnackBar {
@@ -12,13 +13,18 @@ class CustomSnackBar {
         foregroundColor ??
         (color == AppColors.snackbarSuccess
             ? AppColors.onSnackbarSuccess
+            : color == AppColors.snackbarInfo || color == AppColors.info
+            ? AppColors.onSnackbarInfo
+            : color == AppColors.error
+            ? AppColors.onError
             : AppColors.white);
+    final bg = color == AppColors.info ? AppColors.snackbarInfo : color;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message, style: TextStyle(color: fg)),
-          backgroundColor: color,
+          content: Text(message, style: AppTextStyles.body.copyWith(color: fg)),
+          backgroundColor: bg,
         ),
       );
   }
@@ -33,6 +39,19 @@ class CustomSnackBar {
       message: message,
       color: AppColors.snackbarSuccess,
       foregroundColor: AppColors.onSnackbarSuccess,
+    );
+  }
+
+  /// WCAG AA info snackbar (≥4.5:1). Prefer this over [AppColors.info].
+  static void showInfo({
+    required BuildContext context,
+    required String message,
+  }) {
+    show(
+      context: context,
+      message: message,
+      color: AppColors.snackbarInfo,
+      foregroundColor: AppColors.onSnackbarInfo,
     );
   }
 }

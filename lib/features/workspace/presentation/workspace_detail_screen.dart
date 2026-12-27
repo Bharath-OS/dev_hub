@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -255,7 +256,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
               appBar: AppBar(
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () =>
+                      context.popOrGo(AppRoutePaths.homeWorkspaces),
                 ),
                 title: const Text('Workspace'),
               ),
@@ -280,7 +282,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                 appBar: AppBar(
                   leading: IconButton(
                     icon: const Icon(Icons.arrow_back_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () =>
+                        context.popOrGo(AppRoutePaths.homeWorkspaces),
                   ),
                   title: const Text('Workspace'),
                 ),

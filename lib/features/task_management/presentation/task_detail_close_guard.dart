@@ -7,9 +7,10 @@ class TaskDetailCloseGuard {
 
   /// Returns true if this call performed the close.
   ///
-  /// Prefer [pop] when the route is current and can pop; otherwise [goFallback]
-  /// (e.g. deep-linked details with an empty stack, or when another route is
-  /// covering this screen after delete).
+  /// Prefer [pop] when the route is current and can pop. Fall back to
+  /// [goFallback] only when there is no previous route (deep link). If the
+  /// route is covered or mid-pop, do nothing — never [go] while another route
+  /// is on top (that would wipe the stack).
   bool closeOnce({
     required bool mounted,
     required bool isCurrent,
@@ -18,12 +19,17 @@ class TaskDetailCloseGuard {
     required void Function() goFallback,
   }) {
     if (_closing || !mounted) return false;
-    _closing = true;
-    if (isCurrent && canPop) {
-      pop();
-    } else {
+    if (!canPop) {
+      _closing = true;
       goFallback();
+      return true;
     }
+    if (!isCurrent) {
+      // Covered by another route, or exit animation already running.
+      return false;
+    }
+    _closing = true;
+    pop();
     return true;
   }
 }

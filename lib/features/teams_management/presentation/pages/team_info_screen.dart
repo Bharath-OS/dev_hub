@@ -5,6 +5,7 @@ import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
@@ -183,14 +184,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
     return copy;
   }
 
-  String _acronym(String name) {
-    if (name.trim().isEmpty) return 'T';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
-  }
+  String _acronym(String name) => entityInitials(name, fallback: 'T');
 
   Future<void> _startCall(
     CallMediaType mediaType,

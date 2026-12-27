@@ -11,11 +11,36 @@ GoRouter _router({required String initialLocation}) {
     initialLocation: initialLocation,
     routes: [
       GoRoute(
+        path: AppRoutePaths.homeWorkspaces,
+        parentNavigatorKey: rootKey,
+        builder: (_, _) => const Scaffold(body: Text('home-workspaces')),
+      ),
+      GoRoute(
         path: '/workspaces/:workspaceId',
         parentNavigatorKey: rootKey,
-        builder: (_, state) => Scaffold(
-          appBar: AppBar(title: const Text('Workspace')),
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => context.popOrGo(AppRoutePaths.homeWorkspaces),
+            ),
+            title: const Text('Workspace'),
+          ),
           body: Text('workspace-${state.pathParameters['workspaceId']}'),
+        ),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/missing',
+        parentNavigatorKey: rootKey,
+        builder: (context, _) => Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => context.popOrGo(AppRoutePaths.homeWorkspaces),
+            ),
+            title: const Text('Workspace'),
+          ),
+          body: const Text('workspace-not-found'),
         ),
       ),
       GoRoute(
@@ -167,4 +192,21 @@ void main() {
       bodyText: 'stakeholders',
     );
   });
+
+  testWidgets(
+    'deep-linked workspace error/not-found Back goes to home workspaces',
+    (tester) async {
+      final router = _router(initialLocation: '/workspaces/ws-1/missing');
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(find.text('workspace-not-found'), findsOneWidget);
+      expect(router.canPop(), isFalse);
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(find.text('home-workspaces'), findsOneWidget);
+    },
+  );
 }

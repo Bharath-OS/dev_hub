@@ -160,11 +160,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       team = _teamFor(task);
     }
     if (team == null) {
-      CustomSnackBar.show(
+      CustomSnackBar.showInfo(
         context: context,
         message:
             "This task's workspace or team was deleted and can no longer be opened.",
-        color: AppColors.info,
       );
       return;
     }
@@ -485,10 +484,9 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                   );
                 },
                 onOverdueEmpty: () {
-                  CustomSnackBar.show(
+                  CustomSnackBar.showInfo(
                     context: context,
                     message: 'No overdue tasks',
-                    color: AppColors.info,
                   );
                 },
               ),

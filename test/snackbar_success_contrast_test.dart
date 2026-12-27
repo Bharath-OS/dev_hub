@@ -30,10 +30,31 @@ void main() {
     );
   });
 
+  test('snackbarInfo / onSnackbarInfo meet WCAG AA 4.5:1', () {
+    expect(
+      _contrastRatio(AppColors.snackbarInfo, AppColors.onSnackbarInfo),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  test('error / onError snackbar colors meet WCAG AA 4.5:1', () {
+    expect(
+      _contrastRatio(AppColors.error, AppColors.onError),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
   test(
     'legacy success + white is below AA (documents why snackbar token exists)',
     () {
       expect(_contrastRatio(AppColors.success, AppColors.white), lessThan(4.5));
+    },
+  );
+
+  test(
+    'legacy info + white is below AA (documents why snackbarInfo token exists)',
+    () {
+      expect(_contrastRatio(AppColors.info, AppColors.white), lessThan(4.5));
     },
   );
 }

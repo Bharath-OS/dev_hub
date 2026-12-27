@@ -33,7 +33,7 @@ void main() {
     expect(guard.isClosing, isTrue);
   });
 
-  test('TaskDetailCloseGuard goes to fallback when cannot pop', () {
+  test('deep link: goes to fallback when cannot pop', () {
     final guard = TaskDetailCloseGuard();
     var pops = 0;
     var goes = 0;
@@ -51,7 +51,7 @@ void main() {
     expect(goes, 1);
   });
 
-  test('TaskDetailCloseGuard goes to fallback when route is not current', () {
+  test('route covered: neither pop nor go when another route is on top', () {
     final guard = TaskDetailCloseGuard();
     var pops = 0;
     var goes = 0;
@@ -63,10 +63,29 @@ void main() {
         pop: () => pops++,
         goFallback: () => goes++,
       ),
-      isTrue,
+      isFalse,
     );
     expect(pops, 0);
-    expect(goes, 1);
+    expect(goes, 0);
+    expect(guard.isClosing, isFalse);
+  });
+
+  test('route popping: does nothing when unmounted', () {
+    final guard = TaskDetailCloseGuard();
+    var pops = 0;
+    var goes = 0;
+    expect(
+      guard.closeOnce(
+        mounted: false,
+        isCurrent: false,
+        canPop: true,
+        pop: () => pops++,
+        goFallback: () => goes++,
+      ),
+      isFalse,
+    );
+    expect(pops, 0);
+    expect(goes, 0);
   });
 
   testWidgets('navigator stack: two close attempts leave previous route intact', (

@@ -46,6 +46,40 @@ class _DelayedRefreshRepo implements GitHubAppRepository {
   }) async => right(0);
 }
 
+class _DelayedFailingRefreshRepo implements GitHubAppRepository {
+  _DelayedFailingRefreshRepo(this._completer);
+
+  final Completer<void> _completer;
+  static const _installation = GitHubAppInstallationModel(
+    installationId: 1,
+    accountLogin: 'acme',
+    status: GitHubAppInstallationStatus.active,
+    repositorySelection: 'all',
+  );
+
+  @override
+  Stream<GitHubAppInstallationEntity> watchInstallation(String workspaceId) =>
+      Stream.value(_installation);
+
+  @override
+  Future<Either<Failure, String>> prepareInstallUrl(String workspaceId) async =>
+      right('https://github.com/install');
+
+  @override
+  Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
+    String workspaceId,
+  ) async {
+    await _completer.future;
+    return left(Failure('Refresh failed after navigate away'));
+  }
+
+  @override
+  Future<Either<Failure, int>> syncTeam({
+    required String workspaceId,
+    required String teamId,
+  }) async => right(0);
+}
+
 void main() {
   testWidgets('Refresh status shows spinner then same-screen snackbar', (
     tester,
@@ -100,4 +134,59 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets(
+    'refresh error still surfaces via root messenger after card unmounts',
+    (tester) async {
+      final completer = Completer<void>();
+      final repo = _DelayedFailingRefreshRepo(completer);
+      final showCard = ValueNotifier<bool>(true);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
+              WatchGitHubAppInstallationUseCase(repo),
+            ),
+            prepareGitHubAppInstallUseCaseProvider.overrideWithValue(
+              PrepareGitHubAppInstallUseCase(repo),
+            ),
+            refreshGitHubAppInstallationUseCaseProvider.overrideWithValue(
+              RefreshGitHubAppInstallationUseCase(repo),
+            ),
+            syncTeamGitHubUseCaseProvider.overrideWithValue(
+              SyncTeamGitHubUseCase(repo),
+            ),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: showCard,
+                builder: (context, visible, _) {
+                  if (!visible) {
+                    return const Center(child: Text('navigated-away'));
+                  }
+                  return const GitHubAppStatusCard(workspaceId: 'ws');
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('github-app-refresh-status')));
+      await tester.pump();
+
+      showCard.value = false;
+      await tester.pump();
+      expect(find.text('navigated-away'), findsOneWidget);
+      expect(find.byType(GitHubAppStatusCard), findsNothing);
+
+      completer.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Refresh failed after navigate away'), findsOneWidget);
+    },
+  );
 }

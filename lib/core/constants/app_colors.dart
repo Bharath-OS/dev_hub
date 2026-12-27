@@ -73,6 +73,11 @@ class AppColors {
   static const Color infoContainer = Color(0xFFDBEAFE);
   static const Color onInfoContainer = Color(0xFF1E40AF);
 
+  /// Snackbar / floating info surface (WCAG AA ≥4.5:1 with [onSnackbarInfo]).
+  /// [info] (#3B82F6) on white text is only ~3.7:1 — use these for snackbars.
+  static const Color snackbarInfo = Color(0xFF1D4ED8);
+  static const Color onSnackbarInfo = Color(0xFFFFFFFF);
+
   // Fixed Tones
   static const Color primaryFixed = Color(0xFFE2DFFF);
   static const Color primaryFixedDim = Color(0xFFC3C0FF);

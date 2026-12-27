@@ -464,10 +464,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                   );
                 },
                 onOverdueEmpty: () {
-                  CustomSnackBar.show(
+                  CustomSnackBar.showInfo(
                     context: context,
                     message: 'No overdue tasks',
-                    color: AppColors.info,
                   );
                 },
               ),

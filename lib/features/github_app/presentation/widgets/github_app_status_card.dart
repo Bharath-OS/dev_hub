@@ -114,14 +114,16 @@ class GitHubAppStatusCard extends ConsumerWidget {
   }
 
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    // Capture before await so errors still surface if this card unmounts.
+    final rootMessenger = ScaffoldMessenger.maybeOf(context);
     final error = await ref
         .read(githubAppActionsProvider.notifier)
         .refresh(workspaceId);
-    if (!context.mounted) return;
-    final route = ModalRoute.of(context);
-    final isCurrent = route == null || route.isCurrent;
 
     if (error == null || error.isEmpty) {
+      if (!context.mounted) return;
+      final route = ModalRoute.of(context);
+      final isCurrent = route == null || route.isCurrent;
       // Success is visible on the status card — only toast when still current.
       if (!isCurrent) return;
       CustomSnackBar.showSuccess(
@@ -131,14 +133,19 @@ class GitHubAppStatusCard extends ConsumerWidget {
       return;
     }
 
-    // Errors must still surface even if the user navigated away mid-refresh.
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    // Errors must still surface even if the card unmounted mid-refresh.
+    final messenger =
+        rootMessenger ??
+        (context.mounted ? ScaffoldMessenger.maybeOf(context) : null);
     if (messenger == null) return;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(error, style: const TextStyle(color: AppColors.white)),
+          content: Text(
+            error,
+            style: AppTextStyles.body.copyWith(color: AppColors.onError),
+          ),
           backgroundColor: AppColors.error,
         ),
       );
