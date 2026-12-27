@@ -34,6 +34,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   UserBillingSnapshot? _existingProBilling;
   StreamSubscription? _activationSub;
   Timer? _activationTimeout;
+  bool _pendingReconcileStarted = false;
+  RazorpayCheckoutResult? _lastCheckoutSuccess;
 
   @override
   void initState() {
@@ -67,15 +69,63 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 
   void _applyBillingSnapshot(UserBillingSnapshot snapshot) {
-    if (snapshot.plan != SubscriptionPlan.pro) return;
-    if (_phase == PaywallUiPhase.paying ||
-        _phase == PaywallUiPhase.activating) {
+    if (snapshot.plan == SubscriptionPlan.pro) {
+      if (_phase == PaywallUiPhase.paying ||
+          _phase == PaywallUiPhase.verifying ||
+          _phase == PaywallUiPhase.activating) {
+        return;
+      }
+      if (_phase == PaywallUiPhase.success) return;
+      setState(() {
+        _existingProBilling = snapshot;
+        _phase = PaywallUiPhase.alreadySubscribed;
+      });
       return;
     }
-    if (_phase == PaywallUiPhase.success) return;
+    _maybeReconcilePending(snapshot);
+  }
+
+  Future<void> _maybeReconcilePending(UserBillingSnapshot snapshot) async {
+    final uid = _firebaseUid;
+    if (uid == null || uid.isEmpty) return;
+    if (_pendingReconcileStarted) return;
+    if (!snapshot.needsPendingVerification) return;
+    if (_phase == PaywallUiPhase.paying ||
+        _phase == PaywallUiPhase.verifying ||
+        _phase == PaywallUiPhase.activating ||
+        _phase == PaywallUiPhase.success) {
+      return;
+    }
+    _pendingReconcileStarted = true;
     setState(() {
-      _existingProBilling = snapshot;
-      _phase = PaywallUiPhase.alreadySubscribed;
+      _phase = PaywallUiPhase.verifying;
+      _statusMessage = kVerifyingSubscriptionMessage;
+      _errorMessage = null;
+    });
+    final verified = await ref
+        .read(subscriptionVerifyProvider.notifier)
+        .reconcilePendingIfNeeded(uid: uid, snapshot: snapshot);
+    if (!mounted) return;
+    ref.invalidate(userBillingSnapshotProvider(uid));
+    if (verified?.isProActive == true) {
+      setState(() {
+        _phase = PaywallUiPhase.success;
+        _statusMessage = 'You are on Pro. Enjoy unlimited workspaces.';
+      });
+      return;
+    }
+    final verifyState = ref.read(subscriptionVerifyProvider);
+    if (verifyState.phase == SubscriptionVerifyPhase.failure) {
+      setState(() {
+        _phase = PaywallUiPhase.error;
+        _statusMessage =
+            verifyState.message ?? kVerifySubscriptionFailedMessage;
+      });
+      return;
+    }
+    setState(() {
+      _phase = PaywallUiPhase.ready;
+      _statusMessage = null;
     });
   }
 
@@ -99,7 +149,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         _phase = PaywallUiPhase.loadingPlans;
       }
       _errorMessage = null;
-      if (_phase != PaywallUiPhase.activating) {
+      if (_phase != PaywallUiPhase.activating &&
+          _phase != PaywallUiPhase.verifying) {
         _statusMessage = null;
       }
     });
@@ -219,6 +270,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         if (!mounted) return;
         switch (result.outcome) {
           case RazorpayCheckoutOutcome.success:
+            await _verifyAfterCheckout(result);
           case RazorpayCheckoutOutcome.pending:
             _beginActivationWait(result.message ?? 'Activating your Pro plan…');
           case RazorpayCheckoutOutcome.cancelled:
@@ -239,6 +291,87 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         }
       },
     );
+  }
+
+  Future<void> _verifyAfterCheckout(RazorpayCheckoutResult result) async {
+    _lastCheckoutSuccess = result;
+    setState(() {
+      _phase = PaywallUiPhase.verifying;
+      _statusMessage = kVerifyingSubscriptionMessage;
+      _errorMessage = null;
+    });
+
+    final verified = await ref
+        .read(subscriptionVerifyProvider.notifier)
+        .verifyCheckout(
+          paymentId: result.paymentId,
+          subscriptionId: result.subscriptionId,
+          signature: result.signature,
+        );
+    if (!mounted) return;
+
+    final uid = _firebaseUid;
+    if (uid != null && uid.isNotEmpty) {
+      ref.invalidate(userBillingSnapshotProvider(uid));
+    }
+
+    if (verified?.isProActive == true) {
+      setState(() {
+        _phase = PaywallUiPhase.success;
+        _statusMessage = 'You are on Pro. Enjoy unlimited workspaces.';
+      });
+      return;
+    }
+
+    final verifyState = ref.read(subscriptionVerifyProvider);
+    if (verifyState.phase == SubscriptionVerifyPhase.failure) {
+      setState(() {
+        _phase = PaywallUiPhase.error;
+        _statusMessage =
+            verifyState.message ?? kVerifySubscriptionFailedMessage;
+      });
+      return;
+    }
+
+    // Still pending / non-pro — keep watching Firestore for webhook catch-up.
+    _beginActivationWait(
+      verified == null
+          ? kVerifyingSubscriptionMessage
+          : 'Activating your Pro plan…',
+    );
+  }
+
+  Future<void> _retryVerify() async {
+    final last = _lastCheckoutSuccess;
+    if (last != null) {
+      await _verifyAfterCheckout(last);
+      return;
+    }
+    setState(() {
+      _phase = PaywallUiPhase.verifying;
+      _statusMessage = kVerifyingSubscriptionMessage;
+      _errorMessage = null;
+    });
+    final verified = await ref
+        .read(subscriptionVerifyProvider.notifier)
+        .retry();
+    if (!mounted) return;
+    final uid = _firebaseUid;
+    if (uid != null && uid.isNotEmpty) {
+      ref.invalidate(userBillingSnapshotProvider(uid));
+    }
+    if (verified?.isProActive == true) {
+      setState(() {
+        _phase = PaywallUiPhase.success;
+        _statusMessage = 'You are on Pro. Enjoy unlimited workspaces.';
+      });
+      return;
+    }
+    final verifyState = ref.read(subscriptionVerifyProvider);
+    setState(() {
+      _phase = PaywallUiPhase.error;
+      _statusMessage = verifyState.message ?? kVerifySubscriptionFailedMessage;
+    });
   }
 
   void _beginActivationWait(String message) {
@@ -295,6 +428,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           _phase = PaywallUiPhase.success;
           _statusMessage = 'Your Pro plan is active.';
         });
+      } else if (snapshot.needsPendingVerification) {
+        _pendingReconcileStarted = false;
+        _maybeReconcilePending(snapshot);
       } else {
         setState(() {
           _statusMessage =
@@ -326,6 +462,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         onClose: () => Navigator.of(context).maybePop(),
         onRetryLoad: _loadPlans,
         onRestoreStatus: _restoreStatus,
+        onRetryVerify: _phase == PaywallUiPhase.error ? _retryVerify : null,
         onPlanSelected: (id) => setState(() => _selectedPlanId = id),
         onSubscribe: _subscribe,
       ),

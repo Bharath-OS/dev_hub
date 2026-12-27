@@ -64,10 +64,28 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   }
 
   void _onSuccess(dynamic response) {
+    String? paymentId;
+    String? subscriptionId;
+    String? signature;
+    if (response is PaymentSuccessResponse) {
+      paymentId = response.paymentId;
+      signature = response.signature;
+      final raw = response.data?['razorpay_subscription_id'];
+      if (raw is String && raw.trim().isNotEmpty) {
+        subscriptionId = raw.trim();
+      }
+    } else if (response is Map) {
+      paymentId = response['razorpay_payment_id']?.toString();
+      signature = response['razorpay_signature']?.toString();
+      subscriptionId = response['razorpay_subscription_id']?.toString();
+    }
     _complete(
-      const RazorpayCheckoutResult(
+      RazorpayCheckoutResult(
         outcome: RazorpayCheckoutOutcome.success,
-        message: 'Payment received. Your plan will update shortly.',
+        message: 'Payment received. Verifying your subscription…',
+        paymentId: paymentId,
+        subscriptionId: subscriptionId,
+        signature: signature,
       ),
     );
   }

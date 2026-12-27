@@ -14,7 +14,10 @@ class FakeRazorpayPaymentGateway implements RazorpayPaymentGateway {
     this.prepareResult,
     this.checkoutResult = const RazorpayCheckoutResult(
       outcome: RazorpayCheckoutOutcome.success,
-      message: 'Payment received. Your plan will update shortly.',
+      message: 'Payment received. Verifying your subscription…',
+      paymentId: 'pay_test',
+      subscriptionId: 'sub_test',
+      signature: 'sig_test',
     ),
   });
 

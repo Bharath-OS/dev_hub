@@ -42,6 +42,7 @@ from subscriptions.razorpay_subscription import (  # noqa: E402,F401
     create_razorpay_subscription,
     list_subscription_plans,
     razorpay_webhook,
+    verify_razorpay_subscription,
 )
 
 

@@ -40,10 +40,13 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
     _checkoutCompleter = Completer<RazorpayCheckoutResult>();
     _checkoutJs.open(
       request: request,
-      onSuccess: () => _complete(
-        const RazorpayCheckoutResult(
+      onSuccess: ({paymentId, subscriptionId, signature}) => _complete(
+        RazorpayCheckoutResult(
           outcome: RazorpayCheckoutOutcome.success,
-          message: 'Payment received. Your plan will update shortly.',
+          message: 'Payment received. Verifying your subscription…',
+          paymentId: paymentId,
+          subscriptionId: subscriptionId,
+          signature: signature,
         ),
       ),
       onError: (message) => _complete(
