@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/notifications/domain/notification_preferences.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
@@ -72,7 +73,10 @@ class _NotificationPreferencesSectionState
           .savePushEnabled(auth.user.id, enabled: value);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _pushEnabled = !value);
+      // Offline / timeout: keep optimistic value; Firestore will sync.
+      if (!isOfflineSyncError(e)) {
+        setState(() => _pushEnabled = !value);
+      }
       showAppError(
         context,
         e,

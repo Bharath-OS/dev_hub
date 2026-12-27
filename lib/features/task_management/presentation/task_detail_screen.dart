@@ -5,6 +5,7 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/safe_launch_url.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
@@ -345,7 +346,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     ),
                   ),
                   error: (e, _) => Text(
-                    e.toString(),
+                    failureMessage(
+                      e,
+                      fallback: 'Could not load activity. Please try again.',
+                    ),
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.error,
                     ),

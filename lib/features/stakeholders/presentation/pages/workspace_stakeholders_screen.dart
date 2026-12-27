@@ -165,8 +165,8 @@ class _WorkspaceStakeholdersScreenState
       }
     } on StakeholderResendCooldownException catch (e) {
       if (mounted) {
-        // Cooldown toString() is already user-facing copy.
-        showAppError(context, ValidationFailure(e.toString()));
+        // Cooldown message is already user-facing copy.
+        showAppError(context, ValidationFailure(e.message));
       }
     } catch (e) {
       if (mounted) {

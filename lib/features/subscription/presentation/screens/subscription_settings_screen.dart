@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan_catalog.dart';
@@ -30,7 +31,14 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
       ),
       body: billing.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not load billing: $e')),
+        error: (e, _) => Center(
+          child: Text(
+            failureMessage(
+              e,
+              fallback: 'Could not load billing. Please try again.',
+            ),
+          ),
+        ),
         data: (snapshot) {
           final planDetails = SubscriptionPlanCatalog.forPlan(snapshot.plan);
           return Align(

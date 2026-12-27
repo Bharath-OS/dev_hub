@@ -5,6 +5,8 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
@@ -460,7 +462,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Text(
-              state.error!,
+              failureMessage(
+                ValidationFailure(state.error!),
+                fallback: 'Could not load your tasks. Please try again.',
+              ),
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(color: AppColors.error),
             ),

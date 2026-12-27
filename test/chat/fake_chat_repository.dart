@@ -16,7 +16,7 @@ class FakeChatRepository implements ChatRepository {
   bool failNextTextSend = false;
   bool failNextMediaSend = false;
   bool failWatch = false;
-  String watchFailureMessage = 'Connection lost';
+  Failure watchFailure = NetworkFailure();
   int textSendAttempts = 0;
   int mediaSendAttempts = 0;
 
@@ -25,7 +25,7 @@ class FakeChatRepository implements ChatRepository {
       onListen: () {
         if (_watchController?.isClosed ?? true) return;
         if (failWatch) {
-          _watchController!.addError(watchFailureMessage);
+          _watchController!.addError(watchFailure);
           return;
         }
         _watchController!.add(List<MessageEntity>.unmodifiable(_messages));
@@ -39,9 +39,9 @@ class FakeChatRepository implements ChatRepository {
     _watchController!.add(List<MessageEntity>.unmodifiable(_messages));
   }
 
-  void emitStreamError([String? message]) {
+  void emitStreamError([Object? error]) {
     if (_watchController == null || _watchController!.isClosed) return;
-    _watchController!.addError(message ?? watchFailureMessage);
+    _watchController!.addError(error ?? watchFailure);
   }
 
   @override
@@ -49,7 +49,7 @@ class FakeChatRepository implements ChatRepository {
     WatchMessagesParams params,
   ) async {
     if (failWatch) {
-      return left(Failure(watchFailureMessage));
+      return left(watchFailure);
     }
     return right(_watchStream());
   }

@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_hub_providers.dart';
@@ -28,7 +29,10 @@ class WorkspaceHubActivityTab extends ConsumerWidget {
       error: (error, _) => _ActivityMessage(
         icon: Icons.error_outline_rounded,
         title: 'Couldn’t load activity',
-        message: error.toString(),
+        message: failureMessage(
+          error,
+          fallback: 'Could not load activity. Please try again.',
+        ),
       ),
       data: (items) {
         if (items.isEmpty) {

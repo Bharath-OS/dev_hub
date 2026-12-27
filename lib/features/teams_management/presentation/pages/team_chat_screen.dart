@@ -268,9 +268,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
   void _handleMediaState(BuildContext context, MediaState state) {
     if (state is MediaFailure) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(state.message)));
+      showAppError(context, state.message);
     } else if (state is MediaUploaded &&
         state.workspaceId == widget.team.workspaceId &&
         state.teamId == widget.team.id.toString()) {

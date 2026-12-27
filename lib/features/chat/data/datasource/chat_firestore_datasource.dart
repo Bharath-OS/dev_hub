@@ -18,6 +18,44 @@ abstract interface class ChatFirestoreDatasource {
   });
 }
 
+/// True when a server doc already holds this sender's message (e.g. an
+/// offline write that synced). Retry must not [set] again — that becomes an
+/// UPDATE, and rules only allow admins to update Messages.
+bool chatMessageAlreadyPersistedBySender({
+  required bool exists,
+  required Map<String, dynamic>? data,
+  required String senderId,
+}) {
+  if (!exists || data == null) return false;
+  return (data['senderId'] ?? '').toString() == senderId;
+}
+
+/// Create-or-reuse send used by [ChatFirestoreDatasourceImpl.sendTextMessage].
+///
+/// [readServerDoc] should use `Source.server`. When the doc exists with the
+/// same sender, skips [create] so retries do not hit update-only rules.
+Future<MessageModel> sendChatMessageCreateOrReuse({
+  required MessageModel message,
+  required Future<({bool exists, Map<String, dynamic>? data})> Function()
+      readServerDoc,
+  required Future<void> Function(MessageModel message) create,
+}) async {
+  try {
+    final existing = await readServerDoc();
+    if (chatMessageAlreadyPersistedBySender(
+      exists: existing.exists,
+      data: existing.data,
+      senderId: message.senderId,
+    )) {
+      return message;
+    }
+  } catch (_) {
+    // Server get failed (offline / unavailable) — fall through to create.
+  }
+  await create(message);
+  return message;
+}
+
 class ChatFirestoreDatasourceImpl implements ChatFirestoreDatasource {
   final FirebaseFirestore _firestore;
 
@@ -71,9 +109,15 @@ class ChatFirestoreDatasourceImpl implements ChatFirestoreDatasource {
       teamId: message.teamId,
     ).doc(message.id);
 
-    await withWriteTimeout(() => ref.set(message.toFirestore()));
-
-    // Prefer client clock for immediate UI; stream will reconcile.
-    return message;
+    return withWriteTimeout(
+      () => sendChatMessageCreateOrReuse(
+        message: message,
+        readServerDoc: () async {
+          final snap = await ref.get(const GetOptions(source: Source.server));
+          return (exists: snap.exists, data: snap.data());
+        },
+        create: (m) => ref.set(m.toFirestore()),
+      ),
+    );
   }
 }

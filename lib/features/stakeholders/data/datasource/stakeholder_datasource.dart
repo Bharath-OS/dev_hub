@@ -2,6 +2,31 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/stakeholders/data/model/stakeholder_model.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_token.dart';
+import 'package:flutter/foundation.dart';
+
+/// Deletes the invite, then best-effort clears the delivery receipt.
+///
+/// Delivery delete must not share a batch with the invite delete: until new
+/// rules are deployed, a batched delivery delete fails the whole revoke.
+Future<void> revokeStakeholderInviteSteps({
+  required Future<void> Function() deleteInvite,
+  required Future<void> Function() deleteDeliveryRecord,
+  void Function(Object error, StackTrace stackTrace)? onDeliveryDeleteFailed,
+}) async {
+  await deleteInvite();
+  try {
+    await deleteDeliveryRecord();
+  } catch (e, st) {
+    final log = onDeliveryDeleteFailed ??
+        (Object error, StackTrace stackTrace) {
+          debugPrint(
+            'Best-effort invite delivery delete failed after revoke: $error\n'
+            '$stackTrace',
+          );
+        };
+    log(e, st);
+  }
+}
 
 abstract interface class StakeholderDatasource {
   Stream<List<StakeholderModel>> watchStakeholders({
@@ -212,12 +237,14 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     required String workspaceId,
     required String stakeholderId,
   }) async {
-    await withWriteTimeout(() async {
-      final batch = _firestore.batch();
-      batch.delete(_col(workspaceId).doc(stakeholderId));
-      // Clear delivery receipt so a later re-invite does not show stale status.
-      batch.delete(_deliveryCol(workspaceId).doc(stakeholderId));
-      await batch.commit();
-    });
+    await revokeStakeholderInviteSteps(
+      deleteInvite: () => withWriteTimeout(
+        () => _col(workspaceId).doc(stakeholderId).delete(),
+      ),
+      deleteDeliveryRecord: () => withWriteTimeout(
+        // Clear delivery receipt so a later re-invite does not show stale status.
+        () => _deliveryCol(workspaceId).doc(stakeholderId).delete(),
+      ),
+    );
   }
 }

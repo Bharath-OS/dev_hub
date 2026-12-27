@@ -4,7 +4,6 @@ import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/color_contrast.dart';
 import 'package:dev_hub/shared/presentation/widgets/host_scaffold_messenger.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppSnackKind { error, success, info }
@@ -159,17 +158,8 @@ void showAppFeedback(
 /// True for offline write timeouts / unavailable network so fixed action copy
 /// does not hide the "will sync" message.
 bool _isOfflineWriteFeedback(Object? error, String mapped) {
-  if (error is OfflineSyncFailure) return true;
-  if (mapped == OfflineSyncFailure().message) return true;
-  if (error is FirebaseException) {
-    switch (error.code) {
-      case 'unavailable':
-      case 'deadline-exceeded':
-      case 'network-request-failed':
-        return true;
-    }
-  }
-  return false;
+  if (isOfflineSyncError(error)) return true;
+  return mapped == OfflineSyncFailure().message;
 }
 
 void _showOnMessenger(

@@ -51,7 +51,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       WatchMessagesParams(workspaceId: event.workspaceId, teamId: event.teamId),
     );
 
-    result.fold((failure) => emit(ChatFailure(failure.message)), (stream) {
+    result.fold((failure) => emit(ChatFailure(failureMessage(failure))), (
+      stream,
+    ) {
       _messagesSub = stream.listen(
         (messages) {
           if (!isClosed) {
@@ -66,7 +68,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         },
         onError: (Object error) {
           if (!isClosed) {
-            add(_ChatStreamFailed(error.toString()));
+            add(_ChatStreamFailed(failureMessage(error)));
           }
         },
       );

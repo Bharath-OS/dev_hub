@@ -38,8 +38,7 @@ class StakeholderResendCooldownException implements Exception {
 
   const StakeholderResendCooldownException(this.remaining);
 
-  @override
-  String toString() {
+  String get message {
     final minutes = remaining.inMinutes;
     final seconds = remaining.inSeconds % 60;
     if (minutes > 0) {
@@ -47,4 +46,7 @@ class StakeholderResendCooldownException implements Exception {
     }
     return 'Wait ${seconds}s before resending this invite.';
   }
+
+  @override
+  String toString() => message;
 }

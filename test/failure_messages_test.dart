@@ -124,4 +124,30 @@ void main() {
       );
     });
   });
+
+  group('isOfflineSyncError', () {
+    test('true for OfflineSyncFailure and unavailable Firebase codes', () {
+      expect(isOfflineSyncError(OfflineSyncFailure()), isTrue);
+      expect(
+        isOfflineSyncError(
+          FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+        ),
+        isTrue,
+      );
+      expect(
+        isOfflineSyncError(
+          FirebaseException(
+            plugin: 'cloud_firestore',
+            code: 'deadline-exceeded',
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('false for permission and generic errors', () {
+      expect(isOfflineSyncError(PermissionFailure()), isFalse);
+      expect(isOfflineSyncError(Exception('boom')), isFalse);
+    });
+  });
 }

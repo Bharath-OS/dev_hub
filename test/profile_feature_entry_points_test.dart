@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -32,6 +33,7 @@ class _MockSelectPicture extends Mock implements SelectProfilePictureUseCase {}
 class _FakePushDatasource implements ProfilePushPreferencesDatasource {
   int mergeCount = 0;
   bool? lastEnabled;
+  Object? throwOnMerge;
 
   @override
   Future<Map<String, dynamic>?> readUserFields(String userId) async => {
@@ -45,6 +47,8 @@ class _FakePushDatasource implements ProfilePushPreferencesDatasource {
   ) async {
     mergeCount++;
     lastEnabled = fields['pushNotificationsEnabled'] as bool?;
+    final err = throwOnMerge;
+    if (err != null) throw err;
   }
 }
 
@@ -478,5 +482,72 @@ void main() {
 
     expect(push.mergeCount, 1);
     expect(push.lastEnabled, isFalse);
+  });
+
+  testWidgets(
+    'Push switch keeps optimistic value on offline save failure',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final push = _FakePushDatasource()..throwOnMerge = OfflineSyncFailure();
+      await tester.pumpWidget(
+        _profileHarness(
+          auth: auth,
+          profile: profile,
+          selectPicture: selectPicture,
+          pushDatasource: push,
+          child: const ProfileScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final pushRow = find.byKey(
+        const ValueKey('profile-entry-push-notifications'),
+      );
+      await tester.ensureVisible(pushRow);
+      await tester.tap(pushRow);
+      await tester.pumpAndSettle();
+
+      final switchAfter = tester.widget<SwitchListTile>(
+        find.descendant(of: pushRow, matching: find.byType(SwitchListTile)),
+      );
+      expect(switchAfter.value, isFalse);
+      expect(find.textContaining('sync when'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Push switch reverts on real save failure', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final push = _FakePushDatasource()
+      ..throwOnMerge = PermissionFailure();
+    await tester.pumpWidget(
+      _profileHarness(
+        auth: auth,
+        profile: profile,
+        selectPicture: selectPicture,
+        pushDatasource: push,
+        child: const ProfileScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final pushRow = find.byKey(
+      const ValueKey('profile-entry-push-notifications'),
+    );
+    await tester.ensureVisible(pushRow);
+    await tester.tap(pushRow);
+    await tester.pumpAndSettle();
+
+    final switchAfter = tester.widget<SwitchListTile>(
+      find.descendant(of: pushRow, matching: find.byType(SwitchListTile)),
+    );
+    expect(switchAfter.value, isTrue);
   });
 }

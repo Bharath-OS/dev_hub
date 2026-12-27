@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
@@ -299,7 +300,13 @@ class _WorkspaceManagementBottomSheetBodyState
                   children: [
                     Expanded(
                       child: Text(
-                        state.error,
+                        // Bloc already stores Failure.message (often
+                        // ValidationFailure-grade copy); keep it trusted.
+                        failureMessage(
+                          ValidationFailure(state.error),
+                          fallback:
+                              'Could not load repositories. Please try again.',
+                        ),
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.error,
                         ),
