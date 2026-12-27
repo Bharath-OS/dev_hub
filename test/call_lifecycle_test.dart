@@ -73,4 +73,67 @@ void main() {
       );
     });
   });
+
+  group('CallLifecycle.shouldEndForEmptyRemotes', () {
+    test('1:1 ends when remotes empty', () {
+      expect(
+        CallLifecycle.shouldEndForEmptyRemotes(
+          isGroupCall: false,
+          remainingRemoteCount: 0,
+          callDocTerminal: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('group does not end while remotes remain', () {
+      expect(
+        CallLifecycle.shouldEndForEmptyRemotes(
+          isGroupCall: true,
+          remainingRemoteCount: 1,
+          callDocTerminal: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('group ends only when empty and call doc terminal', () {
+      expect(
+        CallLifecycle.shouldEndForEmptyRemotes(
+          isGroupCall: true,
+          remainingRemoteCount: 0,
+          callDocTerminal: false,
+        ),
+        isFalse,
+      );
+      expect(
+        CallLifecycle.shouldEndForEmptyRemotes(
+          isGroupCall: true,
+          remainingRemoteCount: 0,
+          callDocTerminal: true,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('CallLifecycle.rejoinGraceForOffline', () {
+    test('1:1 dropped waits 15s', () {
+      expect(
+        CallLifecycle.rejoinGraceForOffline(isGroupCall: false, dropped: true),
+        const Duration(seconds: 15),
+      );
+    });
+
+    test('quit or group has no grace', () {
+      expect(
+        CallLifecycle.rejoinGraceForOffline(isGroupCall: false, dropped: false),
+        isNull,
+      );
+      expect(
+        CallLifecycle.rejoinGraceForOffline(isGroupCall: true, dropped: true),
+        isNull,
+      );
+    });
+  });
 }

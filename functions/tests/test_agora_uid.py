@@ -21,6 +21,9 @@ def test_agora_uid_rejects_empty():
         agora_uid_from_firebase_auth("   ")
 
 
-def test_agora_uid_matches_dart_fixture():
+def test_agora_uid_matches_shared_utf8_vectors():
     # Keep in sync with test/agora_uid_test.dart
     assert agora_uid_from_firebase_auth("user-1") == 1968404852
+    assert agora_uid_from_firebase_auth("226caQMEW4eqmDxlWHY72eUStw83") == 44420464
+    assert agora_uid_from_firebase_auth("p9GapXyZoAfWMVXjgcCprgXKkRV2") == 702496977
+    assert agora_uid_from_firebase_auth("café") == 673927241

@@ -1,4 +1,7 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_extras.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/core/routing/router_scope.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
@@ -6,6 +9,7 @@ import 'package:dev_hub/features/calls/presentation/widgets/team_call_recipient_
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class TeamCallStarter {
   static Future<void> startTeamCall({
@@ -79,9 +83,26 @@ class TeamCallStarter {
     required TeamCallEntity call,
     required String localFirebaseUid,
   }) {
-    return context.openIncomingCall(
-      call: call,
-      localFirebaseUid: localFirebaseUid,
-    );
+    // Prefer RouterScope / GoRouter instance — builder hosts sit above the
+    // navigator and cannot use context.push.
+    try {
+      final scoped = RouterScope.of(context);
+      return scoped.push(
+        AppRoutePaths.callIncoming,
+        extra: CallRouteExtra(call: call, localFirebaseUid: localFirebaseUid),
+      );
+    } catch (_) {
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        return router.push(
+          AppRoutePaths.callIncoming,
+          extra: CallRouteExtra(call: call, localFirebaseUid: localFirebaseUid),
+        );
+      }
+      return context.openIncomingCall(
+        call: call,
+        localFirebaseUid: localFirebaseUid,
+      );
+    }
   }
 }

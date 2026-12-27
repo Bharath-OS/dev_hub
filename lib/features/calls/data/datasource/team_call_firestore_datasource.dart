@@ -84,7 +84,11 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
               .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
               .toList(),
         )
-        .handleError(_logListenError);
+        .handleError((Object error, StackTrace stackTrace) {
+          _logListenError(error, stackTrace);
+          // Re-throw so StreamProvider / UI can surface a retry snackbar.
+          Error.throwWithStackTrace(error, stackTrace);
+        });
   }
 
   List<TeamCallModel> _mergeRinging(List<List<TeamCallModel>> lists) {
@@ -133,6 +137,13 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
         (snap.data()?['status'] as String?),
       );
       if (status.isTerminal) return false;
+      // Missed timeout may only transition ringing → missed (never overwrite
+      // accepted / in-progress).
+      final nextStatus = fields['status'];
+      if (nextStatus == TeamCallStatus.missed.firestoreValue &&
+          status != TeamCallStatus.ringing) {
+        return false;
+      }
       txn.update(ref, fields);
       return true;
     });

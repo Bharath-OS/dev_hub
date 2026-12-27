@@ -274,6 +274,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Connection problem'), findsOneWidget);
-    expect(find.textContaining('token unavailable'), findsOneWidget);
+    expect(
+      find.textContaining('Could not join the call'),
+      findsOneWidget,
+    );
   });
 }

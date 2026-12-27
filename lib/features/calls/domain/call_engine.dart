@@ -15,12 +15,28 @@ class CallEngineSession {
   });
 }
 
+/// Emitted when a remote participant leaves the RTC channel.
+class CallRemoteOfflineEvent {
+  final int uid;
+  final bool dropped;
+  final int remainingRemoteCount;
+
+  const CallRemoteOfflineEvent({
+    required this.uid,
+    required this.dropped,
+    required this.remainingRemoteCount,
+  });
+}
+
 /// Abstraction over Agora RTC so tests and future engines stay swappable.
 abstract class CallEngine {
   Stream<CallConnectionQuality> get connectionQuality;
 
-  /// Remote participant uid; `null` when they leave (onUserOffline).
+  /// Latest remote participant uid; `null` when no remotes remain.
   Stream<int?> get remoteUid;
+
+  /// Fires for each remote offline (incl. network drop) with remaining count.
+  Stream<CallRemoteOfflineEvent> get remoteOffline;
 
   Future<void> joinChannel({
     required String token,

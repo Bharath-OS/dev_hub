@@ -48,4 +48,26 @@ abstract final class CallLifecycle {
     if (presentedCallId == incomingCallId) return true;
     return alreadyInCallUi;
   }
+
+  /// End locally only when no remotes remain and (1:1 or call doc terminal).
+  static bool shouldEndForEmptyRemotes({
+    required bool isGroupCall,
+    required int remainingRemoteCount,
+    required bool callDocTerminal,
+  }) {
+    if (remainingRemoteCount > 0) return false;
+    if (!isGroupCall) return true;
+    return callDocTerminal;
+  }
+
+  /// 1:1 network drops wait briefly for rejoin before ending.
+  static Duration? rejoinGraceForOffline({
+    required bool isGroupCall,
+    required bool dropped,
+  }) {
+    if (!isGroupCall && dropped) {
+      return const Duration(seconds: 15);
+    }
+    return null;
+  }
 }

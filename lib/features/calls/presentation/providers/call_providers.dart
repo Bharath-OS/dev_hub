@@ -236,6 +236,8 @@ class CallUiOccupationNotifier extends Notifier<String?> {
   void occupy(String callId) => state = callId;
 
   void clearIf(String callId) {
+    // Safe when scheduled from dispose after ProviderScope tears down.
+    if (!ref.mounted) return;
     if (state == callId) state = null;
   }
 }

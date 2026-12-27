@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:dev_hub/features/calls/domain/call_constants.dart';
 import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart';
@@ -26,6 +28,9 @@ class IncomingCallScreen extends ConsumerStatefulWidget {
 
 class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   bool _closing = false;
+  bool _keepOccupationOnDispose = false;
+  Timer? _ringTimeout;
+  CallUiOccupationNotifier? _occupation;
 
   ActiveCallKey get _callKey => ActiveCallKey(
     workspaceId: widget.call.workspaceId,
@@ -37,28 +42,72 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(callUiOccupationProvider.notifier).occupy(widget.call.id);
+      _occupation = ref.read(callUiOccupationProvider.notifier);
+      _occupation!.occupy(widget.call.id);
       ref.read(callRingtoneServiceProvider).playIncomingRingtone();
+      _armRingTimeout();
     });
   }
 
+  void _armRingTimeout() {
+    final elapsed = DateTime.now().difference(widget.call.createdAt);
+    final remaining = CallConstants.ringingTimeout - elapsed;
+    final delay = remaining.isNegative ? Duration.zero : remaining;
+    _ringTimeout = Timer(delay, () => unawaited(_onRingTimeout()));
+  }
+
+  Future<void> _onRingTimeout() async {
+    if (_closing || !mounted) return;
+    _closing = true;
+    await ref.read(callRingtoneServiceProvider).stop();
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .endCall(call: widget.call, terminalStatus: TeamCallStatus.missed);
+    } catch (_) {
+      // Still dismiss UI; transactional write may race with accept.
+    }
+    _clearOccupation();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    _popOnce();
+    messenger?.showSnackBar(
+      SnackBar(content: Text(CallEndReason.missed.userMessage)),
+    );
+  }
+
   void _clearOccupation() {
-    ref.read(callUiOccupationProvider.notifier).clearIf(widget.call.id);
+    _occupation?.clearIf(widget.call.id);
+  }
+
+  void _popOnce() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) router.pop();
+      return;
+    }
+    final nav = Navigator.maybeOf(context);
+    if (nav != null && nav.canPop()) nav.pop();
   }
 
   Future<void> _dismissForRemote(CallEndReason reason) async {
     if (_closing || !mounted) return;
     _closing = true;
+    _ringTimeout?.cancel();
     await ref.read(callRingtoneServiceProvider).stop();
     _clearOccupation();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    context.pop();
+    _popOnce();
     messenger?.showSnackBar(SnackBar(content: Text(reason.userMessage)));
   }
 
   @override
   void dispose() {
+    _ringTimeout?.cancel();
+    if (!_keepOccupationOnDispose) {
+      _clearOccupation();
+    }
     unawaited(ref.read(callRingtoneServiceProvider).stop());
     super.dispose();
   }
@@ -80,53 +129,58 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
         : 'voice';
     final caller = widget.call.displayTitleForCallee();
 
-    return Scaffold(
-      body: CallScreenBody(
-        backgroundColor: theme.colorScheme.inverseSurface,
-        top: const SizedBox.shrink(),
-        center: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              'Incoming $mediaLabel call',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onInverseSurface.withValues(
-                  alpha: 0.85,
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _clearOccupation();
+      },
+      child: Scaffold(
+        body: CallScreenBody(
+          backgroundColor: theme.colorScheme.inverseSurface,
+          top: const SizedBox.shrink(),
+          center: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                'Incoming $mediaLabel call',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onInverseSurface.withValues(
+                    alpha: 0.85,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            CallCenteredHeader(
-              title: caller,
-              subtitle: widget.call.isGroupCall
-                  ? 'Group call · ${widget.call.teamDisplayName ?? 'Team'}'
-                  : 'Ringing…',
-              avatar: CallParticipantAvatar(
-                displayName: caller,
-                imageUrl: widget.call.callerAvatarUrl,
-                radius: 72,
-                backgroundColor: theme.colorScheme.primaryContainer,
+              const SizedBox(height: 20),
+              CallCenteredHeader(
+                title: caller,
+                subtitle: widget.call.isGroupCall
+                    ? 'Group call · ${widget.call.teamDisplayName ?? 'Team'}'
+                    : 'Ringing…',
+                avatar: CallParticipantAvatar(
+                  displayName: caller,
+                  imageUrl: widget.call.callerAvatarUrl,
+                  radius: 72,
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                ),
               ),
-            ),
-          ],
-        ),
-        bottom: CallBottomControlsBar(
-          actions: [
-            CallControlButtonSpec(
-              icon: Icons.call_end_rounded,
-              label: 'Decline',
-              emphasized: true,
-              onTap: () => _respond(TeamCallStatus.declined),
-            ),
-            CallControlButtonSpec(
-              icon: Icons.call_rounded,
-              label: 'Accept',
-              backgroundColor: theme.colorScheme.primary,
-              foregroundColor: theme.colorScheme.onPrimary,
-              onTap: _accept,
-            ),
-          ],
+            ],
+          ),
+          bottom: CallBottomControlsBar(
+            actions: [
+              CallControlButtonSpec(
+                icon: Icons.call_end_rounded,
+                label: 'Decline',
+                emphasized: true,
+                onTap: () => _respond(TeamCallStatus.declined),
+              ),
+              CallControlButtonSpec(
+                icon: Icons.call_rounded,
+                label: 'Accept',
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
+                onTap: _accept,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -135,31 +189,52 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
   Future<void> _respond(TeamCallStatus status) async {
     if (_closing) return;
     _closing = true;
+    _ringTimeout?.cancel();
     await ref.read(callRingtoneServiceProvider).stop();
-    await ref
-        .read(teamCallRepositoryProvider)
-        .respondToCall(
-          call: widget.call,
-          response: status,
-          localFirebaseUid: widget.localFirebaseUid,
-        );
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .respondToCall(
+            call: widget.call,
+            response: status,
+            localFirebaseUid: widget.localFirebaseUid,
+          );
+    } catch (_) {
+      if (!mounted) return;
+      _closing = false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(CallUserMessages.respondFailed)),
+      );
+      return;
+    }
     _clearOccupation();
-    if (mounted) context.pop();
+    if (mounted) _popOnce();
   }
 
   Future<void> _accept() async {
     if (_closing) return;
     _closing = true;
+    _ringTimeout?.cancel();
     await ref.read(callRingtoneServiceProvider).stop();
-    await ref
-        .read(teamCallRepositoryProvider)
-        .respondToCall(
-          call: widget.call,
-          response: TeamCallStatus.accepted,
-          localFirebaseUid: widget.localFirebaseUid,
-        );
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .respondToCall(
+            call: widget.call,
+            response: TeamCallStatus.accepted,
+            localFirebaseUid: widget.localFirebaseUid,
+          );
+    } catch (_) {
+      if (!mounted) return;
+      _closing = false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(CallUserMessages.respondFailed)),
+      );
+      return;
+    }
     if (!mounted) return;
     // Keep occupation — in-call screen owns the same call id.
+    _keepOccupationOnDispose = true;
     context.openActiveCall(
       call: widget.call.copyWith(status: TeamCallStatus.accepted),
       localFirebaseUid: widget.localFirebaseUid,

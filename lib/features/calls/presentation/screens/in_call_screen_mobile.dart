@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
@@ -9,10 +8,12 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/features/calls/domain/agora_uid.dart';
+import 'package:dev_hub/features/calls/domain/call_constants.dart';
 import 'package:dev_hub/features/calls/domain/call_engine.dart';
 import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
 import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.dart';
@@ -37,12 +38,15 @@ class InCallScreen extends ConsumerStatefulWidget {
 
 class _InCallScreenState extends ConsumerState<InCallScreen> {
   Timer? _timer;
+  Timer? _dropRejoinTimer;
   Duration _elapsed = Duration.zero;
   String? _error;
   bool _joining = true;
   bool _tearingDown = false;
   StreamSubscription<int?>? _remoteUidSub;
+  StreamSubscription<CallRemoteOfflineEvent>? _remoteOfflineSub;
   bool _sawRemoteUser = false;
+  CallUiOccupationNotifier? _occupation;
 
   ActiveCallKey get _callKey => ActiveCallKey(
     workspaceId: widget.call.workspaceId,
@@ -54,7 +58,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(callUiOccupationProvider.notifier).occupy(widget.call.id);
+      _occupation = ref.read(callUiOccupationProvider.notifier);
+      _occupation!.occupy(widget.call.id);
       _joinRtc();
       _listenRemoteUid();
     });
@@ -65,11 +70,40 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     _remoteUidSub = engine.remoteUid.listen((uid) {
       if (uid != null) {
         _sawRemoteUser = true;
-        return;
+        _dropRejoinTimer?.cancel();
+        _dropRejoinTimer = null;
       }
-      if (!_sawRemoteUser || _tearingDown) return;
-      unawaited(_closeForRemote(CallEndReason.remoteLeftChannel));
     });
+    _remoteOfflineSub = engine.remoteOffline.listen(_onRemoteOffline);
+  }
+
+  void _onRemoteOffline(CallRemoteOfflineEvent event) {
+    if (!_sawRemoteUser || _tearingDown) return;
+    final callDoc = ref.read(activeTeamCallProvider(_callKey)).asData?.value;
+    final callDocTerminal = callDoc != null && callDoc.status.isTerminal;
+    final shouldEnd = CallLifecycle.shouldEndForEmptyRemotes(
+      isGroupCall: widget.call.isGroupCall,
+      remainingRemoteCount: event.remainingRemoteCount,
+      callDocTerminal: callDocTerminal,
+    );
+    if (!shouldEnd) return;
+
+    final grace = CallLifecycle.rejoinGraceForOffline(
+      isGroupCall: widget.call.isGroupCall,
+      dropped: event.dropped,
+    );
+    if (grace != null) {
+      _dropRejoinTimer?.cancel();
+      _dropRejoinTimer = Timer(
+        CallConstants.remoteDropRejoinGrace,
+        () {
+          if (_tearingDown || !mounted) return;
+          unawaited(_closeForRemote(CallEndReason.remoteLeftChannel));
+        },
+      );
+      return;
+    }
+    unawaited(_closeForRemote(CallEndReason.remoteLeftChannel));
   }
 
   Future<void> _joinRtc() async {
@@ -77,7 +111,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
     if (tokenDatasource.requiresConfiguredAppId && !AgoraConfig.isConfigured) {
       setState(() {
-        _error = 'Agora App ID is not configured for this build.';
+        _error = CallUserMessages.agoraNotConfigured;
         _joining = false;
       });
       return;
@@ -112,12 +146,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
           if (_elapsed.isNegative) _elapsed = Duration.zero;
         });
       });
-    } on FirebaseFunctionsException catch (e) {
-      setState(
-        () => _error = e.message ?? 'Could not connect to call service.',
-      );
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = CallUserMessages.joinFailure(e));
     } finally {
       if (mounted) setState(() => _joining = false);
     }
@@ -147,14 +177,22 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
     try {
       await controller.end();
-    } catch (_) {}
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text(CallUserMessages.leaveFailed)),
+      );
+    }
     try {
       await repo.endCall(
         call: widget.call,
         terminalStatus: reason.terminalStatus,
         durationSeconds: duration > 0 ? duration : null,
       );
-    } catch (_) {}
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text(CallUserMessages.respondFailed)),
+      );
+    }
   }
 
   void _popCallRoute() {
@@ -170,13 +208,16 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   }
 
   void _clearOccupation() {
-    ref.read(callUiOccupationProvider.notifier).clearIf(widget.call.id);
+    _occupation?.clearIf(widget.call.id);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _dropRejoinTimer?.cancel();
     _remoteUidSub?.cancel();
+    _remoteOfflineSub?.cancel();
+    _clearOccupation();
     super.dispose();
   }
 
@@ -221,7 +262,11 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final engine = controller.engine;
     final localAvatar = _localAvatarUrl();
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _clearOccupation();
+      },
+      child: Scaffold(
       backgroundColor: AppColors.black,
       body: SafeArea(
         child: Stack(
@@ -339,6 +384,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -377,16 +423,25 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     _clearOccupation();
     if (mounted) _popCallRoute();
 
+    final messenger = mounted ? ScaffoldMessenger.maybeOf(context) : null;
     try {
       await controller.end();
-    } catch (_) {}
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text(CallUserMessages.leaveFailed)),
+      );
+    }
     try {
       await repo.endCall(
         call: widget.call,
         terminalStatus: TeamCallStatus.ended,
         durationSeconds: duration > 0 ? duration : null,
       );
-    } catch (_) {}
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text(CallUserMessages.respondFailed)),
+      );
+    }
   }
 }
 

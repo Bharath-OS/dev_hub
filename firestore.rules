@@ -336,5 +336,20 @@ service cloud.firestore {
         }
       }
     }
+
+    // Collection-group queries on Calls (app-wide incoming ringing listener).
+    // Path-wildcard match; read only for caller / callee / invitees.
+    match /{path=**}/Calls/{callId} {
+      allow read: if request.auth != null
+          && (
+            request.auth.uid == resource.data.callerUid
+            || request.auth.uid == resource.data.calleeUid
+            || (
+              resource.data.inviteeUids is list
+              && request.auth.uid in resource.data.inviteeUids
+            )
+          );
+      allow write: if false;
+    }
   }
 }

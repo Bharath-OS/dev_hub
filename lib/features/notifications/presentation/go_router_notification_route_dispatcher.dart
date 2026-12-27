@@ -13,11 +13,15 @@ class GoRouterNotificationRouteDispatcher
     required this.router,
     required this.resolver,
     required this.firebaseUid,
+    this.shouldSuppressIncoming,
   });
 
   final GoRouter router;
   final NotificationDeepLinkResolver resolver;
   final String firebaseUid;
+
+  /// Dedupe with the app-wide incoming listener / active call UI.
+  final bool Function(String callId)? shouldSuppressIncoming;
 
   @override
   Future<void> dispatch(NotificationRouteIntent intent) async {
@@ -70,12 +74,15 @@ class GoRouterNotificationRouteDispatcher
     required String teamId,
     required String callId,
   }) async {
+    if (shouldSuppressIncoming?.call(callId) == true) return;
     final call = await resolver.loadCall(
       workspaceId: workspaceId,
       teamId: teamId,
       callId: callId,
     );
     if (call == null) return;
+    // Re-check after await — host may have opened the same call.
+    if (shouldSuppressIncoming?.call(callId) == true) return;
     unawaited(
       router.push(
         AppRoutePaths.callIncoming,

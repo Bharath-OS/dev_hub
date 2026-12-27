@@ -8,6 +8,40 @@ import 'package:material_ui/material_ui.dart';
 import '../integration_test/helpers/fake_notification_deep_link_resolver.dart';
 
 void main() {
+  testWidgets('suppresses incoming push when already in a call', (tester) async {
+    final router = GoRouter(
+      initialLocation: AppRoutePaths.homeWorkspaces,
+      routes: [
+        GoRoute(
+          path: AppRoutePaths.homeWorkspaces,
+          builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+        GoRoute(
+          path: AppRoutePaths.callIncoming,
+          builder: (_, _) => const Scaffold(body: Text('incoming')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await GoRouterNotificationRouteDispatcher(
+      router: router,
+      resolver: FakeNotificationDeepLinkResolver(),
+      firebaseUid: 'uid-1',
+      shouldSuppressIncoming: (_) => true,
+    ).dispatch(
+      const IncomingCallNotificationIntent(
+        workspaceId: 'ws',
+        teamId: '1',
+        callId: 'call-dup',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('incoming'), findsNothing);
+    expect(find.text('home'), findsOneWidget);
+  });
+
   testWidgets(
     'dispatch completes after pushing team chat (does not wait for pop)',
     (tester) async {

@@ -15,7 +15,6 @@ void main() {
     });
 
     test('never returns zero', () {
-      // Empty is rejected; probe many short strings for collision with 0.
       for (var i = 0; i < 200; i++) {
         expect(agoraUidFromFirebaseAuth('u$i'), isNot(0));
       }
@@ -26,9 +25,18 @@ void main() {
       expect(() => agoraUidFromFirebaseAuth('   '), throwsArgumentError);
     });
 
-    test('matches known FNV-1a fixture used by Python tests', () {
+    test('matches shared FNV-1a UTF-8 vectors with Python', () {
       // Keep in sync with functions/tests/test_agora_uid.py
       expect(agoraUidFromFirebaseAuth('user-1'), 1968404852);
+      expect(
+        agoraUidFromFirebaseAuth('226caQMEW4eqmDxlWHY72eUStw83'),
+        44420464,
+      );
+      expect(
+        agoraUidFromFirebaseAuth('p9GapXyZoAfWMVXjgcCprgXKkRV2'),
+        702496977,
+      );
+      expect(agoraUidFromFirebaseAuth('café'), 673927241);
     });
   });
 }

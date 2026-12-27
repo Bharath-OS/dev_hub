@@ -8,6 +8,8 @@ class AgoraCallEngineImpl implements CallEngine {
   final StreamController<CallConnectionQuality> _quality =
       StreamController<CallConnectionQuality>.broadcast();
   final StreamController<int?> _remoteUid = StreamController<int?>.broadcast();
+  final StreamController<CallRemoteOfflineEvent> _remoteOffline =
+      StreamController<CallRemoteOfflineEvent>.broadcast();
   bool _disposed = false;
   bool _left = false;
 
@@ -18,12 +20,17 @@ class AgoraCallEngineImpl implements CallEngine {
   Stream<int?> get remoteUid => _remoteUid.stream;
 
   @override
+  Stream<CallRemoteOfflineEvent> get remoteOffline => _remoteOffline.stream;
+
+  @override
   Future<void> dispose() async {
     if (_disposed) return;
-    _disposed = true;
     await leaveChannel();
+    if (_disposed) return;
+    _disposed = true;
     if (!_quality.isClosed) await _quality.close();
     if (!_remoteUid.isClosed) await _remoteUid.close();
+    if (!_remoteOffline.isClosed) await _remoteOffline.close();
   }
 
   @override
@@ -39,7 +46,7 @@ class AgoraCallEngineImpl implements CallEngine {
 
   @override
   Future<void> leaveChannel() async {
-    if (_left || _disposed) return;
+    if (_left) return;
     _left = true;
     if (!_quality.isClosed) {
       _quality.add(CallConnectionQuality.disconnected);

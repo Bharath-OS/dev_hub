@@ -41,8 +41,11 @@ class OutgoingCallScreen extends ConsumerStatefulWidget {
 class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   Timer? _timeoutTimer;
   bool _timeoutHandled = false;
+  bool _closing = false;
   bool _previewStarted = false;
+  bool _keepOccupationOnDispose = false;
   CallRingtoneService? _ringtone;
+  CallUiOccupationNotifier? _occupation;
 
   CallRingtoneService get _ringtoneService {
     final cached = _ringtone;
@@ -56,13 +59,14 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(callUiOccupationProvider.notifier).occupy(widget.call.id);
+      _occupation = ref.read(callUiOccupationProvider.notifier);
+      _occupation!.occupy(widget.call.id);
       _onReady();
     });
   }
 
   void _clearOccupation() {
-    ref.read(callUiOccupationProvider.notifier).clearIf(widget.call.id);
+    _occupation?.clearIf(widget.call.id);
   }
 
   @override
@@ -91,9 +95,23 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     }
   }
 
+  void _popOnce() {
+    if (!mounted) return;
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) router.pop();
+      return;
+    }
+    final nav = Navigator.maybeOf(context);
+    if (nav != null && nav.canPop()) nav.pop();
+  }
+
   @override
   void dispose() {
     _timeoutTimer?.cancel();
+    if (!_keepOccupationOnDispose) {
+      _clearOccupation();
+    }
     final ringtone = _ringtone;
     if (ringtone != null) {
       unawaited(ringtone.stop());
@@ -102,8 +120,9 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
   }
 
   Future<void> _onRingingTimeout() async {
-    if (_timeoutHandled || !mounted) return;
+    if (_timeoutHandled || _closing || !mounted) return;
     _timeoutHandled = true;
+    _closing = true;
     await _ringtoneService.stop();
     await ref
         .read(teamCallRepositoryProvider)
@@ -123,7 +142,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
         if (context.mounted) Navigator.of(context).pop();
       },
     );
-    if (mounted) context.pop();
+    _popOnce();
   }
 
   ({String name, String avatarUrl}) _localIdentity() {
@@ -157,6 +176,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       if (call.status == TeamCallStatus.accepted && mounted) {
         unawaited(_ringtoneService.stop());
         // Keep occupation — in-call screen takes over the same call id.
+        _keepOccupationOnDispose = true;
         context.openActiveCall(
           call: call,
           localFirebaseUid: widget.localFirebaseUid,
@@ -164,10 +184,11 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
         return;
       }
       final reason = CallLifecycle.reasonForRemoteStatus(call.status);
-      if (reason == null || !mounted) return;
+      if (reason == null || !mounted || _closing) return;
+      _closing = true;
       unawaited(_ringtoneService.stop());
       _clearOccupation();
-      context.pop();
+      _popOnce();
       final message = call.isGroupCall && reason == CallEndReason.remoteDeclined
           ? 'No one joined the call'
           : reason.userMessage;
@@ -194,7 +215,11 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
         engine is AgoraCallEngineImpl &&
         engine.rtcEngine != null;
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _clearOccupation();
+      },
+      child: Scaffold(
       body: CallScreenBody(
         backgroundColor: theme.colorScheme.surface,
         top: const SizedBox.shrink(),
@@ -286,15 +311,18 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
   Future<void> _cancelCall() async {
+    if (_closing) return;
+    _closing = true;
     await _ringtoneService.stop();
     await ref
         .read(teamCallRepositoryProvider)
         .endCall(call: widget.call, terminalStatus: TeamCallStatus.ended);
     _clearOccupation();
-    if (mounted) context.pop();
+    _popOnce();
   }
 }

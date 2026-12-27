@@ -9,6 +9,9 @@ class AgoraCallEngineImpl implements CallEngine {
   final StreamController<CallConnectionQuality> _quality =
       StreamController.broadcast();
   final StreamController<int?> _remoteUid = StreamController.broadcast();
+  final StreamController<CallRemoteOfflineEvent> _remoteOffline =
+      StreamController.broadcast();
+  final Set<int> _remoteUids = <int>{};
   int? _latestRemoteUid;
   bool _left = false;
   bool _disposed = false;
@@ -19,6 +22,9 @@ class AgoraCallEngineImpl implements CallEngine {
 
   @override
   Stream<int?> get remoteUid => _remoteUid.stream;
+
+  @override
+  Stream<CallRemoteOfflineEvent> get remoteOffline => _remoteOffline.stream;
 
   int? get latestRemoteUid => _latestRemoteUid;
 
@@ -48,13 +54,30 @@ class AgoraCallEngineImpl implements CallEngine {
           }
         },
         onUserJoined: (connection, remoteUid, elapsed) {
+          _remoteUids.add(remoteUid);
           _latestRemoteUid = remoteUid;
           if (!_remoteUid.isClosed) _remoteUid.add(remoteUid);
         },
         onUserOffline: (connection, remoteUid, reason) {
+          _remoteUids.remove(remoteUid);
+          final dropped = reason == UserOfflineReasonType.userOfflineDropped;
           if (_latestRemoteUid == remoteUid) {
-            _latestRemoteUid = null;
+            _latestRemoteUid =
+                _remoteUids.isEmpty ? null : _remoteUids.last;
+          }
+          if (!_remoteOffline.isClosed) {
+            _remoteOffline.add(
+              CallRemoteOfflineEvent(
+                uid: remoteUid,
+                dropped: dropped,
+                remainingRemoteCount: _remoteUids.length,
+              ),
+            );
+          }
+          if (_remoteUids.isEmpty) {
             if (!_remoteUid.isClosed) _remoteUid.add(null);
+          } else if (!_remoteUid.isClosed) {
+            _remoteUid.add(_latestRemoteUid);
           }
         },
       ),
@@ -114,7 +137,8 @@ class AgoraCallEngineImpl implements CallEngine {
 
   @override
   Future<void> leaveChannel() {
-    if (_left || _disposed) return Future.value();
+    // Only gate on _left — dispose must be able to leave before release.
+    if (_left) return Future.value();
     final inFlight = _leaveInFlight;
     if (inFlight != null) return inFlight;
 
@@ -160,10 +184,13 @@ class AgoraCallEngineImpl implements CallEngine {
   @override
   Future<void> dispose() async {
     if (_disposed) return;
-    _disposed = true;
+    // Leave first (await any in-flight leave), then mark disposed and release.
     await leaveChannel();
+    if (_disposed) return;
+    _disposed = true;
     if (!_quality.isClosed) await _quality.close();
     if (!_remoteUid.isClosed) await _remoteUid.close();
+    if (!_remoteOffline.isClosed) await _remoteOffline.close();
     final engine = _engine;
     _engine = null;
     await engine?.release();
