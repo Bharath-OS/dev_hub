@@ -1,6 +1,8 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/features/subscription/data/datasource/subscription_callable_datasource.dart';
+import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
 
 class SubscriptionPlansRepository {
@@ -27,7 +29,10 @@ class SubscriptionPlansRepository {
       return right(plans);
     } on FirebaseFunctionsException catch (e) {
       if (e.code == 'failed-precondition') {
-        return left(e.message ?? 'Payments not configured yet');
+        if (kDebugMode) {
+          debugPrint('Payments: ${e.message ?? 'failed-precondition'}');
+        }
+        return left(kPaymentsUnavailableMessage);
       }
       return left(e.message ?? 'Could not load plans');
     } catch (_) {

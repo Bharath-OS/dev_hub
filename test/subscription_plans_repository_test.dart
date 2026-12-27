@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/features/subscription/data/repository/subscription_plans_repository.dart';
+import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'helpers/subscription_test_doubles.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -58,6 +59,6 @@ void main() {
     );
 
     final result = await repository.fetchPlans();
-    expect(result.getLeft().toNullable(), 'Payments not configured yet');
+    expect(result.getLeft().toNullable(), kPaymentsUnavailableMessage);
   });
 }

@@ -4,6 +4,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/domain/customer_contact_normalizer.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
+import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
@@ -224,7 +225,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           case RazorpayCheckoutOutcome.notConfigured:
             setState(() {
               _phase = PaywallUiPhase.error;
-              _statusMessage = result.message ?? 'Payments not configured yet';
+              _statusMessage = result.message ?? kPaymentsUnavailableMessage;
             });
         }
       },
