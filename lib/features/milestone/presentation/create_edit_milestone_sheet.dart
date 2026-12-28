@@ -72,7 +72,7 @@ class _CreateEditMilestoneSheetState
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.primaryFillOf(context),
+                  primary: AppColors.primaryTextOf(context),
                 ),
           ),
           child: child!,
@@ -262,7 +262,7 @@ class _CreateEditMilestoneSheetState
                 ),
               ),
               value: _markClosed,
-              activeThumbColor: AppColors.primaryFillOf(context),
+              activeThumbColor: AppColors.primaryTextOf(context),
               onChanged: (value) => setState(() => _markClosed = value),
             ),
           ],
@@ -284,13 +284,13 @@ class _CreateEditMilestoneSheetState
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.onPrimaryOf(context),
+                        color: AppColors.onPrimaryFillOf(context),
                       ),
                     )
                   : Text(
                       widget.isEditing ? 'Save changes' : 'Create milestone',
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.onPrimaryOf(context),
+                        color: AppColors.onPrimaryFillOf(context),
                         fontWeight: FontWeight.w700,
                       ),
                     ),

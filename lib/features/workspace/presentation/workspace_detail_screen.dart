@@ -307,7 +307,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                 ),
                 body: _MessageState(
                   icon: Icons.search_off_rounded,
-                  iconColor: AppColors.primaryFillOf(context),
+                  iconColor: AppColors.primaryTextOf(context),
                   iconBg: AppColors.pillOf(context),
                   title: 'Workspace not found',
                   message:
@@ -731,7 +731,7 @@ class _TeamsEmptyState extends StatelessWidget {
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Create team'),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.primaryFillOf(context),
+                foregroundColor: AppColors.linkOf(context),
                 textStyle: AppTextStyles.button.copyWith(fontSize: 14),
               ),
             ),

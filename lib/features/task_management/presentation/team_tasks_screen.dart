@@ -324,7 +324,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           ? FloatingActionButton.extended(
               onPressed: tasksState.isSubmitting ? null : _openCreateTaskSheet,
               backgroundColor: AppColors.primaryFillOf(context),
-              foregroundColor: AppColors.onPrimaryOf(context),
+              foregroundColor: AppColors.onPrimaryFillOf(context),
               elevation: 2,
               icon: const Icon(Icons.add_task_rounded),
               label: const Text('Create Task'),

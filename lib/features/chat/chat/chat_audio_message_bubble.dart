@@ -96,7 +96,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                     vertical: 14,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.onPrimaryOf(context),
+                    color: AppColors.cardOf(context),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: AppColors.borderOf(context),
@@ -131,7 +131,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                                 _isPlaying
                                     ? Icons.pause_rounded
                                     : Icons.play_arrow_rounded,
-                                color: AppColors.onPrimaryOf(context),
+                                color: AppColors.onPrimaryFillOf(context),
                                 size: 28,
                               ),
                             ),

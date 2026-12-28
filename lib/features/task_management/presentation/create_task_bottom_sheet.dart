@@ -866,7 +866,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         onPressed: isSubmitting ? null : _onSubmit,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primaryFillOf(context),
-          foregroundColor: AppColors.onPrimaryOf(context),
+          foregroundColor: AppColors.onPrimaryFillOf(context),
           disabledBackgroundColor: AppColors.primaryFillOf(context).withValues(alpha: 0.4),
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -879,7 +879,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.onPrimaryOf(context),
+                  color: AppColors.onPrimaryFillOf(context),
                 ),
               )
             : Icon(
@@ -889,7 +889,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         label: Text(
           isSubmitting ? busyLabel : idleLabel,
           style: AppTextStyles.button.copyWith(
-            color: AppColors.onPrimaryOf(context),
+            color: AppColors.onPrimaryFillOf(context),
           ),
         ),
       ),

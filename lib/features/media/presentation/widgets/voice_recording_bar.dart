@@ -74,7 +74,7 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar> {
             ),
             child: Icon(
               Icons.send_rounded,
-              color: AppColors.onPrimaryOf(context),
+              color: AppColors.onAccentOf(context),
               size: 22,
             ),
           ),

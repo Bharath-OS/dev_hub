@@ -100,13 +100,13 @@ class _WorkspacePageState extends State<WorkspacePage> {
           ? FloatingActionButton.extended(
               onPressed: _showCreateWorkspaceBottomSheet,
               backgroundColor: AppColors.primaryFillOf(context),
-              foregroundColor: AppColors.onPrimaryOf(context),
+              foregroundColor: AppColors.onPrimaryFillOf(context),
               elevation: 2,
               icon: const Icon(Icons.add, size: 22),
               label: Text(
                 'New workspace',
                 style: AppTextStyles.button.copyWith(
-                  color: AppColors.onPrimaryOf(context),
+                  color: AppColors.onPrimaryFillOf(context),
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
                 ),
@@ -467,7 +467,7 @@ class _WorkspaceErrorState extends StatelessWidget {
             onPressed: onRetry,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primaryFillOf(context),
-              foregroundColor: AppColors.onPrimaryOf(context),
+              foregroundColor: AppColors.onPrimaryFillOf(context),
             ),
             child: const Text('Try again'),
           ),
@@ -561,7 +561,7 @@ class _WorkspaceEmptyState extends StatelessWidget {
             OutlinedButton(
               onPressed: onClearSearch,
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryFillOf(context),
+                foregroundColor: AppColors.linkOf(context),
                 side: BorderSide(color: AppColors.borderOf(context)),
                 minimumSize: const Size(160, 44),
                 shape: RoundedRectangleBorder(
@@ -575,7 +575,7 @@ class _WorkspaceEmptyState extends StatelessWidget {
               onPressed: onCreate,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primaryFillOf(context),
-                foregroundColor: AppColors.onPrimaryOf(context),
+                foregroundColor: AppColors.onPrimaryFillOf(context),
                 minimumSize: const Size(200, 48),
                 shape: RoundedRectangleBorder(
                   borderRadius: AppRadius.mdBorderRadius,

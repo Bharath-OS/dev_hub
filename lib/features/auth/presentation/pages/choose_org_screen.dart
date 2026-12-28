@@ -577,7 +577,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         onPressed: _selectedOrg != null ? _onContinue : null,
         icon: Icon(
           Icons.arrow_forward_rounded,
-          color: AppColors.onPrimaryOf(context),
+          color: AppColors.onPrimaryFillOf(context),
           size: 20,
         ),
       ),
@@ -670,7 +670,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                       onPressed: _refreshOrganizations,
                       icon: Icon(
                         Icons.refresh_rounded,
-                        color: AppColors.onPrimaryOf(context),
+                        color: AppColors.onPrimaryFillOf(context),
                         size: 20,
                       ),
                     ),

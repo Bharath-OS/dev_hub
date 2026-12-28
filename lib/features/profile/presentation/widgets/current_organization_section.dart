@@ -454,7 +454,7 @@ class _OrganizationMembersSheetContentState
                     onPressed: () => _openInviteDialog(loaded),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryFillOf(context),
-                      foregroundColor: AppColors.onPrimaryOf(context),
+                      foregroundColor: AppColors.onPrimaryFillOf(context),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: AppRadius.primaryBorderRadius,
@@ -463,9 +463,9 @@ class _OrganizationMembersSheetContentState
                     icon: Icon(
                       Icons.person_add_alt_1_rounded,
                       size: 18,
-                      color: AppColors.onPrimaryOf(context),
+                      color: AppColors.onPrimaryFillOf(context),
                     ),
-                    label: Text('Invite member', style: AppTextStyles.button.copyWith(color: AppColors.onPrimaryOf(context))),
+                    label: Text('Invite member', style: AppTextStyles.button.copyWith(color: AppColors.onPrimaryFillOf(context))),
                   ),
                 );
               },
@@ -842,7 +842,7 @@ class _InviteOrganizationMemberDialogState
                           : _sendInvites,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryFillOf(context),
-                        foregroundColor: AppColors.onPrimaryOf(context),
+                        foregroundColor: AppColors.onPrimaryFillOf(context),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: AppRadius.primaryBorderRadius,
@@ -853,19 +853,19 @@ class _InviteOrganizationMemberDialogState
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
-                                color: AppColors.onPrimaryOf(context),
+                                color: AppColors.onPrimaryFillOf(context),
                                 strokeWidth: 2,
                               ),
                             )
                           : Icon(
                               Icons.send_rounded,
                               size: 18,
-                              color: AppColors.onPrimaryOf(context),
+                              color: AppColors.onPrimaryFillOf(context),
                             ),
                       label: Text(
                         isInviting ? 'Sending...' : 'Send invite',
                         style: AppTextStyles.button.copyWith(
-                          color: AppColors.onPrimaryOf(context),
+                          color: AppColors.onPrimaryFillOf(context),
                         ),
                       ),
                     ),

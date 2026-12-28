@@ -209,7 +209,7 @@ class MemberOnlyScreen extends StatelessWidget {
                       icon: Icon(
                         Icons.refresh_rounded,
                         size: 20,
-                        color: AppColors.onPrimaryOf(context),
+                        color: AppColors.onPrimaryFillOf(context),
                       ),
                     ),
                     SizedBox(height: AppSpacing.md),

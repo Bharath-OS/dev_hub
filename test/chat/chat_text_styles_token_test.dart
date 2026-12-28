@@ -48,6 +48,6 @@ void main() {
 
     final sendIcon = tester.widget<Icon>(find.byIcon(Icons.mic_rounded));
     final iconContext = tester.element(find.byIcon(Icons.mic_rounded));
-    expect(sendIcon.color, AppColors.onPrimaryOf(iconContext));
+    expect(sendIcon.color, AppColors.onPrimaryFillOf(iconContext));
   });
 }

@@ -353,7 +353,7 @@ class _Initials extends StatelessWidget {
         child: Text(
           text,
           style: AppTextStyles.captionSmall.copyWith(
-            color: AppColors.onPrimaryOf(context),
+            color: AppColors.onAccentOf(context),
             fontWeight: FontWeight.bold,
           ),
         ),

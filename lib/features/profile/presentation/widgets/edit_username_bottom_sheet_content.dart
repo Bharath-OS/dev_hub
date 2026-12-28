@@ -150,7 +150,7 @@ class _EditUsernameBottomSheetContentState
                     onPressed: _isSubmitting ? null : _onSave,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryFillOf(context),
-                      foregroundColor: AppColors.onPrimaryOf(context),
+                      foregroundColor: AppColors.onPrimaryFillOf(context),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -163,13 +163,13 @@ class _EditUsernameBottomSheetContentState
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.onPrimaryOf(context),
+                              color: AppColors.onPrimaryFillOf(context),
                             ),
                           )
                         : Text(
                             'Save',
                             style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.onPrimaryOf(context),
+                              color: AppColors.onPrimaryFillOf(context),
                               fontWeight: FontWeight.w600,
                             ),
                           ),

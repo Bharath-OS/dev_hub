@@ -734,7 +734,7 @@ class _InitialsAvatar extends StatelessWidget {
         child: Text(
           initials,
           style: AppTextStyles.title.copyWith(
-            color: AppColors.onPrimaryOf(context),
+            color: AppColors.onAccentOf(context),
             fontWeight: FontWeight.bold,
             fontSize: 28,
           ),

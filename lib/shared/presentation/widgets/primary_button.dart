@@ -73,7 +73,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
     final backgroundColor =
         widget.backgroundColor ?? AppColors.primaryFillOf(context);
     final foregroundColor =
-        widget.foregroundColor ?? AppColors.onPrimaryOf(context);
+        widget.foregroundColor ?? AppColors.onPrimaryFillOf(context);
     return GestureDetector(
       onTapDown: _onTapDown,
       onTapUp: _onTapUp,

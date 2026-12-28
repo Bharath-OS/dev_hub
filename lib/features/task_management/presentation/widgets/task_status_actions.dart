@@ -35,15 +35,15 @@ class TaskStatusActions extends StatelessWidget {
             onPressed: enabled ? () => onTransition(primary) : null,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primaryFillOf(context),
-              foregroundColor: AppColors.onPrimaryOf(context),
+              foregroundColor: AppColors.onPrimaryFillOf(context),
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             ),
-            icon: Icon(_iconFor(primary), color: AppColors.onPrimaryOf(context)),
+            icon: Icon(_iconFor(primary), color: AppColors.onPrimaryFillOf(context)),
             label: Text(
               TaskStatusWorkflow.actionLabel(status, primary),
               style: AppTextStyles.bodyMedium.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.onPrimaryOf(context),
+                color: AppColors.onPrimaryFillOf(context),
               ),
             ),
           ),

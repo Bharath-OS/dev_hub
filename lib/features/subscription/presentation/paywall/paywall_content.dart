@@ -407,7 +407,7 @@ class _PlanChoiceCard extends StatelessWidget {
                           : 'Best value',
                       style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.onPrimaryOf(context),
+                        color: AppColors.onAccentOf(context),
                       ),
                     ),
                   ),

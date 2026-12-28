@@ -108,7 +108,7 @@ class ImagePreviewSheet extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(true),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryFillOf(context),
-                  foregroundColor: AppColors.onPrimaryOf(context),
+                  foregroundColor: AppColors.onPrimaryFillOf(context),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -118,7 +118,7 @@ class ImagePreviewSheet extends StatelessWidget {
                 child: Text(
                   'Select Image',
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onPrimaryOf(context),
+                    color: AppColors.onPrimaryFillOf(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

@@ -177,9 +177,43 @@ class AppColors {
       ? darkOutlineVariant
       : border;
 
-  /// High-contrast accent for percentages and progress labels.
+  // ── Semantic pairs (always use matching bg + fg together) ──────────────
+  // accentOf / onAccentOf — accent wells, splash, pro banners
+  // primaryFillOf / onPrimaryFillOf — filled buttons & selected chips
+  // primaryTextOf / linkOf — brand text/icons/links on page/card surfaces
+  // Never paint [primaryFillOf] as a foreground; use [primaryTextOf]/[linkOf].
+
+  /// Accent fill (splash, banners, accent wells). Pair with [onAccentOf].
   static Color accentOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? darkPrimary : primary;
+
+  /// Foreground on [accentOf] fills (≥ AA).
+  static Color onAccentOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkOnPrimary : onPrimary;
+
+  /// Filled button / selected-chip background. Pair with [onPrimaryFillOf].
+  /// Never use as text/icon color — use [primaryTextOf] / [linkOf].
+  static Color primaryFillOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPrimaryContainer
+      : primaryContainer;
+
+  /// Foreground on [primaryFillOf] (≥ AA).
+  static Color onPrimaryFillOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnPrimaryContainer
+      : onPrimary;
+
+  /// Brand text/icon on page/card surfaces (≥ AA). Not a fill token.
+  static Color primaryTextOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkPrimary : primary;
+
+  /// Link / action text on surfaces. Alias of [primaryTextOf].
+  static Color linkOf(BuildContext context) => primaryTextOf(context);
+
+  /// @Deprecated — prefer [onPrimaryFillOf] (on fills) or [onAccentOf] (on accent).
+  /// Kept as an alias of [onPrimaryFillOf] for call sites already on primary fills.
+  static Color onPrimaryOf(BuildContext context) => onPrimaryFillOf(context);
 
   /// Theme-aware error text/icon color.
   static Color errorOf(BuildContext context) =>
@@ -204,20 +238,6 @@ class AppColors {
       Theme.of(context).brightness == Brightness.dark
       ? darkInfo
       : onInfoContainer;
-
-  /// On-primary text for filled brand buttons (≥ AA on [primaryFillOf]).
-  static Color onPrimaryOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? darkOnPrimaryContainer
-      : onPrimary;
-
-  /// Filled brand button / selected-chip background.
-  /// Dark mode uses [darkPrimaryContainer] (not the light [darkPrimary]
-  /// accent) so [onPrimaryOf] can meet WCAG AA on the fill.
-  static Color primaryFillOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? darkPrimaryContainer
-      : primaryContainer;
 
   /// Soft surface for icon wells / empty-state discs.
   static Color softSurfaceOf(BuildContext context) =>
@@ -270,14 +290,16 @@ class AppColors {
       : quickActionTaskIcon;
 
   /// Brand-safe palette for generated team/workspace avatar fills.
+  /// Each entry keeps ≥ 4.5:1 for the better of white / [onSurface] when
+  /// composited at 0.85 opacity over a white underlay (light mode).
   static const List<Color> teamAvatarPalette = [
     primaryContainer,
     tertiaryContainer,
     secondary,
     info,
-    Color(0xFF0F766E), // teal
-    Color(0xFF7C3AED), // violet
-    Color(0xFFB45309), // amber brown
+    Color(0xFF0B5F58), // teal (darkened for AA)
+    Color(0xFF6D28D9), // violet (darkened for AA)
+    Color(0xFF92400E), // amber brown (darkened for AA)
     Color(0xFFBE185D), // rose
   ];
 
@@ -478,22 +500,22 @@ class AppColors {
           background: darkSurface,
         ),
         AppColorContrastPair(
-          name: 'dark primary / surface',
+          name: 'primaryTextOf / surface (dark)',
           foreground: darkPrimary,
           background: darkSurface,
         ),
         AppColorContrastPair(
-          name: 'dark onPrimaryContainer / primaryContainer',
-          foreground: darkOnPrimaryContainer,
-          background: darkPrimaryContainer,
+          name: 'linkOf / surface (dark)',
+          foreground: darkPrimary,
+          background: darkSurface,
         ),
         AppColorContrastPair(
-          name: 'dark onPrimary / primary',
+          name: 'onAccentOf / accentOf (dark)',
           foreground: darkOnPrimary,
           background: darkPrimary,
         ),
         AppColorContrastPair(
-          name: 'dark onPrimaryContainer / primaryContainer (primaryFillOf)',
+          name: 'onPrimaryFillOf / primaryFillOf (dark)',
           foreground: darkOnPrimaryContainer,
           background: darkPrimaryContainer,
         ),
@@ -592,9 +614,24 @@ class AppColors {
         background: surfaceContainerLow,
       ),
       AppColorContrastPair(
-        name: 'onPrimary / primary',
+        name: 'onAccentOf / accentOf (light)',
         foreground: onPrimary,
         background: primary,
+      ),
+      AppColorContrastPair(
+        name: 'onPrimaryFillOf / primaryFillOf (light)',
+        foreground: onPrimary,
+        background: primaryContainer,
+      ),
+      AppColorContrastPair(
+        name: 'primaryTextOf / white (light)',
+        foreground: primary,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'linkOf / white (light)',
+        foreground: primary,
+        background: white,
       ),
       AppColorContrastPair(
         name: 'onPrimaryFixed / primaryFixed',
@@ -639,11 +676,6 @@ class AppColors {
       AppColorContrastPair(
         name: 'error / white',
         foreground: error,
-        background: white,
-      ),
-      AppColorContrastPair(
-        name: 'primary / white',
-        foreground: primary,
         background: white,
       ),
       AppColorContrastPair(

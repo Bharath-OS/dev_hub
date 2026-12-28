@@ -20,7 +20,7 @@ class ImageViewerScreen extends StatelessWidget {
       backgroundColor: AppColors.black,
       appBar: AppBar(
         backgroundColor: AppColors.black,
-        foregroundColor: AppColors.onPrimaryOf(context),
+        foregroundColor: AppColors.onPrimaryFillOf(context),
         title: Text(title ?? '', overflow: TextOverflow.ellipsis),
       ),
       body: SafeArea(
@@ -37,7 +37,7 @@ class ImageViewerScreen extends StatelessWidget {
                     const Center(child: CircularProgressIndicator()),
                 errorWidget: (_, _, _) => Icon(
                   Icons.broken_image_outlined,
-                  color: AppColors.onPrimaryOf(context),
+                  color: AppColors.onPrimaryFillOf(context),
                   size: 48,
                 ),
               ),

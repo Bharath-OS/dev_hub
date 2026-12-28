@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/theme.dart';
+import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -29,8 +31,15 @@ import 'package:dev_hub/features/stakeholders/presentation/pages/workspace_stake
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
 import 'package:dev_hub/features/auth/presentation/pages/member_only_screen.dart';
 import 'package:dev_hub/features/auth/presentation/pages/no_organization_screen.dart';
+import 'package:dev_hub/features/auth/presentation/pages/splash_screen.dart';
+import 'package:dev_hub/features/media/domain/entity/media_kind.dart';
 import 'package:dev_hub/features/media/presentation/widgets/media_sender_avatar.dart';
+import 'package:dev_hub/features/media/presentation/widgets/media_upload_banner.dart';
+import 'package:dev_hub/features/media/presentation/widgets/voice_recording_bar.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/logout_section.dart';
+import 'package:dev_hub/features/subscription/presentation/widgets/upgrade_to_pro_banner.dart';
+import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
+import 'package:dev_hub/shared/presentation/widgets/entity_avatar_upload_field.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
@@ -130,11 +139,15 @@ Color _requireAncestorBackground(Element element) {
 }
 
 Widget _darkApp({required Widget home}) {
+  return _themedApp(themeMode: ThemeMode.dark, home: home);
+}
+
+Widget _themedApp({required ThemeMode themeMode, required Widget home}) {
   return ProviderScope(
     child: MaterialApp(
       theme: AppTheme.appTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
+      themeMode: themeMode,
       home: home,
     ),
   );
@@ -187,6 +200,8 @@ WorkspaceEntity _workspace() => WorkspaceEntity(
 );
 
 class _MockAuthBloc extends Mock implements AuthBloc {}
+
+class _MockSelectPicture extends Mock implements SelectProfilePictureUseCase {}
 
 class _MockMembersBloc extends Mock implements WatchMembersBloc {}
 
@@ -632,7 +647,7 @@ void main() {
     );
   });
 
-  testWidgets('dark primary fills use onPrimaryOf, not white', (tester) async {
+  testWidgets('dark primary fills use onPrimaryFillOf, not white', (tester) async {
     await tester.pumpWidget(
       _darkApp(
         home: const Scaffold(
@@ -649,7 +664,7 @@ void main() {
     final fg = label.style!.color!;
     final bg = _requireAncestorBackground(labelEl);
     expect(fg, isNot(AppColors.white));
-    expect(fg, AppColors.onPrimaryOf(tester.element(find.text('Continue'))));
+    expect(fg, AppColors.onPrimaryFillOf(tester.element(find.text('Continue'))));
     expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5));
   });
 
@@ -763,17 +778,22 @@ void main() {
   });
 
   test('contrastingOn picks higher-contrast foreground for translucent fills', () {
-    for (final fill in AppColors.teamAvatarPalette) {
-      final translucent = fill.withValues(alpha: 0.85);
-      final underlay = AppColors.darkSurface;
-      final fg = AppColors.contrastingOn(translucent, underlay: underlay);
-      final effective = Color.alphaBlend(translucent, underlay);
-      final whiteRatio = _contrast(AppColors.white, effective);
-      final darkRatio = _contrast(AppColors.onSurface, effective);
-      final expected =
-          whiteRatio >= darkRatio ? AppColors.white : AppColors.onSurface;
-      expect(fg, expected, reason: fill.toString());
-      expect(_contrast(fg, effective), greaterThanOrEqualTo(4.5));
+    for (final underlay in [AppColors.white, AppColors.darkSurface]) {
+      for (final fill in AppColors.teamAvatarPalette) {
+        final translucent = fill.withValues(alpha: 0.85);
+        final fg = AppColors.contrastingOn(translucent, underlay: underlay);
+        final effective = Color.alphaBlend(translucent, underlay);
+        final whiteRatio = _contrast(AppColors.white, effective);
+        final darkRatio = _contrast(AppColors.onSurface, effective);
+        final expected =
+            whiteRatio >= darkRatio ? AppColors.white : AppColors.onSurface;
+        expect(fg, expected, reason: '$fill on $underlay');
+        expect(
+          _contrast(fg, effective),
+          greaterThanOrEqualTo(4.5),
+          reason: '$fill on $underlay',
+        );
+      }
     }
   });
 
@@ -927,4 +947,230 @@ void main() {
       greaterThanOrEqualTo(4.5),
     );
   });
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('splash progress contrasts on accent ($mode)', (tester) async {
+      registerFallbackValue(AuthCheckSession());
+      final auth = _MockAuthBloc();
+      when(() => auth.state).thenReturn(AuthInitial());
+      when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+      when(() => auth.add(any())).thenReturn(null);
+
+      await tester.pumpWidget(
+        _themedApp(
+          themeMode: mode,
+          home: BlocProvider<AuthBloc>.value(
+            value: auth,
+            child: const SplashScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final indicator = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      final el = tester.element(find.byType(LinearProgressIndicator));
+      expect(indicator.color, AppColors.onAccentOf(el));
+      expect(
+        _contrast(indicator.color!, _requireAncestorBackground(el)),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      // Splash schedules a 3s session check — flush so the test binding is clean.
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('voice send icon contrasts on accent ($mode)', (tester) async {
+      await tester.pumpWidget(
+        _themedApp(
+          themeMode: mode,
+          home: Scaffold(
+            body: VoiceRecordingBar(
+              startedAt: DateTime.now(),
+              onCancel: () {},
+              onSend: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final icon = tester.widget<Icon>(find.byIcon(Icons.send_rounded));
+      final el = tester.element(find.byIcon(Icons.send_rounded));
+      expect(icon.color, AppColors.onAccentOf(el));
+      expect(
+        _contrast(icon.color!, _requireAncestorBackground(el)),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    testWidgets('upgrade-to-pro banner text contrasts on accent ($mode)', (
+      tester,
+    ) async {
+      final auth = _MockAuthBloc();
+      when(() => auth.state).thenReturn(AuthInitial());
+      when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+
+      await tester.pumpWidget(
+        _themedApp(
+          themeMode: mode,
+          home: BlocProvider<AuthBloc>.value(
+            value: auth,
+            child: const Scaffold(body: UpgradeToProBanner()),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final title = find.text('Upgrade to Pro');
+      expect(title, findsOneWidget);
+      final el = tester.element(title);
+      final text = tester.widget<Text>(title);
+      expect(text.style!.color, AppColors.onAccentOf(el));
+      expect(
+        _contrast(text.style!.color!, _requireAncestorBackground(el)),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    testWidgets('media upload banner muted text contrasts on card ($mode)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _themedApp(
+          themeMode: mode,
+          home: const Scaffold(
+            body: MediaUploadBanner(kind: MediaKind.image),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final label = find.text('Uploading photo...');
+      final el = tester.element(label);
+      final text = tester.widget<Text>(label);
+      expect(
+        _contrast(text.style!.color!, _requireAncestorBackground(el)),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    testWidgets('entity avatar initials contrast on accent ($mode)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _themedApp(
+          themeMode: mode,
+          home: BlocProvider(
+            create: (_) => ImagePickerBloc(
+              selectPictureUseCase: _MockSelectPicture(),
+            ),
+            child: Scaffold(
+              body: EntityAvatarUploadField(
+                label: 'Icon',
+                sourceSheetTitle: 'Pick',
+                initialsBuilder: () => 'AB',
+                initialsFallback: 'A',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Widget renders only the first character of initialsBuilder().
+      final initial = find.text('A');
+      expect(initial, findsOneWidget);
+      final el = tester.element(initial);
+      final text = tester.widget<Text>(initial);
+      expect(text.style!.color, AppColors.onAccentOf(el));
+      expect(
+        _contrast(text.style!.color!, _requireAncestorBackground(el)),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    testWidgets('paywall savings chip contrasts on accent ($mode)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _themedApp(
+          themeMode: mode,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentOf(context),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Best value · Save 20%',
+                    style: AppTextStyles.caption.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onAccentOf(context),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final chip = find.textContaining('Best value');
+      final el = tester.element(chip);
+      final text = tester.widget<Text>(chip);
+      expect(text.style!.color, AppColors.onAccentOf(el));
+      expect(
+        _contrast(text.style!.color!, _requireAncestorBackground(el)),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    testWidgets('workspace initials avatar contrasts on accent ($mode)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _themedApp(
+          themeMode: mode,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return ColoredBox(
+                  color: AppColors.accentOf(context),
+                  child: Center(
+                    child: Text(
+                      'AH',
+                      style: AppTextStyles.title.copyWith(
+                        color: AppColors.onAccentOf(context),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 28,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final initial = find.text('AH');
+      final el = tester.element(initial);
+      final text = tester.widget<Text>(initial);
+      expect(text.style!.color, AppColors.onAccentOf(el));
+      expect(
+        _contrast(text.style!.color!, _requireAncestorBackground(el)),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+  }
 }

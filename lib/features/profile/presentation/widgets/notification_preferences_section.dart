@@ -168,7 +168,7 @@ class _NotificationPreferencesSectionState
               ),
               value: _pushEnabled ?? true,
               onChanged: _loading || _saving ? null : _onChanged,
-              activeThumbColor: AppColors.onPrimaryOf(context),
+              activeThumbColor: AppColors.onPrimaryFillOf(context),
               activeTrackColor: AppColors.primaryFillOf(context),
             ),
           ),

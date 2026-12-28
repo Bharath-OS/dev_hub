@@ -25,7 +25,7 @@ class FileMessageContent extends StatelessWidget {
     final subtitleColor = isOutgoing
         ? AppColors.onPrimary.withValues(alpha: 0.8)
         : AppColors.mutedOf(context);
-    final iconColor = isOutgoing ? AppColors.onPrimaryOf(context) : AppColors.primaryFillOf(context);
+    final iconColor = isOutgoing ? AppColors.onPrimaryFillOf(context) : AppColors.primaryTextOf(context);
 
     return Semantics(
       button: url != null,

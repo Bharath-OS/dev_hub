@@ -688,7 +688,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                       child: Text(
                                         'Retry',
                                         style: AppTextStyles.button.copyWith(
-                                          color: AppColors.onPrimaryOf(context),
+                                          color: AppColors.onPrimaryFillOf(context),
                                         ),
                                       ),
                                     ),

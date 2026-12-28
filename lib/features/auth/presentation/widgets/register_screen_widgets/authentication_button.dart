@@ -28,7 +28,7 @@ class AuthenticationButton extends StatelessWidget {
             Icon(
               Icons.code,
               size: 22,
-              color: AppColors.onPrimaryOf(context),
+              color: AppColors.onPrimaryFillOf(context),
             ),
           ),
         );

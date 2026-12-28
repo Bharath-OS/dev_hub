@@ -87,7 +87,7 @@ class WorkspaceCard extends StatelessWidget {
                       : Text(
                           _initials(workspace.name),
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.onPrimaryOf(context),
+                            color: AppColors.onPrimaryFillOf(context),
                             fontWeight: FontWeight.bold,
                           ),
                         ),

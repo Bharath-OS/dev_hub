@@ -42,7 +42,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
             Text(
               'Task progress',
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.onPrimaryOf(context).withValues(alpha: 0.88),
+                color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.88),
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -52,7 +52,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
               Text(
                 'No tasks yet',
                 style: AppTextStyles.display.copyWith(
-                  color: AppColors.onPrimaryOf(context),
+                  color: AppColors.onPrimaryFillOf(context),
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
@@ -62,7 +62,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
               Text(
                 progress.weightedDetailLabel,
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.onPrimaryOf(context).withValues(alpha: 0.85),
+                  color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.85),
                   fontSize: 13,
                 ),
               ),
@@ -74,7 +74,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
                   Text(
                     '$percentInt',
                     style: AppTextStyles.display.copyWith(
-                      color: AppColors.onPrimaryOf(context),
+                      color: AppColors.onPrimaryFillOf(context),
                       fontSize: 38,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -1.0,
@@ -83,7 +83,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
                   Text(
                     '%',
                     style: AppTextStyles.title.copyWith(
-                      color: AppColors.onPrimaryOf(context),
+                      color: AppColors.onPrimaryFillOf(context),
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                     ),
@@ -94,7 +94,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
               Text(
                 progress.summaryLabel,
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.onPrimaryOf(context).withValues(alpha: 0.9),
+                  color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.9),
                   fontSize: 13,
                 ),
               ),
@@ -104,7 +104,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
                   child: Text(
                     progress.weightedDetailLabel,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.onPrimaryOf(context).withValues(alpha: 0.75),
+                      color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.75),
                       fontSize: 11,
                     ),
                   ),

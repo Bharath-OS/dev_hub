@@ -148,7 +148,7 @@ class _MemberAvatarTile extends StatelessWidget {
                     style: AppTextStyles.title.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.onPrimaryOf(context),
+                      color: AppColors.onPrimaryFillOf(context),
                     ),
                   )
                 : null,

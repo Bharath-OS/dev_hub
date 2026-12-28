@@ -64,7 +64,7 @@ class _WorkspaceFilterChipsState extends State<WorkspaceFilterChips> {
                   filter,
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: isSelected
-                        ? AppColors.onPrimaryOf(context)
+                        ? AppColors.onPrimaryFillOf(context)
                         : AppColors.headingOf(context),
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     fontSize: 14,

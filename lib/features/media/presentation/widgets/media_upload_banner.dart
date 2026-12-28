@@ -17,7 +17,7 @@ class MediaUploadBanner extends StatelessWidget {
     };
 
     return Container(
-      color: AppColors.onPrimaryOf(context),
+      color: AppColors.cardOf(context),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

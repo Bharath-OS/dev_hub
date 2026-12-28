@@ -92,7 +92,7 @@ class AppTextStyles {
   );
 
   /// Button text style: 15px semi-bold.
-  /// Color is omitted so callers/themes supply [AppColors.onPrimaryOf] (or
+  /// Color is omitted so callers/themes supply [AppColors.onPrimaryFillOf] (or
   /// another adaptive foreground) via `copyWith` / button `foregroundColor`.
   static const TextStyle button = TextStyle(
     fontFamily: fontFamily,

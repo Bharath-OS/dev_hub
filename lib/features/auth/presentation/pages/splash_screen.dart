@@ -65,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen> {
               SizedBox(
                 width: 150,
                 child: LinearProgressIndicator(
-                  color: AppColors.onPrimaryOf(context),
+                  color: AppColors.onAccentOf(context),
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(3),
                 ),

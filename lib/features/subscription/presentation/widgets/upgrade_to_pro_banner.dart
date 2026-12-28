@@ -50,7 +50,7 @@ class UpgradeToProBanner extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                Icon(Icons.workspace_premium, color: AppColors.onPrimaryOf(context)),
+                Icon(Icons.workspace_premium, color: AppColors.onAccentOf(context)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -60,13 +60,13 @@ class UpgradeToProBanner extends ConsumerWidget {
                         'Upgrade to Pro',
                         style: AppTextStyles.bodyMedium.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.onPrimaryOf(context),
+                          color: AppColors.onAccentOf(context),
                         ),
                       ),
                       Text(
                         'Free includes ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces · Pro is unlimited',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.onPrimaryOf(context).withValues(alpha: 0.92),
+                          color: AppColors.onAccentOf(context).withValues(alpha: 0.92),
                         ),
                       ),
                     ],
@@ -74,7 +74,7 @@ class UpgradeToProBanner extends ConsumerWidget {
                 ),
                 Icon(
                   Icons.chevron_right,
-                  color: AppColors.onPrimaryOf(context).withValues(alpha: 0.92),
+                  color: AppColors.onAccentOf(context).withValues(alpha: 0.92),
                 ),
               ],
             ),

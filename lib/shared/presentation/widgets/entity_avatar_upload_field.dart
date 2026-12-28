@@ -97,7 +97,7 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
               child: Text(
                 displayInitial,
                 style: AppTextStyles.title.copyWith(
-                  color: AppColors.onPrimaryOf(context),
+                  color: AppColors.onAccentOf(context),
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
                 ),

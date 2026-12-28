@@ -74,8 +74,8 @@ class _AudioPlayerRow extends StatelessWidget {
                 child: _PlaybackIcon(
                   status: state.status,
                   color: isOutgoing
-                      ? AppColors.primaryFillOf(context)
-                      : AppColors.onPrimaryOf(context),
+                      ? AppColors.primaryTextOf(context)
+                      : AppColors.onPrimaryFillOf(context),
                 ),
               ),
             ),

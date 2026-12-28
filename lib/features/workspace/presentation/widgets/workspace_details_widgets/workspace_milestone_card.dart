@@ -110,7 +110,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
               minHeight: 7,
               backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.5),
               valueColor: AlwaysStoppedAnimation<Color>(
-                AppColors.primaryFillOf(context),
+                AppColors.primaryTextOf(context),
               ),
             ),
           ),

@@ -652,7 +652,7 @@ class _WorkspaceManagementBottomSheetBodyState
                               },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryFillOf(context),
-                          foregroundColor: AppColors.onPrimaryOf(context),
+                          foregroundColor: AppColors.onPrimaryFillOf(context),
                           shape: RoundedRectangleBorder(
                             borderRadius: AppRadius.mdBorderRadius,
                           ),
@@ -665,7 +665,7 @@ class _WorkspaceManagementBottomSheetBodyState
                                 height: 20,
                                 width: 20,
                                 child: CircularProgressIndicator(
-                                  color: AppColors.onPrimaryOf(context),
+                                  color: AppColors.onPrimaryFillOf(context),
                                   strokeWidth: 2,
                                 ),
                               )
@@ -674,7 +674,7 @@ class _WorkspaceManagementBottomSheetBodyState
                                 style: AppTextStyles.button.copyWith(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.onPrimaryOf(context),
+                                  color: AppColors.onPrimaryFillOf(context),
                                 ),
                               ),
                       );
