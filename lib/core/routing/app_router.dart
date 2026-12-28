@@ -119,7 +119,7 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutePaths.subscriptionManage,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (_, _) => const SubscriptionSettingsScreen(),
+        builder: (_, _) => SubscriptionSettingsScreen(),
       ),
       GoRoute(
         path: '/workspaces/:workspaceId',

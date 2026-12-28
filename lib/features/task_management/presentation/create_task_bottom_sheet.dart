@@ -167,7 +167,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         context: context,
         message:
             'This team has no linked GitHub repository. Re-link the repo and try again.',
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
       return;
     }
@@ -264,7 +264,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         message: widget.isEditing
             ? 'Task updated successfully'
             : 'Task created successfully',
-        color: AppColors.success,
+        color: AppColors.successOf(context),
       );
       Navigator.of(context).pop(true);
     } else {
@@ -276,7 +276,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       CustomSnackBar.show(
         context: context,
         message: error,
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
     }
   }
@@ -338,11 +338,11 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 color: AppColors.mutedOf(context),
               ),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+              constraints: BoxConstraints(),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
+        SizedBox(height: AppSpacing.xs),
         Text(
           widget.isEditing
               ? 'Update this task in the workspace.'
@@ -382,7 +382,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildRequiredLabel('Task Title'),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         SizedBox(
           height: AppHeights.inputHeight,
           child: TextField(
@@ -436,7 +436,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         TextField(
           controller: _descriptionController,
           maxLines: 4,
@@ -500,7 +500,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             if (state is WatchMembersFailure) {
               return Text(
                 state.message,
-                style: AppTextStyles.caption.copyWith(color: AppColors.error),
+                style: AppTextStyles.caption.copyWith(color: AppColors.errorOf(context)),
               );
             }
 
@@ -526,7 +526,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                     child: Text(
                       _assigneeError!,
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.error,
+                        color: AppColors.errorOf(context),
                       ),
                     ),
                   ),
@@ -598,7 +598,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(icon, size: 14, color: style.accent),
-                    const SizedBox(width: AppSpacing.xs),
+                    SizedBox(width: AppSpacing.xs),
                     Text(
                       style.label,
                       style: AppTextStyles.caption.copyWith(
@@ -647,7 +647,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 color: AppColors.headingOf(context),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.sm),
             DropdownButtonFormField<String>(
               // ignore: deprecated_member_use
               value: _selectedMilestoneId == null
@@ -757,14 +757,14 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         if (_selectedDueDate != null &&
             CreateTaskFormRules.isDueDateBeforeToday(_selectedDueDate!))
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
             child: Text(
               'This due date is in the past. Save only if you still want it.',
-              style: AppTextStyles.caption.copyWith(color: AppColors.warning),
+              style: AppTextStyles.caption.copyWith(color: AppColors.warningOf(context)),
             ),
           ),
         Row(
@@ -772,7 +772,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _pickDueDate,
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                icon: Icon(Icons.calendar_today_outlined, size: 18),
                 label: Text(label),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.headingOf(context),
@@ -786,7 +786,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               ),
             ),
             if (_selectedDueDate != null) ...[
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               IconButton(
                 onPressed: () => setState(() => _selectedDueDate = null),
                 icon: Icon(Icons.clear, color: AppColors.mutedOf(context)),
@@ -806,7 +806,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       githubAppReady: appReady,
     );
     return CheckboxListTile(
-      key: const Key('create-github-issue-option'),
+      key: Key('create-github-issue-option'),
       value: canOffer && _createGitHubIssue,
       onChanged: canOffer
           ? (value) => setState(() => _createGitHubIssue = value ?? false)
@@ -834,7 +834,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           ),
           if (!canOffer)
             TextButton.icon(
-              key: const Key('create-github-issue-open-app'),
+              key: Key('create-github-issue-open-app'),
               onPressed: () =>
                   context.openGitHubAppSettings(widget.team.workspaceId),
               icon: Icon(Icons.hub_outlined, color: AppColors.accentOf(context)),
@@ -865,9 +865,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       child: ElevatedButton.icon(
         onPressed: isSubmitting ? null : _onSubmit,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.accentOf(context),
           foregroundColor: AppColors.onPrimary,
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
+          disabledBackgroundColor: AppColors.accentOf(context).withValues(alpha: 0.4),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.primaryBorderRadius,
@@ -970,7 +970,7 @@ class _AssigneeAvatarTile extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: AppSpacing.xs),
+            SizedBox(height: AppSpacing.xs),
             Text(
               firstName,
               maxLines: 1,

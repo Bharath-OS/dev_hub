@@ -40,7 +40,7 @@ class ChatPullRequestCard extends StatelessWidget {
       taskTitle: message.taskTitle,
     );
     final model = PullRequestChatCardModel.fromMessage(entity);
-    final theme = _CardTheme.forEvent(model.event);
+    final theme = _CardTheme.forEvent(context, model.event);
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -73,13 +73,13 @@ class ChatPullRequestCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Icon(theme.icon, color: theme.accent, size: 20),
-                      const SizedBox(width: AppSpacing.sm),
+                      SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           model.headline,
                           style: AppTextStyles.bodyMedium.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.onSurface,
+                            color: AppColors.headingOf(context),
                           ),
                         ),
                       ),
@@ -113,24 +113,24 @@ class ChatPullRequestCard extends StatelessWidget {
                         model.prTitle,
                         style: AppTextStyles.body.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurface,
+                          color: AppColors.headingOf(context),
                           height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(height: AppSpacing.sm),
                       Row(
                         children: [
                           Icon(
                             Icons.assignment_outlined,
                             size: 16,
-                            color: AppColors.mutedTextColor,
+                            color: AppColors.mutedOf(context),
                           ),
-                          const SizedBox(width: 6),
+                          SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               model.taskLabel,
                               style: AppTextStyles.caption.copyWith(
-                                color: AppColors.mutedTextColor,
+                                color: AppColors.mutedOf(context),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -155,11 +155,11 @@ class ChatPullRequestCard extends StatelessWidget {
                               visualDensity: VisualDensity.compact,
                             ),
                           ),
-                          const Spacer(),
+                          Spacer(),
                           Text(
                             message.time,
                             style: AppTextStyles.caption.copyWith(
-                              color: AppColors.mutedTextColor,
+                              color: AppColors.mutedOf(context),
                               fontSize: 11,
                             ),
                           ),
@@ -192,41 +192,51 @@ class _CardTheme {
     required this.icon,
   });
 
-  static _CardTheme forEvent(PullRequestChatEvent event) {
+  static _CardTheme forEvent(
+    BuildContext context,
+    PullRequestChatEvent event,
+  ) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return switch (event) {
-      PullRequestChatEvent.merged => const _CardTheme(
-          accent: AppColors.primary,
-          headerBackground: AppColors.chatPrMergedHeader,
-          chipBackground: AppColors.chatPrMergedChip,
-          borderColor: AppColors.chatPrMergedBorder,
+      PullRequestChatEvent.merged => _CardTheme(
+          accent: AppColors.accentOf(context),
+          headerBackground: dark
+              ? AppColors.darkPrimaryContainer
+              : AppColors.chatPrMergedHeader,
+          chipBackground: dark
+              ? AppColors.darkNeutralContainer
+              : AppColors.chatPrMergedChip,
+          borderColor: AppColors.borderOf(context),
           icon: Icons.merge_type_rounded,
         ),
-      PullRequestChatEvent.closed => const _CardTheme(
-          accent: AppColors.chatPrClosedAccent,
-          headerBackground: AppColors.chatPrClosedHeader,
-          chipBackground: AppColors.chatPrClosedChip,
-          borderColor: AppColors.chatPrClosedBorder,
+      PullRequestChatEvent.closed => _CardTheme(
+          accent: AppColors.warningOf(context),
+          headerBackground: AppColors.warningContainerOf(context),
+          chipBackground: AppColors.warningContainerOf(context),
+          borderColor: AppColors.onWarningContainerOf(context),
           icon: Icons.cancel_outlined,
         ),
-      PullRequestChatEvent.approved => const _CardTheme(
-          accent: AppColors.chatPrApprovedAccent,
-          headerBackground: AppColors.chatPrApprovedHeader,
-          chipBackground: AppColors.chatPrApprovedChip,
-          borderColor: AppColors.chatPrApprovedBorder,
+      PullRequestChatEvent.approved => _CardTheme(
+          accent: AppColors.successOf(context),
+          headerBackground: AppColors.successContainerOf(context),
+          chipBackground: AppColors.successContainerOf(context),
+          borderColor: AppColors.onSuccessContainerOf(context),
           icon: Icons.verified_outlined,
         ),
-      PullRequestChatEvent.opened => const _CardTheme(
-          accent: AppColors.chatPrOpenedAccent,
-          headerBackground: AppColors.chatPrOpenedHeader,
-          chipBackground: AppColors.chatPrOpenedChip,
-          borderColor: AppColors.chatPrOpenedBorder,
+      PullRequestChatEvent.opened => _CardTheme(
+          accent: AppColors.infoOf(context),
+          headerBackground: AppColors.infoContainerOf(context),
+          chipBackground: AppColors.infoContainerOf(context),
+          borderColor: AppColors.borderOf(context),
           icon: Icons.call_merge_rounded,
         ),
-      PullRequestChatEvent.unknown => const _CardTheme(
-          accent: AppColors.primary,
-          headerBackground: AppColors.surfaceContainerLow,
-          chipBackground: AppColors.primaryFixed,
-          borderColor: AppColors.border,
+      PullRequestChatEvent.unknown => _CardTheme(
+          accent: AppColors.accentOf(context),
+          headerBackground: AppColors.softSurfaceOf(context),
+          chipBackground: dark
+              ? AppColors.darkNeutralContainer
+              : AppColors.primaryFixed,
+          borderColor: AppColors.borderOf(context),
           icon: Icons.merge_type_rounded,
         ),
     };

@@ -45,12 +45,12 @@ class WorkspaceMembersSection extends StatelessWidget {
                 style: AppTextStyles.caption.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.surfaceTint,
+                  color: AppColors.accentOf(context),
                 ),
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
 
         if (displayMembers.isEmpty)
           Text(
@@ -138,7 +138,7 @@ class _MemberAvatarTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundColor: AppColors.primaryContainer,
+            backgroundColor: AppColors.primaryFillOf(context),
             backgroundImage: avatarUrl.isNotEmpty
                 ? NetworkImage(avatarUrl)
                 : null,
@@ -148,19 +148,19 @@ class _MemberAvatarTile extends StatelessWidget {
                     style: AppTextStyles.title.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.white,
+                      color: AppColors.onPrimaryOf(context),
                     ),
                   )
                 : null,
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Text(
             name,
             style: AppTextStyles.caption.copyWith(
               fontSize: 12,
               fontWeight: showYou ? FontWeight.bold : FontWeight.w500,
               color: showYou
-                  ? AppColors.surfaceTint
+                  ? AppColors.accentOf(context)
                   : AppColors.mutedOf(context),
             ),
             maxLines: 1,

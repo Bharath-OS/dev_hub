@@ -14,7 +14,7 @@ class ImageSourceSheet extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => const ImageSourceSheet(),
+      builder: (_) => ImageSourceSheet(),
     );
   }
 
@@ -25,26 +25,26 @@ class ImageSourceSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            key: const Key('chat_photo_library'),
+            key: Key('chat_photo_library'),
             leading: Icon(
               Icons.photo_library_outlined,
-              color: AppColors.primaryContainer,
+              color: AppColors.accentOf(context),
             ),
             title: Text(
               'Photo library',
-              style: AppTextStyles.body.copyWith(color: AppColors.onSurface),
+              style: AppTextStyles.body.copyWith(color: AppColors.headingOf(context)),
             ),
             onTap: () => Navigator.pop(context, MediaPickSource.gallery),
           ),
           ListTile(
-            key: const Key('chat_take_photo'),
+            key: Key('chat_take_photo'),
             leading: Icon(
               Icons.photo_camera_outlined,
-              color: AppColors.primaryContainer,
+              color: AppColors.accentOf(context),
             ),
             title: Text(
               'Take a photo',
-              style: AppTextStyles.body.copyWith(color: AppColors.onSurface),
+              style: AppTextStyles.body.copyWith(color: AppColors.headingOf(context)),
             ),
             onTap: () => Navigator.pop(context, MediaPickSource.camera),
           ),

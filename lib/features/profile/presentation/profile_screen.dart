@@ -58,13 +58,13 @@ class ProfileScreen extends StatelessWidget {
                 CustomSnackBar.show(
                   context: context,
                   message: 'Profile picture updated.',
-                  color: AppColors.success,
+                  color: AppColors.successOf(context),
                 );
               } else if (state is ProfilePictureUpdateFailure) {
                 CustomSnackBar.show(
                   context: context,
                   message: state.error,
-                  color: AppColors.error,
+                  color: AppColors.errorOf(context),
                 );
               } else if (state is UsernameUpdated) {
                 context.read<AuthBloc>().add(
@@ -110,15 +110,15 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 24),
                     const UpgradeToProBanner(),
                     const SizedBox(height: 24),
-                    const AccountSection(),
+                    AccountSection(),
                     const SizedBox(height: 24),
                     const NotificationPreferencesSection(),
                     const SizedBox(height: 24),
                     const SubscriptionSection(),
                     const SizedBox(height: 24),
-                    const LogoutSection(),
+                    LogoutSection(),
                     const SizedBox(height: 24),
-                    const ProfileFooterSection(),
+                    ProfileFooterSection(),
                     const SizedBox(height: 16),
                   ],
                 ),

@@ -188,7 +188,7 @@ class _WorkspaceStakeholdersScreenState
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: () => context.pop(),
           ),
-          title: const Text('Stakeholders'),
+          title: Text('Stakeholders'),
         ),
         body: Center(
           child: Padding(
@@ -218,7 +218,7 @@ class _WorkspaceStakeholdersScreenState
         scrolledUnderElevation: 0,
         surfaceTintColor: AppColors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
         ),
         title: Column(
@@ -267,18 +267,18 @@ class _WorkspaceStakeholdersScreenState
               onPressed: _openInviteSheet,
               backgroundColor: scheme.primaryContainer,
               foregroundColor: scheme.onPrimaryContainer,
-              icon: const Icon(Icons.mail_outline_rounded),
-              label: const Text('Invite'),
+              icon: Icon(Icons.mail_outline_rounded),
+              label: Text('Invite'),
             ),
       body: asyncStakeholders.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Text(
               'Could not load stakeholders: $e',
               textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: AppColors.error),
+              style: AppTextStyles.body.copyWith(color: AppColors.errorOf(context)),
             ),
           ),
         ),
@@ -394,11 +394,11 @@ class _StakeholderTile extends StatelessWidget {
           onPressed: onRevoke,
           child: Text(
             'Revoke',
-            style: AppTextStyles.button.copyWith(color: AppColors.error),
+            style: AppTextStyles.button.copyWith(color: AppColors.errorOf(context)),
           ),
         ),
       if (onReinvite != null)
-        TextButton(onPressed: onReinvite, child: const Text('Re-invite')),
+        TextButton(onPressed: onReinvite, child: Text('Re-invite')),
     ];
 
     return Material(
@@ -426,7 +426,7 @@ class _StakeholderTile extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(
                           'Invited $invited',
                           style: AppTextStyles.caption.copyWith(
@@ -451,7 +451,7 @@ class _StakeholderTile extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     'Invited $invited',
                     style: AppTextStyles.caption.copyWith(

@@ -32,7 +32,7 @@ class MilestoneListTile extends StatelessWidget {
     if (_isOverdue) {
       return Theme.of(context).brightness == Brightness.dark
           ? AppColors.darkWarning
-          : AppColors.warning;
+          : AppColors.warningOf(context);
     }
     return AppColors.accentOf(context);
   }
@@ -56,7 +56,7 @@ class MilestoneListTile extends StatelessWidget {
     if (milestone.isClosed) {
       return Theme.of(context).brightness == Brightness.dark
           ? AppColors.darkNeutralContainer
-          : AppColors.surfaceContainerHigh;
+          : AppColors.softSurfaceOf(context);
     }
     if (_isOverdue) return AppColors.warningContainerOf(context);
     if (milestone.progress >= 1) return AppColors.successContainerOf(context);
@@ -128,17 +128,17 @@ class MilestoneListTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    Spacer(),
                     Icon(
                       Icons.calendar_today_outlined,
                       size: 13,
                       color: _isOverdue
                           ? (Theme.of(context).brightness == Brightness.dark
                               ? AppColors.darkWarning
-                              : AppColors.warning)
+                              : AppColors.warningOf(context))
                           : AppColors.mutedOf(context),
                     ),
-                    const SizedBox(width: 4),
+                    SizedBox(width: 4),
                     Text(
                       dueLabel,
                       style: AppTextStyles.caption.copyWith(
@@ -150,10 +150,10 @@ class MilestoneListTile extends StatelessWidget {
                       ),
                     ),
                     if (canManage) ...[
-                      const SizedBox(width: 4),
+                      SizedBox(width: 4),
                       PopupMenuButton<String>(
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
+                        constraints: BoxConstraints(
                           minWidth: 48,
                           minHeight: 48,
                         ),
@@ -234,7 +234,7 @@ class MilestoneListTile extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                SizedBox(height: AppSpacing.sm + 2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -263,7 +263,7 @@ class MilestoneListTile extends StatelessWidget {
                   ],
                 ),
                 if (milestone.description.trim().isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Text(
                     milestone.description.trim(),
                     maxLines: 2,
@@ -275,7 +275,7 @@ class MilestoneListTile extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.sm + 4),
+                SizedBox(height: AppSpacing.sm + 4),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
@@ -329,7 +329,7 @@ class _StatChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: AppColors.accentOf(context)),
-          const SizedBox(width: 6),
+          SizedBox(width: 6),
           Text(
             label,
             style: AppTextStyles.caption.copyWith(

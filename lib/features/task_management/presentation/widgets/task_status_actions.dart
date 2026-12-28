@@ -34,7 +34,7 @@ class TaskStatusActions extends StatelessWidget {
           FilledButton.icon(
             onPressed: enabled ? () => onTransition(primary) : null,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primaryContainer,
+              backgroundColor: AppColors.primaryFillOf(context),
               foregroundColor: AppColors.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             ),

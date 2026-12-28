@@ -35,13 +35,15 @@ class _AudioPlayerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isOutgoing = message.isOutgoing;
-    final accent = isOutgoing ? AppColors.white : AppColors.primaryContainer;
+    final accent = isOutgoing
+        ? AppColors.onPrimary
+        : AppColors.primaryFillOf(context);
     final inactive = isOutgoing
-        ? AppColors.white.withValues(alpha: 0.4)
-        : AppColors.onPrimaryContainer;
+        ? AppColors.onPrimary.withValues(alpha: 0.4)
+        : AppColors.mutedOf(context);
     final labelColor = isOutgoing
-        ? AppColors.white.withValues(alpha: 0.85)
-        : AppColors.onSurfaceVariant;
+        ? AppColors.onPrimary.withValues(alpha: 0.85)
+        : AppColors.mutedOf(context);
 
     return BlocBuilder<AudioPlaybackCubit, AudioPlaybackState>(
       builder: (context, state) {
@@ -72,8 +74,8 @@ class _AudioPlayerRow extends StatelessWidget {
                 child: _PlaybackIcon(
                   status: state.status,
                   color: isOutgoing
-                      ? AppColors.primaryContainer
-                      : AppColors.white,
+                      ? AppColors.primaryFillOf(context)
+                      : AppColors.onPrimaryOf(context),
                 ),
               ),
             ),

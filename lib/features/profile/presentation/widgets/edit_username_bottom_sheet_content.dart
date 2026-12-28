@@ -76,35 +76,35 @@ class _EditUsernameBottomSheetContentState
               'Edit Display Name',
               style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
               'This name is shown in DevHub. It does not change your GitHub username.',
               style: AppTextStyles.caption,
             ),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             TextFormField(
               controller: _controller,
-              style: AppTextStyles.body.copyWith(color: AppColors.onSurface),
+              style: AppTextStyles.body.copyWith(color: AppColors.headingOf(context)),
               decoration: InputDecoration(
                 hintText: 'Enter display name',
                 hintStyle: AppTextStyles.body.copyWith(
-                  color: AppColors.outline,
+                  color: AppColors.mutedOf(context),
                 ),
                 errorText: _fieldError,
                 filled: true,
-                fillColor: AppColors.surfaceContainerLowest,
+                fillColor: AppColors.fieldOf(context),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: AppColors.borderOf(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: AppColors.borderOf(context)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
+                  borderSide: BorderSide(
+                    color: AppColors.accentOf(context),
                     width: 1.5,
                   ),
                 ),
@@ -120,7 +120,7 @@ class _EditUsernameBottomSheetContentState
                 return _validate(value);
               },
             ),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Expanded(
@@ -129,8 +129,8 @@ class _EditUsernameBottomSheetContentState
                         ? null
                         : () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.onSurfaceVariant,
-                      side: const BorderSide(color: AppColors.border),
+                      foregroundColor: AppColors.mutedOf(context),
+                      side: BorderSide(color: AppColors.borderOf(context)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -139,7 +139,7 @@ class _EditUsernameBottomSheetContentState
                     child: Text(
                       'Cancel',
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.onSurfaceVariant,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
                   ),
@@ -149,7 +149,7 @@ class _EditUsernameBottomSheetContentState
                   child: ElevatedButton(
                     onPressed: _isSubmitting ? null : _onSave,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AppColors.accentOf(context),
                       foregroundColor: AppColors.onPrimary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(

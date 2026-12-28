@@ -72,7 +72,7 @@ class _CreateEditMilestoneSheetState
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.primaryContainer,
+                  primary: AppColors.primaryFillOf(context),
                 ),
           ),
           child: child!,
@@ -126,7 +126,7 @@ class _CreateEditMilestoneSheetState
         message: widget.isEditing
             ? 'Milestone updated'
             : 'Milestone created',
-        color: AppColors.success,
+        color: AppColors.successOf(context),
       );
       Navigator.of(context).pop(true);
     } else {
@@ -137,7 +137,7 @@ class _CreateEditMilestoneSheetState
       CustomSnackBar.show(
         context: context,
         message: error,
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
     }
   }
@@ -166,7 +166,7 @@ class _CreateEditMilestoneSheetState
               color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             'Track a release or sprint for this workspace repo.',
             style: AppTextStyles.body.copyWith(
@@ -174,7 +174,7 @@ class _CreateEditMilestoneSheetState
               fontSize: 13,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          SizedBox(height: AppSpacing.lg),
           Text(
             'Title',
             style: AppTextStyles.bodyMedium.copyWith(
@@ -189,7 +189,7 @@ class _CreateEditMilestoneSheetState
             onChanged: (_) => setState(() {}),
             decoration: _inputDecoration(context, 'e.g. MVP Launch'),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           Text(
             'Description',
             style: AppTextStyles.bodyMedium.copyWith(
@@ -197,13 +197,13 @@ class _CreateEditMilestoneSheetState
               color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _descriptionController,
             maxLines: 3,
             decoration: _inputDecoration(context, 'Optional overview'),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           Text(
             'Due date',
             style: AppTextStyles.bodyMedium.copyWith(
@@ -251,7 +251,7 @@ class _CreateEditMilestoneSheetState
             ),
           ),
           if (widget.isEditing) ...[
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: Text(
@@ -262,7 +262,7 @@ class _CreateEditMilestoneSheetState
                 ),
               ),
               value: _markClosed,
-              activeThumbColor: AppColors.primaryContainer,
+              activeThumbColor: AppColors.primaryFillOf(context),
               onChanged: (value) => setState(() => _markClosed = value),
             ),
           ],
@@ -272,25 +272,25 @@ class _CreateEditMilestoneSheetState
             child: FilledButton(
               onPressed: !_canSubmit || isSubmitting ? null : _onSubmit,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primaryContainer,
-                disabledBackgroundColor: AppColors.outlineVariant,
+                backgroundColor: AppColors.primaryFillOf(context),
+                disabledBackgroundColor: AppColors.borderOf(context),
                 shape: RoundedRectangleBorder(
                   borderRadius: AppRadius.mdBorderRadius,
                 ),
               ),
               child: isSubmitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.white,
+                        color: AppColors.onPrimaryOf(context),
                       ),
                     )
                   : Text(
                       widget.isEditing ? 'Save changes' : 'Create milestone',
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.white,
+                        color: AppColors.onPrimaryOf(context),
                         fontWeight: FontWeight.w700,
                       ),
                     ),

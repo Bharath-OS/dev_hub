@@ -101,7 +101,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
                 ),
               ),
             GitHubAppStatusCard(workspaceId: widget.workspaceId),
-            const SizedBox(height: AppSpacing.lg),
+            SizedBox(height: AppSpacing.lg),
             Text(
               'Partial repository access',
               style: AppTextStyles.title.copyWith(
@@ -109,7 +109,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
                 fontSize: 16,
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
+            SizedBox(height: AppSpacing.xs),
             Text(
               'If you chose “Only select repositories” on GitHub, link teams only to repos listed after you refresh. Use “Grant access” to add repos in GitHub settings.',
               style: AppTextStyles.body.copyWith(

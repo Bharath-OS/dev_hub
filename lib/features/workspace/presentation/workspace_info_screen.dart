@@ -204,7 +204,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       workspaceId: workspace.id,
                       compact: true,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(height: AppSpacing.sm),
                     Material(
                       color: AppColors.cardOf(context),
                       borderRadius: AppRadius.mdBorderRadius,
@@ -226,12 +226,12 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppColors.primaryFixed,
+                          color: AppColors.pillOf(context),
                           width: 3,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.12),
+                            color: AppColors.accentOf(context).withValues(alpha: 0.12),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
                           ),
@@ -254,7 +254,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                               initials: _initials(workspace.name),
                             ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(height: AppSpacing.md),
                     Text(
                       workspace.name,
                       style: AppTextStyles.heading.copyWith(
@@ -264,7 +264,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     Text(
                       'Workspace · $memberCount '
                       '${memberCount == 1 ? 'member' : 'members'}'
@@ -272,13 +272,13 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                                 '${workspace.numberOfTeams == 1 ? 'team' : 'teams'}' : ''}',
                       style: AppTextStyles.caption.copyWith(
                         fontSize: 14,
-                        color: AppColors.surfaceTint,
+                        color: AppColors.accentOf(context),
                         fontWeight: FontWeight.w500,
                       ),
                       textAlign: TextAlign.center,
                     ),
                     if (workspace.githubOrgLogin.isNotEmpty) ...[
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Text(
                         '@${workspace.githubOrgLogin}',
                         style: AppTextStyles.caption.copyWith(
@@ -289,7 +289,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              SizedBox(height: AppSpacing.sm),
 
               // Description
               _InfoCard(
@@ -305,7 +305,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                         letterSpacing: 0.2,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Text(
                       description.isEmpty
                           ? 'No description added for this workspace.'
@@ -313,14 +313,14 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                       style: AppTextStyles.body.copyWith(
                         color: description.isEmpty
                             ? AppColors.mutedOf(context)
-                            : AppColors.onSurfaceVariant,
+                            : AppColors.mutedOf(context),
                         height: 1.4,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              SizedBox(height: AppSpacing.sm),
 
               // Repository
               _InfoCard(
@@ -336,7 +336,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                         letterSpacing: 0.2,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -344,9 +344,9 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLow,
+                            color: AppColors.pageOf(context),
                             borderRadius: AppRadius.smBorderRadius,
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: AppColors.borderOf(context)),
                           ),
                           child: Icon(
                             Icons.code,
@@ -354,7 +354,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                             color: AppColors.headingOf(context),
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.sm + 4),
+                        SizedBox(width: AppSpacing.sm + 4),
                         Expanded(
                           child: Text(
                             _repoLabel,
@@ -411,33 +411,33 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                             letterSpacing: 0.2,
                           ),
                         ),
-                        const Spacer(),
+                        Spacer(),
                         if (members.isNotEmpty)
                           Text(
                             '${members.length}',
                             style: AppTextStyles.caption.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.surfaceTint,
+                              color: AppColors.accentOf(context),
                             ),
                           ),
                       ],
                     ),
                     if (_canManageWorkspace) ...[
-                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(height: AppSpacing.sm),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           onPressed: _openInvite,
-                          icon: const Icon(Icons.person_add_outlined, size: 18),
+                          icon: Icon(Icons.person_add_outlined, size: 18),
                           label: Text(
                             'Invite Member',
                             style: AppTextStyles.caption.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: AppColors.accentOf(context),
                             ),
                           ),
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primary,
+                            foregroundColor: AppColors.accentOf(context),
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
                         ),
@@ -447,10 +447,10 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                 ),
               ),
               if (membersState is MembersLoadingState)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
+                    child: CircularProgressIndicator(color: AppColors.accentOf(context)),
                   ),
                 )
               else if (membersState is WatchMembersFailure)
@@ -458,7 +458,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                   child: Text(
                     membersState.message,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.error,
+                      color: AppColors.errorOf(context),
                     ),
                   ),
                 )
@@ -488,16 +488,16 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                   ),
                 ),
               if (_canLeaveWorkspace) ...[
-                const SizedBox(height: AppSpacing.md),
+                SizedBox(height: AppSpacing.md),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: OutlinedButton.icon(
                     onPressed: _confirmLeave,
-                    icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: const Text('Leave workspace'),
+                    icon: Icon(Icons.logout_rounded, size: 18),
+                    label: Text('Leave workspace'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
+                      foregroundColor: AppColors.errorOf(context),
+                      side: BorderSide(color: AppColors.errorOf(context)),
                       minimumSize: const Size.fromHeight(44),
                     ),
                   ),
@@ -531,7 +531,7 @@ class _MilestoneSummary extends StatelessWidget {
     final isOverdue = active?.isOverdue ?? false;
     final progress = active?.progress ?? 0.0;
     final percent = (progress * 100).clamp(0, 100).toInt();
-    final accent = isOverdue ? AppColors.warning : AppColors.accentOf(context);
+    final accent = isOverdue ? AppColors.warningOf(context) : AppColors.accentOf(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -563,20 +563,20 @@ class _MilestoneSummary extends StatelessWidget {
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryContainer,
+                    color: AppColors.accentOf(context),
                   ),
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         if (isLoading)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: LinearProgressIndicator(
-              color: AppColors.primary,
-              backgroundColor: AppColors.outlineVariant,
+              color: AppColors.accentOf(context),
+              backgroundColor: AppColors.borderOf(context),
             ),
           )
         else if (!hasActive)
@@ -599,7 +599,7 @@ class _MilestoneSummary extends StatelessWidget {
             ),
           ),
           if (active!.dueDate != null) ...[
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
               isOverdue
                   ? 'Past due · ${DateFormat.yMMMd().format(active!.dueDate!)}'
@@ -620,7 +620,7 @@ class _MilestoneSummary extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: progress.clamp(0.0, 1.0),
                     minHeight: 6,
-                    backgroundColor: AppColors.outlineVariant,
+                    backgroundColor: AppColors.borderOf(context),
                     valueColor: AlwaysStoppedAnimation<Color>(accent),
                   ),
                 ),
@@ -635,7 +635,7 @@ class _MilestoneSummary extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             active!.openIssueCount > 0
                 ? '${active!.openIssueCount} open · ${active!.closedIssueCount} closed'
@@ -671,13 +671,13 @@ class _WorkspaceMemberTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
-        backgroundColor: AppColors.primaryFixed,
+        backgroundColor: AppColors.pillOf(context),
         backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
         child: avatarUrl.isEmpty
             ? Text(
                 displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.accentOf(context),
                   fontWeight: FontWeight.bold,
                 ),
               )
@@ -714,7 +714,7 @@ class _InfoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: child,
     );
@@ -729,12 +729,12 @@ class _InitialsAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.primaryContainer,
+      color: AppColors.accentOf(context),
       child: Center(
         child: Text(
           initials,
           style: AppTextStyles.title.copyWith(
-            color: AppColors.white,
+            color: AppColors.onPrimaryOf(context),
             fontWeight: FontWeight.bold,
             fontSize: 28,
           ),

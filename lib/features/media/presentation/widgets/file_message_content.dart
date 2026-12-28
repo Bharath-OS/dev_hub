@@ -19,11 +19,13 @@ class FileMessageContent extends StatelessWidget {
     final fileName = message.fileName ?? message.text ?? 'Document';
     final url = message.mediaUrl;
     final isOutgoing = message.isOutgoing;
-    final titleColor = isOutgoing ? AppColors.white : AppColors.onSurface;
+    final titleColor = isOutgoing
+        ? AppColors.onPrimary
+        : AppColors.headingOf(context);
     final subtitleColor = isOutgoing
-        ? AppColors.white.withValues(alpha: 0.8)
-        : AppColors.onSurfaceVariant;
-    final iconColor = isOutgoing ? AppColors.white : AppColors.primaryContainer;
+        ? AppColors.onPrimary.withValues(alpha: 0.8)
+        : AppColors.mutedOf(context);
+    final iconColor = isOutgoing ? AppColors.onPrimaryOf(context) : AppColors.primaryFillOf(context);
 
     return Semantics(
       button: url != null,
@@ -50,8 +52,8 @@ class FileMessageContent extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               color: isOutgoing
-                  ? AppColors.white.withValues(alpha: 0.18)
-                  : AppColors.primaryFixed,
+                  ? AppColors.onPrimary.withValues(alpha: 0.18)
+                  : AppColors.pillOf(context),
               borderRadius: BorderRadius.circular(12),
             ),
             child: BlocBuilder<MediaBloc, MediaState>(

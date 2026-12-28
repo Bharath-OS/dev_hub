@@ -52,7 +52,7 @@ class _NotificationPreferencesSectionState
       CustomSnackBar.show(
         context: context,
         message: 'Could not load notification settings.',
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
     }
   }
@@ -76,7 +76,7 @@ class _NotificationPreferencesSectionState
       CustomSnackBar.show(
         context: context,
         message: 'Could not save notification preference.',
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
     } finally {
       if (mounted) {
@@ -141,18 +141,18 @@ class _NotificationPreferencesSectionState
             onTap: _openSettings,
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         Container(
-          key: const ValueKey('profile-entry-push-notifications'),
+          key: ValueKey('profile-entry-push-notifications'),
           decoration: _cardDecoration(context),
           child: Material(
             color: AppColors.transparent,
             borderRadius: BorderRadius.circular(16),
             clipBehavior: Clip.antiAlias,
             child: SwitchListTile(
-              secondary: const Icon(
+              secondary: Icon(
                 Icons.notifications_outlined,
-                color: AppColors.primary,
+                color: AppColors.accentOf(context),
               ),
               title: Text(
                 'Push notifications',
@@ -169,7 +169,7 @@ class _NotificationPreferencesSectionState
               value: _pushEnabled ?? true,
               onChanged: _loading || _saving ? null : _onChanged,
               activeThumbColor: AppColors.onPrimary,
-              activeTrackColor: AppColors.primary,
+              activeTrackColor: AppColors.accentOf(context),
             ),
           ),
         ),

@@ -52,7 +52,7 @@ class ImagePreviewSheet extends StatelessWidget {
                       color: AppColors.headingOf(context),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  SizedBox(height: AppSpacing.xs),
                   Text(
                     subtitle,
                     style: AppTextStyles.caption.copyWith(
@@ -63,7 +63,7 @@ class ImagePreviewSheet extends StatelessWidget {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close, color: AppColors.onSurfaceVariant),
+              icon: Icon(Icons.close, color: AppColors.mutedOf(context)),
               onPressed: () => Navigator.of(context).pop(false),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -80,15 +80,15 @@ class ImagePreviewSheet extends StatelessWidget {
             fit: BoxFit.cover,
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        SizedBox(height: AppSpacing.lg),
         Row(
           children: [
             Expanded(
               child: OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(false),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.onSurfaceVariant,
-                  side: const BorderSide(color: AppColors.border),
+                  foregroundColor: AppColors.mutedOf(context),
+                  side: BorderSide(color: AppColors.borderOf(context)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -97,7 +97,7 @@ class ImagePreviewSheet extends StatelessWidget {
                 child: Text(
                   'Not now',
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onSurfaceVariant,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ),
@@ -107,8 +107,8 @@ class ImagePreviewSheet extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryContainer,
-                  foregroundColor: AppColors.white,
+                  backgroundColor: AppColors.primaryFillOf(context),
+                  foregroundColor: AppColors.onPrimaryOf(context),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -118,7 +118,7 @@ class ImagePreviewSheet extends StatelessWidget {
                 child: Text(
                   'Select Image',
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.white,
+                    color: AppColors.onPrimaryOf(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

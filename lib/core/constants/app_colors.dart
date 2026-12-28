@@ -175,6 +175,46 @@ class AppColors {
   static Color errorOf(BuildContext context) =>
       Theme.of(context).colorScheme.error;
 
+  /// Theme-aware success text/icon (≥ AA on light and dark surfaces).
+  /// Prefer this over [success] when painting labels/icons on cards/pages.
+  static Color successOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkSuccess
+      : onSuccessContainer;
+
+  /// Theme-aware warning text/icon (≥ AA on light and dark surfaces).
+  /// Prefer this over [warning] when painting labels/icons on cards/pages.
+  static Color warningOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkWarning
+      : onWarningContainer;
+
+  /// Theme-aware info text/icon (≥ AA on light and dark surfaces).
+  static Color infoOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkInfo
+      : onInfoContainer;
+
+  /// On-primary text for filled brand buttons.
+  static Color onPrimaryOf(BuildContext context) =>
+      Theme.of(context).colorScheme.onPrimary;
+
+  /// Filled brand button background (theme primary).
+  static Color primaryFillOf(BuildContext context) =>
+      Theme.of(context).colorScheme.primary;
+
+  /// Soft surface for icon wells / empty-state discs.
+  static Color softSurfaceOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkNeutralContainer
+      : surfaceContainerLow;
+
+  /// Foreground that contrasts with an arbitrary background (avatar initials).
+  static Color contrastingOn(Color background) {
+    final luminance = background.computeLuminance();
+    return luminance > 0.45 ? onSurface : white;
+  }
+
   /// Theme-aware soft error banner fill.
   static Color errorContainerOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
@@ -390,6 +430,21 @@ class AppColors {
           background: darkSuccessContainer,
         ),
         AppColorContrastPair(
+          name: 'darkSuccess / surface (successOf dark)',
+          foreground: darkSuccess,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'darkWarning / surface (warningOf dark)',
+          foreground: darkWarning,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'darkInfo / surface (infoOf dark)',
+          foreground: darkInfo,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
           name: 'dark critical chip',
           foreground: darkError,
           background: darkCriticalContainer,
@@ -462,6 +517,21 @@ class AppColors {
         name: 'onSuccessContainer / successContainer',
         foreground: onSuccessContainer,
         background: successContainer,
+      ),
+      AppColorContrastPair(
+        name: 'onSuccessContainer / white (successOf light)',
+        foreground: onSuccessContainer,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'onWarningContainer / white (warningOf light)',
+        foreground: onWarningContainer,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'onInfoContainer / white (infoOf light)',
+        foreground: onInfoContainer,
+        background: white,
       ),
       AppColorContrastPair(
         name: 'error / white',

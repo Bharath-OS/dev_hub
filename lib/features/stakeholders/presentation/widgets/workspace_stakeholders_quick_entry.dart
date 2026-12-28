@@ -106,7 +106,7 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
                       color: Theme.of(context).colorScheme.primary,
                       size: 22,
                     ),
-                    const SizedBox(width: AppSpacing.sm),
+                    SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
                         'Stakeholders',
@@ -118,7 +118,7 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                SizedBox(height: AppSpacing.xs),
                 Text(
                   subtitle,
                   style: AppTextStyles.caption.copyWith(

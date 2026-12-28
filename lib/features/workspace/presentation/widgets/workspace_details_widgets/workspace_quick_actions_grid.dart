@@ -97,7 +97,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       // PR #50: Create Task stays on overview Quick Actions.
       _QuickActionItem(
         icon: Icons.assignment_turned_in_outlined,
-        iconColor: AppColors.info,
+        iconColor: AppColors.infoOf(context),
         bgColor: AppColors.quickActionSky,
         label: 'Create Task',
         onTap:
@@ -248,7 +248,7 @@ class _QuickActionTile extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Icon(item.icon, size: 20, color: item.iconColor),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                SizedBox(height: AppSpacing.sm),
                 Text(
                   item.label,
                   style: AppTextStyles.captionSmall.copyWith(

@@ -47,7 +47,7 @@ class WorkspaceTeamsSection extends StatelessWidget {
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.surfaceTint,
+                    color: AppColors.accentOf(context),
                   ),
                 ),
               ),

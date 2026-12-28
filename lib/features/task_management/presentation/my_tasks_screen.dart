@@ -163,7 +163,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         context: context,
         message:
             "This task's workspace or team was deleted and can no longer be opened.",
-        color: AppColors.info,
+        color: AppColors.infoOf(context),
       );
       return;
     }
@@ -212,14 +212,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       CustomSnackBar.show(
         context: context,
         message: label,
-        color: AppColors.success,
+        color: AppColors.successOf(context),
       );
       await _reload();
     } else {
       CustomSnackBar.show(
         context: context,
         message: ref.read(tasksProvider(key)).error ?? 'Failed',
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
     }
   }
@@ -260,14 +260,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       CustomSnackBar.show(
         context: context,
         message: 'Task deleted',
-        color: AppColors.success,
+        color: AppColors.successOf(context),
       );
       await _reload();
     } else {
       CustomSnackBar.show(
         context: context,
         message: ref.read(tasksProvider(key)).error ?? 'Failed to delete',
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
     }
   }
@@ -322,10 +322,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                     style: AppTextStyles.title.copyWith(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: AppColors.headingOf(context),
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     'Tasks assigned to you across all workspaces',
                     style: AppTextStyles.caption.copyWith(
@@ -386,7 +386,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
             ),
             Expanded(
               child: RefreshIndicator(
-                color: AppColors.primary,
+                color: AppColors.accentOf(context),
                 onRefresh: () async {
                   await _warmTeamCache();
                   await _reload();
@@ -406,8 +406,8 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     List<TasksEntity> listFiltered,
   ) {
     if (state.isLoading && state.tasks.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: AppColors.accentOf(context)),
       );
     }
     if (state.error != null && state.tasks.isEmpty) {
@@ -415,14 +415,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.2),
-          Icon(Icons.error_outline, size: 48, color: AppColors.error),
-          const SizedBox(height: AppSpacing.md),
+          Icon(Icons.error_outline, size: 48, color: AppColors.errorOf(context)),
+          SizedBox(height: AppSpacing.md),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Text(
               state.error!,
               textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: AppColors.error),
+              style: AppTextStyles.body.copyWith(color: AppColors.errorOf(context)),
             ),
           ),
           Center(
@@ -438,7 +438,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     if (_boardView) {
       if (workspaceScoped.isEmpty) {
         return ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
+          physics: AlwaysScrollableScrollPhysics(),
           children: [
             SizedBox(height: MediaQuery.of(context).size.height * 0.2),
             Icon(
@@ -446,13 +446,13 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
               size: 48,
               color: AppColors.mutedOf(context),
             ),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             Text(
               'No tasks here',
               textAlign: TextAlign.center,
               style: AppTextStyles.title.copyWith(fontSize: 18),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
               'Assigned tasks will show up here.',
               textAlign: TextAlign.center,
@@ -489,14 +489,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                   CustomSnackBar.show(
                     context: context,
                     message: message,
-                    color: AppColors.error,
+                    color: AppColors.errorOf(context),
                   );
                 },
                 onOverdueEmpty: () {
                   CustomSnackBar.show(
                     context: context,
                     message: 'No overdue tasks',
-                    color: AppColors.info,
+                    color: AppColors.infoOf(context),
                   );
                 },
               ),
@@ -508,7 +508,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
 
     if (listFiltered.isEmpty) {
       return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics: AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.2),
           Icon(
@@ -516,13 +516,13 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
             size: 48,
             color: AppColors.mutedOf(context),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           Text(
             'No tasks here',
             textAlign: TextAlign.center,
             style: AppTextStyles.title.copyWith(fontSize: 18),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             'Assigned tasks matching this filter will show up here.',
             textAlign: TextAlign.center,
@@ -614,14 +614,14 @@ class _WorkspaceChip extends StatelessWidget {
           color: selected ? AppColors.primaryFixed : AppColors.cardOf(context),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.accentOf(context) : AppColors.borderOf(context),
           ),
         ),
         child: Text(
           label,
           style: AppTextStyles.caption.copyWith(
             fontWeight: FontWeight.w600,
-            color: selected ? AppColors.primary : AppColors.headingOf(context),
+            color: selected ? AppColors.accentOf(context) : AppColors.headingOf(context),
           ),
         ),
       ),

@@ -117,7 +117,7 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                   children: [
                     CircleAvatar(
                       radius: 50,
-                      backgroundColor: AppColors.primaryFixed,
+                      backgroundColor: AppColors.pillOf(context),
                       backgroundImage: avatarUrl == null
                           ? null
                           : NetworkImage(avatarUrl),
@@ -125,7 +125,7 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                           ? Text(
                               _initialFor(state),
                               style: AppTextStyles.heading.copyWith(
-                                color: AppColors.primary,
+                                color: AppColors.accentOf(context),
                                 fontWeight: FontWeight.w700,
                               ),
                             )
@@ -147,8 +147,8 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                         onTap: isUpdating ? null : _onEditPictureTapped,
                         child: Container(
                           padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
+                          decoration: BoxDecoration(
+                            color: AppColors.accentOf(context),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -179,7 +179,7 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                   );
                 },
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               // Handle
               Center(
                 child: Builder(
@@ -189,13 +189,13 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                     return Text(
                       handle.isEmpty ? 'GitHub profile loading…' : '@$handle',
                       style: AppTextStyles.body.copyWith(
-                        color: AppColors.outline,
+                        color: AppColors.mutedOf(context),
                       ),
                     );
                   },
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -203,22 +203,22 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryFixed,
+                    color: AppColors.pillOf(context),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.workspace_premium,
                         size: 16,
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                       ),
-                      const SizedBox(width: 6),
+                      SizedBox(width: 6),
                       Text(
                         _roleBadgeLabel(state),
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.primary,
+                          color: AppColors.accentOf(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),

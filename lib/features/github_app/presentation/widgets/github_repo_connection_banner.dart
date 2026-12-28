@@ -88,7 +88,7 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
                   child: Text(
                     actionLabel,
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.primary,
+                      color: AppColors.accentOf(context),
                     ),
                   ),
                 ),
@@ -109,7 +109,7 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
                     ).showSnackBar(SnackBar(content: Text(error)));
                   }
                 },
-                icon: const Icon(Icons.sync, color: AppColors.primary),
+                icon: Icon(Icons.sync, color: AppColors.accentOf(context)),
               ),
             ],
           ),

@@ -110,7 +110,7 @@ class PaywallContent extends StatelessWidget {
                   children: [
                     IconButton(
                       onPressed: busy ? null : onClose,
-                      icon: const Icon(Icons.close),
+                      icon: Icon(Icons.close),
                       tooltip: 'Close',
                     ),
                     Expanded(
@@ -137,7 +137,7 @@ class PaywallContent extends StatelessWidget {
                             color: AppColors.headingOf(context),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12),
                         for (final benefit
                             in ProSubscriptionBenefits.bullets) ...[
                           Row(
@@ -146,19 +146,24 @@ class PaywallContent extends StatelessWidget {
                               Icon(
                                 Icons.check_circle_outline,
                                 size: 20,
-                                color: AppColors.primary,
+                                color: AppColors.accentOf(context),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: Text(benefit, style: AppTextStyles.body),
+                                child: Text(
+                                  benefit,
+                                  style: AppTextStyles.body.copyWith(
+                                    color: AppColors.headingOf(context),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 8),
                         ],
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16),
                         if (phase == PaywallUiPhase.loadingPlans)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.symmetric(vertical: 32),
                             child: Center(child: CircularProgressIndicator()),
                           ),
@@ -167,7 +172,7 @@ class PaywallContent extends StatelessWidget {
                             'You are on Pro',
                             style: AppTextStyles.bodyMedium.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.success,
+                              color: AppColors.successOf(context),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -175,13 +180,17 @@ class PaywallContent extends StatelessWidget {
                             SubscriptionPlanCatalog.forPlan(
                               existingProBilling!.plan,
                             ).title,
-                            style: AppTextStyles.body,
+                            style: AppTextStyles.body.copyWith(
+                              color: AppColors.headingOf(context),
+                            ),
                           ),
                           if (existingProBilling!.renewsAt != null) ...[
                             const SizedBox(height: 8),
                             Text(
                               'Renews on ${dateFormat.format(existingProBilling!.renewsAt!)}',
-                              style: AppTextStyles.caption,
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.mutedOf(context),
+                              ),
                             ),
                           ],
                           const SizedBox(height: 8),
@@ -198,7 +207,7 @@ class PaywallContent extends StatelessWidget {
                           Text(
                             errorMessage!,
                             style: AppTextStyles.body.copyWith(
-                              color: AppColors.error,
+                              color: AppColors.errorOf(context),
                             ),
                           ),
                         if (!_alreadyPro)
@@ -221,9 +230,9 @@ class PaywallContent extends StatelessWidget {
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: 8),
                           TextField(
-                            key: const Key('paywall-phone-field'),
+                            key: Key('paywall-phone-field'),
                             controller: phoneController,
                             keyboardType: TextInputType.phone,
                             enabled: !busy,
@@ -232,21 +241,21 @@ class PaywallContent extends StatelessWidget {
                                   'Country code included, e.g. +919876543210',
                               errorText: phoneErrorText,
                               errorStyle: AppTextStyles.caption.copyWith(
-                                color: AppColors.error,
+                                color: AppColors.errorOf(context),
                               ),
                             ),
                           ),
                         ],
                         if (statusMessage != null &&
                             statusMessage!.isNotEmpty) ...[
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16),
                           Text(
                             statusMessage!,
                             style: AppTextStyles.body.copyWith(
                               color: phase == PaywallUiPhase.success
-                                  ? AppColors.success
+                                  ? AppColors.successOf(context)
                                   : phase == PaywallUiPhase.error
-                                  ? AppColors.error
+                                  ? AppColors.errorOf(context)
                                   : AppColors.headingOf(context),
                             ),
                           ),
@@ -334,7 +343,7 @@ class _PlanChoiceCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.borderOf(context),
+          color: selected ? AppColors.accentOf(context) : AppColors.borderOf(context),
           width: selected ? 2 : 1,
         ),
       ),
@@ -356,10 +365,16 @@ class _PlanChoiceCard extends StatelessWidget {
                           plan.name.replaceFirst('DevHub ', ''),
                           style: AppTextStyles.bodyMedium.copyWith(
                             fontWeight: FontWeight.w700,
+                            color: AppColors.headingOf(context),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(price, style: AppTextStyles.body),
+                        SizedBox(height: 4),
+                        Text(
+                          price,
+                          style: AppTextStyles.body.copyWith(
+                            color: AppColors.headingOf(context),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -368,13 +383,13 @@ class _PlanChoiceCard extends StatelessWidget {
                         ? Icons.radio_button_checked
                         : Icons.radio_button_off,
                     color: selected
-                        ? AppColors.primary
+                        ? AppColors.accentOf(context)
                         : AppColors.borderOf(context),
                   ),
                 ],
               ),
               if (plan.isYearly && savingsPercent != null) ...[
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Container(
@@ -383,7 +398,7 @@ class _PlanChoiceCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryContainer,
+                      color: AppColors.accentOf(context),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
@@ -392,7 +407,7 @@ class _PlanChoiceCard extends StatelessWidget {
                           : 'Best value',
                       style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.headingOf(context),
+                        color: AppColors.onPrimaryOf(context),
                       ),
                     ),
                   ),

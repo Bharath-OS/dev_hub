@@ -160,13 +160,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       CustomSnackBar.show(
         context: context,
         message: label,
-        color: AppColors.success,
+        color: AppColors.successOf(context),
       );
     } else {
       CustomSnackBar.show(
         context: context,
         message: ref.read(tasksProvider(_tasksKey)).error ?? 'Failed',
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
     }
   }
@@ -200,7 +200,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       CustomSnackBar.show(
         context: context,
         message: ref.read(tasksProvider(_tasksKey)).error ?? 'Failed to delete',
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
     }
   }
@@ -253,13 +253,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               },
               itemBuilder: (_) => [
                 if (_canEditOrComplete(task))
-                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'edit', child: Text('Edit')),
                 if (_canDelete)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'delete',
                     child: Text(
                       'Delete',
-                      style: TextStyle(color: AppColors.error),
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.errorOf(context),
+                      ),
                     ),
                   ),
               ],
@@ -293,7 +295,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   TaskStatusWorkflow.availableTransitions(
                     task.status,
                   ).isNotEmpty)
-                const SizedBox(height: AppSpacing.md),
+                SizedBox(height: AppSpacing.md),
               _SectionCard(
                 title: 'Description',
                 child: Text(
@@ -313,7 +315,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 onOpenPr: () => _openUrl(task.linkedPr?.htmlUrl),
                 onOpenIssue: () => _openUrl(task.htmlUrl),
               ),
-              const SizedBox(height: AppSpacing.md),
+              SizedBox(height: AppSpacing.md),
               _SectionCard(
                 title: 'Activity',
                 child: activitiesAsync.when(
@@ -329,7 +331,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     return Column(
                       children: [
                         for (var i = 0; i < items.length; i++) ...[
-                          if (i > 0) const Divider(height: 20),
+                          if (i > 0) Divider(height: 20),
                           _ActivityRow(activity: items[i]),
                         ],
                       ],
@@ -346,12 +348,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   error: (e, _) => Text(
                     e.toString(),
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.error,
+                      color: AppColors.errorOf(context),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 40),
+              SizedBox(height: 40),
             ],
           ),
           if (submitting)
@@ -395,7 +397,7 @@ class _HeaderCard extends StatelessWidget {
               color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -413,7 +415,7 @@ class _HeaderCard extends StatelessWidget {
             ],
           ),
           if (task.assignees.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Text(
               'Assignees',
               style: AppTextStyles.caption.copyWith(
@@ -421,7 +423,7 @@ class _HeaderCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             Wrap(
               spacing: 8,
               children: task.assignees
@@ -544,7 +546,7 @@ class _PullRequestSection extends StatelessWidget {
                       color: pr.merged
                           ? AppColors.accentOf(context)
                           : (pr.isOpen
-                                ? AppColors.success
+                                ? AppColors.successOf(context)
                                 : AppColors.mutedOf(context)),
                     ),
                     const SizedBox(width: 8),
@@ -558,7 +560,7 @@ class _PullRequestSection extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 Text(
                   pr.merged
                       ? 'Merged · #${pr.number}'
@@ -568,7 +570,7 @@ class _PullRequestSection extends StatelessWidget {
                   ),
                 ),
                 if (pr.authorLogin.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     'by @${pr.authorLogin}',
                     style: AppTextStyles.caption.copyWith(
@@ -611,7 +613,7 @@ class _ActivityRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -625,13 +627,17 @@ class _ActivityRow extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: activity.actorLogin,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.headingOf(context),
+                        fontSize: 13,
+                      ),
                     ),
                     TextSpan(text: ' ${activity.message}'),
                   ],
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 2),
               Text(
                 DateFormat.yMMMd().add_jm().format(activity.createdAt),
                 style: AppTextStyles.caption.copyWith(

@@ -646,21 +646,21 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                   key: const Key('chat_stream_error'),
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.wifi_off_rounded,
-                                      color: AppColors.error,
+                                      color: AppColors.errorOf(context),
                                       size: 36,
                                     ),
-                                    const SizedBox(height: 12),
+                                    SizedBox(height: 12),
                                     Text(
                                       chatState.message,
                                       textAlign: TextAlign.center,
                                       softWrap: true,
                                       style: AppTextStyles.body.copyWith(
-                                        color: AppColors.error,
+                                        color: AppColors.errorOf(context),
                                       ),
                                     ),
-                                    const SizedBox(height: 8),
+                                    SizedBox(height: 8),
                                     Text(
                                       'Could not load messages. Check your connection and try again.',
                                       textAlign: TextAlign.center,
@@ -683,12 +683,12 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                       },
                                       style: FilledButton.styleFrom(
                                         backgroundColor:
-                                            AppColors.primaryContainer,
+                                            AppColors.primaryFillOf(context),
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'Retry',
-                                        style: TextStyle(
-                                          color: AppColors.white,
+                                        style: AppTextStyles.button.copyWith(
+                                          color: AppColors.onPrimaryOf(context),
                                         ),
                                       ),
                                     ),

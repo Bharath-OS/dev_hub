@@ -10,8 +10,8 @@ class PrimaryButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final Widget? icon;
   final bool isLoading;
-  final Color backgroundColor;
-  final Color foregroundColor;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
 
   const PrimaryButton({
     super.key,
@@ -19,8 +19,8 @@ class PrimaryButton extends StatefulWidget {
     this.onPressed,
     this.icon,
     this.isLoading = false,
-    this.backgroundColor = AppColors.primaryContainer,
-    this.foregroundColor = AppColors.onPrimary,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   @override
@@ -70,6 +70,10 @@ class _PrimaryButtonState extends State<PrimaryButton>
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor =
+        widget.backgroundColor ?? AppColors.primaryFillOf(context);
+    final foregroundColor =
+        widget.foregroundColor ?? AppColors.onPrimaryOf(context);
     return GestureDetector(
       onTapDown: _onTapDown,
       onTapUp: _onTapUp,
@@ -82,9 +86,9 @@ class _PrimaryButtonState extends State<PrimaryButton>
           child: ElevatedButton(
             onPressed: widget.isLoading ? null : widget.onPressed,
             style: ElevatedButton.styleFrom(
-              backgroundColor: widget.backgroundColor,
-              foregroundColor: widget.foregroundColor,
-              disabledBackgroundColor: widget.backgroundColor.withAlpha(150),
+              backgroundColor: backgroundColor,
+              foregroundColor: foregroundColor,
+              disabledBackgroundColor: backgroundColor.withAlpha(150),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: AppRadius.primaryBorderRadius,
@@ -100,7 +104,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        widget.foregroundColor,
+                        foregroundColor,
                       ),
                     ),
                   )
@@ -114,7 +118,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
                       Text(
                         widget.text,
                         style: AppTextStyles.button.copyWith(
-                          color: widget.foregroundColor,
+                          color: foregroundColor,
                         ),
                       ),
                     ],

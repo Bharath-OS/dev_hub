@@ -17,7 +17,7 @@ class ChatDateChip extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 14),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         decoration: BoxDecoration(
-          color: AppColors.chatDateChipFill,
+          color: AppColors.softSurfaceOf(context),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
@@ -25,7 +25,7 @@ class ChatDateChip extends StatelessWidget {
           style: AppTextStyles.caption.copyWith(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: AppColors.chatDateChipLabel,
+            color: AppColors.mutedOf(context),
             letterSpacing: 0.1,
           ),
         ),

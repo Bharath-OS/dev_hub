@@ -128,7 +128,7 @@ class _ProgressSummaryChip extends StatelessWidget {
         : AppColors.onPrimaryFixed;
     final chipAccent = isDark
         ? AppColors.hubTasksAccentDark
-        : AppColors.primaryContainer;
+        : AppColors.primaryFillOf(context);
 
     return Semantics(
       label: progress.hasTasks

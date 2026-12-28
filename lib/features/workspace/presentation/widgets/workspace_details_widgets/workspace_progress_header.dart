@@ -25,7 +25,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final percentInt = (progress * 100).clamp(0, 100).toInt();
-    final accent = isOverdue ? AppColors.warning : AppColors.accentOf(context);
+    final accent = isOverdue ? AppColors.warningOf(context) : AppColors.accentOf(context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -65,26 +65,26 @@ class WorkspaceProgressHeader extends StatelessWidget {
                 ),
                 if (onViewAll != null)
                   TextButton.icon(
-                    key: const Key('entry-workspace-milestones'),
+                    key: Key('entry-workspace-milestones'),
                     onPressed: onViewAll,
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
+                      foregroundColor: AppColors.accentOf(context),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    icon: const Icon(Icons.flag_outlined, size: 16),
+                    icon: Icon(Icons.flag_outlined, size: 16),
                     label: Text(
                       'Milestones',
                       style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -117,7 +117,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: hasMilestone ? progress.clamp(0.0, 1.0) : 0,
                 minHeight: 6,
-                backgroundColor: AppColors.outlineVariant,
+                backgroundColor: AppColors.borderOf(context),
                 valueColor: AlwaysStoppedAnimation<Color>(accent),
               ),
             ),

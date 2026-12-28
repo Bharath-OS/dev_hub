@@ -62,7 +62,7 @@ class TaskPriorityStyles {
         label: 'Low',
         accent: dark
             ? AppColors.darkOnSurfaceVariant
-            : AppColors.onSurfaceVariant,
+            : AppColors.mutedTextColor,
         background: dark
             ? AppColors.darkNeutralContainer
             : AppColors.quickActionGray,

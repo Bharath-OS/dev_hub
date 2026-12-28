@@ -11,7 +11,7 @@ class AppTheme {
   }) {
     return PopupMenuThemeData(
       color: background,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
       elevation: 8,
       shadowColor: AppColors.black.withValues(alpha: 0.14),
       position: PopupMenuPosition.under,
@@ -51,7 +51,7 @@ class AppTheme {
       textStyle: AppTextStyles.bodyMedium.copyWith(color: foreground),
       menuStyle: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(background),
-        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        surfaceTintColor: const WidgetStatePropertyAll(AppColors.transparent),
       ),
     );
   }
@@ -82,7 +82,7 @@ class AppTheme {
       foregroundColor: AppColors.headingTextColor,
       elevation: 0,
       scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
       iconTheme: IconThemeData(color: AppColors.headingTextColor),
       actionsIconTheme: IconThemeData(color: AppColors.headingTextColor),
     ),
@@ -155,7 +155,7 @@ class AppTheme {
       foregroundColor: AppColors.darkOnSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
       iconTheme: IconThemeData(color: AppColors.darkOnSurface),
       actionsIconTheme: IconThemeData(color: AppColors.darkOnSurface),
     ),

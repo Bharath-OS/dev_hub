@@ -28,7 +28,7 @@ class MediaSenderAvatar extends StatelessWidget {
       child: Container(
         width: 36,
         height: 36,
-        color: AppColors.primaryFixed,
+        color: AppColors.pillOf(context),
         child: avatarUrl != null && avatarUrl!.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: avatarUrl!,

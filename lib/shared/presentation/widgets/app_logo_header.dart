@@ -20,15 +20,15 @@ class AppLogoHeader extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(AppRadius.primary),
         border: Border.all(
-          color: AppColors.border,
+          color: AppColors.borderOf(context),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withAlpha(20),
+            color: AppColors.accentOf(context).withAlpha(20),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -45,7 +45,7 @@ class AppLogoHeader extends StatelessWidget {
               return Icon(
                 Icons.code_rounded,
                 size: size * 0.5,
-                color: AppColors.primaryContainer,
+                color: AppColors.accentOf(context),
               );
             },
           ),

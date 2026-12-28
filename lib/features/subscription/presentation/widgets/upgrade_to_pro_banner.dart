@@ -41,7 +41,7 @@ class UpgradeToProBanner extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Material(
-        color: AppColors.primaryContainer,
+        color: AppColors.accentOf(context),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: () => PaywallLauncher.show(context),
@@ -50,7 +50,7 @@ class UpgradeToProBanner extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                const Icon(Icons.workspace_premium, color: AppColors.white),
+                Icon(Icons.workspace_premium, color: AppColors.onPrimaryOf(context)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -60,13 +60,13 @@ class UpgradeToProBanner extends ConsumerWidget {
                         'Upgrade to Pro',
                         style: AppTextStyles.bodyMedium.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.white,
+                          color: AppColors.onPrimaryOf(context),
                         ),
                       ),
                       Text(
                         'Free includes ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces · Pro is unlimited',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.white.withValues(alpha: 0.92),
+                          color: AppColors.onPrimaryOf(context).withValues(alpha: 0.92),
                         ),
                       ),
                     ],
@@ -74,7 +74,7 @@ class UpgradeToProBanner extends ConsumerWidget {
                 ),
                 Icon(
                   Icons.chevron_right,
-                  color: AppColors.white.withValues(alpha: 0.92),
+                  color: AppColors.onPrimaryOf(context).withValues(alpha: 0.92),
                 ),
               ],
             ),

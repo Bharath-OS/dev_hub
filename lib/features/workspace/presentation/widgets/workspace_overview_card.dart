@@ -29,7 +29,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.primaryBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowSubtle,
@@ -50,7 +50,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
               color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
 
           // Overall progress row
           Row(
@@ -69,12 +69,12 @@ class WorkspaceOverviewCard extends StatelessWidget {
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.surfaceTint,
+                  color: AppColors.accentOf(context),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: AppSpacing.sm),
 
           // Progress bar
           ClipRRect(
@@ -82,9 +82,9 @@ class WorkspaceOverviewCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: AppColors.outlineVariant,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.surfaceTint,
+              backgroundColor: AppColors.borderOf(context),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                AppColors.accentOf(context),
               ),
             ),
           ),
@@ -100,9 +100,9 @@ class WorkspaceOverviewCard extends StatelessWidget {
               _StatItem(value: '$developerCount', label: 'DEVELOPERS'),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          const Divider(color: AppColors.border, height: 1),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
+          Divider(color: AppColors.borderOf(context), height: 1),
+          SizedBox(height: AppSpacing.md),
 
           // Active Milestone
           Text(
@@ -111,15 +111,15 @@ class WorkspaceOverviewCard extends StatelessWidget {
               color: AppColors.mutedOf(context),
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.flag_outlined,
                 size: 16,
-                color: AppColors.surfaceTint,
+                color: AppColors.accentOf(context),
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Text(
                 milestoneName,
                 style: AppTextStyles.bodyMedium.copyWith(
@@ -128,7 +128,7 @@ class WorkspaceOverviewCard extends StatelessWidget {
                   fontSize: 13,
                 ),
               ),
-              const Spacer(),
+              Spacer(),
               Text(
                 'Due: $milestoneDue',
                 style: AppTextStyles.caption.copyWith(
@@ -163,7 +163,7 @@ class _StatItem extends StatelessWidget {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: 2),
         Text(
           label,
           style: AppTextStyles.overline.copyWith(

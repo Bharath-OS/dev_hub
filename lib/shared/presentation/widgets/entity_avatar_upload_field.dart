@@ -84,20 +84,20 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
       decoration: BoxDecoration(
         image: decorationImage,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.primaryContainer, width: 2),
+        border: Border.all(color: AppColors.accentOf(context), width: 2),
       ),
       padding: const EdgeInsets.all(2),
       child: showInitial
           ? Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primaryContainer,
+              decoration: BoxDecoration(
+                color: AppColors.accentOf(context),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Text(
                 displayInitial,
-                style: const TextStyle(
-                  color: AppColors.white,
+                style: AppTextStyles.title.copyWith(
+                  color: AppColors.onPrimaryOf(context),
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
                 ),
@@ -144,7 +144,7 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildAvatarPreview(state),
-                const SizedBox(width: AppSpacing.md),
+                SizedBox(width: AppSpacing.md),
                 Column(
                   children: [
                     GestureDetector(
@@ -153,21 +153,21 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLow,
+                          color: AppColors.pageOf(context),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.outlineVariant,
+                            color: AppColors.borderOf(context),
                             style: BorderStyle.solid,
                           ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.upload,
-                          color: AppColors.onSurfaceVariant,
+                          color: AppColors.mutedOf(context),
                           size: 20,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Text(
                       'Upload',
                       style: AppTextStyles.caption.copyWith(

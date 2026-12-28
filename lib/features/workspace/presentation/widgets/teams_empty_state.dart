@@ -21,7 +21,7 @@ class TeamsEmptyState extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -31,7 +31,7 @@ class TeamsEmptyState extends StatelessWidget {
             size: 36,
             color: AppColors.mutedOf(context).withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             title,
             style: AppTextStyles.bodyMedium.copyWith(
@@ -40,7 +40,7 @@ class TeamsEmptyState extends StatelessWidget {
               fontSize: 14,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             message,
             style: AppTextStyles.caption.copyWith(

@@ -74,11 +74,11 @@ class WorkspaceCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primaryFixed, width: 2),
+                  border: Border.all(color: AppColors.pillOf(context), width: 2),
                 ),
                 child: CircleAvatar(
                   radius: 26,
-                  backgroundColor: AppColors.primaryContainer,
+                  backgroundColor: AppColors.primaryFillOf(context),
                   backgroundImage: hasAvatar
                       ? NetworkImage(workspace.avatarUrl!)
                       : null,
@@ -87,13 +87,13 @@ class WorkspaceCard extends StatelessWidget {
                       : Text(
                           _initials(workspace.name),
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.white,
+                            color: AppColors.onPrimaryOf(context),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +107,7 @@ class WorkspaceCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 3),
+                    SizedBox(height: 3),
                     Text(
                       subtitle,
                       style: AppTextStyles.caption.copyWith(
@@ -136,7 +136,7 @@ class WorkspaceCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: 4),
               SizedBox(
                 width: 40,
                 height: 40,
@@ -217,15 +217,15 @@ class WorkspaceCard extends StatelessWidget {
                         child: ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
+                          leading: Icon(
                             Icons.delete_outline_rounded,
                             size: 22,
-                            color: AppColors.error,
+                            color: AppColors.errorOf(context),
                           ),
                           title: Text(
                             'Delete workspace',
                             style: AppTextStyles.body.copyWith(
-                              color: AppColors.error,
+                              color: AppColors.errorOf(context),
                             ),
                           ),
                         ),
@@ -260,13 +260,13 @@ class _MetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: AppColors.surfaceTint),
-          const SizedBox(width: 4),
+          Icon(icon, size: 12, color: AppColors.accentOf(context)),
+          SizedBox(width: 4),
           Text(
             label,
             style: AppTextStyles.captionSmall.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.surfaceTint,
+              color: AppColors.accentOf(context),
             ),
           ),
         ],

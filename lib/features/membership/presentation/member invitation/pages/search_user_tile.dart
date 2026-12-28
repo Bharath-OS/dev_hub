@@ -20,9 +20,9 @@ class SearchUserTile extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
@@ -31,7 +31,7 @@ class SearchUserTile extends StatelessWidget {
             backgroundImage: user.avatarUrl.isEmpty
                 ? null
                 : NetworkImage(user.avatarUrl),
-            backgroundColor: AppColors.surfaceContainerLow,
+            backgroundColor: AppColors.pageOf(context),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -45,7 +45,7 @@ class SearchUserTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: AppColors.headingOf(context),
                   ),
                 ),
                 Text(
@@ -53,7 +53,7 @@ class SearchUserTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.outline,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ],
@@ -73,7 +73,7 @@ class SearchUserTile extends StatelessWidget {
               'Add',
               style: AppTextStyles.button.copyWith(
                 fontSize: 13,
-                color: AppColors.primary,
+                color: AppColors.accentOf(context),
               ),
             ),
           ),

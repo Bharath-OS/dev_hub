@@ -144,7 +144,7 @@ class _NotificationPreferencesSheetState
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(
               'Control whether DevHub can send you push notifications. '
               'Mute a single team from that team’s chat.',
@@ -152,7 +152,7 @@ class _NotificationPreferencesSheetState
                 color: AppColors.mutedOf(context),
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(

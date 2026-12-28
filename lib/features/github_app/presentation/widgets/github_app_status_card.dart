@@ -63,13 +63,13 @@ class GitHubAppStatusCard extends ConsumerWidget {
   ) {
     switch (status) {
       case GitHubAppInstallationStatus.active:
-        return AppColors.success;
+        return AppColors.successOf(context);
       case GitHubAppInstallationStatus.pendingApproval:
       case GitHubAppInstallationStatus.pendingNewPermissions:
-        return AppColors.info;
+        return AppColors.infoOf(context);
       case GitHubAppInstallationStatus.suspended:
       case GitHubAppInstallationStatus.disconnected:
-        return AppColors.warning;
+        return AppColors.warningOf(context);
       case GitHubAppInstallationStatus.notConnected:
         return AppColors.mutedOf(context);
     }
@@ -272,7 +272,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
                         child: Text(
                           'Accept permissions on GitHub',
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.info,
+                            color: AppColors.infoOf(context),
                           ),
                         ),
                       ),
@@ -286,7 +286,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
                               ? 'Grant repo access'
                               : "Don't see your repo? Grant access",
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.info,
+                            color: AppColors.infoOf(context),
                           ),
                         ),
                       ),

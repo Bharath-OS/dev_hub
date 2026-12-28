@@ -44,7 +44,7 @@ class StakeholderTabEmptyState extends StatelessWidget {
                         (wide ? AppTextStyles.title : AppTextStyles.bodyMedium)
                             .copyWith(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(height: AppSpacing.sm),
                   Text(
                     _body,
                     textAlign: TextAlign.center,

@@ -136,7 +136,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             CustomSnackBar.show(
               context: context,
               message: successMessage,
-              color: AppColors.success,
+              color: AppColors.successOf(context),
             );
             Navigator.pop(context);
           } else {
@@ -155,14 +155,14 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
               context: context,
               message:
                   "${state.failureCount} member(s) could not be given access.\n$failedMessages",
-              color: AppColors.error,
+              color: AppColors.errorOf(context),
             );
           }
         } else if (state is InviteFailureState) {
           CustomSnackBar.show(
             context: context,
             message: state.message,
-            color: AppColors.error,
+            color: AppColors.errorOf(context),
           );
         }
       },
@@ -180,12 +180,12 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
 
                 // Organization Member Filter Field
                 _buildSearchSection(),
-                const SizedBox(height: AppSpacing.xs),
+                SizedBox(height: AppSpacing.xs),
 
                 // Always-visible Organization Members List
                 Container(
                   width: double.infinity,
-                  constraints: const BoxConstraints(maxHeight: 250),
+                  constraints: BoxConstraints(maxHeight: 250),
                   padding: const EdgeInsets.all(AppSpacing.xs),
                   decoration: BoxDecoration(
                     color: AppColors.cardOf(context),
@@ -221,7 +221,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                   subtitle: Text(
                     'Leave this off to add the person in Dev Hub only.',
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.secondary,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 ),
@@ -261,17 +261,17 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                 color: AppColors.mutedOf(context),
               ),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+              constraints: BoxConstraints(),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
+        SizedBox(height: AppSpacing.xs),
         Text(
           widget.team != null
               ? 'Choose people for ${widget.team!.name}. This adds them to this team in Dev Hub. GitHub repository access is separate.'
               : 'Choose people to add to this workspace in Dev Hub. GitHub repository access is separate.',
           style: AppTextStyles.bodyCompact.copyWith(
-            color: AppColors.secondary,
+            color: AppColors.mutedOf(context),
           ),
         ),
       ],
@@ -287,10 +287,10 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           'Search Organization Members',
           style: AppTextStyles.caption.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.primary,
+            color: AppColors.accentOf(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         SizedBox(
           height: AppHeights.inputHeight,
           child: TextField(
@@ -332,8 +332,8 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdBorderRadius,
-                borderSide: const BorderSide(
-                  color: AppColors.primary,
+                borderSide: BorderSide(
+                  color: AppColors.accentOf(context),
                   width: 1.5,
                 ),
               ),
@@ -356,12 +356,12 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
     }
 
     if (profileState is OrgMembersLoading) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(AppSpacing.md),
         child: Center(
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppColors.primary,
+            color: AppColors.accentOf(context),
           ),
         ),
       );
@@ -385,7 +385,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         child: Text(
           'Enter a valid GitHub username (or email) to filter members.',
           textAlign: TextAlign.center,
-          style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+          style: AppTextStyles.caption.copyWith(color: AppColors.mutedOf(context)),
         ),
       );
     }
@@ -403,7 +403,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+          style: AppTextStyles.caption.copyWith(color: AppColors.mutedOf(context)),
         ),
       );
     }
@@ -427,9 +427,9 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: AppTextStyles.caption.copyWith(color: AppColors.error),
+            style: AppTextStyles.caption.copyWith(color: AppColors.errorOf(context)),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: AppSpacing.sm),
           TextButton(
             onPressed: () => context.read<ProfileBloc>().add(
               LoadOrgMembers(orgName: widget.workspace.githubOrgLogin),
@@ -437,7 +437,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             child: Text(
               'Retry',
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.primary,
+                color: AppColors.accentOf(context),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -459,13 +459,13 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         if (_selectedUsers.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: Text(
               'No users selected yet.',
-              style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+              style: AppTextStyles.caption.copyWith(color: AppColors.mutedOf(context)),
             ),
           )
         else
@@ -505,13 +505,13 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
               TextSpan(
                 text: '(Optional)',
                 style: AppTextStyles.bodyCompact.copyWith(
-                  color: AppColors.secondary,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         TextField(
           controller: _messageController,
           maxLines: 3,
@@ -522,7 +522,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
           style: AppTextStyles.bodyMedium.copyWith(color: AppColors.headingOf(context)),
           decoration: InputDecoration(
             hintText: 'Add a personal message...',
-            hintStyle: AppTextStyles.caption.copyWith(color: AppColors.outline),
+            hintStyle: AppTextStyles.caption.copyWith(color: AppColors.mutedOf(context)),
             contentPadding: const EdgeInsets.all(AppSpacing.md),
             filled: true,
             fillColor: AppColors.cardOf(context),
@@ -532,13 +532,13 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(
-                color: AppColors.primary,
+              borderSide: BorderSide(
+                color: AppColors.accentOf(context),
                 width: 1.5,
               ),
             ),
             counterStyle: AppTextStyles.caption.copyWith(
-              color: AppColors.outline,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ),
@@ -565,7 +565,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                 );
               },
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.accentOf(context),
           foregroundColor: AppColors.onPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(

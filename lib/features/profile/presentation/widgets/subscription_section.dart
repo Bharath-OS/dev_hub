@@ -58,9 +58,9 @@ class SubscriptionSection extends ConsumerWidget {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         Container(
-          key: const ValueKey('profile-entry-plan'),
+          key: ValueKey('profile-entry-plan'),
           decoration: BoxDecoration(
             color: AppColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),

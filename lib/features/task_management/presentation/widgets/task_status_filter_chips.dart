@@ -71,11 +71,11 @@ class _FilterChipButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.primaryContainer
+              ? AppColors.primaryFillOf(context)
               : AppColors.cardOf(context),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
-            color: isSelected ? AppColors.primaryContainer : AppColors.border,
+            color: isSelected ? AppColors.primaryFillOf(context) : AppColors.borderOf(context),
           ),
         ),
         child: Text(

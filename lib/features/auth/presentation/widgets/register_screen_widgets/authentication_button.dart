@@ -25,10 +25,10 @@ class AuthenticationButton extends StatelessWidget {
             width: 22,
             height: 22,
             errorBuilder: (context, error, stackTrace) =>
-            const Icon(
+            Icon(
               Icons.code,
               size: 22,
-              color: AppColors.onPrimary,
+              color: AppColors.onPrimaryOf(context),
             ),
           ),
         );

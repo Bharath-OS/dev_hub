@@ -113,7 +113,7 @@ class TaskListTile extends StatelessWidget {
                                       TaskStatusWorkflow.isFinished(
                                         primaryTarget,
                                       )
-                                      ? AppColors.success
+                                      ? AppColors.successOf(context)
                                       : AppColors.accentOf(context),
                                 ),
                               ),
@@ -177,7 +177,7 @@ class TaskListTile extends StatelessWidget {
                                                   TaskStatusWorkflow.isFinished(
                                                     target,
                                                   )
-                                                  ? AppColors.success
+                                                  ? AppColors.successOf(context)
                                                   : AppColors.accentOf(context),
                                             ),
                                             const SizedBox(width: 8),
@@ -202,17 +202,17 @@ class TaskListTile extends StatelessWidget {
                                       value: 'delete',
                                       child: Row(
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             Icons.delete_outline,
                                             size: 18,
-                                            color: AppColors.error,
+                                            color: AppColors.errorOf(context),
                                           ),
-                                          const SizedBox(width: 8),
+                                          SizedBox(width: 8),
                                           Text(
                                             'Delete',
                                             style: AppTextStyles.caption
                                                 .copyWith(
-                                                  color: AppColors.error,
+                                                  color: AppColors.errorOf(context),
                                                   fontWeight: FontWeight.w500,
                                                 ),
                                           ),
@@ -224,7 +224,7 @@ class TaskListTile extends StatelessWidget {
                           ],
                         ),
                         if (task.description.isNotEmpty) ...[
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Text(
                             task.description,
                             maxLines: 2,
@@ -253,7 +253,7 @@ class TaskListTile extends StatelessWidget {
                               icon: Icons.circle,
                               label: statusLabel,
                               foreground: task.isOverdue
-                                  ? AppColors.error
+                                  ? AppColors.errorOf(context)
                                   : null,
                             ),
                             if (workspaceLabel != null &&
@@ -277,7 +277,7 @@ class TaskListTile extends StatelessWidget {
                               icon: Icons.calendar_today_outlined,
                               label: dateLabel,
                               foreground: task.isOverdue
-                                  ? AppColors.error
+                                  ? AppColors.errorOf(context)
                                   : null,
                             ),
                             if (task.hasPullRequest)

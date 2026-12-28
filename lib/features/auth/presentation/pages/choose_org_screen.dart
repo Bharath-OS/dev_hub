@@ -82,8 +82,8 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      builder: (_) => Center(
+        child: CircularProgressIndicator(color: AppColors.accentOf(context)),
       ),
     );
   }
@@ -146,23 +146,23 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.pageOf(context),
         appBar: AppBar(
-          backgroundColor: AppColors.background,
+          backgroundColor: AppColors.pageOf(context),
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
             'Select Organization',
             style: AppTextStyles.title.copyWith(
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
               fontWeight: FontWeight.w700,
             ),
           ),
           actions: [
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.logout_rounded,
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
               tooltip: 'Sign Out',
               onPressed: _confirmSignOut,
@@ -227,9 +227,9 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.lgBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,16 +238,16 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.primaryFixed,
+              color: AppColors.pillOf(context),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.corporate_fare_rounded,
-              color: AppColors.primary,
+              color: AppColors.accentOf(context),
               size: 26,
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
+          SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,15 +256,15 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                   'Choose Your Organization',
                   style: AppTextStyles.title.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.headingTextColor,
+                    color: AppColors.headingOf(context),
                     fontSize: 16,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
                 Text(
                   'Select an organization to work with. Your permissions and available tools adapt automatically based on your role.',
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.mutedTextColor,
+                    color: AppColors.mutedOf(context),
                     height: 1.35,
                   ),
                 ),
@@ -307,14 +307,14 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
       label: Text(label),
       selected: isSelected,
       onSelected: (_) => _onFilterSelected(filter),
-      selectedColor: AppColors.primaryFixed,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      selectedColor: AppColors.pillOf(context),
+      backgroundColor: AppColors.cardOf(context),
       labelStyle: AppTextStyles.caption.copyWith(
-        color: isSelected ? AppColors.primary : AppColors.onSurfaceVariant,
+        color: isSelected ? AppColors.accentOf(context) : AppColors.mutedOf(context),
         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
       ),
       side: BorderSide(
-        color: isSelected ? AppColors.primary : AppColors.border,
+        color: isSelected ? AppColors.accentOf(context) : AppColors.borderOf(context),
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.full),
@@ -329,16 +329,18 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: isSelected ? AppColors.white : AppColors.surfaceContainerLowest,
+        color: isSelected
+            ? AppColors.accentSoftOf(context)
+            : AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
         border: Border.all(
-          color: isSelected ? AppColors.primary : AppColors.border,
+          color: isSelected ? AppColors.accentOf(context) : AppColors.borderOf(context),
           width: isSelected ? 1.8 : 1.0,
         ),
         boxShadow: isSelected
             ? [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.08),
+                  color: AppColors.accentOf(context).withValues(alpha: 0.08),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -370,7 +372,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                       )
                     : _buildFallbackAvatar(org),
               ),
-              const SizedBox(width: AppSpacing.md),
+              SizedBox(width: AppSpacing.md),
 
               // Org Name and state
               Expanded(
@@ -381,22 +383,22 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                       org.login,
                       style: AppTextStyles.bodyMedium.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.onSurface,
+                        color: AppColors.headingOf(context),
                         fontSize: 15,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Row(
                       children: [
                         _buildRoleBadge(isAdmin),
                         if (org.state != null &&
                             org.state!.isNotEmpty &&
                             org.state != 'active') ...[
-                          const SizedBox(width: 6),
+                          SizedBox(width: 6),
                           Text(
                             org.state!,
                             style: AppTextStyles.caption.copyWith(
-                              color: AppColors.mutedTextColor,
+                              color: AppColors.mutedOf(context),
                               fontSize: 11,
                             ),
                           ),
@@ -414,10 +416,12 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.outline,
+                    color: isSelected ? AppColors.accentOf(context) : AppColors.borderOf(context),
                     width: isSelected ? 6 : 1.5,
                   ),
-                  color: isSelected ? AppColors.white : AppColors.transparent,
+                  color: isSelected
+                      ? AppColors.cardOf(context)
+                      : AppColors.transparent,
                 ),
               ),
             ],
@@ -432,8 +436,8 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: isAdmin
-            ? AppColors.primaryFixed
-            : AppColors.surfaceContainerHigh,
+            ? AppColors.pillOf(context)
+            : AppColors.softSurfaceOf(context),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
@@ -442,7 +446,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
           Icon(
             isAdmin ? Icons.shield_rounded : Icons.person_rounded,
             size: 13,
-            color: isAdmin ? AppColors.primary : AppColors.onSurfaceVariant,
+            color: isAdmin ? AppColors.accentOf(context) : AppColors.mutedOf(context),
           ),
           const SizedBox(width: 4),
           Text(
@@ -450,7 +454,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
             style: AppTextStyles.caption.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: isAdmin ? AppColors.primary : AppColors.onSurfaceVariant,
+              color: isAdmin ? AppColors.accentOf(context) : AppColors.mutedOf(context),
             ),
           ),
         ],
@@ -464,14 +468,14 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: AppColors.primaryFixed,
+        color: AppColors.pillOf(context),
         borderRadius: BorderRadius.circular(10),
       ),
       alignment: Alignment.center,
       child: Text(
         letter,
         style: AppTextStyles.title.copyWith(
-          color: AppColors.primary,
+          color: AppColors.accentOf(context),
           fontWeight: FontWeight.w800,
           fontSize: 18,
         ),
@@ -484,13 +488,13 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: isAdmin
-            ? AppColors.primaryFixed.withValues(alpha: 0.4)
-            : AppColors.surfaceContainerLow,
+            ? AppColors.accentSoftOf(context)
+            : AppColors.softSurfaceOf(context),
         borderRadius: AppRadius.mdBorderRadius,
         border: Border.all(
           color: isAdmin
-              ? AppColors.primary.withValues(alpha: 0.3)
-              : AppColors.border,
+              ? AppColors.accentOf(context).withValues(alpha: 0.3)
+              : AppColors.borderOf(context),
         ),
       ),
       child: Row(
@@ -498,10 +502,12 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         children: [
           Icon(
             isAdmin ? Icons.admin_panel_settings_rounded : Icons.badge_outlined,
-            color: isAdmin ? AppColors.primary : AppColors.secondary,
+            color: isAdmin
+                ? AppColors.accentOf(context)
+                : AppColors.mutedOf(context),
             size: 24,
           ),
-          const SizedBox(width: AppSpacing.sm + 2),
+          SizedBox(width: AppSpacing.sm + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,17 +515,17 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                 Text(
                   isAdmin ? 'Admin Access' : 'Member Access',
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onSurface,
+                    color: AppColors.headingOf(context),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 3),
+                SizedBox(height: 3),
                 Text(
                   isAdmin
                       ? 'You can create workspaces, manage teams, assign repository access, and invite new members.'
                       : 'You will enter this organization as a team member. You can access teams and workspaces you are assigned to.',
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.onSurfaceVariant,
+                    color: AppColors.mutedOf(context),
                     height: 1.35,
                   ),
                 ),
@@ -536,11 +542,11 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
       child: Column(
         children: [
-          Icon(Icons.search_off_rounded, size: 40, color: AppColors.outline),
-          const SizedBox(height: AppSpacing.sm),
+          Icon(Icons.search_off_rounded, size: 40, color: AppColors.mutedOf(context)),
+          SizedBox(height: AppSpacing.sm),
           Text(
             'No organizations match the selected filter.',
-            style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+            style: AppTextStyles.caption.copyWith(color: AppColors.mutedOf(context)),
             textAlign: TextAlign.center,
           ),
         ],
@@ -552,13 +558,13 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        border: const Border(
-          top: BorderSide(color: AppColors.border, width: 1.0),
+        color: AppColors.cardOf(context),
+        border: Border(
+          top: BorderSide(color: AppColors.borderOf(context), width: 1.0),
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.03),
+            color: AppColors.headingOf(context).withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, -2),
           ),
@@ -569,9 +575,9 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
             ? (selectedIsAdmin ? 'Continue as Admin' : 'Continue as Member')
             : 'Select an Organization',
         onPressed: _selectedOrg != null ? _onContinue : null,
-        icon: const Icon(
+        icon: Icon(
           Icons.arrow_forward_rounded,
-          color: AppColors.onPrimary,
+          color: AppColors.onPrimaryOf(context),
           size: 20,
         ),
       ),
@@ -603,22 +609,22 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.pageOf(context),
         appBar: AppBar(
-          backgroundColor: AppColors.background,
+          backgroundColor: AppColors.pageOf(context),
           elevation: 0,
           title: Text(
             'Select Organization',
             style: AppTextStyles.title.copyWith(
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
               fontWeight: FontWeight.w700,
             ),
           ),
           actions: [
             IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.logout_rounded,
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
               tooltip: 'Sign Out',
               onPressed: _confirmSignOut,
@@ -632,27 +638,27 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.domain_disabled_outlined,
                     size: 48,
-                    color: AppColors.outline,
+                    color: AppColors.mutedOf(context),
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                  SizedBox(height: AppSpacing.md),
                   Text(
                     'No organizations available',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.title.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: AppColors.headingOf(context),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(height: AppSpacing.sm),
                   Text(
                     'We could not find any GitHub organizations for this account. '
                     'Refresh to sync from GitHub or sign out to use another account.',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.onSurfaceVariant,
+                      color: AppColors.mutedOf(context),
                       height: 1.35,
                     ),
                   ),
@@ -662,9 +668,9 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                     child: PrimaryButton(
                       text: 'Refresh',
                       onPressed: _refreshOrganizations,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.refresh_rounded,
-                        color: AppColors.onPrimary,
+                        color: AppColors.onPrimaryOf(context),
                         size: 20,
                       ),
                     ),

@@ -266,7 +266,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
           if (state is WorkspaceLoadingState) {
             return Scaffold(
               backgroundColor: AppColors.pageOf(context),
-              body: const Center(child: CircularProgressIndicator()),
+              body: Center(child: CircularProgressIndicator()),
             );
           }
 
@@ -282,7 +282,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
               ),
               body: _MessageState(
                 icon: Icons.error_outline_rounded,
-                iconColor: AppColors.error,
+                iconColor: AppColors.errorOf(context),
                 iconBg: AppColors.errorContainer,
                 title: 'Couldn’t load workspace',
                 message: state.error,
@@ -300,15 +300,15 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                 backgroundColor: AppColors.pageOf(context),
                 appBar: AppBar(
                   leading: IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: Icon(Icons.arrow_back_rounded),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  title: const Text('Workspace'),
+                  title: Text('Workspace'),
                 ),
-                body: const _MessageState(
+                body: _MessageState(
                   icon: Icons.search_off_rounded,
-                  iconColor: AppColors.primaryContainer,
-                  iconBg: AppColors.pillBackground,
+                  iconColor: AppColors.primaryFillOf(context),
+                  iconBg: AppColors.pillOf(context),
                   title: 'Workspace not found',
                   message:
                       'It may have been deleted or you no longer have access.',
@@ -361,7 +361,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                           WorkspaceTabs(controller: _tabController),
                           Expanded(
                             child: RefreshIndicator(
-                              color: AppColors.primary,
+                              color: AppColors.accentOf(context),
                               onRefresh: _refreshHub,
                               child: TabBarView(
                                 controller: _tabController,
@@ -523,7 +523,7 @@ class _WorkspaceTeamsTab extends StatelessWidget {
                                 ? Text(
                                     teamAcronym(team.name),
                                     style: AppTextStyles.caption.copyWith(
-                                      color: AppColors.white,
+                                      color: AppColors.contrastingOn(color),
                                       fontWeight: FontWeight.bold,
                                     ),
                                   )
@@ -578,15 +578,15 @@ class _WorkspaceTeamsTab extends StatelessWidget {
                                       child: ListTile(
                                         dense: true,
                                         contentPadding: EdgeInsets.zero,
-                                        leading: const Icon(
+                                        leading: Icon(
                                           Icons.delete_outline_rounded,
                                           size: 20,
-                                          color: AppColors.error,
+                                          color: AppColors.errorOf(context),
                                         ),
                                         title: Text(
                                           'Delete team',
                                           style: AppTextStyles.caption.copyWith(
-                                            color: AppColors.error,
+                                            color: AppColors.errorOf(context),
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -635,7 +635,7 @@ class _SectionLabel extends StatelessWidget {
               color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           Text(
             subtitle,
             style: AppTextStyles.caption.copyWith(
@@ -662,7 +662,7 @@ class _ListPanel extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardOf(context),
           borderRadius: AppRadius.lgBorderRadius,
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: AppColors.borderOf(context)),
           boxShadow: [
             BoxShadow(
               color: AppColors.shadowSubtle,
@@ -696,16 +696,16 @@ class _TeamsEmptyState extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: AppColors.pillBackground,
+              color: AppColors.pillOf(context),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.groups_rounded,
               size: 30,
-              color: AppColors.primaryContainer,
+              color: AppColors.accentOf(context),
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           Text(
             'No teams yet',
             style: AppTextStyles.title.copyWith(
@@ -714,7 +714,7 @@ class _TeamsEmptyState extends StatelessWidget {
               color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Text(
             canCreate
                 ? 'Create a team to start chatting and assigning work.'
@@ -733,7 +733,7 @@ class _TeamsEmptyState extends StatelessWidget {
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Create team'),
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.primaryContainer,
+                foregroundColor: AppColors.primaryFillOf(context),
                 textStyle: AppTextStyles.button.copyWith(fontSize: 14),
               ),
             ),
@@ -776,7 +776,7 @@ class _MessageState extends StatelessWidget {
               ),
               child: Icon(icon, color: iconColor, size: 30),
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             Text(
               title,
               style: AppTextStyles.title.copyWith(
@@ -786,7 +786,7 @@ class _MessageState extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(
               message,
               style: AppTextStyles.body.copyWith(

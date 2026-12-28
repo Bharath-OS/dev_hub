@@ -44,11 +44,11 @@ class _AuthScreenState extends State<AuthScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.pageOf(context),
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           String message = '';
-          Color color = AppColors.success;
+          Color color = AppColors.successOf(context);
           if (state is AuthSuccess) {
             context.read<AuthBloc>().add(AuthOrgVerification(state.user));
             return;
@@ -61,17 +61,17 @@ class _AuthScreenState extends State<AuthScreen>
           } else if (state is AuthNoOrganization) {
             message =
                 'Sorry, we couldn\'t find any organization in your account.';
-            color = AppColors.error;
+            color = AppColors.errorOf(context);
             context.goNoOrganization(state.user);
           } else if (state is AuthOrgMember) {
             message = 'Organization verified successfully!';
             context.goHome();
           } else if (state is AuthOrgError) {
             message = state.message;
-            color = AppColors.error;
+            color = AppColors.errorOf(context);
           } else if (state is AuthFailure) {
             message = state.message;
-            color = AppColors.error;
+            color = AppColors.errorOf(context);
           }
           if (message.isEmpty) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -114,7 +114,7 @@ class _AuthScreenState extends State<AuthScreen>
                       AuthenticationButton(),
                       const SizedBox(height: AppSpacing.lg),
 
-                      const TermsAndPrivacyText(),
+                      TermsAndPrivacyText(),
                     ],
                   ),
                 ),

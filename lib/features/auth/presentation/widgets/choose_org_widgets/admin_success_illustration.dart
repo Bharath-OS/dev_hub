@@ -16,14 +16,14 @@ class AdminSuccessIllustration extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => Container(
           width: 100,
           height: 100,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.primaryFixed,
+            color: AppColors.pillOf(context),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.admin_panel_settings_rounded,
             size: 56,
-            color: AppColors.primaryContainer,
+            color: AppColors.accentOf(context),
           ),
         ),
       ),

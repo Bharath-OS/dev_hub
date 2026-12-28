@@ -13,9 +13,9 @@ class AppLogoContainer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.primaryBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -23,10 +23,10 @@ class AppLogoContainer extends StatelessWidget {
           'assets/background_images/sign_in_bg_image.png',
           fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) =>
-          const Icon(
+          Icon(
             Icons.developer_mode_rounded,
             size: 120,
-            color: AppColors.primaryContainer,
+            color: AppColors.accentOf(context),
           ),
         ),
       ),

@@ -16,7 +16,7 @@ class CustomBottomSheet extends StatelessWidget {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.45),
       builder: (context) => CustomBottomSheet(child: child),
     );
@@ -48,7 +48,7 @@ class CustomBottomSheet extends StatelessWidget {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.outlineVariant,
+                    color: AppColors.borderOf(context),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

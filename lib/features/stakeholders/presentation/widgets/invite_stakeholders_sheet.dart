@@ -138,7 +138,7 @@ class _InviteStakeholdersSheetState
               'Invite stakeholders',
               style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: AppSpacing.xs),
+            SizedBox(height: AppSpacing.xs),
             Text(
               'They receive a read-only project report link by email.',
               style: AppTextStyles.caption.copyWith(
@@ -160,7 +160,7 @@ class _InviteStakeholdersSheetState
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.sm),
             TextField(
               controller: _inputController,
               focusNode: _focusNode,
