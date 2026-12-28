@@ -156,7 +156,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       _popOnce();
       if (messenger != null) {
         showAppFeedback(
-          context,
+          null,
           CallUserMessages.timeoutWriteFailed,
           kind: AppSnackKind.error,
           messenger: messenger,
@@ -236,7 +236,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
           : reason.userMessage;
       if (messenger != null) {
         showAppFeedback(
-          context,
+          null,
           message,
           kind: AppSnackKind.info,
           messenger: messenger,
@@ -382,7 +382,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     _popOnce();
     if (messenger != null) {
       showAppFeedback(
-        context,
+        null,
         CallUserMessages.callListenLost,
         kind: AppSnackKind.error,
         messenger: messenger,
@@ -404,7 +404,7 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       _clearOccupation();
       if (messenger != null) {
         showAppFeedback(
-          context,
+          null,
           CallUserMessages.cancelFailed,
           kind: AppSnackKind.error,
           messenger: messenger,

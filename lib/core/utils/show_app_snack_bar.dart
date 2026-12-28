@@ -135,8 +135,11 @@ void showAppSuccessSurvivingPop(
 }
 
 /// Canonical snackbar with AppColors + AppTextStyles only.
+///
+/// Pass [messenger] (captured before a route pop) when [context] may be
+/// unmounted; [context] may then be null.
 void showAppFeedback(
-  BuildContext context,
+  BuildContext? context,
   String message, {
   AppSnackKind kind = AppSnackKind.info,
   bool replaceCurrent = true,
@@ -145,11 +148,19 @@ void showAppFeedback(
 }) {
   final trimmed = message.trim();
   if (trimmed.isEmpty) return;
-  if (messenger == null && !context.mounted) return;
-
-  final target = messenger ?? ScaffoldMessenger.of(context);
+  if (messenger != null) {
+    _showOnMessenger(
+      messenger,
+      trimmed,
+      kind: kind,
+      replaceCurrent: replaceCurrent,
+      foregroundColor: foregroundColor,
+    );
+    return;
+  }
+  if (context == null || !context.mounted) return;
   _showOnMessenger(
-    target,
+    ScaffoldMessenger.of(context),
     trimmed,
     kind: kind,
     replaceCurrent: replaceCurrent,

@@ -112,7 +112,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     _popOnce();
     if (messenger != null) {
       showAppFeedback(
-        context,
+        null,
         reason.userMessage,
         kind: AppSnackKind.info,
         messenger: messenger,
@@ -131,7 +131,7 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     _popOnce();
     if (messenger != null) {
       showAppFeedback(
-        context,
+        null,
         CallUserMessages.callListenLost,
         kind: AppSnackKind.error,
         messenger: messenger,
