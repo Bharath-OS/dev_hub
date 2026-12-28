@@ -24,7 +24,7 @@ abstract final class CallUserMessages {
       "Couldn't open the incoming call. Try again from Calls.";
   static const callEnded = 'This call has ended';
   static const teamsPartialLoadFailed =
-      "Couldn't load some teams. Pull to refresh or tap Retry.";
+      "Couldn't load some teams. Tap Retry to try again.";
   static const startFailed =
       'Could not start the call. Check your connection and try again.';
   static const startServiceFailed = 'Could not start the call. Try again.';

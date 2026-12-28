@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:dev_hub/features/calls/domain/call_engine.dart';
+import 'package:dev_hub/features/calls/domain/call_join_leave_coordinator.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 
 class AgoraCallEngineImpl implements CallEngine {
@@ -12,8 +13,8 @@ class AgoraCallEngineImpl implements CallEngine {
   final StreamController<CallRemoteOfflineEvent> _remoteOffline =
       StreamController.broadcast();
   final Set<int> _remoteUids = <int>{};
+  final CallJoinLeaveCoordinator _joinLeave = CallJoinLeaveCoordinator();
   int? _latestRemoteUid;
-  bool _left = false;
   bool _disposed = false;
   Future<void>? _leaveInFlight;
 
@@ -115,30 +116,39 @@ class AgoraCallEngineImpl implements CallEngine {
     required String appId,
   }) async {
     final engine = await _ensureEngine(appId);
-    _left = false;
-    await engine.enableAudio();
-    if (mediaType == CallMediaType.video) {
-      await engine.enableVideo();
-      await engine.startPreview();
-    } else {
-      await engine.disableVideo();
+    // beginJoin clears "left" — leave during this window must defer until
+    // after joinChannel returns or the channel stays joined.
+    _joinLeave.beginJoin();
+    try {
+      await engine.enableAudio();
+      if (mediaType == CallMediaType.video) {
+        await engine.enableVideo();
+        await engine.startPreview();
+      } else {
+        await engine.disableVideo();
+      }
+      await engine.joinChannel(
+        token: token,
+        channelId: channelId,
+        uid: uid,
+        options: const ChannelMediaOptions(
+          channelProfile: ChannelProfileType.channelProfileCommunication,
+          clientRoleType: ClientRoleType.clientRoleBroadcaster,
+        ),
+      );
+      if (!_quality.isClosed) _quality.add(CallConnectionQuality.good);
+    } finally {
+      if (_joinLeave.endJoin()) {
+        await leaveChannel();
+      }
     }
-    await engine.joinChannel(
-      token: token,
-      channelId: channelId,
-      uid: uid,
-      options: const ChannelMediaOptions(
-        channelProfile: ChannelProfileType.channelProfileCommunication,
-        clientRoleType: ClientRoleType.clientRoleBroadcaster,
-      ),
-    );
-    if (!_quality.isClosed) _quality.add(CallConnectionQuality.good);
   }
 
   @override
   Future<void> leaveChannel() {
-    // Only gate on _left — dispose must be able to leave before release.
-    if (_left) return Future.value();
+    final deferred = _joinLeave.leaveOrDefer();
+    if (deferred != null) return deferred;
+
     final inFlight = _leaveInFlight;
     if (inFlight != null) return inFlight;
 
@@ -149,7 +159,7 @@ class AgoraCallEngineImpl implements CallEngine {
           _quality.add(CallConnectionQuality.disconnected);
         }
       } finally {
-        _left = true;
+        _joinLeave.markLeaveComplete();
         _leaveInFlight = null;
       }
     }();

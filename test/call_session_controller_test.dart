@@ -54,18 +54,17 @@ void main() {
       appId: 'app',
     );
     guard.markJoinCancelled();
-    await controller.end();
+    // end() defers leave until join finishes (must not await before unblocking).
+    final endFuture = controller.end();
     expect(engine.joinCount, 0);
-    expect(engine.leaveCount, 1);
+    expect(engine.leaveCount, 0);
 
     joinGate.complete();
-    await joinFuture;
-    if (guard.shouldLeaveImmediatelyAfterJoin) {
-      await controller.end();
-    }
+    await Future.wait([joinFuture, endFuture]);
     guard.markJoinFinished();
 
     expect(engine.joinCount, 1);
-    expect(engine.leaveCount, greaterThanOrEqualTo(2));
+    expect(engine.leaveCount, 1);
+    expect(guard.shouldLeaveImmediatelyAfterJoin, isTrue);
   });
 }

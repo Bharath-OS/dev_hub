@@ -46,9 +46,15 @@ class AppColors {
   // Status & Semantic Colors
   // Error / Danger
   static const Color error = Color(0xFFBA1A1A);
+  /// Dark-theme error (Material dark `error`) — readable on dark surfaces.
+  static const Color errorDark = Color(0xFFFFB4AB);
   static const Color onError = Color(0xFFFFFFFF);
   static const Color errorContainer = Color(0xFFFFDAD6);
   static const Color onErrorContainer = Color(0xFF93000A);
+
+  /// Brightness-aware error for text on theme surfaces (WCAG AA).
+  static Color errorOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? errorDark : error;
 
   // Success
   static const Color success = Color(0xFF10B981);

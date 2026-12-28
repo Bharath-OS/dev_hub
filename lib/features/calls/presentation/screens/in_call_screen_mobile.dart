@@ -5,6 +5,7 @@ import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/features/calls/domain/agora_uid.dart';
@@ -111,6 +112,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   Future<void> _joinRtc() async {
     final tokenDatasource = ref.read(agoraTokenDatasourceProvider);
     final controller = ref.read(callSessionControllerProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
 
     try {
       if (tokenDatasource.requiresConfiguredAppId && !AgoraConfig.isConfigured) {
@@ -143,7 +145,22 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       if (_joinGuard.shouldLeaveImmediatelyAfterJoin) {
         try {
           await controller.end();
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('Post-cancel leave failed (hidden raw): $e');
+          if (messenger != null) {
+            showAppFeedbackOnMessenger(
+              messenger,
+              CallUserMessages.leaveFailed,
+              kind: AppSnackKind.error,
+            );
+          } else if (mounted) {
+            showAppError(
+              context,
+              e,
+              message: CallUserMessages.leaveFailed,
+            );
+          }
+        }
         return;
       }
       final startedAt = widget.call.answeredAt ?? DateTime.now();

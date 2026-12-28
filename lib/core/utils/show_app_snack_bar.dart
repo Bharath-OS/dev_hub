@@ -155,6 +155,24 @@ void showAppFeedback(
   );
 }
 
+/// Shows feedback on a captured [ScaffoldMessengerState] without [BuildContext]
+/// (e.g. after an async gap or route pop).
+void showAppFeedbackOnMessenger(
+  ScaffoldMessengerState messenger,
+  String message, {
+  AppSnackKind kind = AppSnackKind.info,
+  bool replaceCurrent = true,
+}) {
+  final trimmed = message.trim();
+  if (trimmed.isEmpty || !messenger.mounted) return;
+  _showOnMessenger(
+    messenger,
+    trimmed,
+    kind: kind,
+    replaceCurrent: replaceCurrent,
+  );
+}
+
 /// True for offline write timeouts / unavailable network so fixed action copy
 /// does not hide the "will sync" message.
 bool _isOfflineWriteFeedback(Object? error, String mapped) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dev_hub/features/calls/domain/call_engine.dart';
+import 'package:dev_hub/features/calls/domain/call_join_leave_coordinator.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 
 class MockCallEngine implements CallEngine {
@@ -9,6 +10,7 @@ class MockCallEngine implements CallEngine {
   final StreamController<int?> _remoteUid = StreamController.broadcast();
   final StreamController<CallRemoteOfflineEvent> _remoteOffline =
       StreamController.broadcast();
+  final CallJoinLeaveCoordinator _joinLeave = CallJoinLeaveCoordinator();
 
   final List<String> lifecycleOps = <String>[];
 
@@ -20,12 +22,14 @@ class MockCallEngine implements CallEngine {
   bool muted = false;
   bool videoEnabled = true;
   bool speaker = false;
-  bool _left = false;
   bool _disposed = false;
   final Set<int> _remoteUids = <int>{};
 
   /// When set, [joinChannel] waits until this completes (cancel-during-join tests).
   Completer<void>? joinGate;
+
+  /// Optional hook invoked after [beginJoin] (simulates post-_left=false work).
+  Future<void> Function()? afterJoinStarted;
 
   @override
   Stream<CallConnectionQuality> get connectionQuality => _quality.stream;
@@ -35,6 +39,8 @@ class MockCallEngine implements CallEngine {
 
   @override
   Stream<CallRemoteOfflineEvent> get remoteOffline => _remoteOffline.stream;
+
+  bool get hasLeft => _joinLeave.left;
 
   void emitRemoteUid(int? uid) {
     if (uid != null) {
@@ -96,17 +102,30 @@ class MockCallEngine implements CallEngine {
     required CallMediaType mediaType,
     required String appId,
   }) async {
-    final gate = joinGate;
-    if (gate != null) await gate.future;
-    joinCount++;
-    _left = false;
-    _quality.add(CallConnectionQuality.good);
+    // Mirrors AgoraCallEngineImpl: clear left, then await join work.
+    _joinLeave.beginJoin();
+    try {
+      final midJoin = afterJoinStarted;
+      if (midJoin != null) await midJoin();
+      final gate = joinGate;
+      if (gate != null) await gate.future;
+      joinCount++;
+      _quality.add(CallConnectionQuality.good);
+    } finally {
+      if (_joinLeave.endJoin()) {
+        await leaveChannel();
+      }
+    }
   }
 
   @override
   Future<void> leaveChannel() async {
-    if (_left) return;
-    _left = true;
+    final deferred = _joinLeave.leaveOrDefer();
+    if (deferred != null) {
+      await deferred;
+      return;
+    }
+    _joinLeave.markLeaveComplete();
     leaveCount++;
     lifecycleOps.add('leave');
     _quality.add(CallConnectionQuality.disconnected);

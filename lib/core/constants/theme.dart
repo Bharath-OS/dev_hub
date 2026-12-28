@@ -145,7 +145,7 @@ class AppTheme {
       surface: _darkSurface,
       onSurface: _darkOnSurface,
       onSurfaceVariant: _darkOnSurfaceVariant,
-      error: Color(0xFFFFB4AB),
+      error: AppColors.errorDark,
       onError: Color(0xFF690005),
       outline: Color(0xFF938F99),
       outlineVariant: Color(0xFF49454F),

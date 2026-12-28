@@ -358,13 +358,15 @@ service cloud.firestore {
     // PERMISSION_DENIED (rules are not filters; membership is not in the
     // query — same pattern as Tasks CG). A separate member-doc exists() check
     // has the same problem: it is not part of the query constraints.
-    // The CG list rule therefore also allows filtered lists for participants
-    // (caller / callee / invitee) without workspace membership — required so
-    // invitees who are not Members/{uid} can still receive ringing queries.
+    // The CG participant list rule also permits filtered lists on path-scoped
+    // Calls (Workspaces/{id}/Teams/{id}/Calls): overlapping match blocks OR
+    // their allow rules, so a caller/callee/invitee can list without
+    // isWorkspaceMember via this CG rule even on the nested path.
+    // Path-scoped `allow read` still requires membership for get/list when
+    // only that rule matches; CG get also requires membership when
+    // workspaceId is present on the doc.
     // Tradeoff (kept intentionally): any authenticated matching participant
-    // can list across workspaces; path-scoped Calls under
-    // Workspaces/{id}/Teams/{id}/Calls still require workspace membership;
-    // CG get also requires membership when workspaceId is present on the doc.
+    // can list ringing docs across workspaces via the CG query.
     match /{path=**}/Calls/{callId} {
       allow get: if request.auth != null
           && (
