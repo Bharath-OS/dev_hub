@@ -94,13 +94,9 @@ class MemberOnlyScreen extends StatelessWidget {
           } else if (state is AuthNoOrganization) {
             context.goNoOrganization(state.user);
           } else if (state is AuthOrgMember) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Checked: No new workspace invitation found yet. Please ask an admin to add you to a team.',
-                ),
-                backgroundColor: AppColors.info,
-              ),
+            showAppFeedback(
+              context,
+              'Checked: No new workspace invitation found yet. Please ask an admin to add you to a team.',
             );
           } else if (state is AuthOrgError) {
             showAppError(context, state.message);

@@ -1,8 +1,11 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
@@ -186,14 +189,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
     context.openTeamChat(team: team, workspace: workspace);
   }
 
-  String _teamAcronym(String name) {
-    if (name.trim().isEmpty) return 'T';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
-  }
+  String _teamAcronym(String name) => entityInitials(name, fallback: 'T');
 
   @override
   Widget build(BuildContext context) {
@@ -229,9 +225,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
           listener: (context, teamsState) {
             // Create/update success is shown by TeamManagementBottomSheet via
             // showAppSuccessOnHost — do not duplicate here.
-            if (teamsState is TeamDeletedState) {
-              showAppSuccess(context, 'Team deleted successfully');
-            } else if (teamsState is TeamFailure) {
+            // Team info shows the single team-deleted success snackbar.
+            if (teamsState is TeamFailure) {
               // TeamsBloc already maps via failureMessage — preserve copy.
               showAppError(context, null, message: teamsState.message);
             }
@@ -253,7 +248,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
               appBar: AppBar(
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () =>
+                      context.popOrGo(AppRoutePaths.homeWorkspaces),
                 ),
                 title: const Text('Workspace'),
               ),
@@ -281,7 +277,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                 appBar: AppBar(
                   leading: IconButton(
                     icon: const Icon(Icons.arrow_back_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () =>
+                        context.popOrGo(AppRoutePaths.homeWorkspaces),
                   ),
                   title: const Text('Workspace'),
                 ),
@@ -583,7 +580,11 @@ class _WorkspaceTeamsTab extends StatelessWidget {
               ),
             ),
           ),
-        SliverToBoxAdapter(child: SizedBox(height: canCreateTeam ? 88 : 32)),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: fabListBottomPadding(context, hasFab: canCreateTeam),
+          ),
+        ),
       ],
     );
   }

@@ -43,9 +43,27 @@ class _WorkspacePageState extends State<WorkspacePage> {
     _watchWorkspaces(rebuild: false);
   }
 
+  bool get _sessionStillRestoring {
+    final state = context.read<AuthBloc>().state;
+    return state is AuthInitial ||
+        state is AuthLoading ||
+        state is AuthSessionChecking;
+  }
+
   void _watchWorkspaces({bool rebuild = true}) {
     final githubId = user?.githubId ?? 0;
     if (githubId <= 0) {
+      // Wait for session restore before flashing a profile-id error.
+      if (_sessionStillRestoring || user == null) {
+        if (_profileError != null) {
+          if (rebuild && mounted) {
+            setState(() => _profileError = null);
+          } else {
+            _profileError = null;
+          }
+        }
+        return;
+      }
       const message =
           'This account is signed in, but its GitHub profile id is missing. '
           'Sign out and sign in again with the GitHub account that was invited.';
@@ -149,10 +167,10 @@ class _WorkspacePageState extends State<WorkspacePage> {
           child: BlocListener<AuthBloc, AuthState>(
             listener: (context, authState) {
               final sessionUser = userFromAuthState(authState);
-              if (sessionUser != null) {
-                user = sessionUser;
-                _watchWorkspaces();
-              }
+              user = sessionUser;
+              // Re-attempt watch whenever auth settles so a late githubId
+              // restore does not leave the "profile id missing" flash.
+              _watchWorkspaces();
             },
             child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
               builder: (context, state) {
@@ -305,7 +323,13 @@ class _WorkspaceListSliver extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final columns = _workspaceListColumns(width);
-    final bottomPad = mainShellScrollBottomPadding(context);
+    // Clear bottom nav; add FAB height when Create is shown (safe area already
+    // included in mainShellScrollBottomPadding).
+    final bottomPad =
+        mainShellScrollBottomPadding(context) +
+        (AccessControl.isOrgAdmin(userRole)
+            ? AppHeights.fabHeight + AppSpacing.md
+            : 0);
 
     if (columns == 1) {
       return SliverPadding(

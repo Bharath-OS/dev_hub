@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/calendar_date.dart';
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
@@ -72,10 +73,22 @@ class IssueModel {
         .toList();
   }
 
-  static DateTime? _parseDate(dynamic value) {
+  /// Due dates → local calendar day for overdue comparisons.
+  static DateTime? _parseDueDate(dynamic value) => CalendarDate.tryParse(value);
+
+  /// Linked PR timestamps keep clock time (not date-only).
+  static DateTime? _parseDateTime(dynamic value) =>
+      CalendarDate.tryParseDateTime(value);
+
+  /// Preserve the historical stored string format for the stakeholder portal.
+  static String? _dueDateStorageValue(dynamic value) {
     if (value == null) return null;
-    if (value is DateTime) return value;
-    return DateTime.tryParse(value.toString());
+    if (value is String) {
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+    final instant = CalendarDate.tryParseDateTime(value);
+    return instant?.toIso8601String();
   }
 
   static TaskLinkedPr? _parseLinkedPr(dynamic raw) {
@@ -91,7 +104,7 @@ class IssueModel {
       state: (map['state'] ?? 'open').toString(),
       merged: map['merged'] == true,
       authorLogin: (map['author_login'] ?? map['authorLogin'] ?? '').toString(),
-      updatedAt: _parseDate(map['updated_at'] ?? map['updatedAt']),
+      updatedAt: _parseDateTime(map['updated_at'] ?? map['updatedAt']),
     );
   }
 
@@ -113,15 +126,15 @@ class IssueModel {
       htmlUrl: json['html_url'] as String?,
       createdAt: (json['createdAt'] ?? json['created_at'] ?? '').toString(),
       updatedAt: (json['updatedAt'] ?? json['updated_at'] ?? '').toString(),
-      dueDate: (json['dueDate'] ?? json['due_date'])?.toString(),
+      dueDate: _dueDateStorageValue(json['dueDate'] ?? json['due_date']),
       linkedPr: _parseLinkedPr(json['linked_pr'] ?? json['linkedPr']),
-      createdByLogin:
-          (json['createdByLogin'] ?? json['created_by_login'])?.toString(),
-      createdByUid:
-          (json['createdByUid'] ?? json['created_by_uid'])?.toString(),
-      createdByDisplayName: (json['createdByDisplayName'] ??
-              json['created_by_display_name'])
+      createdByLogin: (json['createdByLogin'] ?? json['created_by_login'])
           ?.toString(),
+      createdByUid: (json['createdByUid'] ?? json['created_by_uid'])
+          ?.toString(),
+      createdByDisplayName:
+          (json['createdByDisplayName'] ?? json['created_by_display_name'])
+              ?.toString(),
       owner: (json['owner'] ?? json['repo_owner'])?.toString(),
       repo: (json['repo'] ?? json['repo_name'])?.toString(),
     );
@@ -148,9 +161,9 @@ class IssueModel {
     final parsed = rawAssignees == null
         ? <String>[]
         : rawAssignees
-            .map((e) => (e as Map<String, dynamic>)['login'] as String? ?? '')
-            .where((e) => e.isNotEmpty)
-            .toList();
+              .map((e) => (e as Map<String, dynamic>)['login'] as String? ?? '')
+              .where((e) => e.isNotEmpty)
+              .toList();
 
     return IssueModel(
       issueId: number?.toString() ?? (json['id']?.toString() ?? ''),
@@ -219,8 +232,7 @@ class IssueModel {
     };
   }
 
-  bool get isClosed =>
-      TaskStatusWorkflow.isTerminalFirestoreState(state);
+  bool get isClosed => TaskStatusWorkflow.isTerminalFirestoreState(state);
 
   bool get linkedToGitHub =>
       githubIssueNumber != null ||
@@ -266,7 +278,7 @@ class IssueModel {
       githubIssueNumber: githubIssueNumber,
       status: parsedStatus,
       createdAt: DateTime.tryParse(createdAt) ?? DateTime.now(),
-      dueDate: _parseDate(dueDate),
+      dueDate: _parseDueDate(dueDate),
       htmlUrl: htmlUrl,
       linkedPr: linkedPr,
       createdByLogin: createdByLogin,

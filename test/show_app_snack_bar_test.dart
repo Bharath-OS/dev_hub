@@ -94,7 +94,7 @@ void main() {
 
     expect(find.text('Saved'), findsOneWidget);
     final snack = tester.widget<SnackBar>(find.byType(SnackBar));
-    expect(snack.backgroundColor, AppColors.onSuccessContainer);
+    expect(snack.backgroundColor, AppColors.snackbarSuccess);
   });
 
   testWidgets('showAppError prefers explicit message over raw error', (

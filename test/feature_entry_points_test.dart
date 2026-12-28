@@ -1,10 +1,17 @@
+import 'package:dev_hub/core/platform/is_web_platform.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_actions.dart';
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+Widget _wrap(Widget child) => ProviderScope(
+  overrides: [isWebPlatformProvider.overrideWithValue(false)],
+  child: child,
+);
 
 void main() {
   group('Team call entry points', () {
@@ -15,11 +22,13 @@ void main() {
       var videoTaps = 0;
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: TeamCallEntryActions(
-              onVoiceCall: () => voiceTaps++,
-              onVideoCall: () => videoTaps++,
+        _wrap(
+          MaterialApp(
+            home: Scaffold(
+              body: TeamCallEntryActions(
+                onVoiceCall: () => voiceTaps++,
+                onVideoCall: () => videoTaps++,
+              ),
             ),
           ),
         ),
@@ -42,9 +51,11 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: TeamCallEntryActions(onVoiceCall: null, onVideoCall: null),
+        _wrap(
+          const MaterialApp(
+            home: Scaffold(
+              body: TeamCallEntryActions(onVoiceCall: null, onVideoCall: null),
+            ),
           ),
         ),
       );

@@ -121,6 +121,10 @@ GoRouter createAppRouter({
         parentNavigatorKey: rootNavigatorKey,
         builder: (_, _) => const SubscriptionSettingsScreen(),
       ),
+      // Workspace hub and its full-screen destinations are top-level siblings
+      // (not nested children). Nested siblings under one parent made GoRouter
+      // replace the stack when pushing Team Info → Chat/Tasks/GitHub App, so
+      // Back skipped Team Details.
       GoRoute(
         path: '/workspaces/:workspaceId',
         parentNavigatorKey: rootNavigatorKey,
@@ -134,70 +138,66 @@ GoRouter createAppRouter({
             gitHubUsername: user.githubUsername,
           );
         },
-        routes: [
-          GoRoute(
-            path: 'info',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const WorkspaceInfoRoutePage(),
-          ),
-          GoRoute(
-            path: 'milestones',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const WorkspaceMilestonesRoutePage(),
-          ),
-          GoRoute(
-            path: 'stakeholders',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const WorkspaceStakeholdersRoutePage(),
-          ),
-          GoRoute(
-            path: 'github-app',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (context, state) {
-              final workspaceId = state.pathParameters['workspaceId']!;
-              final setupAction = state.uri.queryParameters['setupAction'];
-              // Pass the short error CODE only; the screen maps it to copy.
-              final errorCode = state.uri.queryParameters['error'];
-              return GitHubAppConnectScreen(
-                workspaceId: workspaceId,
-                setupAction: setupAction,
-                errorMessage: errorCode,
-              );
-            },
-          ),
-          GoRoute(
-            path: 'teams/:teamId/chat',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (context, state) => TeamChatRoutePage(
-              workspaceId: state.pathParameters['workspaceId']!,
-              teamId: state.pathParameters['teamId']!,
-            ),
-          ),
-          GoRoute(
-            path: 'teams/:teamId/info',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const TeamInfoRoutePage(),
-          ),
-          GoRoute(
-            path: 'teams/:teamId/tasks',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (context, state) => TeamTasksRoutePage(
-              workspaceId: state.pathParameters['workspaceId']!,
-              teamId: state.pathParameters['teamId']!,
-            ),
-            routes: [
-              GoRoute(
-                path: ':taskId',
-                parentNavigatorKey: rootNavigatorKey,
-                builder: (context, state) => TaskDetailRoutePage(
-                  workspaceId: state.pathParameters['workspaceId']!,
-                  teamId: state.pathParameters['teamId']!,
-                  taskId: state.pathParameters['taskId']!,
-                ),
-              ),
-            ],
-          ),
-        ],
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/info',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, _) => const WorkspaceInfoRoutePage(),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/milestones',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, _) => const WorkspaceMilestonesRoutePage(),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/stakeholders',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, _) => const WorkspaceStakeholdersRoutePage(),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/github-app',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final workspaceId = state.pathParameters['workspaceId']!;
+          final setupAction = state.uri.queryParameters['setupAction'];
+          // Pass the short error CODE only; the screen maps it to copy.
+          final errorCode = state.uri.queryParameters['error'];
+          return GitHubAppConnectScreen(
+            workspaceId: workspaceId,
+            setupAction: setupAction,
+            errorMessage: errorCode,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/teams/:teamId/chat',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => TeamChatRoutePage(
+          workspaceId: state.pathParameters['workspaceId']!,
+          teamId: state.pathParameters['teamId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/teams/:teamId/info',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, _) => const TeamInfoRoutePage(),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/teams/:teamId/tasks',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => TeamTasksRoutePage(
+          workspaceId: state.pathParameters['workspaceId']!,
+          teamId: state.pathParameters['teamId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/teams/:teamId/tasks/:taskId',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => TaskDetailRoutePage(
+          workspaceId: state.pathParameters['workspaceId']!,
+          teamId: state.pathParameters['teamId']!,
+          taskId: state.pathParameters['taskId']!,
+        ),
       ),
       GoRoute(
         path: AppRoutePaths.callOutgoing,

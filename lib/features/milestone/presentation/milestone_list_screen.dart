@@ -1,7 +1,9 @@
-import 'package:go_router/go_router.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
@@ -167,7 +169,8 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
             surfaceTintColor: AppColors.transparent,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back, color: AppColors.black),
-              onPressed: () => context.pop(),
+              onPressed: () =>
+                  context.popOrGo(AppRoutePaths.workspace(widget.workspace.id)),
             ),
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +320,7 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
                           AppSpacing.md,
                           AppSpacing.xs,
                           AppSpacing.md,
-                          canManage ? 100 : AppSpacing.lg,
+                          fabListBottomPadding(context, hasFab: canManage),
                         ),
                         sliver: SliverList.separated(
                           itemCount: visible.length,

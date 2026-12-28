@@ -1,4 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 
@@ -21,6 +22,13 @@ String mapGitHubAppCallableError(FirebaseFunctionsException error) {
     case 'network-request-failed':
       return NetworkFailure().message;
     default:
+      final message = error.message?.trim();
+      if (message != null && message.isNotEmpty) {
+        debugPrint('GitHub App callable error [${error.code}]: $message');
+      } else {
+        debugPrint('GitHub App callable error [${error.code}]');
+      }
+      // Never surface raw server / INTERNAL text to users.
       return 'Could not complete that GitHub App action. Try again.';
   }
 }

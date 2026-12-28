@@ -8,6 +8,9 @@ class WorkspaceProgressHeader extends StatelessWidget {
   final double progress;
   final String milestoneName;
   final int remainingTasks;
+
+  /// Total linked issues (open + closed). When 0, copy avoids "all completed".
+  final int linkedTaskCount;
   final VoidCallback? onViewAll;
   final bool hasMilestone;
   final bool isOverdue;
@@ -17,6 +20,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
     this.progress = 0,
     this.milestoneName = 'No active milestone',
     this.remainingTasks = 0,
+    this.linkedTaskCount = 0,
     this.onViewAll,
     this.hasMilestone = false,
     this.isOverdue = false,
@@ -99,7 +103,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (hasMilestone) ...[
+                if (hasMilestone && linkedTaskCount > 0) ...[
                   const SizedBox(width: 8),
                   Text(
                     '$percentInt%',
@@ -115,7 +119,9 @@ class WorkspaceProgressHeader extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
-                value: hasMilestone ? progress.clamp(0.0, 1.0) : 0,
+                value: hasMilestone && linkedTaskCount > 0
+                    ? progress.clamp(0.0, 1.0)
+                    : 0,
                 minHeight: 6,
                 backgroundColor: AppColors.outlineVariant,
                 valueColor: AlwaysStoppedAnimation<Color>(accent),
@@ -124,13 +130,11 @@ class WorkspaceProgressHeader extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               hasMilestone
-                  ? (isOverdue
-                        ? (remainingTasks > 0
-                              ? 'Past due · $remainingTasks open issues remaining'
-                              : 'Past due · all linked issues completed')
-                        : (remainingTasks > 0
-                              ? '$remainingTasks open issues remaining'
-                              : 'All linked issues completed'))
+                  ? _milestoneSubtitle(
+                      isOverdue: isOverdue,
+                      remainingTasks: remainingTasks,
+                      linkedTaskCount: linkedTaskCount,
+                    )
                   : 'Create or open a milestone to track release progress',
               style: AppTextStyles.captionSmall.copyWith(
                 color: isOverdue
@@ -142,5 +146,25 @@ class WorkspaceProgressHeader extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _milestoneSubtitle({
+    required bool isOverdue,
+    required int remainingTasks,
+    required int linkedTaskCount,
+  }) {
+    if (linkedTaskCount <= 0) {
+      return isOverdue
+          ? 'Past due · No linked tasks yet'
+          : 'No linked tasks yet';
+    }
+    if (isOverdue) {
+      return remainingTasks > 0
+          ? 'Past due · $remainingTasks open issues remaining'
+          : 'Past due · all linked issues completed';
+    }
+    return remainingTasks > 0
+        ? '$remainingTasks open issues remaining'
+        : 'All linked issues completed';
   }
 }

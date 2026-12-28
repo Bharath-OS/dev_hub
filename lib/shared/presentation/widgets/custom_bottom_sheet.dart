@@ -31,7 +31,9 @@ class CustomBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewInsets.bottom;
+    final safeBottom = media.padding.bottom;
     // Isolated ScaffoldMessenger + Scaffold so *error* snackbars from sheet
     // children appear on the sheet (not behind it on the host messenger).
     return ScaffoldMessenger(
@@ -50,24 +52,34 @@ class CustomBottomSheet extends StatelessWidget {
                 left: AppSpacing.md,
                 right: AppSpacing.md,
                 top: AppSpacing.md,
-                bottom: bottomInset + AppSpacing.lg,
+                // Keyboard + home-indicator / gesture inset so trailing controls
+                // (e.g. invite checkbox) are not clipped on phones.
+                bottom: bottomInset + safeBottom + AppSpacing.lg,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(2),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: media.size.height * 0.92),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Flexible(child: SingleChildScrollView(child: child)),
-                ],
+                    const SizedBox(height: AppSpacing.md),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.zero,
+                        child: child,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

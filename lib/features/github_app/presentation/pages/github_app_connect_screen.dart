@@ -1,6 +1,8 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/github_app/domain/github_app_setup_error_messages.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
@@ -55,6 +57,11 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
       appBar: AppBar(
         backgroundColor: AppColors.cardOf(context),
         foregroundColor: AppColors.headingOf(context),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () =>
+              context.popOrGo(AppRoutePaths.workspace(widget.workspaceId)),
+        ),
         title: Text(
           'GitHub App',
           style: AppTextStyles.title.copyWith(

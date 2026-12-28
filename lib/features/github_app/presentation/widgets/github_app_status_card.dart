@@ -115,18 +115,32 @@ class GitHubAppStatusCard extends ConsumerWidget {
   }
 
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    // Capture before await so errors still surface if this card unmounts.
+    final rootMessenger = ScaffoldMessenger.maybeOf(context);
     final error = await ref
         .read(githubAppActionsProvider.notifier)
         .refresh(workspaceId);
-    if (!context.mounted) return;
+
     if (error == null || error.isEmpty) {
+      if (!context.mounted) return;
+      final route = ModalRoute.of(context);
+      final isCurrent = route == null || route.isCurrent;
+      // Success is visible on the status card — only toast when still current.
+      if (!isCurrent) return;
       showAppSuccess(context, 'GitHub App status refreshed');
       return;
     }
-    showAppError(
-      context,
-      null,
-      message: githubAppErrorMessage(error),
+
+    // Errors must still surface even if the card unmounted mid-refresh.
+    final messenger =
+        rootMessenger ??
+        (context.mounted ? ScaffoldMessenger.maybeOf(context) : null);
+    if (messenger == null || !messenger.mounted) return;
+    showAppFeedback(
+      messenger.context,
+      githubAppErrorMessage(error),
+      kind: AppSnackKind.error,
+      messenger: messenger,
     );
   }
 
@@ -235,7 +249,9 @@ class GitHubAppStatusCard extends ConsumerWidget {
                 ),
               ),
             ],
-            if (!compact) const SizedBox(height: AppSpacing.md),
+            // Always leave space before actions so body text never overlaps
+            // Refresh/Connect buttons (compact previously skipped this gap).
+            const SizedBox(height: AppSpacing.md),
             LayoutBuilder(
               builder: (context, constraints) {
                 final useShortLabels = constraints.maxWidth < 340;
@@ -259,19 +275,30 @@ class GitHubAppStatusCard extends ConsumerWidget {
                     ],
                     if (showRefresh) ...[
                       OutlinedButton(
+                        key: const Key('github-app-refresh-status'),
                         onPressed: isLoading
                             ? null
                             : () => _refresh(context, ref),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.primary,
                           side: const BorderSide(color: AppColors.primary),
+                          minimumSize: const Size.fromHeight(44),
                         ),
-                        child: Text(
-                          'Refresh status',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.primary,
+                                ),
+                              )
+                            : Text(
+                                'Refresh status',
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
                       ),
                       if (showAcceptPermissions || showGrantAccess)
                         const SizedBox(height: AppSpacing.sm),

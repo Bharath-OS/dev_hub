@@ -16,13 +16,13 @@ enum AppSnackKind { error, success, info }
     case AppSnackKind.success:
       // Darker green than AppColors.success so white text stays ≥ 4.5:1.
       return (
-        background: AppColors.onSuccessContainer,
-        foreground: AppColors.white,
+        background: AppColors.snackbarSuccess,
+        foreground: AppColors.onSnackbarSuccess,
       );
     case AppSnackKind.info:
       return (
-        background: AppColors.onInfoContainer,
-        foreground: AppColors.white,
+        background: AppColors.snackbarInfo,
+        foreground: AppColors.onSnackbarInfo,
       );
   }
 }
@@ -141,6 +141,7 @@ void showAppFeedback(
   AppSnackKind kind = AppSnackKind.info,
   bool replaceCurrent = true,
   ScaffoldMessengerState? messenger,
+  Color? foregroundColor,
 }) {
   final trimmed = message.trim();
   if (trimmed.isEmpty) return;
@@ -152,6 +153,7 @@ void showAppFeedback(
     trimmed,
     kind: kind,
     replaceCurrent: replaceCurrent,
+    foregroundColor: foregroundColor,
   );
 }
 
@@ -167,10 +169,12 @@ void _showOnMessenger(
   String message, {
   required AppSnackKind kind,
   required bool replaceCurrent,
+  Color? foregroundColor,
 }) {
   final colors = appSnackColors(kind);
+  final foreground = foregroundColor ?? colors.foreground;
   assert(
-    meetsWcagAaContrast(colors.foreground, colors.background),
+    meetsWcagAaContrast(foreground, colors.background),
     'App snackbar $kind must meet 4.5:1 contrast',
   );
 
@@ -183,7 +187,7 @@ void _showOnMessenger(
       behavior: SnackBarBehavior.floating,
       content: Text(
         message,
-        style: AppTextStyles.bodyCompact.copyWith(color: colors.foreground),
+        style: AppTextStyles.bodyCompact.copyWith(color: foreground),
       ),
     ),
   );

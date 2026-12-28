@@ -1,10 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -19,7 +21,6 @@ import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
@@ -53,15 +54,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
     }
   }
 
-  String _initials(String name) {
-    if (name.trim().isEmpty) return 'WS';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    if (name.length >= 2) return name.substring(0, 2).toUpperCase();
-    return name.toUpperCase();
-  }
+  String _initials(String name) => entityInitials(name, fallback: 'WS');
 
   String get _repoLabel {
     final repo = widget.workspace.repositoryName;
@@ -186,7 +179,8 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
           scrolledUnderElevation: 0,
           leading: IconButton(
             icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
-            onPressed: () => context.pop(),
+            onPressed: () =>
+                context.popOrGo(AppRoutePaths.workspace(widget.workspace.id)),
           ),
           title: Text(
             'Workspace info',

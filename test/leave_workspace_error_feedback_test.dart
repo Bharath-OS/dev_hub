@@ -59,7 +59,7 @@ void main() {
     expect(find.text('Left workspace'), findsOneWidget);
     expect(
       tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
-      AppColors.onSuccessContainer,
+      AppColors.snackbarSuccess,
     );
   });
 }

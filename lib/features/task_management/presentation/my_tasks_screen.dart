@@ -9,6 +9,7 @@ import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
@@ -161,11 +162,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       team = _teamFor(task);
     }
     if (team == null) {
-      CustomSnackBar.show(
+      CustomSnackBar.showInfo(
         context: context,
         message:
             "This task's workspace or team was deleted and can no longer be opened.",
-        color: AppColors.info,
       );
       return;
     }
@@ -237,11 +237,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         );
     if (!mounted) return;
     if (success) {
-      CustomSnackBar.show(
-        context: context,
-        message: label,
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: label);
       await _reload();
     } else {
       showAppError(
@@ -272,8 +268,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description:
-          'This will close the GitHub issue as not planned and remove it from DevHub. Continue?',
+      description: taskDeleteDialogDescription(task),
     );
     if (confirmed != true || !mounted) return;
     final key = teamTasksKey(
@@ -298,11 +293,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         );
     if (!mounted) return;
     if (success) {
-      CustomSnackBar.show(
-        context: context,
-        message: 'Task deleted',
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: 'Task deleted');
       await _reload();
     } else {
       showAppError(
@@ -533,10 +524,9 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                   showAppError(context, message);
                 },
                 onOverdueEmpty: () {
-                  CustomSnackBar.show(
+                  CustomSnackBar.showInfo(
                     context: context,
                     message: 'No overdue tasks',
-                    color: AppColors.info,
                   );
                 },
               ),

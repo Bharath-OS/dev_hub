@@ -26,6 +26,33 @@ void main() {
       expect(mapGitHubAppCallableError(error), contains('workspace admin'));
       expect(mapGitHubAppCallableError(error), isNot(contains('RAW_INTERNAL')));
     });
+
+    test('raw firebase dumps are replaced with generic friendly copy', () {
+      final error = FirebaseFunctionsException(
+        code: 'unknown',
+        message:
+            'FirebaseFunctionsException: [firebase_functions/internal] INTERNAL',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        'Could not complete that GitHub App action. Try again.',
+      );
+    });
+
+    test('unmapped INTERNAL code never returns raw server text', () {
+      final error = FirebaseFunctionsException(
+        code: 'internal',
+        message: 'Secret upstream stack trace for admins only',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        'Could not complete that GitHub App action. Try again.',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        isNot(contains('Secret upstream')),
+      );
+    });
   });
 
   group('GitHubAppRemoteDatasourceImpl', () {

@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_history_list_tile.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -81,7 +82,9 @@ class CallHistorySheet extends ConsumerWidget {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Text(
-                      'No calls yet. Start a voice or video call from the chat header.',
+                      kIsWeb
+                          ? 'No calls yet. Calls are available in the mobile app.'
+                          : 'No calls yet. Start a voice or video call from the chat header.',
                       textAlign: TextAlign.center,
                       style: AppTextStyles.caption.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,

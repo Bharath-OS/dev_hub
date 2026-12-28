@@ -39,6 +39,7 @@ class _CreateEditMilestoneSheetState
   final _descriptionController = TextEditingController();
   DateTime? _dueDate;
   bool _markClosed = false;
+  String? _titleError;
 
   @override
   void initState() {
@@ -58,8 +59,6 @@ class _CreateEditMilestoneSheetState
     _descriptionController.dispose();
     super.dispose();
   }
-
-  bool get _canSubmit => _titleController.text.trim().isNotEmpty;
 
   Future<void> _pickDueDate() async {
     final now = DateTime.now();
@@ -85,7 +84,12 @@ class _CreateEditMilestoneSheetState
   }
 
   Future<void> _onSubmit() async {
-    if (!_canSubmit) return;
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      setState(() => _titleError = 'Title is required');
+      return;
+    }
+    setState(() => _titleError = null);
 
     final notifier = ref.read(milestonesProvider(widget.workspaceId).notifier);
     final bool success;
@@ -137,12 +141,13 @@ class _CreateEditMilestoneSheetState
         .watch(milestonesProvider(widget.workspaceId))
         .isSubmitting;
 
+    // Keyboard/safe-area bottom inset is applied by [CustomBottomSheet].
     return Padding(
-      padding: EdgeInsets.only(
-        left: AppSpacing.lg,
-        right: AppSpacing.lg,
-        top: AppSpacing.md,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+      padding: const EdgeInsets.only(
+        left: AppSpacing.sm,
+        right: AppSpacing.sm,
+        top: AppSpacing.xs,
+        bottom: AppSpacing.sm,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -176,8 +181,14 @@ class _CreateEditMilestoneSheetState
           TextField(
             controller: _titleController,
             textInputAction: TextInputAction.next,
-            onChanged: (_) => setState(() {}),
-            decoration: _inputDecoration('e.g. MVP Launch'),
+            onChanged: (_) => setState(() {
+              _titleError = _titleController.text.trim().isEmpty
+                  ? 'Title is required'
+                  : null;
+            }),
+            decoration: _inputDecoration(
+              'e.g. MVP Launch',
+            ).copyWith(errorText: _titleError),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -260,7 +271,7 @@ class _CreateEditMilestoneSheetState
           SizedBox(
             height: 48,
             child: FilledButton(
-              onPressed: !_canSubmit || isSubmitting ? null : _onSubmit,
+              onPressed: isSubmitting ? null : _onSubmit,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primaryContainer,
                 disabledBackgroundColor: AppColors.outlineVariant,

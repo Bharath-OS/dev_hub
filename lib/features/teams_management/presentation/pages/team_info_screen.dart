@@ -2,7 +2,10 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -181,14 +184,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
     return copy;
   }
 
-  String _acronym(String name) {
-    if (name.trim().isEmpty) return 'T';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
-  }
+  String _acronym(String name) => entityInitials(name, fallback: 'T');
 
   Future<void> _startCall(
     CallMediaType mediaType,
@@ -323,6 +319,9 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
         BlocListener<TeamsBloc, TeamsState>(
           listener: (context, state) {
             if (state is TeamDeletedState) {
+              // Single success snackbar here (Workspace Details does not also
+              // toast on TeamDeletedState).
+              showAppSuccessSurvivingPop(context, 'Team deleted successfully');
               // Leave team info, then chat, back to workspace hub.
               context.pop();
               if (context.mounted) context.pop();
@@ -357,7 +356,12 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
               scrolledUnderElevation: 0,
               leading: IconButton(
                 icon: Icon(Icons.close, color: AppColors.headingOf(context)),
-                onPressed: () => context.pop(),
+                onPressed: () => context.popOrGo(
+                  AppRoutePaths.teamChat(
+                    workspaceId: _team.workspaceId,
+                    teamId: _team.id.toString(),
+                  ),
+                ),
               ),
               title: Text(
                 'Team info',
