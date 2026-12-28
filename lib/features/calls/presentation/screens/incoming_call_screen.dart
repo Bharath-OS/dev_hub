@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/calls/domain/call_constants.dart';
 import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
@@ -74,15 +75,16 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     _popOnce();
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          writeFailed
-              ? CallUserMessages.timeoutWriteFailed
-              : CallEndReason.missed.userMessage,
-        ),
-      ),
-    );
+    if (messenger != null) {
+      showAppFeedback(
+        context,
+        writeFailed
+            ? CallUserMessages.timeoutWriteFailed
+            : CallEndReason.missed.userMessage,
+        kind: AppSnackKind.error,
+        messenger: messenger,
+      );
+    }
   }
 
   void _clearOccupation() {
@@ -108,7 +110,14 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     _popOnce();
-    messenger?.showSnackBar(SnackBar(content: Text(reason.userMessage)));
+    if (messenger != null) {
+      showAppFeedback(
+        context,
+        reason.userMessage,
+        kind: AppSnackKind.info,
+        messenger: messenger,
+      );
+    }
   }
 
   Future<void> _dismissForListenError() async {
@@ -120,21 +129,25 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     _popOnce();
-    messenger?.showSnackBar(
-      const SnackBar(content: Text(CallUserMessages.callListenLost)),
-    );
+    if (messenger != null) {
+      showAppFeedback(
+        context,
+        CallUserMessages.callListenLost,
+        kind: AppSnackKind.error,
+        messenger: messenger,
+      );
+    }
   }
 
-  Future<void> _recoverFromRespondFailure() async {
+  Future<void> _recoverFromRespondFailure(Object error) async {
     if (!mounted) return;
     _closing = false;
     await ref.read(callRingtoneServiceProvider).playIncomingRingtone();
     // Keep / restart ringing timeout so the call still times out after failure.
     _armRingTimeout();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text(CallUserMessages.respondFailed)),
-    );
+    debugPrint('Respond failed (hidden raw): $error');
+    showAppError(context, error, message: CallUserMessages.respondFailed);
   }
 
   @override
@@ -240,8 +253,8 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
             response: status,
             localFirebaseUid: widget.localFirebaseUid,
           );
-    } catch (_) {
-      await _recoverFromRespondFailure();
+    } catch (e) {
+      await _recoverFromRespondFailure(e);
       return;
     }
     _clearOccupation();
@@ -261,8 +274,8 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
             response: TeamCallStatus.accepted,
             localFirebaseUid: widget.localFirebaseUid,
           );
-    } catch (_) {
-      await _recoverFromRespondFailure();
+    } catch (e) {
+      await _recoverFromRespondFailure(e);
       return;
     }
     if (!mounted) return;

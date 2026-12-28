@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dev_hub/features/subscription/data/datasource/subscription_callable_datasource.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_checkout_prepare.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_web_js_checkout.dart';
+import 'package:dev_hub/features/subscription/domain/payments_error_messages.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -52,7 +53,7 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
       onError: (message) => _complete(
         RazorpayCheckoutResult(
           outcome: RazorpayCheckoutOutcome.failure,
-          message: message ?? 'Payment failed',
+          message: mapRazorpayGatewayError(rawMessage: message),
         ),
       ),
       onExternal: () => _complete(

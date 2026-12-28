@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
 
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
 import 'package:dev_hub/features/workspace/domain/usecases/workspace_usecases.dart';
 import 'package:equatable/equatable.dart';
@@ -18,7 +19,7 @@ class RepositoryBloc extends Bloc<RepositoryEvent, RepositoryState> {
       emit(RepositoriesLoading());
       final result = await _getRepositoriesUseCase.call(event.orgName);
       result.fold(
-        (failure) => emit(RepositoriesFailure(failure.message)),
+        (failure) => emit(RepositoriesFailure(failureMessage(failure))),
         (repositories) => emit(RepositoriesLoaded(repositories)),
       );
     });

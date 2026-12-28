@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
 import 'package:dev_hub/features/workspace/domain/entity/github_repository_entity.dart';
@@ -293,11 +295,16 @@ class _WorkspaceManagementBottomSheetBodyState
               }
 
               if (state is RepositoriesFailure) {
+                // RepositoryBloc already maps via failureMessage (and product
+                // copy is thrown as ValidationFailure at the datasource).
+                final copy = state.error.trim().isEmpty
+                    ? 'Could not load repositories. Please try again.'
+                    : state.error;
                 return Row(
                   children: [
                     Expanded(
                       child: Text(
-                        state.error,
+                        copy,
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.error,
                         ),
@@ -433,26 +440,24 @@ class _WorkspaceManagementBottomSheetBodyState
           child: BlocConsumer<WorkspaceActionBloc, WorkspaceActionState>(
             listener: (context, state) {
               if (state is WorkspaceCreated) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Workspace created successfully!'),
-                    backgroundColor: AppColors.success,
-                  ),
+                showAppSuccessOnHost(
+                  context,
+                  'Workspace created successfully!',
                 );
                 Navigator.of(context).pop();
               } else if (state is WorkspaceEditedState) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Workspace updated successfully!'),
-                    backgroundColor: AppColors.success,
-                  ),
+                showAppSuccessOnHost(
+                  context,
+                  'Workspace updated successfully!',
                 );
                 Navigator.of(context).pop();
               } else if (state is WorkspaceActionFailure) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(state.error),
-                    backgroundColor: AppColors.error,
+                showAppError(
+                  context,
+                  state.error,
+                  message: failureMessage(
+                    state.error,
+                    fallback: 'Could not save workspace. Please try again.',
                   ),
                 );
               }
@@ -483,12 +488,10 @@ class _WorkspaceManagementBottomSheetBodyState
                                     .trim();
 
                                 if (name.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Please enter a workspace name.',
-                                      ),
-                                    ),
+                                  showAppError(
+                                    context,
+                                    null,
+                                    message: 'Please enter a workspace name.',
                                   );
                                   return;
                                 }
@@ -511,10 +514,10 @@ class _WorkspaceManagementBottomSheetBodyState
                                   if (!hasNameChanged &&
                                       !hasDescriptionChanged &&
                                       !hasNewImage) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('No changes detected'),
-                                      ),
+                                    showAppError(
+                                      context,
+                                      null,
+                                      message: 'No changes detected',
                                     );
                                     return;
                                   }
@@ -531,12 +534,11 @@ class _WorkspaceManagementBottomSheetBodyState
                                     existing: existing,
                                     excludingWorkspaceId: workspace.id,
                                   )) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
+                                    showAppError(
+                                      context,
+                                      null,
+                                      message:
                                           'Another workspace already uses this name.',
-                                        ),
-                                      ),
                                     );
                                     return;
                                   }
@@ -558,12 +560,11 @@ class _WorkspaceManagementBottomSheetBodyState
                                       .state;
 
                                   if (authState is! AuthenticatedState) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
+                                    showAppError(
+                                      context,
+                                      null,
+                                      message:
                                           'Failed to retrieve organization details. Please re-login.',
-                                        ),
-                                      ),
                                     );
                                     return;
                                   }
@@ -575,23 +576,20 @@ class _WorkspaceManagementBottomSheetBodyState
                                       .toString();
 
                                   if (orgId == null || orgLogin == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
+                                    showAppError(
+                                      context,
+                                      null,
+                                      message:
                                           'Failed to retrieve organization details. Please re-login.',
-                                        ),
-                                      ),
                                     );
                                     return;
                                   }
 
                                   if (_selectedRepo == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Please select a repository.',
-                                        ),
-                                      ),
+                                    showAppError(
+                                      context,
+                                      null,
+                                      message: 'Please select a repository.',
                                     );
                                     return;
                                   }
@@ -607,12 +605,11 @@ class _WorkspaceManagementBottomSheetBodyState
                                     name: name,
                                     existing: existing,
                                   )) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
+                                    showAppError(
+                                      context,
+                                      null,
+                                      message:
                                           'A workspace with this name already exists. Choose another name.',
-                                        ),
-                                      ),
                                     );
                                     return;
                                   }

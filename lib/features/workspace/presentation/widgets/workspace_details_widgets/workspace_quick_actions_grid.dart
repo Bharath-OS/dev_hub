@@ -163,16 +163,33 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             final crossAxisCount = width >= 720 ? 3 : 2;
+            final spacing = AppSpacing.sm + 4;
+            final tileWidth =
+                (width - spacing * (crossAxisCount - 1)) / crossAxisCount;
+            // Icon(40) + gaps + label + vertical padding ≈ 100px content.
+            // Derive aspect so tiles never overflow at mid desktop widths
+            // (e.g. 900px) while staying flatter on very wide layouts.
+            const minTileHeight = 104.0;
+            final maxAspect = width < 400
+                ? 1.55
+                : width >= 1280
+                ? 3.2
+                : width >= 960
+                ? 2.8
+                : 1.9;
+            final aspectFromHeight = tileWidth / minTileHeight;
+            final childAspectRatio = aspectFromHeight < maxAspect
+                ? aspectFromHeight
+                : maxAspect;
             return GridView.builder(
               physics: const NeverScrollableScrollPhysics(),
               shrinkWrap: true,
               itemCount: actions.length,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: crossAxisCount,
-                crossAxisSpacing: AppSpacing.sm + 4,
-                mainAxisSpacing: AppSpacing.sm + 4,
-                // Wider tiles on phones so short labels stay readable.
-                childAspectRatio: width < 400 ? 1.55 : 1.45,
+                crossAxisSpacing: spacing,
+                mainAxisSpacing: spacing,
+                childAspectRatio: childAspectRatio,
               ),
               itemBuilder: (context, index) =>
                   _QuickActionTile(item: actions[index]),
@@ -233,10 +250,11 @@ class _QuickActionTile extends StatelessWidget {
             ),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.sm,
-              vertical: AppSpacing.md,
+              vertical: AppSpacing.sm,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
                   width: 40,
@@ -248,7 +266,7 @@ class _QuickActionTile extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Icon(item.icon, size: 20, color: item.iconColor),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   item.label,
                   style: AppTextStyles.captionSmall.copyWith(

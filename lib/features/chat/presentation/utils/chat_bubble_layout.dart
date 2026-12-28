@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 class ChatBubbleLayout {
   ChatBubbleLayout._();
 
-  static const double _phoneFraction = 0.82;
+  /// Phone bubbles stay within ~75% so long URLs / images cannot clip the
+  /// conversation viewport while scrolling.
+  static const double _phoneFraction = 0.75;
   static const double _tabletMax = 420;
   static const double _desktopMax = 480;
   static const double _tabletBreakpoint = 768;

@@ -1,7 +1,9 @@
+import 'package:dev_hub/core/platform/is_web_platform.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_actions.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,13 +36,16 @@ void main() {
     var mute = 0;
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: ChatAppBar(
-            team: _team(),
-            onCallTap: () => voice++,
-            onVideoTap: () => video++,
-            onToggleChatMute: () => mute++,
+      ProviderScope(
+        overrides: [isWebPlatformProvider.overrideWithValue(false)],
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: ChatAppBar(
+              team: _team(),
+              onCallTap: () => voice++,
+              onVideoTap: () => video++,
+              onToggleChatMute: () => mute++,
+            ),
           ),
         ),
       ),
@@ -50,7 +55,6 @@ void main() {
     expect(find.byKey(TeamCallEntryActions.videoKey), findsOneWidget);
     expect(find.byTooltip(TeamCallEntryActions.voiceTooltip), findsOneWidget);
     expect(find.byTooltip(TeamCallEntryActions.videoTooltip), findsOneWidget);
-    // Mute is labeled in the overflow menu to keep the toolbar narrow.
     expect(find.byKey(TeamNotificationsEntryButton.entryKey), findsNothing);
 
     await tester.tap(find.byKey(TeamCallEntryActions.voiceKey));

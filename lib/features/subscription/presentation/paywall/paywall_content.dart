@@ -83,9 +83,11 @@ class PaywallContent extends StatelessWidget {
     final theme = Theme.of(context);
     final selected = _selected;
     final savings = _yearlySavingsPercent();
-    final ctaPrice = selected == null
-        ? '…'
-        : '${SubscriptionPriceFormatter.formatInrFromPaise(selected.amountPaise)}${SubscriptionPriceFormatter.periodSuffix(selected.period)}';
+    final ctaPrice = SubscriptionPriceFormatter.ctaPriceLabel(
+      amountPaise: selected?.amountPaise,
+      period: selected?.period,
+    );
+    final loadingPlans = phase == PaywallUiPhase.loadingPlans;
     final busy =
         phase == PaywallUiPhase.paying ||
         phase == PaywallUiPhase.verifying ||
@@ -269,19 +271,51 @@ class PaywallContent extends StatelessWidget {
                     child: LinearProgressIndicator(minHeight: 3),
                   ),
                 FilledButton(
+                  key: const Key('paywall-subscribe-cta'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primaryContainer,
+                    foregroundColor: AppColors.white,
+                    disabledBackgroundColor: AppColors.primaryContainer
+                        .withValues(alpha: 0.72),
+                    disabledForegroundColor: AppColors.white,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
                   onPressed: _alreadyPro
                       ? onClose
-                      : (busy || selected == null ? null : onSubscribe),
+                      : (busy || loadingPlans || selected == null
+                            ? null
+                            : onSubscribe),
                   child: busy
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Subscribe for $ctaPrice',
+                              style: AppTextStyles.button.copyWith(
+                                color: AppColors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         )
                       : Text(
                           phase == PaywallUiPhase.success || _alreadyPro
                               ? 'Done'
                               : 'Subscribe for $ctaPrice',
+                          style: AppTextStyles.button.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                 ),
                 if (phase == PaywallUiPhase.error && onRetryVerify != null)

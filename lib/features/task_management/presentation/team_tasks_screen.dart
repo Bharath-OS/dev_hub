@@ -1,13 +1,18 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
@@ -26,7 +31,6 @@ import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -162,18 +166,13 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       final doneMessage = TaskStatusWorkflow.isFinished(target)
           ? '$label — task finished'
           : label;
-      CustomSnackBar.show(
-        context: context,
-        message: doneMessage,
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: doneMessage);
     } else {
-      final error =
-          ref.read(tasksProvider(_tasksKey)).error ?? 'Failed to update status';
-      CustomSnackBar.show(
-        context: context,
-        message: error,
-        color: AppColors.error,
+      final error = ref.read(tasksProvider(_tasksKey)).error;
+      showAppError(
+        context,
+        error,
+        fallback: 'Could not update task status. Please try again.',
       );
     }
   }
@@ -182,8 +181,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description:
-          'This will close the GitHub issue as not planned and remove it from DevHub. Continue?',
+      description: taskDeleteDialogDescription(task),
     );
     if (confirmed != true || !mounted) return;
 
@@ -205,18 +203,18 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
     if (!mounted) return;
 
     if (success) {
-      CustomSnackBar.show(
+      CustomSnackBar.showSuccess(
         context: context,
-        message: 'Issue closed as not planned and removed from DevHub',
-        color: AppColors.success,
+        message: task.hasGitHubIssue
+            ? 'Issue closed as not planned and removed from DevHub'
+            : 'Task removed from DevHub',
       );
     } else {
-      final error =
-          ref.read(tasksProvider(_tasksKey)).error ?? 'Failed to delete task';
-      CustomSnackBar.show(
-        context: context,
-        message: error,
-        color: AppColors.error,
+      final error = ref.read(tasksProvider(_tasksKey)).error;
+      showAppError(
+        context,
+        error,
+        fallback: 'Could not delete task. Please try again.',
       );
     }
   }
@@ -248,7 +246,12 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
-          onPressed: () => context.pop(),
+          onPressed: () => context.popOrGo(
+            AppRoutePaths.teamChat(
+              workspaceId: widget.team.workspaceId,
+              teamId: widget.team.id.toString(),
+            ),
+          ),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,7 +413,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Text(
-              tasksState.error!,
+              failureMessage(
+                tasksState.error,
+                fallback: 'Could not load tasks. Please try again.',
+              ),
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(color: AppColors.error),
             ),
@@ -461,10 +467,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                   );
                 },
                 onOverdueEmpty: () {
-                  CustomSnackBar.show(
+                  CustomSnackBar.showInfo(
                     context: context,
                     message: 'No overdue tasks',
-                    color: AppColors.info,
                   );
                 },
               ),
@@ -487,11 +492,11 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.sm,
         AppSpacing.md,
-        100,
+        fabListBottomPadding(context, hasFab: _canCreateTask),
       ),
       itemCount: listFiltered.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),

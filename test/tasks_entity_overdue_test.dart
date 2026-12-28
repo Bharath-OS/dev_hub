@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/calendar_date.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,8 +48,14 @@ void main() {
       );
     });
 
+    test('In Progress due yesterday is overdue', () {
+      expect(
+        _task(status: TaskStatus.inProgress, dueDate: yesterday).isOverdue,
+        isTrue,
+      );
+    });
+
     test('compares UTC-stored due dates on the local calendar day', () {
-      // Midnight local yesterday encoded as UTC must still count as overdue.
       final localYesterday = yesterday;
       final asUtc = DateTime.utc(
         localYesterday.year,
@@ -56,6 +63,27 @@ void main() {
         localYesterday.day,
       );
       expect(_task(dueDate: asUtc).isOverdue, isTrue);
+    });
+
+    test('IST after midnight: due Dec 27 viewed Dec 28 01:15 is overdue', () {
+      final due = CalendarDate.tryParse('2026-12-27')!;
+      final viewed = DateTime(2026, 12, 28, 1, 15);
+      expect(
+        _task(status: TaskStatus.inProgress, dueDate: due).isOverdueAt(viewed),
+        isTrue,
+      );
+    });
+
+    test('UTC midnight for Dec 27 is still overdue on Dec 28 local', () {
+      final dueUtc = DateTime.utc(2026, 12, 27);
+      final viewed = DateTime(2026, 12, 28, 1, 15);
+      expect(_task(dueDate: dueUtc).isOverdueAt(viewed), isTrue);
+    });
+
+    test('due today at 01:15 local is not overdue', () {
+      final due = DateTime(2026, 12, 28);
+      final viewed = DateTime(2026, 12, 28, 1, 15);
+      expect(_task(dueDate: due).isOverdueAt(viewed), isFalse);
     });
   });
 }

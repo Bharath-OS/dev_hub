@@ -148,10 +148,11 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         } catch (e) {
           debugPrint('Post-cancel leave failed (hidden raw): $e');
           if (messenger != null) {
-            showAppFeedbackOnMessenger(
-              messenger,
+            showAppFeedback(
+              context,
               CallUserMessages.leaveFailed,
               kind: AppSnackKind.error,
+              messenger: messenger,
             );
           } else if (mounted) {
             showAppError(
@@ -210,15 +211,26 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     _clearOccupation();
     if (!mounted) return;
     _popCallRoute();
-    messenger?.showSnackBar(
-      const SnackBar(content: Text(CallUserMessages.callListenLost)),
-    );
+    if (messenger != null) {
+      showAppFeedback(
+        context,
+        CallUserMessages.callListenLost,
+        kind: AppSnackKind.error,
+        messenger: messenger,
+      );
+    }
     try {
       await controller.end();
-    } catch (_) {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text(CallUserMessages.leaveFailed)),
-      );
+    } catch (e) {
+      debugPrint('Listen-lost leave failed (hidden raw): $e');
+      if (messenger != null) {
+        showAppFeedback(
+          context,
+          CallUserMessages.leaveFailed,
+          kind: AppSnackKind.error,
+          messenger: messenger,
+        );
+      }
     }
   }
 
@@ -241,15 +253,26 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     // Pop first so the UI always closes even if teardown awaits hang.
     _popCallRoute();
     if (messenger != null) {
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      showAppFeedback(
+        context,
+        message,
+        kind: AppSnackKind.info,
+        messenger: messenger,
+      );
     }
 
     try {
       await controller.end();
-    } catch (_) {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text(CallUserMessages.leaveFailed)),
-      );
+    } catch (e) {
+      debugPrint('Remote-end leave failed (hidden raw): $e');
+      if (messenger != null) {
+        showAppFeedback(
+          context,
+          CallUserMessages.leaveFailed,
+          kind: AppSnackKind.error,
+          messenger: messenger,
+        );
+      }
     }
     try {
       await repo.endCall(
@@ -257,10 +280,16 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         terminalStatus: reason.terminalStatus,
         durationSeconds: duration > 0 ? duration : null,
       );
-    } catch (_) {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text(CallUserMessages.respondFailed)),
-      );
+    } catch (e) {
+      debugPrint('Remote-end write failed (hidden raw): $e');
+      if (messenger != null) {
+        showAppFeedback(
+          context,
+          CallUserMessages.respondFailed,
+          kind: AppSnackKind.error,
+          messenger: messenger,
+        );
+      }
     }
   }
 
@@ -517,10 +546,11 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     } catch (e) {
       debugPrint('End leave failed (hidden raw): $e');
       if (messenger != null) {
-        showAppFeedbackOnMessenger(
-          messenger,
+        showAppFeedback(
+          context,
           CallUserMessages.leaveFailed,
           kind: AppSnackKind.error,
+          messenger: messenger,
         );
       }
     }
@@ -533,10 +563,11 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     } catch (e) {
       debugPrint('End call write failed (hidden raw): $e');
       if (messenger != null) {
-        showAppFeedbackOnMessenger(
-          messenger,
+        showAppFeedback(
+          context,
           CallUserMessages.respondFailed,
           kind: AppSnackKind.error,
+          messenger: messenger,
         );
       }
     }

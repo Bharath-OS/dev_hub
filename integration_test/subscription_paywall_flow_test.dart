@@ -14,6 +14,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +26,8 @@ class _MockAuthBloc extends Mock implements AuthBloc {}
 class _MockVerifyRepo extends Mock implements SubscriptionVerifyRepository {}
 
 void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
   testWidgets('paywall yearly checkout pending then active', (tester) async {
     SharedPreferences.setMockInitialValues({
       'razorpay_customer_contact': '+919876543210',

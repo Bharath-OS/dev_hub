@@ -311,12 +311,11 @@ class _OrganizationMembersSheetContentState
           );
         });
       }
-      CustomSnackBar.show(
+      CustomSnackBar.showSuccess(
         context: context,
         message: state.pendingInvitation
             ? 'Invitation for @${state.removedUsername} was cancelled.'
             : '@${state.removedUsername} was removed from ${state.orgName}.',
-        color: AppColors.success,
       );
     } else if (state is OrgMemberRemoveFailure) {
       CustomSnackBar.show(
@@ -642,16 +641,21 @@ class _InviteOrganizationMemberDialogState
       listener: (context, state) {
         if (!mounted) return;
         if (state is OrgMembersInviteSuccess) {
-          CustomSnackBar.show(
-            context: context,
-            message: state.failureCount == 0
-                ? 'Organization invitation sent to ${state.successCount} member(s).'
-                : '${state.successCount} invitation(s) sent, '
-                      '${state.failureCount} failed.',
-            color: state.failureCount == 0
-                ? AppColors.success
-                : AppColors.error,
-          );
+          if (state.failureCount == 0) {
+            CustomSnackBar.showSuccess(
+              context: context,
+              message:
+                  'Organization invitation sent to ${state.successCount} member(s).',
+            );
+          } else {
+            CustomSnackBar.show(
+              context: context,
+              message:
+                  '${state.successCount} invitation(s) sent, '
+                  '${state.failureCount} failed.',
+              color: AppColors.error,
+            );
+          }
           // Hand the invited users back so the members sheet can show them as
           // pending, then close. Failed invitees are simply left out.
           Navigator.pop(context);

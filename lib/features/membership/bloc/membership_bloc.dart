@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
 import 'package:dev_hub/features/membership/domain/usecases/add_repo_collaborator_usecase.dart';
 import 'package:dev_hub/features/membership/domain/usecases/ensure_local_team_member_usecase.dart';
@@ -150,7 +151,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
       ),
     );
     result.fold(
-      (failure) => emit(TeamMemberActionFailure(failure.message)),
+      (failure) => emit(TeamMemberActionFailure(failureMessage(failure))),
       (_) => emit(
         TeamMemberActionSuccess('@${event.username} removed from the team.'),
       ),
@@ -176,7 +177,7 @@ class MembershipBloc extends Bloc<MembershipEvent, MembershipState> {
       ),
     );
     result.fold(
-      (failure) => emit(TeamMemberActionFailure(failure.message)),
+      (failure) => emit(TeamMemberActionFailure(failureMessage(failure))),
       (_) => emit(
         TeamMemberActionSuccess(
           '@${event.username} is now ${event.role.label}.',

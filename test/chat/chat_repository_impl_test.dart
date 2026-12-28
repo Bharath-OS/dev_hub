@@ -5,8 +5,16 @@ import 'package:dev_hub/features/chat/params/chat_params.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeDatasource implements ChatFirestoreDatasource {
+  bool? lastIsRetry;
+
   @override
-  Future<MessageModel> sendTextMessage(MessageModel model) async => model;
+  Future<MessageModel> sendTextMessage(
+    MessageModel model, {
+    bool isRetry = false,
+  }) async {
+    lastIsRetry = isRetry;
+    return model;
+  }
 
   @override
   Stream<List<MessageModel>> watchMessages({
@@ -64,6 +72,38 @@ void main() {
       (_) => fail('expected right'),
       (entity) => expect(entity.text, 'hello team'),
     );
+  });
+
+  test('passes isRetry through to datasource', () async {
+    final ds = _FakeDatasource();
+    final repo = ChatRepositoryImpl(remoteDatasource: ds);
+
+    await repo.sendTextMessage(
+      const SendTextMessageParams(
+        workspaceId: 'w1',
+        teamId: 't1',
+        senderId: 'u1',
+        senderName: 'Alex',
+        text: 'retry me',
+        messageId: 'm-retry',
+        isRetry: true,
+      ),
+    );
+
+    expect(ds.lastIsRetry, isTrue);
+
+    await repo.sendTextMessage(
+      const SendTextMessageParams(
+        workspaceId: 'w1',
+        teamId: 't1',
+        senderId: 'u1',
+        senderName: 'Alex',
+        text: 'first send',
+        messageId: 'm-first',
+      ),
+    );
+
+    expect(ds.lastIsRetry, isFalse);
   });
 
   test('rejects media without url', () async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/combine_latest_lists.dart';
@@ -141,7 +142,7 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     final ref = call.id.isEmpty
         ? _col(call.workspaceId, call.teamId).doc()
         : _col(call.workspaceId, call.teamId).doc(call.id);
-    await ref.set(call.toFirestore());
+    await withWriteTimeout(() => ref.set(call.toFirestore()));
     return ref.id;
   }
 
@@ -152,7 +153,9 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     required String callId,
     required Map<String, dynamic> fields,
   }) async {
-    await _doc(workspaceId, teamId, callId).update(fields);
+    await withWriteTimeout(
+      () => _doc(workspaceId, teamId, callId).update(fields),
+    );
   }
 
   @override
@@ -163,22 +166,24 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     required Map<String, dynamic> fields,
   }) async {
     final ref = _doc(workspaceId, teamId, callId);
-    return _firestore.runTransaction((txn) async {
-      final snap = await txn.get(ref);
-      if (!snap.exists) return false;
-      final status = TeamCallStatusX.fromFirestore(
-        (snap.data()?['status'] as String?),
-      );
-      if (status.isTerminal) return false;
-      // Missed timeout may only transition ringing → missed (never overwrite
-      // accepted / in-progress).
-      final nextStatus = fields['status'];
-      if (nextStatus == TeamCallStatus.missed.firestoreValue &&
-          status != TeamCallStatus.ringing) {
-        return false;
-      }
-      txn.update(ref, fields);
-      return true;
+    return withWriteTimeout(() async {
+      return _firestore.runTransaction((txn) async {
+        final snap = await txn.get(ref);
+        if (!snap.exists) return false;
+        final status = TeamCallStatusX.fromFirestore(
+          (snap.data()?['status'] as String?),
+        );
+        if (status.isTerminal) return false;
+        // Missed timeout may only transition ringing → missed (never overwrite
+        // accepted / in-progress).
+        final nextStatus = fields['status'];
+        if (nextStatus == TeamCallStatus.missed.firestoreValue &&
+            status != TeamCallStatus.ringing) {
+          return false;
+        }
+        txn.update(ref, fields);
+        return true;
+      });
     });
   }
 

@@ -6,6 +6,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
+import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/calls/domain/call_constants.dart';
 import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
@@ -21,7 +22,6 @@ import 'package:dev_hub/features/calls/presentation/widgets/call_layout_widgets.
         CallParticipantAvatar,
         CallScreenBody;
 import 'package:dev_hub/features/calls/presentation/widgets/call_timeout_dialog.dart';
-import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -154,9 +154,14 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     if (!mounted) return;
     if (writeFailed) {
       _popOnce();
-      messenger?.showSnackBar(
-        const SnackBar(content: Text(CallUserMessages.timeoutWriteFailed)),
-      );
+      if (messenger != null) {
+        showAppFeedback(
+          context,
+          CallUserMessages.timeoutWriteFailed,
+          kind: AppSnackKind.error,
+          messenger: messenger,
+        );
+      }
       return;
     }
     final message = widget.call.isGroupCall
@@ -229,7 +234,14 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       final message = call.isGroupCall && reason == CallEndReason.remoteDeclined
           ? 'No one joined the call'
           : reason.userMessage;
-      messenger?.showSnackBar(SnackBar(content: Text(message)));
+      if (messenger != null) {
+        showAppFeedback(
+          context,
+          message,
+          kind: AppSnackKind.info,
+          messenger: messenger,
+        );
+      }
     });
 
     final statusLabel = callAsync.when(
@@ -368,9 +380,14 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     _popOnce();
-    messenger?.showSnackBar(
-      const SnackBar(content: Text(CallUserMessages.callListenLost)),
-    );
+    if (messenger != null) {
+      showAppFeedback(
+        context,
+        CallUserMessages.callListenLost,
+        kind: AppSnackKind.error,
+        messenger: messenger,
+      );
+    }
   }
 
   Future<void> _cancelCall() async {
@@ -386,10 +403,11 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
       debugPrint('Outgoing cancel write failed (hidden raw): $e');
       _clearOccupation();
       if (messenger != null) {
-        showAppFeedbackOnMessenger(
-          messenger,
+        showAppFeedback(
+          context,
           CallUserMessages.cancelFailed,
           kind: AppSnackKind.error,
+          messenger: messenger,
         );
       } else if (mounted) {
         showAppError(context, e, message: CallUserMessages.cancelFailed);

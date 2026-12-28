@@ -4,6 +4,8 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/safe_launch_url.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
@@ -33,7 +35,6 @@ import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -102,23 +103,26 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
     if (auth is! AuthenticatedState) return;
     final nextMuted = !_chatMuted;
     final repo = ref.read(notificationPreferencesRepositoryProvider);
-    await repo.setTeamChatMuted(
-      userId: auth.user.id,
-      workspaceId: widget.team.workspaceId,
-      teamId: widget.team.id.toString(),
-      muted: nextMuted,
-    );
-    if (!mounted) return;
-    setState(() => _chatMuted = nextMuted);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          nextMuted
-              ? 'Chat notifications muted for this team'
-              : 'Chat notifications unmuted for this team',
-        ),
-      ),
-    );
+    try {
+      await repo.setTeamChatMuted(
+        userId: auth.user.id,
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        muted: nextMuted,
+      );
+      if (!mounted) return;
+      setState(() => _chatMuted = nextMuted);
+      showAppSuccess(
+        context,
+        nextMuted
+            ? 'Chat notifications muted for this team'
+            : 'Chat notifications unmuted for this team',
+      );
+    } catch (e) {
+      if (mounted) {
+        showAppError(context, e, message: 'Could not update chat mute');
+      }
+    }
   }
 
   void _ensureSelfInTeam(List<MemberEntity> members) {
@@ -262,9 +266,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
   void _handleMediaState(BuildContext context, MediaState state) {
     if (state is MediaFailure) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(state.message)));
+      showAppError(context, state.message);
     } else if (state is MediaUploaded &&
         state.workspaceId == widget.team.workspaceId &&
         state.teamId == widget.team.id.toString()) {
@@ -392,9 +394,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   }
 
   Future<void> _openExternalUrl(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await safeLaunchUrl(context, url);
   }
 
   /// Prefer live Members stream; fall back to denormalized [TeamEntity.memberCount].

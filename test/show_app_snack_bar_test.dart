@@ -30,6 +30,49 @@ void main() {
     expect(snack.backgroundColor, AppColors.error);
   });
 
+  testWidgets(
+    'showAppError preserves curated AuthFailure; raw string becomes generic',
+    (tester) async {
+      const curated =
+          'GitHub sign-in was cancelled. Tap Continue with GitHub to try again.';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return Column(
+                  children: [
+                    TextButton(
+                      onPressed: () => showAppError(
+                        context,
+                        AuthFailure(curated),
+                      ),
+                      child: const Text('auth'),
+                    ),
+                    TextButton(
+                      onPressed: () => showAppError(context, curated),
+                      child: const Text('raw-string'),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('auth'));
+      await tester.pump();
+      expect(find.text(curated), findsOneWidget);
+
+      await tester.tap(find.text('raw-string'));
+      await tester.pump();
+      expect(find.text(curated), findsNothing);
+      expect(find.textContaining('Something went wrong'), findsOneWidget);
+    },
+  );
+
   testWidgets('showAppSuccess uses success colors', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -51,7 +94,7 @@ void main() {
 
     expect(find.text('Saved'), findsOneWidget);
     final snack = tester.widget<SnackBar>(find.byType(SnackBar));
-    expect(snack.backgroundColor, AppColors.onSuccessContainer);
+    expect(snack.backgroundColor, AppColors.snackbarSuccess);
   });
 
   testWidgets('showAppError prefers explicit message over raw error', (

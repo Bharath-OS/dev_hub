@@ -1,9 +1,14 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
@@ -184,14 +189,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
     context.openTeamChat(team: team, workspace: workspace);
   }
 
-  String _teamAcronym(String name) {
-    if (name.trim().isEmpty) return 'T';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
-  }
+  String _teamAcronym(String name) => entityInitials(name, fallback: 'T');
 
   @override
   Widget build(BuildContext context) {
@@ -204,59 +202,33 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
             } else if (actionState is WorkspaceDeletedState) {
               if (_isDeleting) {
                 _isDeleting = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Workspace deleted successfully'),
-                    backgroundColor: AppColors.success,
-                  ),
-                );
+                showAppSuccess(context, 'Workspace deleted successfully');
                 Navigator.of(context).pop();
+              }
+            } else if (actionState is LeftFromTheWorkspaceState) {
+              // Avoid duplicate snacks when leave was started from info/list.
+              if (ModalRoute.of(context)?.isCurrent ?? false) {
+                showAppSuccess(context, 'Left workspace');
+                context.goHome();
               }
             } else if (actionState is WorkspaceActionFailure) {
               if (_isDeleting) {
                 _isDeleting = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(actionState.error),
-                    backgroundColor: AppColors.error,
-                  ),
-                );
+                showAppError(context, actionState.error);
+              } else if (ModalRoute.of(context)?.isCurrent ?? false) {
+                showAppError(context, actionState.error);
               }
             }
           },
         ),
         BlocListener<TeamsBloc, TeamsState>(
           listener: (context, teamsState) {
-            if (teamsState is TeamCreatedState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    '${teamsState.team.name} Team created successfully',
-                  ),
-                  backgroundColor: AppColors.success,
-                ),
-              );
-            } else if (teamsState is TeamUpdatedState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Team updated successfully'),
-                  backgroundColor: AppColors.success,
-                ),
-              );
-            } else if (teamsState is TeamDeletedState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Team deleted successfully'),
-                  backgroundColor: AppColors.success,
-                ),
-              );
-            } else if (teamsState is TeamFailure) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(teamsState.message),
-                  backgroundColor: AppColors.error,
-                ),
-              );
+            // Create/update success is shown by TeamManagementBottomSheet via
+            // showAppSuccessOnHost — do not duplicate here.
+            // Team info shows the single team-deleted success snackbar.
+            if (teamsState is TeamFailure) {
+              // TeamsBloc already maps via failureMessage — preserve copy.
+              showAppError(context, null, message: teamsState.message);
             }
           },
         ),
@@ -276,7 +248,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
               appBar: AppBar(
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () =>
+                      context.popOrGo(AppRoutePaths.homeWorkspaces),
                 ),
                 title: const Text('Workspace'),
               ),
@@ -285,7 +258,10 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                 iconColor: AppColors.error,
                 iconBg: AppColors.errorContainer,
                 title: 'Couldn’t load workspace',
-                message: state.error,
+                message: failureMessage(
+                  state.error,
+                  fallback: 'Could not load workspace. Please try again.',
+                ),
               ),
             );
           }
@@ -301,7 +277,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                 appBar: AppBar(
                   leading: IconButton(
                     icon: const Icon(Icons.arrow_back_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () =>
+                        context.popOrGo(AppRoutePaths.homeWorkspaces),
                   ),
                   title: const Text('Workspace'),
                 ),
@@ -603,7 +580,11 @@ class _WorkspaceTeamsTab extends StatelessWidget {
               ),
             ),
           ),
-        SliverToBoxAdapter(child: SizedBox(height: canCreateTeam ? 88 : 32)),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: fabListBottomPadding(context, hasFab: canCreateTeam),
+          ),
+        ),
       ],
     );
   }

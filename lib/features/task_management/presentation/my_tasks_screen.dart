@@ -5,8 +5,11 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
@@ -159,11 +162,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       team = _teamFor(task);
     }
     if (team == null) {
-      CustomSnackBar.show(
+      CustomSnackBar.showInfo(
         context: context,
         message:
             "This task's workspace or team was deleted and can no longer be opened.",
-        color: AppColors.info,
       );
       return;
     }
@@ -171,9 +173,22 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     await _reload();
   }
 
-  void _openEdit(TasksEntity task) {
-    final team = _teamFor(task);
-    if (team == null) return;
+  Future<void> _openEdit(TasksEntity task) async {
+    var team = _teamFor(task);
+    if (team == null) {
+      await _warmTeamCache();
+      if (!mounted) return;
+      team = _teamFor(task);
+    }
+    if (team == null) {
+      showAppError(
+        context,
+        null,
+        message:
+            "This task's workspace or team was deleted and can no longer be edited.",
+      );
+      return;
+    }
     CustomBottomSheet.show(
       context: context,
       child: CreateTaskBottomSheet(team: team, task: task),
@@ -181,9 +196,22 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   }
 
   Future<void> _transitionTask(TasksEntity task, TaskStatus target) async {
-    final team = _teamFor(task);
+    var team = _teamFor(task);
     final username = _githubUsername;
-    if (team == null || username == null) return;
+    if (team == null) {
+      await _warmTeamCache();
+      if (!mounted) return;
+      team = _teamFor(task);
+    }
+    if (team == null || username == null) {
+      showAppError(
+        context,
+        null,
+        message:
+            "This task's workspace or team was deleted and can no longer be updated.",
+      );
+      return;
+    }
     final key = teamTasksKey(
       workspaceId: team.workspaceId,
       teamId: team.id.toString(),
@@ -209,30 +237,38 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         );
     if (!mounted) return;
     if (success) {
-      CustomSnackBar.show(
-        context: context,
-        message: label,
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: label);
       await _reload();
     } else {
-      CustomSnackBar.show(
-        context: context,
-        message: ref.read(tasksProvider(key)).error ?? 'Failed',
-        color: AppColors.error,
+      showAppError(
+        context,
+        ref.read(tasksProvider(key)).error,
+        fallback: 'Could not update the task. Please try again.',
       );
     }
   }
 
   Future<void> _delete(TasksEntity task) async {
-    final team = _teamFor(task);
+    var team = _teamFor(task);
     final username = _githubUsername;
-    if (team == null || username == null) return;
+    if (team == null) {
+      await _warmTeamCache();
+      if (!mounted) return;
+      team = _teamFor(task);
+    }
+    if (team == null || username == null) {
+      showAppError(
+        context,
+        null,
+        message:
+            "This task's workspace or team was deleted and can no longer be deleted.",
+      );
+      return;
+    }
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
-      description:
-          'This will close the GitHub issue as not planned and remove it from DevHub. Continue?',
+      description: taskDeleteDialogDescription(task),
     );
     if (confirmed != true || !mounted) return;
     final key = teamTasksKey(
@@ -257,17 +293,13 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         );
     if (!mounted) return;
     if (success) {
-      CustomSnackBar.show(
-        context: context,
-        message: 'Task deleted',
-        color: AppColors.success,
-      );
+      CustomSnackBar.showSuccess(context: context, message: 'Task deleted');
       await _reload();
     } else {
-      CustomSnackBar.show(
-        context: context,
-        message: ref.read(tasksProvider(key)).error ?? 'Failed to delete',
-        color: AppColors.error,
+      showAppError(
+        context,
+        ref.read(tasksProvider(key)).error,
+        fallback: 'Could not delete the task. Please try again.',
       );
     }
   }
@@ -420,7 +452,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Text(
-              state.error!,
+              failureMessage(
+                state.error,
+                fallback: 'Could not load your tasks. Please try again.',
+              ),
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(color: AppColors.error),
             ),
@@ -486,17 +521,12 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                 onOpen: _openDetail,
                 onMove: _transitionTask,
                 onRejected: (message) {
-                  CustomSnackBar.show(
-                    context: context,
-                    message: message,
-                    color: AppColors.error,
-                  );
+                  showAppError(context, message);
                 },
                 onOverdueEmpty: () {
-                  CustomSnackBar.show(
+                  CustomSnackBar.showInfo(
                     context: context,
                     message: 'No overdue tasks',
-                    color: AppColors.info,
                   );
                 },
               ),

@@ -6,6 +6,7 @@ import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_validation.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
+import 'package:dev_hub/features/stakeholders/presentation/stakeholder_mutation_errors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,6 +37,7 @@ class _InviteStakeholdersSheetState
   final _focusNode = FocusNode();
   final List<String> _emails = [];
   bool _submitting = false;
+  String? _fieldError;
 
   @override
   void dispose() {
@@ -44,39 +46,51 @@ class _InviteStakeholdersSheetState
     super.dispose();
   }
 
+  void _clearFieldError() {
+    if (_fieldError != null) {
+      setState(() => _fieldError = null);
+    }
+  }
+
+  void _setFieldError(String message) {
+    setState(() => _fieldError = message);
+  }
+
   void _commitInput() {
     final raw = _inputController.text.trim();
     if (raw.isEmpty) return;
 
     final tokens = StakeholderEmail.parseTokens(raw);
+    final invalid = tokens.where((e) => !StakeholderEmail.isValid(e)).toList();
+    if (invalid.isNotEmpty) {
+      _setFieldError('Invalid email(s): ${invalid.join(', ')}');
+      return;
+    }
+
     final merged = StakeholderEmail.dedupeAndNormalize([..._emails, ...tokens]);
 
     setState(() {
+      _fieldError = null;
       _emails
         ..clear()
         ..addAll(merged);
-      _inputController.clear();
     });
+    _inputController.clear();
   }
 
   void _removeEmail(String email) {
     setState(() {
       _emails.remove(email);
+      _fieldError = null;
     });
-  }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppColors.error),
-    );
   }
 
   Future<void> _sendInvites() async {
     _commitInput();
+    if (_fieldError != null) return;
+
     if (_emails.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Add at least one email')));
+      _setFieldError('Add at least one email');
       return;
     }
 
@@ -101,19 +115,21 @@ class _InviteStakeholdersSheetState
       if (mounted) Navigator.of(context).pop(true);
     } on InvalidStakeholderEmailsException catch (e) {
       if (mounted) {
-        _showError('Invalid email(s): ${e.invalidEmails.join(', ')}');
+        _setFieldError('Invalid email(s): ${e.invalidEmails.join(', ')}');
       }
     } on StakeholderSelfInviteException catch (_) {
       if (mounted) {
-        _showError('You cannot invite your own email address.');
+        _setFieldError('You cannot invite your own email address.');
       }
-    } on DuplicateStakeholderEmailsException catch (e) {
+    } on DuplicateStakeholderEmailsException catch (_) {
       if (mounted) {
-        _showError('Already invited: ${e.duplicateEmails.join(', ')}');
+        _setFieldError('Already invited');
       }
     } catch (e) {
       if (mounted) {
-        _showError('Could not send invites: $e');
+        _setFieldError(
+          friendlyStakeholderMutationError(e, action: 'send invites'),
+        );
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -122,6 +138,9 @@ class _InviteStakeholdersSheetState
 
   @override
   Widget build(BuildContext context) {
+    // Keep the stakeholders stream warm so send can read duplicates reliably.
+    ref.watch(workspaceStakeholdersProvider(widget.workspaceId));
+
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -174,7 +193,10 @@ class _InviteStakeholdersSheetState
                 ),
                 isDense: true,
                 border: const OutlineInputBorder(),
+                errorText: _fieldError,
+                errorMaxLines: 3,
               ),
+              onChanged: (_) => _clearFieldError(),
               onSubmitted: (_) => _commitInput(),
               onEditingComplete: _commitInput,
             ),

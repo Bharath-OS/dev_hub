@@ -32,5 +32,25 @@ void main() {
         isTrue,
       );
     });
+
+    test('bypasses cooldown when prior delivery failed', () {
+      final last = now.subtract(const Duration(minutes: 1));
+      expect(
+        StakeholderResendPolicy.canResend(
+          lastNotifiedAt: last,
+          now: now,
+          deliveryFailed: true,
+        ),
+        isTrue,
+      );
+      expect(
+        StakeholderResendPolicy.timeUntilResend(
+          lastNotifiedAt: last,
+          now: now,
+          deliveryFailed: true,
+        ),
+        isNull,
+      );
+    });
   });
 }

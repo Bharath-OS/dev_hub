@@ -208,8 +208,10 @@ void main() {
     await tester.pump();
 
     expect(chatRepository.textSendAttempts, 1);
-    expect((chatBloc.state as ChatLoaded).sendError, 'Network error');
-    expect(find.text('Network error'), findsOneWidget);
+    final sendError = (chatBloc.state as ChatLoaded).sendError;
+    expect(sendError, isNotNull);
+    expect(sendError!.toLowerCase(), contains('offline'));
+    expect(find.text(sendError), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     expect(find.text('retry me'), findsNothing);
@@ -222,7 +224,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('retry me'), findsOneWidget);
-    expect(find.text('Network error'), findsNothing);
+    expect(find.text(sendError), findsNothing);
     expect(chatRepository.textSendAttempts, 2);
   });
 }

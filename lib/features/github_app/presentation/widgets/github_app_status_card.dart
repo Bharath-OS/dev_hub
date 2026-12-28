@@ -1,13 +1,15 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/safe_launch_url.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
+import 'package:dev_hub/features/github_app/data/datasource/github_app_callable_errors.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/shared/presentation/widgets/primary_button.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class GitHubAppStatusCard extends ConsumerWidget {
   final String workspaceId;
@@ -82,58 +84,82 @@ class GitHubAppStatusCard extends ConsumerWidget {
     if (!context.mounted) return;
     if (url == null || url.isEmpty) {
       final error = ref.read(githubAppActionsProvider).error;
-      final message = error is String
-          ? error
-          : (error?.toString() ??
-                'Could not start GitHub App setup. Only workspace admins can connect it.');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
-      return;
-    }
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(
-        uri,
-        mode: kIsWeb
-            ? LaunchMode.platformDefault
-            : LaunchMode.externalApplication,
-      );
-      if (!context.mounted) return;
-      if (kIsWeb) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'After you finish on GitHub, return here and tap Refresh status.',
-            ),
-          ),
+      if (error != null) {
+        showAppError(
+          context,
+          null,
+          message: githubAppErrorMessage(error),
+        );
+      } else {
+        showAppError(
+          context,
+          null,
+          message:
+              'Could not start GitHub App setup. Only workspace admins can connect it.',
         );
       }
+      return;
+    }
+    final opened = await safeLaunchUrl(
+      context,
+      url,
+      errorMessage: 'Could not open GitHub',
+    );
+    if (!opened || !context.mounted) return;
+    if (kIsWeb) {
+      showAppFeedback(
+        context,
+        'After you finish on GitHub, return here and tap Refresh status.',
+      );
     }
   }
 
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    // Capture before await so errors still surface if this card unmounts.
+    final rootMessenger = ScaffoldMessenger.maybeOf(context);
     final error = await ref
         .read(githubAppActionsProvider.notifier)
         .refresh(workspaceId);
-    if (!context.mounted || error == null || error.isEmpty) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+
+    if (error == null || error.isEmpty) {
+      if (!context.mounted) return;
+      final route = ModalRoute.of(context);
+      final isCurrent = route == null || route.isCurrent;
+      // Success is visible on the status card — only toast when still current.
+      if (!isCurrent) return;
+      showAppSuccess(context, 'GitHub App status refreshed');
+      return;
+    }
+
+    // Errors must still surface even if the card unmounted mid-refresh.
+    final messenger =
+        rootMessenger ??
+        (context.mounted ? ScaffoldMessenger.maybeOf(context) : null);
+    if (messenger == null || !messenger.mounted) return;
+    showAppFeedback(
+      messenger.context,
+      githubAppErrorMessage(error),
+      kind: AppSnackKind.error,
+      messenger: messenger,
+    );
   }
 
   Future<void> _openInstallationSettings(
+    BuildContext context,
     GitHubAppInstallationEntity installation,
   ) async {
     final id = installation.installationId;
-    if (id == null) return;
-    final uri = Uri.parse('https://github.com/settings/installations/$id');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(
-        uri,
-        mode: kIsWeb
-            ? LaunchMode.platformDefault
-            : LaunchMode.externalApplication,
-      );
+    if (id == null) {
+      if (context.mounted) {
+        showAppError(context, null, message: 'Could not open GitHub');
+      }
+      return;
     }
+    await safeLaunchUrl(
+      context,
+      'https://github.com/settings/installations/$id',
+      errorMessage: 'Could not open GitHub',
+    );
   }
 
   @override
@@ -223,7 +249,9 @@ class GitHubAppStatusCard extends ConsumerWidget {
                 ),
               ),
             ],
-            if (!compact) const SizedBox(height: AppSpacing.md),
+            // Always leave space before actions so body text never overlaps
+            // Refresh/Connect buttons (compact previously skipped this gap).
+            const SizedBox(height: AppSpacing.md),
             LayoutBuilder(
               builder: (context, constraints) {
                 final useShortLabels = constraints.maxWidth < 340;
@@ -247,19 +275,30 @@ class GitHubAppStatusCard extends ConsumerWidget {
                     ],
                     if (showRefresh) ...[
                       OutlinedButton(
+                        key: const Key('github-app-refresh-status'),
                         onPressed: isLoading
                             ? null
                             : () => _refresh(context, ref),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.primary,
                           side: const BorderSide(color: AppColors.primary),
+                          minimumSize: const Size.fromHeight(44),
                         ),
-                        child: Text(
-                          'Refresh status',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.primary,
+                                ),
+                              )
+                            : Text(
+                                'Refresh status',
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
                       ),
                       if (showAcceptPermissions || showGrantAccess)
                         const SizedBox(height: AppSpacing.sm),
@@ -268,7 +307,10 @@ class GitHubAppStatusCard extends ConsumerWidget {
                       TextButton(
                         onPressed: isLoading
                             ? null
-                            : () => _openInstallationSettings(installation),
+                            : () => _openInstallationSettings(
+                                context,
+                                installation,
+                              ),
                         child: Text(
                           'Accept permissions on GitHub',
                           style: AppTextStyles.bodyMedium.copyWith(
@@ -280,7 +322,10 @@ class GitHubAppStatusCard extends ConsumerWidget {
                       TextButton(
                         onPressed: isLoading
                             ? null
-                            : () => _openInstallationSettings(installation),
+                            : () => _openInstallationSettings(
+                                context,
+                                installation,
+                              ),
                         child: Text(
                           useShortLabels
                               ? 'Grant repo access'

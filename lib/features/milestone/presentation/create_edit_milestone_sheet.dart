@@ -1,10 +1,10 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/milestone/params/milestone_params.dart';
 import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -39,6 +39,7 @@ class _CreateEditMilestoneSheetState
   final _descriptionController = TextEditingController();
   DateTime? _dueDate;
   bool _markClosed = false;
+  String? _titleError;
 
   @override
   void initState() {
@@ -59,8 +60,6 @@ class _CreateEditMilestoneSheetState
     super.dispose();
   }
 
-  bool get _canSubmit => _titleController.text.trim().isNotEmpty;
-
   Future<void> _pickDueDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -71,9 +70,9 @@ class _CreateEditMilestoneSheetState
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.primaryContainer,
-                ),
+            colorScheme: Theme.of(
+              context,
+            ).colorScheme.copyWith(primary: AppColors.primaryContainer),
           ),
           child: child!,
         );
@@ -85,10 +84,14 @@ class _CreateEditMilestoneSheetState
   }
 
   Future<void> _onSubmit() async {
-    if (!_canSubmit) return;
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      setState(() => _titleError = 'Title is required');
+      return;
+    }
+    setState(() => _titleError = null);
 
-    final notifier =
-        ref.read(milestonesProvider(widget.workspaceId).notifier);
+    final notifier = ref.read(milestonesProvider(widget.workspaceId).notifier);
     final bool success;
 
     if (widget.isEditing) {
@@ -121,38 +124,30 @@ class _CreateEditMilestoneSheetState
     if (!mounted) return;
 
     if (success) {
-      CustomSnackBar.show(
-        context: context,
-        message: widget.isEditing
-            ? 'Milestone updated'
-            : 'Milestone created',
-        color: AppColors.success,
+      showAppSuccessOnHost(
+        context,
+        widget.isEditing ? 'Milestone updated' : 'Milestone created',
       );
       Navigator.of(context).pop(true);
     } else {
-      final error = ref.read(milestonesProvider(widget.workspaceId)).error ??
-          (widget.isEditing
-              ? 'Failed to update milestone'
-              : 'Failed to create milestone');
-      CustomSnackBar.show(
-        context: context,
-        message: error,
-        color: AppColors.error,
-      );
+      final error = ref.read(milestonesProvider(widget.workspaceId)).error;
+      showAppError(context, error);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isSubmitting =
-        ref.watch(milestonesProvider(widget.workspaceId)).isSubmitting;
+    final isSubmitting = ref
+        .watch(milestonesProvider(widget.workspaceId))
+        .isSubmitting;
 
+    // Keyboard/safe-area bottom inset is applied by [CustomBottomSheet].
     return Padding(
-      padding: EdgeInsets.only(
-        left: AppSpacing.lg,
-        right: AppSpacing.lg,
-        top: AppSpacing.md,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+      padding: const EdgeInsets.only(
+        left: AppSpacing.sm,
+        right: AppSpacing.sm,
+        top: AppSpacing.xs,
+        bottom: AppSpacing.sm,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -186,8 +181,14 @@ class _CreateEditMilestoneSheetState
           TextField(
             controller: _titleController,
             textInputAction: TextInputAction.next,
-            onChanged: (_) => setState(() {}),
-            decoration: _inputDecoration('e.g. MVP Launch'),
+            onChanged: (_) => setState(() {
+              _titleError = _titleController.text.trim().isEmpty
+                  ? 'Title is required'
+                  : null;
+            }),
+            decoration: _inputDecoration(
+              'e.g. MVP Launch',
+            ).copyWith(errorText: _titleError),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -270,7 +271,7 @@ class _CreateEditMilestoneSheetState
           SizedBox(
             height: 48,
             child: FilledButton(
-              onPressed: !_canSubmit || isSubmitting ? null : _onSubmit,
+              onPressed: isSubmitting ? null : _onSubmit,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primaryContainer,
                 disabledBackgroundColor: AppColors.outlineVariant,
@@ -317,10 +318,7 @@ class _CreateEditMilestoneSheetState
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: AppRadius.mdBorderRadius,
-        borderSide: const BorderSide(
-          color: AppColors.primary,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
       ),
     );
   }

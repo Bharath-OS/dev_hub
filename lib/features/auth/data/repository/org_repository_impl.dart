@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/errors/failures.dart';
+import 'package:dev_hub/features/auth/domain/org_load_failure_messages.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
 import 'package:fpdart/fpdart.dart';
@@ -23,7 +24,10 @@ class OrgRepositoryImpl implements OrgRepository {
     final String? token = await _tokenManager.getToken();
 
     if (token == null || token.isEmpty) {
-      return left(Failure('GitHub access token not found'));
+      debugPrint(
+        'Unmapped org-load error (hidden from user): GitHub access token not found',
+      );
+      return left(PermissionFailure(kOrgLoadUnauthorizedMessage));
     }
 
     final result = await _githubApiDataSource.getOrganizations(
@@ -95,8 +99,7 @@ class OrgRepositoryImpl implements OrgRepository {
 
       return right(updatedUser);
     } catch (e) {
-      if (e is Failure) return left(e);
-      return left(Failure('Failed to update organization: ${e.toString()}'));
+      return left(ValidationFailure(orgLoadFailureMessage(e)));
     }
   }
 }
