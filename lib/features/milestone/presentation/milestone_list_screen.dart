@@ -615,7 +615,9 @@ class _FilterChip extends StatelessWidget {
             style: AppTextStyles.caption.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: selected ? AppColors.white : AppColors.mutedOf(context),
+              color: selected
+                  ? AppColors.onPrimaryOf(context)
+                  : AppColors.mutedOf(context),
             ),
           ),
         ),

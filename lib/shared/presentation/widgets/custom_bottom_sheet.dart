@@ -17,7 +17,7 @@ class CustomBottomSheet extends StatelessWidget {
       context: context,
       isScrollControlled: isScrollControlled,
       backgroundColor: AppColors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
+      barrierColor: AppColors.black.withValues(alpha: 0.45),
       builder: (context) => CustomBottomSheet(child: child),
     );
   }

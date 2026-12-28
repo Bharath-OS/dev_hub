@@ -112,7 +112,8 @@ bool _columnHighlighted(WidgetTester tester, TaskStatus status) {
   final decoration =
       _columnContainer(tester, status).decoration! as BoxDecoration;
   final border = decoration.border! as Border;
-  return border.top.width >= 2 && border.top.color == AppColors.primary;
+  return border.top.width >= 2 &&
+      border.top.color == AppColors.accentOf(tester.element(_column(status)));
 }
 
 void main() {

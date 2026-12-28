@@ -27,16 +27,26 @@ import 'package:dev_hub/features/stakeholders/domain/usecases/reinvite_stakehold
 import 'package:dev_hub/features/stakeholders/domain/usecases/watch_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/presentation/pages/workspace_stakeholders_screen.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
+import 'package:dev_hub/features/auth/presentation/pages/member_only_screen.dart';
+import 'package:dev_hub/features/auth/presentation/pages/no_organization_screen.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_priority_styles.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_actions.dart';
+import 'package:dev_hub/features/task_management/providers/live_task_provider.dart';
+import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
+import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
+import 'package:dev_hub/shared/presentation/widgets/custom_app_bar.dart';
+import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -124,6 +134,36 @@ class _MockMembersBloc extends Mock implements WatchMembersBloc {}
 class _MockMilestonesBloc extends Mock implements WatchMilestonesBloc {}
 
 class _MockChatBloc extends Mock implements ChatBloc {}
+
+class _MockWorkspaceBloc extends Mock implements WorkspaceBloc {}
+
+TasksEntity _task({
+  TaskPriority priority = TaskPriority.high,
+  TaskStatus status = TaskStatus.created,
+}) => TasksEntity(
+  id: 't1',
+  title: 'Dark mode chip task',
+  description: 'Ensure priority chips contrast',
+  assignees: const [],
+  priority: priority,
+  workspaceId: 'ws-1',
+  teamId: 7,
+  status: status,
+  createdAt: DateTime.utc(2026, 1, 1),
+);
+
+UserEntity _user() => UserEntity(
+  id: 'uid',
+  githubId: 1,
+  githubUsername: 'sam',
+  displayName: 'Sam',
+  avatarUrl: null,
+  email: 'sam@example.com',
+  currentOrganizationLogin: 'acme',
+  subscription: null,
+  createdAt: DateTime(2026),
+  lastSeen: DateTime(2026),
+);
 
 class _GitHubRepo implements GitHubAppRepository {
   @override
@@ -359,41 +399,169 @@ void main() {
     );
   });
 
-  testWidgets('task detail style chips use accent on dark surfaces', (
+  testWidgets('task list priority chip contrasts against its real background', (
     tester,
   ) async {
     await tester.pumpWidget(
       _darkApp(
-        home: Builder(
-          builder: (context) {
-            final accent = AppColors.accentOf(context);
-            return Scaffold(
-              backgroundColor: AppColors.pageOf(context),
-              body: Container(
-                color: AppColors.cardOf(context),
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'HIGH',
-                  style: TextStyle(
-                    color: accent,
-                    fontWeight: FontWeight.w700,
-                    backgroundColor: accent.withValues(alpha: 0.16),
-                  ),
-                ),
-              ),
-            );
-          },
+        home: Scaffold(
+          backgroundColor: AppColors.darkScaffold,
+          body: TaskListTile(
+            task: _task(priority: TaskPriority.high),
+            onTap: () {},
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    final ctx = tester.element(find.text('HIGH'));
+    final ctx = tester.element(find.byType(TaskListTile));
     expect(_isDark(AppColors.pageOf(ctx)), isTrue);
+    expect(_isDark(AppColors.cardOf(ctx)), isTrue);
 
-    final chip = tester.widget<Text>(find.text('HIGH'));
+    final style = TaskPriorityStyles.of(ctx, TaskPriority.high);
+    expect(find.text(style.label), findsOneWidget);
+    final label = tester.widget<Text>(find.text(style.label));
+    expect(label.style?.color, style.accent);
     expect(
-      _contrast(chip.style!.color!, AppColors.darkSurface),
+      _contrast(style.accent, style.background),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrast(label.style!.color!, style.background),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets('task detail header chips contrast on real card surface', (
+    tester,
+  ) async {
+    final auth = _MockAuthBloc();
+    final members = _MockMembersBloc();
+    final workspace = _MockWorkspaceBloc();
+    when(() => auth.state).thenReturn(AuthSuccess(_user()));
+    when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+    when(() => members.state).thenReturn(const MembersLoaded([]));
+    when(() => members.stream).thenAnswer((_) => const Stream.empty());
+    when(() => workspace.state).thenReturn(WorkspaceInitial());
+    when(() => workspace.stream).thenAnswer((_) => const Stream.empty());
+    registerFallbackValue(WatchAllMembersEvent('ws-1'));
+    when(() => members.add(any())).thenReturn(null);
+
+    final task = _task(priority: TaskPriority.high);
+    final liveKey = LiveTaskKey(
+      workspaceId: 'ws-1',
+      teamId: '7',
+      taskId: task.id,
+    );
+    final activityKey = TaskActivityKey(
+      workspaceId: 'ws-1',
+      teamId: '7',
+      issueId: task.id,
+    );
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider<AuthBloc>.value(value: auth),
+              BlocProvider<WatchMembersBloc>.value(value: members),
+              BlocProvider<WorkspaceBloc>.value(value: workspace),
+            ],
+            child: TaskDetailScreen(
+              team: _team(),
+              task: task,
+              githubUsername: 'sam',
+            ),
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          liveTaskProvider(liveKey).overrideWith((ref) => Stream.value(task)),
+          taskActivitiesProvider(
+            activityKey,
+          ).overrideWith((ref) => Stream.value(const [])),
+        ],
+        child: MaterialApp.router(
+          theme: AppTheme.appTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: ThemeMode.dark,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final screenCtx = tester.element(find.byType(TaskDetailScreen));
+    expect(_isDark(AppColors.pageOf(screenCtx)), isTrue);
+    expect(_isDark(AppColors.cardOf(screenCtx)), isTrue);
+
+    final highChip = tester.widget<Text>(find.text('HIGH'));
+    expect(highChip.style!.color, AppColors.accentOf(screenCtx));
+    // Measure label against the actual card surface the chip sits on.
+    expect(
+      _contrast(highChip.style!.color!, AppColors.cardOf(screenCtx)),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets('main screens stay dark with readable body text', (tester) async {
+    final auth = _MockAuthBloc();
+    when(() => auth.state).thenReturn(AuthSuccess(_user()));
+    when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+
+    Future<void> expectDarkScaffold(Widget home, Finder anchor) async {
+      await tester.pumpWidget(
+        _darkApp(
+          home: BlocProvider<AuthBloc>.value(value: auth, child: home),
+        ),
+      );
+      await tester.pump();
+      final ctx = tester.element(anchor);
+      expect(_isDark(AppColors.pageOf(ctx)), isTrue);
+      expect(_isDark(Theme.of(ctx).scaffoldBackgroundColor), isTrue);
+      expect(
+        _contrast(AppColors.headingOf(ctx), AppColors.pageOf(ctx)),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrast(AppColors.mutedOf(ctx), AppColors.pageOf(ctx)),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
+
+    await expectDarkScaffold(
+      MemberOnlyScreen(user: _user()),
+      find.byType(MemberOnlyScreen),
+    );
+    await expectDarkScaffold(
+      NoOrganizationScreen(user: _user()),
+      find.byType(NoOrganizationScreen),
+    );
+
+    await tester.pumpWidget(
+      _darkApp(
+        home: BlocProvider<AuthBloc>.value(
+          value: auth,
+          child: Scaffold(
+            appBar: CustomAppBar(actions: const [SizedBox.shrink()]),
+            body: const Center(child: Text('workspaces-body')),
+            bottomNavigationBar: CustomNavBar(currentIndex: 0),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final shellCtx = tester.element(find.byType(CustomNavBar));
+    expect(_isDark(AppColors.cardOf(shellCtx)), isTrue);
+    expect(
+      _contrast(AppColors.accentOf(shellCtx), AppColors.cardOf(shellCtx)),
       greaterThanOrEqualTo(4.5),
     );
   });

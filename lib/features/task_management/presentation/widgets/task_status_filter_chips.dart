@@ -83,7 +83,7 @@ class _FilterChipButton extends StatelessWidget {
           style: AppTextStyles.caption.copyWith(
             fontWeight: FontWeight.w600,
             color: isSelected
-                ? AppColors.onPrimary
+                ? AppColors.onPrimaryOf(context)
                 : AppColors.headingOf(context),
           ),
         ),

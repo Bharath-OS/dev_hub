@@ -148,32 +148,42 @@ class AppColors {
   static const Color darkPillBackground = Color(0xFF2C2868);
 
   /// Theme-aware heading color so light text is used on dark surfaces.
+  /// Uses [AppColors] tokens (not Material defaults) so contrast holds even
+  /// when a screen is pumped without [AppTheme].
   static Color headingOf(BuildContext context) =>
-      Theme.of(context).colorScheme.onSurface;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnSurface
+      : headingTextColor;
 
   /// Theme-aware secondary text with enough contrast in light and dark mode.
   static Color mutedOf(BuildContext context) =>
-      Theme.of(context).colorScheme.onSurfaceVariant;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnSurfaceVariant
+      : mutedTextColor;
 
   /// Theme-aware card/sheet surface.
   static Color cardOf(BuildContext context) =>
-      Theme.of(context).colorScheme.surface;
+      Theme.of(context).brightness == Brightness.dark ? darkSurface : white;
 
   /// Theme-aware page background.
   static Color pageOf(BuildContext context) =>
-      Theme.of(context).scaffoldBackgroundColor;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkScaffold
+      : surfaceContainerLow;
 
   /// Theme-aware border that stays visible on light and dark surfaces.
   static Color borderOf(BuildContext context) =>
-      Theme.of(context).colorScheme.outlineVariant;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOutlineVariant
+      : border;
 
   /// High-contrast accent for percentages and progress labels.
   static Color accentOf(BuildContext context) =>
-      Theme.of(context).colorScheme.primary;
+      Theme.of(context).brightness == Brightness.dark ? darkPrimary : primary;
 
   /// Theme-aware error text/icon color.
   static Color errorOf(BuildContext context) =>
-      Theme.of(context).colorScheme.error;
+      Theme.of(context).brightness == Brightness.dark ? darkError : error;
 
   /// Theme-aware success text/icon (≥ AA on light and dark surfaces).
   /// Prefer this over [success] when painting labels/icons on cards/pages.
@@ -197,11 +207,13 @@ class AppColors {
 
   /// On-primary text for filled brand buttons.
   static Color onPrimaryOf(BuildContext context) =>
-      Theme.of(context).colorScheme.onPrimary;
+      Theme.of(context).brightness == Brightness.dark ? darkOnPrimary : onPrimary;
 
-  /// Filled brand button background (theme primary).
+  /// Filled brand button / selected-chip background.
   static Color primaryFillOf(BuildContext context) =>
-      Theme.of(context).colorScheme.primary;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPrimary
+      : primaryContainer;
 
   /// Soft surface for icon wells / empty-state discs.
   static Color softSurfaceOf(BuildContext context) =>
