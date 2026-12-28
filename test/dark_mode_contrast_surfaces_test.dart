@@ -1353,7 +1353,11 @@ void main() {
             );
           }
         }
-        final due = find.textContaining('Overdue · 210 days');
+        // Day count follows the local calendar, so it must not be frozen at
+        // the value that matched on the day this assertion was written.
+        final days = _milestone().daysOverdue;
+        final dueLabel = days == 1 ? 'Overdue · 1 day' : 'Overdue · $days days';
+        final due = find.textContaining(dueLabel);
         expect(due, findsOneWidget);
         final dueText = tester.widget<Text>(due);
         expect(dueText.style!.color!.a, 1.0);
