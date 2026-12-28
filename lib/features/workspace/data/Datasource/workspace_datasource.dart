@@ -85,6 +85,10 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
             collectionPath: collectionPath,
             arrayContainsField: field,
             arrayContainsValue: userGithubId,
+            // Membership queries must not order by `Created At`. That needs a
+            // composite index the project does not have, and the adminUids
+            // listen then fails with failed-precondition.
+            orderByField: null,
           ),
         )
         .map((snapshot) {

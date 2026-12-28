@@ -13,6 +13,16 @@ class StakeholderResendNotPendingException implements Exception {
       'Only pending invites can be resent (id: $stakeholderId).';
 }
 
+class RemoveStakeholderNotAcceptedException implements Exception {
+  final String stakeholderId;
+
+  const RemoveStakeholderNotAcceptedException(this.stakeholderId);
+
+  @override
+  String toString() =>
+      'Only accepted stakeholders can be removed (id: $stakeholderId).';
+}
+
 class RevokeStakeholderNotPendingException implements Exception {
   final String stakeholderId;
 
@@ -83,6 +93,20 @@ class ReinviteStakeholderUseCase {
   }) async {
     if (stakeholder.status != StakeholderStatus.pending) {
       throw RevokeStakeholderNotPendingException(stakeholder.id);
+    }
+    return _repository.revokeStakeholderInvite(
+      workspaceId: workspaceId,
+      stakeholderId: stakeholder.id,
+    );
+  }
+
+  /// Deletes an accepted stakeholder so they no longer have workspace access.
+  Future<void> removeAccepted({
+    required String workspaceId,
+    required StakeholderEntity stakeholder,
+  }) async {
+    if (stakeholder.status != StakeholderStatus.accepted) {
+      throw RemoveStakeholderNotAcceptedException(stakeholder.id);
     }
     return _repository.revokeStakeholderInvite(
       workspaceId: workspaceId,

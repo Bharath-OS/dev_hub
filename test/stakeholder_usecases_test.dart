@@ -254,6 +254,33 @@ void main() {
       expect(repo.lastResendId, 'p2');
     });
 
+    test('remove only applies to accepted stakeholders', () async {
+      final repo = _RecordingStakeholderRepository();
+      final useCase = ReinviteStakeholderUseCase(repo);
+
+      await expectLater(
+        useCase.removeAccepted(
+          workspaceId: 'ws1',
+          stakeholder: _entity(
+            id: 'p1',
+            email: 'a@x.com',
+            status: StakeholderStatus.pending,
+          ),
+        ),
+        throwsA(isA<RemoveStakeholderNotAcceptedException>()),
+      );
+
+      await useCase.removeAccepted(
+        workspaceId: 'ws1',
+        stakeholder: _entity(
+          id: 'a1',
+          email: 'a@x.com',
+          status: StakeholderStatus.accepted,
+        ),
+      );
+      expect(repo.lastRevokeId, 'a1');
+    });
+
     test('revoke only applies to pending', () async {
       final repo = _RecordingStakeholderRepository();
       final useCase = ReinviteStakeholderUseCase(repo);

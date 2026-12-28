@@ -181,6 +181,49 @@ class _WorkspaceStakeholdersScreenState
     }
   }
 
+  Future<void> _confirmRemove(StakeholderEntity stakeholder) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove stakeholder?'),
+        content: Text(
+          'Remove ${stakeholder.email} from this workspace? '
+          'They will lose access until they are invited again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final useCase = ref.read(reinviteStakeholderUseCaseProvider);
+      await useCase.removeAccepted(
+        workspaceId: widget.workspace.id,
+        stakeholder: stakeholder,
+      );
+      if (mounted) {
+        showAppSuccess(context, 'Stakeholder removed', replaceCurrent: false);
+      }
+    } catch (e) {
+      if (mounted) {
+        showAppError(
+          context,
+          e,
+          message: friendlyStakeholderMutationError(e, action: 'remove'),
+        );
+      }
+    }
+  }
+
   Future<void> _confirmRevoke(StakeholderEntity stakeholder) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -422,23 +465,14 @@ class _WorkspaceStakeholdersScreenState
             Tab(text: 'Rejected'),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Invite stakeholders',
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            onPressed: _openInviteSheet,
-          ),
-        ],
       ),
-      floatingActionButton: MediaQuery.sizeOf(context).width >= 900
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _openInviteSheet,
-              backgroundColor: scheme.primaryContainer,
-              foregroundColor: scheme.onPrimaryContainer,
-              icon: Icon(Icons.mail_outline_rounded),
-              label: Text('Invite'),
-            ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openInviteSheet,
+        backgroundColor: scheme.primaryContainer,
+        foregroundColor: scheme.onPrimaryContainer,
+        icon: Icon(Icons.mail_outline_rounded),
+        label: Text('Invite'),
+      ),
       body: asyncStakeholders.when(
         loading: () => Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
@@ -522,7 +556,7 @@ class _WorkspaceStakeholdersScreenState
                             horizontalPadding,
                             AppSpacing.md,
                             horizontalPadding,
-                            fabListBottomPadding(context, hasFab: !wide),
+                            fabListBottomPadding(context, hasFab: true),
                           ),
                           itemCount: list.length,
                           separatorBuilder: (_, _) =>
@@ -558,6 +592,9 @@ class _WorkspaceStakeholdersScreenState
                               onRevoke: status == StakeholderStatus.pending
                                   ? () => _confirmRevoke(stakeholder)
                                   : null,
+                              onRemove: status == StakeholderStatus.accepted
+                                  ? () => _confirmRemove(stakeholder)
+                                  : null,
                             );
                           },
                         );
@@ -582,6 +619,7 @@ class _StakeholderTile extends StatelessWidget {
   final VoidCallback? onReinvite;
   final VoidCallback? onResend;
   final VoidCallback? onRevoke;
+  final VoidCallback? onRemove;
 
   const _StakeholderTile({
     required this.stakeholder,
@@ -591,6 +629,7 @@ class _StakeholderTile extends StatelessWidget {
     this.onReinvite,
     this.onResend,
     this.onRevoke,
+    this.onRemove,
   });
 
   bool get _deliveryFailed =>
@@ -645,6 +684,14 @@ class _StakeholderTile extends StatelessWidget {
           onPressed: onRevoke,
           child: Text(
             'Revoke',
+            style: AppTextStyles.button.copyWith(color: AppColors.errorOf(context)),
+          ),
+        ),
+      if (onRemove != null)
+        TextButton(
+          onPressed: onRemove,
+          child: Text(
+            'Remove',
             style: AppTextStyles.button.copyWith(color: AppColors.errorOf(context)),
           ),
         ),

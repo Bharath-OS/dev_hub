@@ -94,6 +94,18 @@ WorkspaceEntity _workspace() {
   );
 }
 
+StakeholderEntity _accepted({required String id}) {
+  return StakeholderEntity(
+    id: id,
+    email: 'accepted@example.com',
+    status: StakeholderStatus.accepted,
+    inviteToken: 'tok',
+    workspaceName: 'Test',
+    invitedBy: 'uid',
+    invitedAt: DateTime(2026, 1, 1),
+  );
+}
+
 StakeholderEntity _pending({required String id, DateTime? lastNotifiedAt}) {
   return StakeholderEntity(
     id: id,
@@ -170,6 +182,55 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Stakeholders receive'), findsOneWidget);
+  });
+
+  testWidgets('invite stays on the floating button and not the app bar', (
+    tester,
+  ) async {
+    final repo = _FakeStakeholderRepository(Stream.value(const []));
+
+    await tester.pumpWidget(
+      _host(
+        repo: repo,
+        child: WorkspaceStakeholdersScreen(workspace: _workspace()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(FloatingActionButton, 'Invite'), findsOneWidget);
+    expect(find.byTooltip('Invite stakeholders'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.person_add_alt_1_rounded),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('remove accepted stakeholder confirms then deletes', (
+    tester,
+  ) async {
+    final repo = _FakeStakeholderRepository(
+      Stream.value([_accepted(id: 'stk-accepted')]),
+    );
+
+    await tester.pumpWidget(
+      _host(
+        repo: repo,
+        child: WorkspaceStakeholdersScreen(workspace: _workspace()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accepted'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle();
+
+    expect(repo.revoked, ['stk-accepted']);
   });
 
   testWidgets('revoke pending shows confirmation then calls repository', (
