@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
@@ -157,9 +159,8 @@ class _TeamsPartialFailureBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Material(
-      color: theme.colorScheme.errorContainer,
+      color: AppColors.errorContainerOf(context),
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -169,8 +170,8 @@ class _TeamsPartialFailureBanner extends StatelessWidget {
               Expanded(
                 child: Text(
                   CallUserMessages.teamsPartialLoadFailed,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onErrorContainer,
+                  style: AppTextStyles.bodyCompact.copyWith(
+                    color: AppColors.onErrorContainerOf(context),
                   ),
                 ),
               ),

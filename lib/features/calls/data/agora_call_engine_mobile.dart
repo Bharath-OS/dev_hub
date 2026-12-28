@@ -139,6 +139,7 @@ class AgoraCallEngineImpl implements CallEngine {
       if (!_quality.isClosed) _quality.add(CallConnectionQuality.good);
     } finally {
       if (_joinLeave.endJoin()) {
+        // Propagates to any End caller awaiting the deferred leave future.
         await leaveChannel();
       }
     }
@@ -158,8 +159,11 @@ class AgoraCallEngineImpl implements CallEngine {
         if (!_quality.isClosed) {
           _quality.add(CallConnectionQuality.disconnected);
         }
-      } finally {
         _joinLeave.markLeaveComplete();
+      } catch (e, st) {
+        _joinLeave.markLeaveFailed(e, st);
+        rethrow;
+      } finally {
         _leaveInFlight = null;
       }
     }();

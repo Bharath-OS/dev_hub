@@ -31,6 +31,9 @@ class MockCallEngine implements CallEngine {
   /// Optional hook invoked after [beginJoin] (simulates post-_left=false work).
   Future<void> Function()? afterJoinStarted;
 
+  /// When set, the next real (non-deferred) [leaveChannel] throws this error.
+  Object? leaveError;
+
   @override
   Stream<CallConnectionQuality> get connectionQuality => _quality.stream;
 
@@ -125,9 +128,15 @@ class MockCallEngine implements CallEngine {
       await deferred;
       return;
     }
-    _joinLeave.markLeaveComplete();
     leaveCount++;
     lifecycleOps.add('leave');
+    final error = leaveError;
+    if (error != null) {
+      leaveError = null;
+      _joinLeave.markLeaveFailed(error, StackTrace.current);
+      Error.throwWithStackTrace(error, StackTrace.current);
+    }
+    _joinLeave.markLeaveComplete();
     _quality.add(CallConnectionQuality.disconnected);
   }
 

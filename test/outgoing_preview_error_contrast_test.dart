@@ -56,4 +56,42 @@ void main() {
     expect(AppTheme.darkTheme.brightness, Brightness.dark);
     expect(darkError, AppColors.errorDark);
   });
+
+  testWidgets('errorContainerOf / onErrorContainerOf follow brightness', (
+    tester,
+  ) async {
+    late Color lightContainer;
+    late Color lightOn;
+    late Color darkContainer;
+    late Color darkOn;
+    await tester.pumpWidget(
+      Theme(
+        data: AppTheme.appTheme,
+        child: Builder(
+          builder: (context) {
+            lightContainer = AppColors.errorContainerOf(context);
+            lightOn = AppColors.onErrorContainerOf(context);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    expect(lightContainer, AppColors.errorContainer);
+    expect(lightOn, AppColors.onErrorContainer);
+
+    await tester.pumpWidget(
+      Theme(
+        data: AppTheme.darkTheme,
+        child: Builder(
+          builder: (context) {
+            darkContainer = AppColors.errorContainerOf(context);
+            darkOn = AppColors.onErrorContainerOf(context);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    expect(darkContainer, AppColors.errorContainerDark);
+    expect(darkOn, AppColors.onErrorContainerDark);
+  });
 }

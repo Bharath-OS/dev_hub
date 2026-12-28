@@ -39,6 +39,20 @@ void main() {
       expect(gate.endJoin(), isFalse);
       expect(gate.leaveOrDefer(), isNull);
     });
+
+    test('deferred leave failure completes End awaiter with error', () async {
+      final gate = CallJoinLeaveCoordinator();
+      gate.beginJoin();
+      final deferred = gate.leaveOrDefer();
+      expect(deferred, isNotNull);
+
+      expect(gate.endJoin(), isTrue);
+      final leaveError = StateError('leave channel failed');
+      gate.markLeaveFailed(leaveError);
+
+      await expectLater(deferred, throwsA(same(leaveError)));
+      expect(gate.left, isTrue);
+    });
   });
 
   test(
@@ -74,6 +88,42 @@ void main() {
       await joinFuture;
 
       expect(engine.joinCount, 1);
+      expect(engine.leaveCount, 1);
+      expect(engine.hasLeft, isTrue);
+    },
+  );
+
+  test(
+    'deferred leave failure propagates to End caller awaiting leave',
+    () async {
+      final joinGate = Completer<void>();
+      final leaveRequested = Completer<void>();
+      final leaveError = StateError('agora leave failed');
+      late final MockCallEngine engine;
+      engine = MockCallEngine()
+        ..leaveError = leaveError
+        ..joinGate = joinGate
+        ..afterJoinStarted = () async {
+          leaveRequested.complete();
+        };
+
+      final joinFuture = engine.joinChannel(
+        token: 't',
+        channelId: 'c',
+        uid: 1,
+        mediaType: CallMediaType.voice,
+        appId: 'app',
+      );
+
+      await leaveRequested.future;
+      // End during join window — returns deferred future.
+      final endFuture = engine.leaveChannel();
+
+      joinGate.complete();
+      // Join's deferred leave throws; End awaiter must see the same error
+      // (not a silent success) so UI can show leaveFailed.
+      await expectLater(endFuture, throwsA(same(leaveError)));
+      await expectLater(joinFuture, throwsA(same(leaveError)));
       expect(engine.leaveCount, 1);
       expect(engine.hasLeft, isTrue);
     },

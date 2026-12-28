@@ -514,10 +514,15 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
     try {
       await controller.end();
-    } catch (_) {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text(CallUserMessages.leaveFailed)),
-      );
+    } catch (e) {
+      debugPrint('End leave failed (hidden raw): $e');
+      if (messenger != null) {
+        showAppFeedbackOnMessenger(
+          messenger,
+          CallUserMessages.leaveFailed,
+          kind: AppSnackKind.error,
+        );
+      }
     }
     try {
       await repo.endCall(
@@ -525,10 +530,15 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         terminalStatus: TeamCallStatus.ended,
         durationSeconds: duration > 0 ? duration : null,
       );
-    } catch (_) {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text(CallUserMessages.respondFailed)),
-      );
+    } catch (e) {
+      debugPrint('End call write failed (hidden raw): $e');
+      if (messenger != null) {
+        showAppFeedbackOnMessenger(
+          messenger,
+          CallUserMessages.respondFailed,
+          kind: AppSnackKind.error,
+        );
+      }
     }
   }
 }
