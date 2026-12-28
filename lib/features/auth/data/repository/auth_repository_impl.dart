@@ -53,11 +53,18 @@ class AuthRepositoryImpl implements AuthRepository {
       // Sets isAuthenticated flag locally
       await localDB.setIsAuthenticated(true);
 
+      // Firestore must see the new credentials before the profile read/write.
+      // After logout and sign-in, the first Users/{uid} write can otherwise
+      // fail with permission-denied even though a later app restart works.
+      await _ensureFirestoreAuth();
+
       // Save the user profile to the remote database.
       // If the user already exists in Firestore, preserve their custom displayName,
       // custom avatar, previously selected organization, and workspace associations
       // so GitHub OAuth login does not overwrite them.
-      final existingUser = await remoteDB.getUser(id: userModel.id);
+      final existingUser = await _firestoreCall(
+        () => remoteDB.getUser(id: userModel.id),
+      );
       UserModel userToSave;
       if (existingUser != null) {
         final resolvedDisplayName = existingUser.displayName.trim().isNotEmpty
@@ -87,7 +94,7 @@ class AuthRepositoryImpl implements AuthRepository {
         userToSave = userToSave.copyWith(fcmToken: fcmToken);
       }
 
-      await remoteDB.saveUser(user: userToSave);
+      await _firestoreCall(() => remoteDB.saveUser(user: userToSave));
       _listenForTokenRefresh(userToSave.id);
 
       // Keep Firebase Auth displayName and photoURL in sync with Firestore
@@ -124,13 +131,15 @@ class AuthRepositoryImpl implements AuthRepository {
 
       // Cold start already has a persisted session, but refresh the ID token
       // before the first Firestore read so rules see request.auth.
-      await currentFirebaseUser.getIdToken();
+      await _ensureFirestoreAuth();
 
       final githubProvider = SessionUserResolver.githubProviderFrom(
         currentFirebaseUser,
       );
 
-      var userModel = await remoteDB.getUser(id: currentFirebaseUser.uid);
+      var userModel = await _firestoreCall(
+        () => remoteDB.getUser(id: currentFirebaseUser.uid),
+      );
       if (userModel == null) {
         if (githubProvider == null) {
           await localDB.setIsAuthenticated(false);
@@ -144,48 +153,88 @@ class AuthRepositoryImpl implements AuthRepository {
           firebaseDisplayName: currentFirebaseUser.displayName,
           firebasePhotoUrl: currentFirebaseUser.photoURL,
         );
-        await remoteDB.saveUser(user: userModel);
+        final created = userModel;
+        await _firestoreCall(() => remoteDB.saveUser(user: created));
       } else {
         final beforeEnrich = userModel;
-        userModel = SessionUserResolver.enrichWithGitHubProvider(
-          userModel,
+        final enriched = SessionUserResolver.enrichWithGitHubProvider(
+          beforeEnrich,
           githubProvider,
         );
+        userModel = enriched;
         if (SessionUserResolver.needsGitHubFieldsPersisted(
           beforeEnrich,
-          userModel,
+          enriched,
         )) {
-          await remoteDB.updateUser(
-            userId: userModel.id,
-            fields: {
-              'githubId': userModel.githubId,
-              'githubUsername': userModel.githubUsername,
-              if (beforeEnrich.displayName.trim().isEmpty &&
-                  userModel.displayName.trim().isNotEmpty)
-                'displayName': userModel.displayName,
-              if (beforeEnrich.email.trim().isEmpty &&
-                  userModel.email.trim().isNotEmpty)
-                'email': userModel.email,
-            },
+          await _firestoreCall(
+            () => remoteDB.updateUser(
+              userId: enriched.id,
+              fields: {
+                'githubId': enriched.githubId,
+                'githubUsername': enriched.githubUsername,
+                if (beforeEnrich.displayName.trim().isEmpty &&
+                    enriched.displayName.trim().isNotEmpty)
+                  'displayName': enriched.displayName,
+                if (beforeEnrich.email.trim().isEmpty &&
+                    enriched.email.trim().isNotEmpty)
+                  'email': enriched.email,
+              },
+            ),
           );
         }
       }
 
+      final resolvedUser = userModel;
       await localDB.setIsAuthenticated(true);
 
       // Refresh FCM token on session restore so pushes stay deliverable.
-      await _persistLatestFcmToken(userModel.id);
-      _listenForTokenRefresh(userModel.id);
+      await _persistLatestFcmToken(resolvedUser.id);
+      _listenForTokenRefresh(resolvedUser.id);
 
-      final refreshed = await remoteDB.getUser(id: currentFirebaseUser.uid);
+      final refreshed = await _firestoreCall(
+        () => remoteDB.getUser(id: currentFirebaseUser.uid),
+      );
       final resolved = SessionUserResolver.enrichWithGitHubProvider(
-        refreshed ?? userModel,
+        refreshed ?? resolvedUser,
         githubProvider,
       );
       return right(resolved);
     } catch (e) {
       return left(AuthFailure(githubAuthFailureMessage(e)));
     }
+  }
+
+  /// Makes sure Firestore requests carry the signed-in user's ID token.
+  Future<void> _ensureFirestoreAuth({bool forceRefresh = false}) async {
+    final user = firebaseAuth.currentUser;
+    if (user == null) return;
+    if (forceRefresh) {
+      await user.getIdToken(true);
+    } else {
+      await user.getIdToken();
+    }
+  }
+
+  /// Retries a Firestore call once after a forced token refresh.
+  ///
+  /// Right after logout and sign-in, the first `Users/{uid}` read or write can
+  /// be rejected before the new credentials reach Firestore. A cold start does
+  /// not hit that window, which is why restarting the app succeeds.
+  Future<T> _firestoreCall<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } catch (error) {
+      if (!_isPermissionDenied(error)) rethrow;
+      await _ensureFirestoreAuth(forceRefresh: true);
+      return await action();
+    }
+  }
+
+  bool _isPermissionDenied(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('permission-denied') ||
+        text.contains('permission_denied') ||
+        text.contains('missing or insufficient permissions');
   }
 
   Future<void> _persistLatestFcmToken(String userId) async {

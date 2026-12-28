@@ -136,6 +136,33 @@ class UserModel extends UserEntity {
     };
   }
 
+  /// Fields the signed-in client may write on `Users/{uid}`.
+  ///
+  /// Omits `subscription` (server-only) and nulls, so a merge write cannot
+  /// clear billing fields or reset `workspacesCreatedCount`.
+  Map<String, dynamic> toProfileWriteMap() {
+    return {
+      'id': id,
+      'githubId': githubId,
+      'githubUsername': githubUsername,
+      'displayName': displayName,
+      'email': email,
+      'createdAt': createdAt.toIso8601String(),
+      'lastSeen': lastSeen.toIso8601String(),
+      if (avatarUrl != null) 'avatarUrl': avatarUrl,
+      if (allOrganizations != null)
+        'allOrganizations': allOrganizations!.map((org) => org.toMap()).toList(),
+      if (ownOrganizations != null)
+        'ownOrganizations': ownOrganizations!.map((org) => org.toMap()).toList(),
+      if (currentOrganizationId != null)
+        'currentOrganizationId': currentOrganizationId,
+      if (currentOrganizationLogin != null)
+        'currentOrganizationLogin': currentOrganizationLogin,
+      if (currentRole != null) 'current_role': currentRole,
+      if (fcmToken != null && fcmToken!.isNotEmpty) 'fcmToken': fcmToken,
+    };
+  }
+
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
       id: map['id']?.toString() ?? '',

@@ -37,7 +37,7 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
       await _firestore
           .collection(params.collectionPath)
           .doc(params.id)
-          .set(params.data!);
+          .set(params.data!, params.merge ? SetOptions(merge: true) : null);
     } catch (error) {
       // Must rethrow — a swallowed permission/path error looks like success
       // to callers (e.g. GitHub issue created but Firestore never written).
