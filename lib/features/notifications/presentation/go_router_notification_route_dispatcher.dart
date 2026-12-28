@@ -13,11 +13,31 @@ class GoRouterNotificationRouteDispatcher
     required this.router,
     required this.resolver,
     required this.firebaseUid,
+    this.shouldSuppressIncoming,
+    this.onIncomingCallClaimed,
+    this.onIncomingCallClaimReleased,
+    this.onIncomingCallOpenFailed,
+    this.onIncomingCallMissing,
   });
 
   final GoRouter router;
   final NotificationDeepLinkResolver resolver;
   final String firebaseUid;
+
+  /// Dedupe with the app-wide incoming listener / active call UI.
+  final bool Function(String callId)? shouldSuppressIncoming;
+
+  /// Mark call handled immediately when the push is received (before load).
+  final void Function(String callId)? onIncomingCallClaimed;
+
+  /// Release claim if the call doc cannot be loaded.
+  final void Function(String callId)? onIncomingCallClaimReleased;
+
+  /// Surface load failures after releasing the claim.
+  final void Function(Object error)? onIncomingCallOpenFailed;
+
+  /// Call doc missing (ended / deleted) after releasing the claim.
+  final void Function()? onIncomingCallMissing;
 
   @override
   Future<void> dispatch(NotificationRouteIntent intent) async {
@@ -70,18 +90,31 @@ class GoRouterNotificationRouteDispatcher
     required String teamId,
     required String callId,
   }) async {
-    final call = await resolver.loadCall(
-      workspaceId: workspaceId,
-      teamId: teamId,
-      callId: callId,
-    );
-    if (call == null) return;
-    unawaited(
-      router.push(
-        AppRoutePaths.callIncoming,
-        extra: CallRouteExtra(call: call, localFirebaseUid: firebaseUid),
-      ),
-    );
+    if (shouldSuppressIncoming?.call(callId) == true) return;
+    // Occupy / dedupe immediately so the Firestore host cannot double-open
+    // while we await the call document.
+    onIncomingCallClaimed?.call(callId);
+    try {
+      final call = await resolver.loadCall(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        callId: callId,
+      );
+      if (call == null) {
+        onIncomingCallClaimReleased?.call(callId);
+        onIncomingCallMissing?.call();
+        return;
+      }
+      unawaited(
+        router.push(
+          AppRoutePaths.callIncoming,
+          extra: CallRouteExtra(call: call, localFirebaseUid: firebaseUid),
+        ),
+      );
+    } catch (error) {
+      onIncomingCallClaimReleased?.call(callId);
+      onIncomingCallOpenFailed?.call(error);
+    }
   }
 
   Future<void> _openChat({

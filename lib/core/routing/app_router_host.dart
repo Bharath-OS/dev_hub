@@ -4,6 +4,7 @@ import 'package:dev_hub/core/routing/router_scope.dart';
 import 'package:dev_hub/core/constants/theme.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/auth/presentation/widgets/auth_session_bootstrap.dart';
+import 'package:dev_hub/features/calls/presentation/widgets/incoming_call_host.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_host.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,7 +58,9 @@ class _AppRouterHostState extends ConsumerState<AppRouterHost> {
         themeMode: ThemeMode.system,
         routerConfig: router,
         builder: (context, child) => AuthSessionBootstrap(
-          child: NotificationHost(child: child ?? const SizedBox.shrink()),
+          child: NotificationHost(
+            child: IncomingCallHost(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     );

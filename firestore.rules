@@ -330,22 +330,81 @@ service cloud.firestore {
                 );
           }
 
+          // Clients may only touch lifecycle fields — never caller/callee/workspace.
+          function callUpdateKeysAllowed() {
+            return request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly([
+                  'status',
+                  'answeredAt',
+                  'endedAt',
+                  'durationSeconds',
+                  'participantResponses'
+                ]);
+          }
+
           allow read: if isWorkspaceMember(workspaceId);
 
           // Created only by the start_team_call Cloud Function (Admin SDK).
           allow create: if false;
 
-          allow update: if isWorkspaceMember(workspaceId) && (
-            isCallInvitee()
-            || (
-              request.auth.uid == resource.data.callerUid
-              && request.auth.uid == request.resource.data.callerUid
-            )
-          );
+          allow update: if isWorkspaceMember(workspaceId)
+              && callUpdateKeysAllowed()
+              && (
+                isCallInvitee()
+                || (
+                  request.auth.uid == resource.data.callerUid
+                  && request.auth.uid == request.resource.data.callerUid
+                )
+              );
 
           allow delete: if isWorkspaceAdmin(workspaceId);
         }
       }
+    }
+
+    // Collection-group queries on Calls (app-wide incoming ringing listener).
+    // LIST must align with the client query:
+    //   collectionGroup('Calls').where('inviteeUids' | 'calleeUid' …)
+    // Adding isWorkspaceMember(resource.data.workspaceId) on list would
+    // PERMISSION_DENIED (rules are not filters; membership is not in the
+    // query — same pattern as Tasks CG). A separate member-doc exists() check
+    // has the same problem: it is not part of the query constraints.
+    // The CG participant list rule also permits filtered lists on path-scoped
+    // Calls (Workspaces/{id}/Teams/{id}/Calls): overlapping match blocks OR
+    // their allow rules, so a caller/callee/invitee can list without
+    // isWorkspaceMember via this CG rule even on the nested path.
+    // Path-scoped `allow read` still requires membership for get/list when
+    // only that rule matches; CG get also requires membership when
+    // workspaceId is present on the doc.
+    // Tradeoff (kept intentionally): any authenticated matching participant
+    // can list ringing docs across workspaces via the CG query.
+    match /{path=**}/Calls/{callId} {
+      allow get: if request.auth != null
+          && (
+            request.auth.uid == resource.data.callerUid
+            || request.auth.uid == resource.data.calleeUid
+            || (
+              resource.data.inviteeUids is list
+              && request.auth.uid in resource.data.inviteeUids
+            )
+          )
+          && (
+            !('workspaceId' in resource.data)
+            || resource.data.workspaceId == ''
+            || isWorkspaceMember(string(resource.data.workspaceId))
+          );
+
+      allow list: if request.auth != null
+          && (
+            request.auth.uid == resource.data.callerUid
+            || request.auth.uid == resource.data.calleeUid
+            || (
+              resource.data.inviteeUids is list
+              && request.auth.uid in resource.data.inviteeUids
+            )
+          );
+
+      allow write: if false;
     }
   }
 }

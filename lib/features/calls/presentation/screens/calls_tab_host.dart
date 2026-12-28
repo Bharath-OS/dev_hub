@@ -1,4 +1,7 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/screens/calls_tab_screen.dart';
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
@@ -22,6 +25,8 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
   List<TeamCallHistoryKey> _teamKeys = const [];
   Map<String, String> _teamLabels = const {};
   bool _loadingTeams = false;
+  bool _teamsLoadFailed = false;
+  bool _teamsPartialFailure = false;
 
   String? get _participantUid {
     final auth = context.read<AuthBloc>().state;
@@ -58,11 +63,16 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
     final githubId = _githubId;
     if (githubId == null || githubId.isEmpty) return;
 
-    setState(() => _loadingTeams = true);
+    setState(() {
+      _loadingTeams = true;
+      _teamsLoadFailed = false;
+      _teamsPartialFailure = false;
+    });
 
     final getTeams = ref.read(getTeamsUseCaseProvider);
     final keys = <TeamCallHistoryKey>[];
     final labels = <String, String>{};
+    var anyFailure = false;
 
     for (final ws in wsState.workspaces) {
       final result = await getTeams(
@@ -72,25 +82,33 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
           memberUsername: _githubUsername,
         ),
       );
-      await result.fold((_) async {}, (stream) async {
-        try {
-          final teams = await stream.first.timeout(
-            const Duration(seconds: 8),
-            onTimeout: () => [],
-          );
-          for (final team in teams) {
-            final teamId = team.id.toString();
-            keys.add(
-              TeamCallHistoryKey(
-                workspaceId: ws.id,
-                teamId: teamId,
-                participantUid: uid,
-              ),
+      await result.fold(
+        (failure) async {
+          debugPrint('Calls tab teams load failed (hidden raw): $failure');
+          anyFailure = true;
+        },
+        (stream) async {
+          try {
+            final teams = await stream.first.timeout(
+              const Duration(seconds: 8),
             );
-            labels['${ws.id}|$teamId'] = '${ws.name} · ${team.name}';
+            for (final team in teams) {
+              final teamId = team.id.toString();
+              keys.add(
+                TeamCallHistoryKey(
+                  workspaceId: ws.id,
+                  teamId: teamId,
+                  participantUid: uid,
+                ),
+              );
+              labels['${ws.id}|$teamId'] = '${ws.name} · ${team.name}';
+            }
+          } catch (e) {
+            debugPrint('Calls tab teams stream failed (hidden raw): $e');
+            anyFailure = true;
           }
-        } catch (_) {}
-      });
+        },
+      );
     }
 
     if (!mounted) return;
@@ -98,6 +116,10 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
       _teamKeys = keys;
       _teamLabels = labels;
       _loadingTeams = false;
+      // Full-screen error only when we got nothing useful.
+      _teamsLoadFailed = anyFailure && keys.isEmpty;
+      // Non-blocking banner when some workspaces failed but others loaded.
+      _teamsPartialFailure = anyFailure && keys.isNotEmpty;
     });
   }
 
@@ -109,12 +131,84 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
     return BlocListener<WorkspaceBloc, WorkspaceState>(
       listenWhen: (prev, next) => next is WorkspaceDisplayState,
       listener: (_, _) => _reloadTeams(),
-      child: CallsTabScreen(
-        participantUid: _participantUid ?? '',
-        teamHistoryKeys: _loadingTeams && _teamKeys.isEmpty
-            ? const []
-            : _teamKeys,
-        teamLabels: _teamLabels,
+      child: _teamsLoadFailed
+          ? _TeamsLoadError(onRetry: _reloadTeams)
+          : Column(
+              children: [
+                if (_teamsPartialFailure)
+                  _TeamsPartialFailureBanner(onRetry: _reloadTeams),
+                Expanded(
+                  child: CallsTabScreen(
+                    participantUid: _participantUid ?? '',
+                    teamHistoryKeys: _loadingTeams && _teamKeys.isEmpty
+                        ? const []
+                        : _teamKeys,
+                    teamLabels: _teamLabels,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _TeamsPartialFailureBanner extends StatelessWidget {
+  const _TeamsPartialFailureBanner({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.errorContainerOf(context),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  CallUserMessages.teamsPartialLoadFailed,
+                  style: AppTextStyles.bodyCompact.copyWith(
+                    color: AppColors.onErrorContainerOf(context),
+                  ),
+                ),
+              ),
+              TextButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TeamsLoadError extends StatelessWidget {
+  const _TeamsLoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              CallUserMessages.teamsLoadFailed,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
       ),
     );
   }

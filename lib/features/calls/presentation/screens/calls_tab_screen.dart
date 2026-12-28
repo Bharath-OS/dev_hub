@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_history_list_tile.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/team_call_entry_actions.dart';
@@ -80,7 +81,17 @@ class CallsTabScreen extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, _) => _inlineMessage(
                   theme,
-                  'Could not load call history. Check your connection and try again.',
+                  CallUserMessages.callHistoryFailed,
+                  onRetry: () {
+                    ref.invalidate(
+                      userAggregatedCallHistoryProvider(
+                        UserAggregatedCallHistoryKey(
+                          participantUid: participantUid,
+                          teamKeys: teamHistoryKeys,
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 data: (calls) {
                   if (calls.isEmpty) {
@@ -153,6 +164,7 @@ class CallsTabScreen extends ConsumerWidget {
     String title, {
     String? detail,
     bool loading = false,
+    VoidCallback? onRetry,
   }) {
     return Center(
       child: Padding(
@@ -188,6 +200,10 @@ class CallsTabScreen extends ConsumerWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+            ],
+            if (onRetry != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
             ],
           ],
         ),

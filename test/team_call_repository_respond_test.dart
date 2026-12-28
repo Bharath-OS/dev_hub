@@ -11,6 +11,7 @@ import 'package:fpdart/fpdart.dart';
 
 class _TrackingFirestore implements TeamCallFirestoreDatasource {
   Map<String, dynamic>? lastFields;
+  bool rejectNextIfActive = false;
 
   @override
   Future<String> createCall(TeamCallModel call) async => call.id;
@@ -23,6 +24,23 @@ class _TrackingFirestore implements TeamCallFirestoreDatasource {
     required Map<String, dynamic> fields,
   }) async {
     lastFields = Map<String, dynamic>.from(fields);
+  }
+
+  @override
+  Future<bool> updateCallIfActive({
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+    required Map<String, dynamic> fields,
+  }) async {
+    if (rejectNextIfActive) return false;
+    await updateCall(
+      workspaceId: workspaceId,
+      teamId: teamId,
+      callId: callId,
+      fields: fields,
+    );
+    return true;
   }
 
   @override
@@ -46,6 +64,10 @@ class _TrackingFirestore implements TeamCallFirestoreDatasource {
     required String teamId,
     required String calleeUid,
   }) => const Stream.empty();
+
+  @override
+  Stream<List<TeamCallModel>> watchIncomingRingingForUser(String calleeUid) =>
+      const Stream.empty();
 }
 
 class _UnusedStartDatasource implements StartTeamCallDatasource {
@@ -140,5 +162,18 @@ void main() {
     expect(ds.lastFields?['status'], 'missed');
     expect(ds.lastFields?['durationSeconds'], 0);
     expect(ds.lastFields?['endedAt'], isA<Timestamp>());
+  });
+
+  test('endCall is idempotent when datasource rejects second write', () async {
+    final ds = _TrackingFirestore()..rejectNextIfActive = true;
+    final repo = TeamCallRepository(ds, _UnusedStartDatasource());
+    final call = _groupCall();
+
+    final first = await repo.endCall(
+      call: call,
+      terminalStatus: TeamCallStatus.ended,
+    );
+    expect(first, isFalse);
+    expect(ds.lastFields, isNull);
   });
 }

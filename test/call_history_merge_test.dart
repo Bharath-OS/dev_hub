@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:dev_hub/features/calls/domain/call_history_merge.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/combine_latest_lists.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -75,5 +78,24 @@ void main() {
   test('mergeCallHistories handles empty input', () {
     expect(mergeCallHistories([]), isEmpty);
     expect(mergeCallHistories([[], []]), isEmpty);
+  });
+
+  test('aggregated history emits when only one team stream has data', () async {
+    final teamA = StreamController<List<TeamCallEntity>>();
+    final teamB = StreamController<List<TeamCallEntity>>();
+    final merged = combineLatestLists<TeamCallEntity>(
+      [teamA.stream, teamB.stream],
+      merge: (lists) => mergeCallHistories(lists, limit: 50),
+    );
+
+    final first = merged.first;
+    teamA.add([
+      _call(id: 'only-a', createdAt: DateTime.utc(2026, 2, 1), teamId: '1'),
+    ]);
+    final list = await first.timeout(const Duration(seconds: 1));
+    expect(list.map((c) => c.id), ['only-a']);
+
+    await teamA.close();
+    await teamB.close();
   });
 }

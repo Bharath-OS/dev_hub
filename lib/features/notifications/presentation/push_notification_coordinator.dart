@@ -57,6 +57,12 @@ class PushNotificationCoordinator {
       debugPrint(
         'FCM foreground message: ${message.notification?.title ?? message.data['type']}',
       );
+      // Incoming calls must open the ringing UI even while the app is foregrounded
+      // (system tray notifications are not shown in foreground).
+      final intent = _parser.parse(message.data);
+      if (intent is IncomingCallNotificationIntent) {
+        _dispatch(intent);
+      }
     });
   }
 

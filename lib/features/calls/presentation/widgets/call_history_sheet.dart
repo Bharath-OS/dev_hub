@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/call_history_list_tile.dart';
 import 'package:flutter/foundation.dart';
@@ -76,7 +77,36 @@ class CallHistorySheet extends ConsumerWidget {
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               ),
-              error: (e, _) => Text('Could not load history: $e'),
+              error: (_, _) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      CallUserMessages.callHistoryFailed,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    FilledButton.tonal(
+                      onPressed: () {
+                        ref.invalidate(
+                          callHistoryProvider(
+                            TeamCallHistoryKey(
+                              workspaceId: workspaceId,
+                              teamId: teamId,
+                              participantUid: participantUid,
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
               data: (calls) {
                 if (calls.isEmpty) {
                   return Padding(
