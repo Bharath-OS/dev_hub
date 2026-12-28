@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dev_hub/features/subscription/data/datasource/subscription_callable_datasource.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_checkout_prepare.dart';
+import 'package:dev_hub/features/subscription/domain/payments_error_messages.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_checkout_options.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:fpdart/fpdart.dart';
@@ -93,11 +94,15 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   void _onError(dynamic response) {
     if (response is PaymentFailureResponse) {
       final code = response.code;
+      final mapped = mapRazorpayGatewayError(
+        code: code,
+        rawMessage: response.message,
+      );
       if (code == 2) {
         _complete(
-          const RazorpayCheckoutResult(
+          RazorpayCheckoutResult(
             outcome: RazorpayCheckoutOutcome.cancelled,
-            message: 'Payment cancelled',
+            message: mapped,
           ),
         );
         return;
@@ -105,15 +110,15 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
       _complete(
         RazorpayCheckoutResult(
           outcome: RazorpayCheckoutOutcome.failure,
-          message: response.message ?? 'Payment failed',
+          message: mapped,
         ),
       );
       return;
     }
     _complete(
-      const RazorpayCheckoutResult(
+      RazorpayCheckoutResult(
         outcome: RazorpayCheckoutOutcome.failure,
-        message: 'Payment failed',
+        message: mapRazorpayGatewayError(rawMessage: '$response'),
       ),
     );
   }

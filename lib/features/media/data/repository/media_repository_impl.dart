@@ -11,6 +11,7 @@ import 'package:dev_hub/features/media/domain/entity/picked_media_entity.dart';
 import 'package:dev_hub/features/media/domain/repository/media_repository.dart';
 import 'package:dev_hub/features/media/params/media_params.dart';
 import 'package:dev_hub/shared/data/datasources/media_data_source.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:image_picker/image_picker.dart';
@@ -55,9 +56,11 @@ class MediaRepositoryImpl implements MediaRepository {
       );
       return _withinSizeLimit(await compressorDataSource.compressImage(picked));
     } on PlatformException catch (e) {
-      return left(Failure('Permission error: ${e.message}'));
+      debugPrint('Unmapped media permission error (hidden from user): $e');
+      return left(PermissionFailure());
     } catch (e) {
-      return left(Failure('Unexpected error: $e'));
+      debugPrint('Unmapped media error (hidden from user): $e');
+      return left(Failure('Could not pick that image. Please try again.'));
     }
   }
 
@@ -73,9 +76,11 @@ class MediaRepositoryImpl implements MediaRepository {
             : picked,
       );
     } on PlatformException catch (e) {
-      return left(Failure('Permission error: ${e.message}'));
+      debugPrint('Unmapped media permission error (hidden from user): $e');
+      return left(PermissionFailure());
     } catch (e) {
-      return left(Failure('Unexpected error: $e'));
+      debugPrint('Unmapped media error (hidden from user): $e');
+      return left(Failure('Could not pick that file. Please try again.'));
     }
   }
 
@@ -87,7 +92,8 @@ class MediaRepositoryImpl implements MediaRepository {
     } on Failure catch (failure) {
       return left(failure);
     } catch (e) {
-      return left(Failure('Could not start recording: $e'));
+      debugPrint('Unmapped media error (hidden from user): $e');
+      return left(Failure('Could not start recording. Please try again.'));
     }
   }
 
@@ -96,7 +102,8 @@ class MediaRepositoryImpl implements MediaRepository {
     try {
       return right(await voiceRecorderDataSource.stop());
     } catch (e) {
-      return left(Failure('Could not finish recording: $e'));
+      debugPrint('Unmapped media error (hidden from user): $e');
+      return left(Failure('Could not finish recording. Please try again.'));
     }
   }
 
@@ -106,7 +113,8 @@ class MediaRepositoryImpl implements MediaRepository {
       await voiceRecorderDataSource.cancel();
       return right(unit);
     } catch (e) {
-      return left(Failure('Could not cancel recording: $e'));
+      debugPrint('Unmapped media error (hidden from user): $e');
+      return left(Failure('Could not cancel recording. Please try again.'));
     }
   }
 
@@ -126,7 +134,8 @@ class MediaRepositoryImpl implements MediaRepository {
       );
       return right(uploaded);
     } catch (e) {
-      return left(Failure('Upload failed: $e'));
+      debugPrint('Unmapped media error (hidden from user): $e');
+      return left(Failure('Upload failed. Please try again.'));
     }
   }
 
@@ -142,7 +151,8 @@ class MediaRepositoryImpl implements MediaRepository {
     } on Failure catch (failure) {
       return left(failure);
     } catch (e) {
-      return left(Failure('Could not open file: $e'));
+      debugPrint('Unmapped media error (hidden from user): $e');
+      return left(Failure('Could not open file. Please try again.'));
     }
   }
   Either<Failure, PickedMediaEntity?> _withinSizeLimit(

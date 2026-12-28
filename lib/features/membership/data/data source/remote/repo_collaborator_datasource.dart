@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/core/errors/failures.dart';
+import 'package:dev_hub/features/github_app/data/datasource/github_app_callable_errors.dart';
+import 'package:flutter/foundation.dart';
 
 abstract interface class RepoCollaboratorDatasource {
   Future<void> grant({
@@ -35,10 +37,11 @@ class RepoCollaboratorDatasourceImpl implements RepoCollaboratorDatasource {
         'permission': permission,
       });
     } on FirebaseFunctionsException catch (e) {
-      throw Failure(
-        e.message ??
-            'Could not grant GitHub repository access. Connect the GitHub App and try again.',
+      debugPrint(
+        'Unmapped add_repo_collaborator error (hidden from user): '
+        '${e.code} ${e.message}',
       );
+      throw Failure(mapGitHubAppCallableError(e));
     }
   }
 }

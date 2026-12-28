@@ -165,8 +165,8 @@ class _WorkspaceStakeholdersScreenState
       }
     } on StakeholderResendCooldownException catch (e) {
       if (mounted) {
-        // Cooldown message is already user-facing copy.
-        showAppError(context, ValidationFailure(e.message));
+        // Cooldown message is already user-facing copy (portal contract).
+        showAppError(context, null, message: e.message);
       }
     } catch (e) {
       if (mounted) {

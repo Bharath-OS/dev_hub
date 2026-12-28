@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/features/subscription/data/repository/subscription_verify_repository.dart';
+import 'package:dev_hub/features/subscription/domain/payments_error_messages.dart';
 import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -86,6 +87,10 @@ void main() {
     );
 
     final result = await repository.verify(razorpayPaymentId: 'pay_x');
-    expect(result.getLeft().toNullable(), 'Could not verify subscription');
+    expect(result.getLeft().toNullable(), kCheckoutVerifyPendingMessage);
+    expect(
+      result.getLeft().toNullable(),
+      isNot(contains('Could not verify subscription')),
+    );
   });
 }

@@ -1,7 +1,9 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/core/errors/failures.dart';
+import 'package:dev_hub/features/github_app/data/datasource/github_app_callable_errors.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 typedef GitHubIssueCallable =
     Future<Map<String, dynamic>> Function(
@@ -41,10 +43,11 @@ class IssueGithubDatasourceImpl implements IssueGithubDatasource {
         }
         return <String, dynamic>{};
       } on FirebaseFunctionsException catch (error) {
-        throw Failure(
-          error.message ??
-              'Connect the Dev Hub GitHub App for this workspace, then try again.',
+        debugPrint(
+          'Unmapped GitHub issue callable error (hidden from user): '
+          '${error.code} ${error.message}',
         );
+        throw Failure(mapGitHubAppCallableError(error));
       }
     };
   }

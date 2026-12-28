@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/features/subscription/data/datasource/subscription_callable_datasource.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_config.dart';
+import 'package:dev_hub/features/subscription/domain/payments_error_messages.dart';
 import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -65,15 +66,9 @@ Future<Either<String, RazorpayCheckoutRequest>> prepareRazorpayCheckout(
       ),
     );
   } on FirebaseFunctionsException catch (e) {
-    if (e.code == 'failed-precondition') {
-      _logPaymentsDetail(e.message ?? 'failed-precondition');
-      return left(kPaymentsUnavailableMessage);
-    }
-    if (e.code == 'invalid-argument') {
-      return left(e.message ?? 'Unknown subscription plan');
-    }
-    return left(e.message ?? 'Could not start payment');
-  } catch (_) {
-    return left('Could not start payment');
+    return left(mapCheckoutFunctionsError(e));
+  } catch (e) {
+    _logPaymentsDetail('$e');
+    return left(kCheckoutStartFailedMessage);
   }
 }
