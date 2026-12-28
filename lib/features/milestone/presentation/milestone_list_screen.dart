@@ -418,7 +418,7 @@ class _OverviewHeader extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.9,
-                  color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.75),
+                  color: AppColors.white,
                 ),
               ),
               if (isOverdue) ...[
@@ -452,7 +452,7 @@ class _OverviewHeader extends StatelessWidget {
               style: AppTextStyles.title.copyWith(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onPrimaryFillOf(context),
+                color: AppColors.white,
                 height: 1.3,
               ),
             ),
@@ -464,7 +464,7 @@ class _OverviewHeader extends StatelessWidget {
                     : '$closedCount closed milestones',
                 style: AppTextStyles.caption.copyWith(
                   fontSize: 13,
-                  color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.8),
+                  color: AppColors.white,
                 ),
               ),
             ],
@@ -474,7 +474,7 @@ class _OverviewHeader extends StatelessWidget {
               style: AppTextStyles.title.copyWith(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onPrimaryFillOf(context),
+                color: AppColors.white,
                 height: 1.25,
               ),
               maxLines: 2,
@@ -504,7 +504,7 @@ class _OverviewHeader extends StatelessWidget {
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.onPrimaryFillOf(context),
+                    color: AppColors.white,
                   ),
                 ),
               ],
@@ -516,7 +516,7 @@ class _OverviewHeader extends StatelessWidget {
               style: AppTextStyles.caption.copyWith(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.85),
+                color: AppColors.white,
               ),
             ),
           ],
@@ -529,7 +529,7 @@ class _OverviewHeader extends StatelessWidget {
               Container(
                 width: 1,
                 height: 36,
-                color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.25),
+                color: AppColors.white.withValues(alpha: 0.25),
               ),
               Expanded(
                 child: _HeaderStat(value: '$closedCount', label: 'Closed'),
@@ -537,7 +537,7 @@ class _OverviewHeader extends StatelessWidget {
               Container(
                 width: 1,
                 height: 36,
-                color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.25),
+                color: AppColors.white.withValues(alpha: 0.25),
               ),
               Expanded(
                 child: _HeaderStat(value: '$overdueCount', label: 'Overdue'),
@@ -565,7 +565,7 @@ class _HeaderStat extends StatelessWidget {
           style: AppTextStyles.title.copyWith(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: AppColors.onPrimaryFillOf(context),
+            color: AppColors.white,
           ),
         ),
         const SizedBox(height: 2),
@@ -573,7 +573,7 @@ class _HeaderStat extends StatelessWidget {
           label,
           style: AppTextStyles.caption.copyWith(
             fontSize: 11,
-            color: AppColors.onPrimaryFillOf(context).withValues(alpha: 0.75),
+            color: AppColors.white,
           ),
         ),
       ],
@@ -597,7 +597,9 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primaryFillOf(context) : AppColors.cardOf(context),
+      color: selected
+          ? AppColors.primaryFillOf(context)
+          : AppColors.cardOf(context),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
@@ -607,7 +609,9 @@ class _FilterChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? AppColors.primaryFillOf(context) : AppColors.borderOf(context),
+              color: selected
+                  ? AppColors.primaryFillOf(context)
+                  : AppColors.borderOf(context),
             ),
           ),
           child: Text(
@@ -710,10 +714,15 @@ class _EmptyState extends StatelessWidget {
                     borderRadius: AppRadius.mdBorderRadius,
                   ),
                 ),
-                icon: Icon(Icons.add_rounded, color: AppColors.onPrimaryFillOf(context)),
+                icon: Icon(
+                  Icons.add_rounded,
+                  color: AppColors.onPrimaryFillOf(context),
+                ),
                 label: Text(
                   'Create milestone',
-                  style: AppTextStyles.button.copyWith(color: AppColors.onPrimaryFillOf(context)),
+                  style: AppTextStyles.button.copyWith(
+                    color: AppColors.onPrimaryFillOf(context),
+                  ),
                 ),
               ),
             ],
@@ -781,7 +790,9 @@ class _ErrorState extends StatelessWidget {
               ),
               child: Text(
                 'Retry',
-                style: AppTextStyles.button.copyWith(color: AppColors.onPrimaryFillOf(context)),
+                style: AppTextStyles.button.copyWith(
+                  color: AppColors.onPrimaryFillOf(context),
+                ),
               ),
             ),
           ],
