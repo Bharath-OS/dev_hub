@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/debounce_event_transformer.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/membership/domain/entity/invited_user_entity.dart';
@@ -47,11 +48,13 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           UpdatePersonalInfoParams(image: event.image),
         );
         result.fold(
-          (failure) => emit(ProfilePictureUpdateFailure(failure.message)),
+          (failure) => emit(
+            ProfilePictureUpdateFailure(failureMessage(failure)),
+          ),
           (user) => emit(ProfilePictureUpdated(user)),
         );
       } catch (e) {
-        emit(ProfilePictureUpdateFailure(e.toString()));
+        emit(ProfilePictureUpdateFailure(failureMessage(e)));
       }
     });
 
@@ -62,11 +65,11 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           UserParams(userName: event.newUsername),
         );
         result.fold(
-          (failure) => emit(ProfileFailure(failure.message)),
+          (failure) => emit(ProfileFailure(failureMessage(failure))),
           (user) => emit(UsernameUpdated(user, event.newUsername)),
         );
       } catch (e) {
-        emit(ProfileFailure(e.toString()));
+        emit(ProfileFailure(failureMessage(e)));
       }
     });
 
@@ -76,14 +79,15 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         final result = await _getOrgMembersUseCase.call(
           OrgMembersParams(orgName: event.orgName),
         );
-        result.fold((failure) => emit(OrgMembersLoadFailure(failure.message)), (
-          members,
-        ) {
-          _orgMembers = members;
-          emit(OrgMembersLoaded(event.orgName, members));
-        });
+        result.fold(
+          (failure) => emit(OrgMembersLoadFailure(failureMessage(failure))),
+          (members) {
+            _orgMembers = members;
+            emit(OrgMembersLoaded(event.orgName, members));
+          },
+        );
       } catch (e) {
-        emit(OrgMembersLoadFailure(e.toString()));
+        emit(OrgMembersLoadFailure(failureMessage(e)));
       }
     });
 
@@ -98,7 +102,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           ),
         );
         result.fold(
-          (failure) => emit(OrgMemberRemoveFailure(failure.message)),
+          (failure) =>
+              emit(OrgMemberRemoveFailure(failureMessage(failure))),
           (_) {
             final target = event.username.toLowerCase();
             final remaining = _orgMembers
@@ -118,7 +123,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           },
         );
       } catch (e) {
-        emit(OrgMemberRemoveFailure(e.toString()));
+        emit(OrgMemberRemoveFailure(failureMessage(e)));
       }
     });
 
@@ -132,7 +137,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         emit(SearchingInviteCandidates());
         final result = await _searchUsersUseCase.call(query);
         result.fold(
-          (failure) => emit(InviteCandidateSearchFailure(failure.message)),
+          (failure) =>
+              emit(InviteCandidateSearchFailure(failureMessage(failure))),
           (users) => emit(
             users.isEmpty
                 ? NoInviteCandidatesFound()
@@ -164,7 +170,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
             InviteeInviteResult(
               username: user.username,
               success: false,
-              message: failure.message,
+              message: failureMessage(failure),
             ),
           ),
           (_) => results.add(

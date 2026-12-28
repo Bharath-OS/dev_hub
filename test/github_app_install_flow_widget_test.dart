@@ -36,7 +36,8 @@ class _FlowRepo implements GitHubAppRepository {
     if (_installation.status == GitHubAppInstallationStatus.notConnected) {
       return left(
         Failure(
-          'Dev Hub GitHub App is not installed on this organization yet.',
+          'Dev Hub GitHub App is not installed on this organization yet. '
+          'Install it on GitHub, then tap Refresh status.',
         ),
       );
     }
@@ -92,9 +93,7 @@ void main() {
     await tester.tap(find.text('Refresh status'));
     await tester.pumpAndSettle();
     expect(
-      find.text(
-        'Dev Hub GitHub App is not installed on this organization yet.',
-      ),
+      find.textContaining('not installed on this organization'),
       findsOneWidget,
     );
 

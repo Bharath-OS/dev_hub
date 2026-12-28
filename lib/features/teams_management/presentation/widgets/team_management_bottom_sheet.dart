@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
@@ -250,23 +252,21 @@ class _TeamManagementBottomSheetBodyState
           child: BlocConsumer<TeamsBloc, TeamsState>(
             listener: (context, state) {
               if (state is TeamCreatedState || state is TeamUpdatedState) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      state is TeamCreatedState
-                          ? '${state.team.name} Team is created successfully.'
-                          : 'Team is updated successfully.',
-                    ),
-                    backgroundColor: AppColors.success,
-                  ),
+                showAppSuccessOnHost(
+                  context,
+                  state is TeamCreatedState
+                      ? '${state.team.name} Team is created successfully.'
+                      : 'Team is updated successfully.',
                 );
                 FocusScope.of(context).unfocus();
                 Navigator.of(context).pop();
               } else if (state is TeamFailure) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(state.message),
-                    backgroundColor: AppColors.error,
+                showAppError(
+                  context,
+                  null,
+                  message: failureMessage(
+                    state.message,
+                    fallback: 'Could not save team. Please try again.',
                   ),
                 );
               }
@@ -286,19 +286,18 @@ class _TeamManagementBottomSheetBodyState
                         ? null
                         : () {
                             final name = _teamNameController.text.trim();
-                            final description =
-                                _teamDescriptionController.text.trim();
+                            final description = _teamDescriptionController.text
+                                .trim();
                             if (name.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Please enter a team name'),
-                                ),
+                              showAppError(
+                                context,
+                                null,
+                                message: 'Please enter a team name',
                               );
                               return;
                             }
                             if (widget.isEditing) {
-                              final hasNameChanged =
-                                  name != widget.team!.name;
+                              final hasNameChanged = name != widget.team!.name;
                               final hasDescriptionChanged =
                                   description != widget.team!.description;
                               final hasNewImage = avatarFile != null;
@@ -306,10 +305,10 @@ class _TeamManagementBottomSheetBodyState
                               if (!hasNameChanged &&
                                   !hasDescriptionChanged &&
                                   !hasNewImage) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('No changes detected'),
-                                  ),
+                                showAppError(
+                                  context,
+                                  null,
+                                  message: 'No changes detected',
                                 );
                                 return;
                               }
@@ -326,8 +325,7 @@ class _TeamManagementBottomSheetBodyState
                                 ),
                               );
                             } else {
-                              final authState =
-                                  context.read<AuthBloc>().state;
+                              final authState = context.read<AuthBloc>().state;
                               final user = authState is AuthenticatedState
                                   ? authState.user
                                   : null;

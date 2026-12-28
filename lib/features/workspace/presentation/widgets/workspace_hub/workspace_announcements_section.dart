@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_announcement_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_hub_providers.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_hub/create_announcement_sheet.dart';
@@ -68,7 +69,10 @@ class WorkspaceAnnouncementsSection extends ConsumerWidget {
           error: (error, _) => _AnnouncementsMessage(
             icon: Icons.error_outline_rounded,
             title: 'Couldn’t load announcements',
-            message: error.toString(),
+            message: failureMessage(
+              error,
+              fallback: 'Could not load announcements. Please try again.',
+            ),
           ),
           data: (list) {
             if (list.isEmpty) {

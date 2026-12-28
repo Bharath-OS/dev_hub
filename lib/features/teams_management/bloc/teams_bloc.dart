@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/teams_management/domain/usecases/create_team_usecase.dart';
 import 'package:dev_hub/features/teams_management/domain/usecases/delete_team_use_case.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -40,11 +41,11 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
           ),
         );
         result.fold(
-          (failure) => emit(TeamFailure(failure.message)),
+          (failure) => emit(TeamFailure(failureMessage(failure))),
           (team) => emit(TeamCreatedState(team)),
         );
       } catch (e) {
-        emit(TeamFailure(e.toString()));
+        emit(TeamFailure(failureMessage(e)));
       }
     });
 
@@ -60,11 +61,11 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
           ),
         );
         result.fold(
-          (failure) => emit(TeamFailure(failure.message)),
+          (failure) => emit(TeamFailure(failureMessage(failure))),
           (success) => emit(TeamDeletedState()),
         );
       } catch (e) {
-        emit(TeamFailure(e.toString()));
+        emit(TeamFailure(failureMessage(e)));
       }
     });
 
@@ -110,11 +111,11 @@ class TeamsBloc extends Bloc<TeamsEvent, TeamsState> {
       try {
         final result = await _updateTeamUseCase.call(teamParams);
         result.fold(
-          (failure) => emit(TeamFailure(failure.message)),
+          (failure) => emit(TeamFailure(failureMessage(failure))),
           (updatedTeam) => emit(TeamUpdatedState()),
         );
       } catch (e) {
-        emit(TeamFailure(e.toString()));
+        emit(TeamFailure(failureMessage(e)));
       }
     });
   }

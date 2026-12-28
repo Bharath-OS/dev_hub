@@ -70,7 +70,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Upload failed'), findsOneWidget);
+    // Banner maps raw Failure text via failureMessage (no dumps).
+    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.byKey(const Key('chat_view_image')), findsNothing);
 
@@ -79,6 +80,6 @@ void main() {
 
     // Image messages render via MediaMessageBubble, not the wire text "Photo".
     expect(find.byKey(const Key('chat_view_image')), findsOneWidget);
-    expect(find.text('Upload failed'), findsNothing);
+    expect(find.text('Something went wrong. Please try again.'), findsNothing);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/workspace/data/model/workspace_announcement_model.dart';
 
 abstract interface class WorkspaceAnnouncementDatasource {
@@ -59,6 +60,6 @@ class WorkspaceAnnouncementDatasourceImpl
     final ref = announcement.id.isEmpty
         ? _col(workspaceId).doc()
         : _col(workspaceId).doc(announcement.id);
-    await ref.set(announcement.toFirestore());
+    await withWriteTimeout(() => ref.set(announcement.toFirestore()));
   }
 }

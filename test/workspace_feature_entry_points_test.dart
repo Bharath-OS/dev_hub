@@ -261,6 +261,7 @@ void main() {
       final milestones = _MockWatchMilestonesBloc();
       final membership = _MockMembershipBloc();
       final profile = _MockProfileBloc();
+      final actions = _MockWorkspaceActionBloc();
 
       when(() => auth.state).thenReturn(AuthOrgAdminSuccess(_user()));
       when(() => auth.stream).thenAnswer((_) => const Stream.empty());
@@ -276,6 +277,8 @@ void main() {
       when(() => membership.stream).thenAnswer((_) => const Stream.empty());
       when(() => profile.state).thenReturn(ProfileInitial());
       when(() => profile.stream).thenAnswer((_) => const Stream.empty());
+      when(() => actions.state).thenReturn(WorkspaceActionInitial());
+      when(() => actions.stream).thenAnswer((_) => const Stream.empty());
 
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1;
@@ -296,6 +299,7 @@ void main() {
               BlocProvider<WatchMilestonesBloc>.value(value: milestones),
               BlocProvider<MembershipBloc>.value(value: membership),
               BlocProvider<ProfileBloc>.value(value: profile),
+              BlocProvider<WorkspaceActionBloc>.value(value: actions),
             ],
             child: MaterialApp(
               home: WorkspaceInfoScreen(workspace: _workspace()),

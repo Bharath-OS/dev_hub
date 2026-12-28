@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/teams_management/domain/usecases/get_teams_use_case.dart';
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,15 +22,28 @@ class WatchTeamBloc extends Bloc<WatchTeamEvent, WatchTeamState> {
           memberUsername: event.memberUsername,
         ),
       );
-      await result.fold((failure) async => emit(WatchTeamsFailure(failure.message)), (
-        stream,
-      ) async {
-        await emit.forEach<List<TeamEntity>>(
-          stream,
-          onData: (teams) => TeamLoaded(teams),
-          onError: (error, _)=>WatchTeamsFailure(error.toString())
-        );
-      });
+      await result.fold(
+        (failure) async => emit(
+          WatchTeamsFailure(
+            failureMessage(
+              failure,
+              fallback: 'Could not load teams. Please try again.',
+            ),
+          ),
+        ),
+        (stream) async {
+          await emit.forEach<List<TeamEntity>>(
+            stream,
+            onData: (teams) => TeamLoaded(teams),
+            onError: (error, _) => WatchTeamsFailure(
+              failureMessage(
+                error,
+                fallback: 'Could not load teams. Please try again.',
+              ),
+            ),
+          );
+        },
+      );
     });
   }
 }

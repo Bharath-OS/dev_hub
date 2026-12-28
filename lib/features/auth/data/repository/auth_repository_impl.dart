@@ -5,6 +5,7 @@ import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
 import 'package:dev_hub/shared/services/fcm_token_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repository/auth_repository.dart';
@@ -40,9 +41,10 @@ class AuthRepositoryImpl implements AuthRepository {
       final (userModel, accessToken) = await authService.authenticate();
 
       if (accessToken == null || accessToken.isEmpty) {
-        return left(
-          Failure("GitHub authentication failed: Access token missing"),
+        debugPrint(
+          'Unmapped auth error (hidden from user): Access token missing',
         );
+        return left(AuthFailure(kGitHubSignInGenericMessage));
       }
 
       // Save token locally for subsequent API calls
@@ -104,8 +106,8 @@ class AuthRepositoryImpl implements AuthRepository {
 
       return right(userToSave);
     } catch (e) {
-      if (e is Failure) return left(e);
-      return left(Failure(githubAuthFailureMessage(e)));
+      // Always route through the mapper — never pass through raw Failure text.
+      return left(AuthFailure(githubAuthFailureMessage(e)));
     }
   }
 
@@ -176,8 +178,7 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       return right(resolved);
     } catch (e) {
-      if (e is Failure) return left(e);
-      return left(Failure('Failed to restore session: ${e.toString()}'));
+      return left(AuthFailure(githubAuthFailureMessage(e)));
     }
   }
 
@@ -240,7 +241,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await localDB.setIsAuthenticated(false);
       return right(null);
     } catch (error) {
-      return left(Failure(error.toString()));
+      return left(AuthFailure(authLogoutFailureMessage(error)));
     }
   }
 }

@@ -54,15 +54,18 @@ class ReinviteStakeholderUseCase {
   Future<void> resendPending({
     required String workspaceId,
     required StakeholderEntity stakeholder,
+    bool deliveryFailed = false,
   }) async {
     if (stakeholder.status != StakeholderStatus.pending) {
       throw StakeholderResendNotPendingException(stakeholder.id);
     }
     if (!StakeholderResendPolicy.canResend(
       lastNotifiedAt: stakeholder.lastNotifiedAt,
+      deliveryFailed: deliveryFailed,
     )) {
       final remaining = StakeholderResendPolicy.timeUntilResend(
         lastNotifiedAt: stakeholder.lastNotifiedAt,
+        deliveryFailed: deliveryFailed,
       );
       throw StakeholderResendCooldownException(
         remaining ?? StakeholderResendPolicy.cooldown,

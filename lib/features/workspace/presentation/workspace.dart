@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/layout/main_shell_scroll_padding.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
@@ -28,6 +29,7 @@ class WorkspacePage extends StatefulWidget {
 
 class _WorkspacePageState extends State<WorkspacePage> {
   bool _deleteInProgress = false;
+  bool _leaveInProgress = false;
   UserEntity? user;
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
@@ -120,24 +122,28 @@ class _WorkspacePageState extends State<WorkspacePage> {
               _deleteInProgress = true;
             } else if (state is WorkspaceDeletedState) {
               _deleteInProgress = false;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Workspace deleted successfully!'),
-                  backgroundColor: AppColors.success,
-                ),
-              );
+              showAppSuccess(context, 'Workspace deleted successfully!');
+            } else if (state is LeftFromTheWorkspaceState) {
+              // Only snack when this route is current (leave from list card).
+              // Detail/info own the snackbar when leave starts there.
+              if (ModalRoute.of(context)?.isCurrent ?? false) {
+                showAppSuccess(context, 'Left workspace');
+              }
+              _leaveInProgress = false;
             } else if (state is WorkspaceActionFailure) {
               if (_deleteInProgress) {
                 _deleteInProgress = false;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(state.error),
-                    backgroundColor: AppColors.error,
-                  ),
-                );
+                // Bloc already mapped via failureMessage; pass as message so
+                // remapping a friendly string does not fall back to generic.
+                showAppError(context, state.error, message: state.error);
+              } else if ((ModalRoute.of(context)?.isCurrent ?? false) &&
+                  _leaveInProgress) {
+                _leaveInProgress = false;
+                showAppError(context, state.error, message: state.error);
               }
-            } else {
+            } else if (state is! WorkspaceActionLoading) {
               _deleteInProgress = false;
+              _leaveInProgress = false;
             }
           },
           child: BlocListener<AuthBloc, AuthState>(
@@ -245,6 +251,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
                                 userRole: user!.currentRole ?? 'member',
                                 userId: user!.githubId.toString(),
                                 gitHubUsername: user!.githubUsername,
+                                onLeaveRequested: () {
+                                  _leaveInProgress = true;
+                                },
                               )
                       else if (state is WorkspaceFailure)
                         SliverFillRemaining(
@@ -282,12 +291,14 @@ class _WorkspaceListSliver extends StatelessWidget {
   final String userRole;
   final String userId;
   final String gitHubUsername;
+  final VoidCallback onLeaveRequested;
 
   const _WorkspaceListSliver({
     required this.workspaces,
     required this.userRole,
     required this.userId,
     required this.gitHubUsername,
+    required this.onLeaveRequested,
   });
 
   @override
@@ -336,6 +347,7 @@ class _WorkspaceListSliver extends StatelessWidget {
                     userRole: userRole,
                     userId: userId,
                     gitHubUsername: gitHubUsername,
+                    onLeaveRequested: onLeaveRequested,
                   ),
                   if (!isLast)
                     Divider(
@@ -385,6 +397,7 @@ class _WorkspaceListSliver extends StatelessWidget {
                 userRole: userRole,
                 userId: userId,
                 gitHubUsername: gitHubUsername,
+                onLeaveRequested: onLeaveRequested,
               ),
             );
           },

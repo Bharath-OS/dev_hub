@@ -53,14 +53,18 @@ void main() {
         child: const MaterialApp(
           home: GitHubAppConnectScreen(
             workspaceId: 'ws',
-            errorMessage: 'Setup link expired. Tap Connect again.',
+            errorMessage: 'missing_installation',
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Setup link expired. Tap Connect again.'), findsOneWidget);
+    expect(
+      find.textContaining('GitHub did not return an installation'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('missing_installation'), findsNothing);
     if (kIsWeb) {
       expect(find.textContaining('Refresh status'), findsWidgets);
     }

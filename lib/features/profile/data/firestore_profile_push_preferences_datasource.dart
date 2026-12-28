@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/profile/data/profile_push_preferences_store.dart';
 
 class FirestoreProfilePushPreferencesDatasource
@@ -19,9 +20,11 @@ class FirestoreProfilePushPreferencesDatasource
     String userId,
     Map<String, dynamic> fields,
   ) async {
-    await _firestore
-        .collection('Users')
-        .doc(userId)
-        .set(fields, SetOptions(merge: true));
+    await withWriteTimeout(
+      () => _firestore
+          .collection('Users')
+          .doc(userId)
+          .set(fields, SetOptions(merge: true)),
+    );
   }
 }

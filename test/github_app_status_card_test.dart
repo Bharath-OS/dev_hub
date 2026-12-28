@@ -100,9 +100,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text(
-        'Dev Hub GitHub App is not installed on this organization yet.',
-      ),
+      find.textContaining('not installed on this organization'),
       findsOneWidget,
     );
   });
@@ -113,6 +111,9 @@ class _FailingRefreshRepo extends _FakeRepo {
   Future<Either<Failure, GitHubAppInstallationEntity>> refreshInstallation(
     String workspaceId,
   ) async => left(
-    Failure('Dev Hub GitHub App is not installed on this organization yet.'),
+    Failure(
+      'Dev Hub GitHub App is not installed on this organization yet. '
+      'Install it on GitHub, then tap Refresh status.',
+    ),
   );
 }

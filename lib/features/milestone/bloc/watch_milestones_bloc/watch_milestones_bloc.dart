@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/milestone/data/models/milestone_model.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/milestone/domain/usecases/milestone_usecases.dart';
@@ -29,7 +30,14 @@ class WatchMilestonesBloc
     );
 
     await result.fold(
-      (failure) async => emit(WatchMilestonesFailure(failure.message)),
+      (failure) async => emit(
+        WatchMilestonesFailure(
+          failureMessage(
+            failure,
+            fallback: 'Could not load milestones. Please try again.',
+          ),
+        ),
+      ),
       (stream) async {
         await emit.forEach<List<MilestoneModel>>(
           stream,
@@ -37,7 +45,12 @@ class WatchMilestonesBloc
             milestones: models.map((m) => m.toEntity()).toList(),
             workspaceId: event.workspaceId,
           ),
-          onError: (error, _) => WatchMilestonesFailure(error.toString()),
+          onError: (error, _) => WatchMilestonesFailure(
+            failureMessage(
+              error,
+              fallback: 'Could not load milestones. Please try again.',
+            ),
+          ),
         );
       },
     );
