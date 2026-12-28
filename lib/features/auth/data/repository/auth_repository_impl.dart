@@ -102,6 +102,8 @@ class AuthRepositoryImpl implements AuthRepository {
         if (resolvedAvatar.isNotEmpty && resolvedAvatar != authAvatar) {
           await currentAuthUser.updatePhotoURL(resolvedAvatar);
         }
+        // Force Firestore to see the new credentials before home queries.
+        await currentAuthUser.getIdToken();
       }
 
       return right(userToSave);
@@ -119,6 +121,10 @@ class AuthRepositoryImpl implements AuthRepository {
         await localDB.setIsAuthenticated(false);
         return right(null);
       }
+
+      // Cold start already has a persisted session, but refresh the ID token
+      // before the first Firestore read so rules see request.auth.
+      await currentFirebaseUser.getIdToken();
 
       final githubProvider = SessionUserResolver.githubProviderFrom(
         currentFirebaseUser,

@@ -13,13 +13,25 @@ void main() {
     );
   });
 
-  test('signed-in user on auth redirects to home', () {
+  test('signed-in user on auth redirects to home once the session is ready', () {
     expect(
       appAuthRedirect(
         matchedLocation: AppRoutePaths.auth,
         isSignedIn: true,
+        sessionReady: true,
       ),
       AppRoutePaths.homeWorkspaces,
+    );
+  });
+
+  test('signed-in user stays on auth until the session can load data', () {
+    expect(
+      appAuthRedirect(
+        matchedLocation: AppRoutePaths.auth,
+        isSignedIn: true,
+        sessionReady: false,
+      ),
+      isNull,
     );
   });
 

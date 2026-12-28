@@ -88,6 +88,7 @@ void main() {
       when(() => firebaseAuth.currentUser).thenReturn(firebaseUser);
       when(() => firebaseUser.uid).thenReturn('uid-1');
       when(() => firebaseUser.providerData).thenReturn([_FakeGitHubUserInfo()]);
+      when(() => firebaseUser.getIdToken()).thenAnswer((_) async => 'id-token');
 
       final incomplete = UserModel(
         id: 'uid-1',
@@ -141,6 +142,7 @@ void main() {
       when(() => firebaseAuth.currentUser).thenReturn(firebaseUser);
       when(() => firebaseUser.uid).thenReturn('uid-2');
       when(() => firebaseUser.providerData).thenReturn([]);
+      when(() => firebaseUser.getIdToken()).thenAnswer((_) async => 'id-token');
       when(() => remoteDb.getUser(id: 'uid-2')).thenAnswer((_) async => null);
       when(() => localDb.setIsAuthenticated(false)).thenAnswer((_) async {});
       when(() => localDb.setIsLoggedIn(value: false)).thenAnswer((_) async {});
