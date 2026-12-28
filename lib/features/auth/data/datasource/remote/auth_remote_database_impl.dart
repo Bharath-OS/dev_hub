@@ -14,7 +14,8 @@ class AuthRemoteDatabaseImpl implements AuthRemoteDatabaseInterface{
     final params = FirestoreParams(
       collectionPath: _collectionPath,
       id: user.id,
-      data: user.toMap(),
+      data: user.toProfileWriteMap(),
+      merge: true,
     );
     await _dbService.create(params);
   }

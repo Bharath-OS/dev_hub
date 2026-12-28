@@ -10,6 +10,11 @@ class FirestoreParams {
   /// indexes for simple array-contains queries). Defaults to workspace field.
   final String? orderByField;
 
+  /// When true, [FirestoreService.create] merges into an existing document
+  /// instead of replacing it. Used for `Users/{uid}` so login cannot drop
+  /// server-owned fields such as `subscription` and `workspacesCreatedCount`.
+  final bool merge;
+
   FirestoreParams({
     required this.collectionPath,
     this.id,
@@ -19,5 +24,6 @@ class FirestoreParams {
     this.arrayContainsField,
     this.arrayContainsValue,
     this.orderByField = 'Created At',
+    this.merge = false,
   });
 }
