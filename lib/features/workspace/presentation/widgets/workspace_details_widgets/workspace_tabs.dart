@@ -17,16 +17,14 @@ class WorkspaceTabs extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Material(
-      color: theme.colorScheme.surface,
+      color: AppColors.cardOf(context),
       child: TabBar(
         controller: controller,
-        indicatorColor: AppColors.overviewGradientStart,
+        indicatorColor: AppColors.accentOf(context),
         indicatorWeight: 3,
-        labelColor: AppColors.overviewGradientStart,
-        unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+        labelColor: AppColors.accentOf(context),
+        unselectedLabelColor: AppColors.mutedOf(context),
         labelStyle: AppTextStyles.bodyMedium.copyWith(
           fontSize: 14,
           fontWeight: FontWeight.w700,

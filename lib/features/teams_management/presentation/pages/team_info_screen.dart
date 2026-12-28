@@ -291,9 +291,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
   @override
   Widget build(BuildContext context) {
     final name = _team.name.isNotEmpty ? _team.name : 'Team';
-    final color = Color(
-      (name.hashCode & 0x00FFFFFF) | 0xFF000000,
-    ).withValues(alpha: 0.85);
+    final color = AppColors.teamAvatarFill(name);
 
     return MultiBlocListener(
       listeners: [
@@ -479,7 +477,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                                   ? Text(
                                       _acronym(name),
                                       style: AppTextStyles.heading.copyWith(
-                                        color: AppColors.contrastingOn(color),
+                                        color: AppColors.contrastingOn(color, underlay: AppColors.cardOf(context)),
                                         fontSize: 28,
                                         fontWeight: FontWeight.bold,
                                       ),

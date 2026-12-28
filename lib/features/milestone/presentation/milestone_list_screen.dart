@@ -429,7 +429,7 @@ class _OverviewHeader extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.warningContainer,
+                    color: AppColors.warningContainerOf(context),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -438,7 +438,7 @@ class _OverviewHeader extends StatelessWidget {
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
-                      color: AppColors.onWarningContainer,
+                      color: AppColors.onWarningContainerOf(context),
                     ),
                   ),
                 ),

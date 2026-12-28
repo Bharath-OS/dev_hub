@@ -12,11 +12,13 @@ class MediaSenderAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final bg = AppColors.softSurfaceOf(context);
+    final fg = AppColors.contrastingOn(bg, underlay: AppColors.cardOf(context));
     final fallback = Center(
       child: Text(
         initial,
         style: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.onPrimaryFixedVariant,
+          color: fg,
           fontWeight: FontWeight.bold,
           fontSize: 14,
         ),
@@ -28,7 +30,7 @@ class MediaSenderAvatar extends StatelessWidget {
       child: Container(
         width: 36,
         height: 36,
-        color: AppColors.pillOf(context),
+        color: bg,
         child: avatarUrl != null && avatarUrl!.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: avatarUrl!,

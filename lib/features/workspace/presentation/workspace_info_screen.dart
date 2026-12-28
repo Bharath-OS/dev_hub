@@ -545,7 +545,7 @@ class _MilestoneSummary extends StatelessWidget {
                     : 'Milestones',
                 style: AppTextStyles.caption.copyWith(
                   color: isOverdue
-                      ? AppColors.onWarningContainer
+                      ? AppColors.warningOf(context)
                       : AppColors.mutedOf(context),
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -606,7 +606,7 @@ class _MilestoneSummary extends StatelessWidget {
                   : 'Due · ${DateFormat.yMMMd().format(active!.dueDate!)}',
               style: AppTextStyles.caption.copyWith(
                 color: isOverdue
-                    ? AppColors.onWarningContainer
+                    ? AppColors.warningOf(context)
                     : AppColors.mutedOf(context),
               ),
             ),

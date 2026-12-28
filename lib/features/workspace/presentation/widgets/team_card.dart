@@ -40,9 +40,7 @@ class TeamCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const taskProgress = 0.0;
-    final teamColor = Color(
-      (team.name.hashCode & 0x00FFFFFF) | 0xFF000000,
-    ).withValues(alpha: 0.85);
+    final teamColor = AppColors.teamAvatarFill(team.name);
     final canManage = _canManage(context);
 
     final acronym = team.name.length >= 2
@@ -95,7 +93,7 @@ class TeamCard extends StatelessWidget {
                       : Text(
                           acronym,
                           style: AppTextStyles.caption.copyWith(
-                            color: AppColors.contrastingOn(teamColor),
+                            color: AppColors.contrastingOn(teamColor, underlay: AppColors.cardOf(context)),
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),

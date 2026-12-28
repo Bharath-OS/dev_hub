@@ -565,30 +565,30 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
                 );
               },
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.accentOf(context),
-          foregroundColor: AppColors.onPrimary,
+          backgroundColor: AppColors.primaryFillOf(context),
+          foregroundColor: AppColors.onPrimaryOf(context),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.primaryBorderRadius,
           ),
         ),
         icon: isInviting
-            ? const SizedBox(
+            ? SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.onPrimary,
+                  color: AppColors.onPrimaryOf(context),
                 ),
               )
-            : const Icon(
+            : Icon(
                 Icons.send_rounded,
                 size: 18,
-                color: AppColors.onPrimary,
+                color: AppColors.onPrimaryOf(context),
               ),
         label: Text(
           isInviting ? 'Sending...' : 'Send Invite',
-          style: AppTextStyles.button,
+          style: AppTextStyles.button.copyWith(color: AppColors.onPrimaryOf(context)),
         ),
       ),
     );

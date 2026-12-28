@@ -58,7 +58,7 @@ class _ToggleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primaryFixed : AppColors.cardOf(context),
+      color: selected ? AppColors.primaryFixedOf(context) : AppColors.cardOf(context),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,

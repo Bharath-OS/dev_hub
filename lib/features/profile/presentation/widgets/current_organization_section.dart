@@ -465,7 +465,7 @@ class _OrganizationMembersSheetContentState
                       size: 18,
                       color: AppColors.onPrimaryOf(context),
                     ),
-                    label: Text('Invite member', style: AppTextStyles.button),
+                    label: Text('Invite member', style: AppTextStyles.button.copyWith(color: AppColors.onPrimaryOf(context))),
                   ),
                 );
               },
@@ -864,7 +864,9 @@ class _InviteOrganizationMemberDialogState
                             ),
                       label: Text(
                         isInviting ? 'Sending...' : 'Send invite',
-                        style: AppTextStyles.button,
+                        style: AppTextStyles.button.copyWith(
+                          color: AppColors.onPrimaryOf(context),
+                        ),
                       ),
                     ),
                   ),

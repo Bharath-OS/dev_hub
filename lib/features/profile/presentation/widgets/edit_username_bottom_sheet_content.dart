@@ -149,8 +149,8 @@ class _EditUsernameBottomSheetContentState
                   child: ElevatedButton(
                     onPressed: _isSubmitting ? null : _onSave,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accentOf(context),
-                      foregroundColor: AppColors.onPrimary,
+                      backgroundColor: AppColors.primaryFillOf(context),
+                      foregroundColor: AppColors.onPrimaryOf(context),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -158,18 +158,18 @@ class _EditUsernameBottomSheetContentState
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.onPrimary,
+                              color: AppColors.onPrimaryOf(context),
                             ),
                           )
                         : Text(
                             'Save',
                             style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.onPrimary,
+                              color: AppColors.onPrimaryOf(context),
                               fontWeight: FontWeight.w600,
                             ),
                           ),

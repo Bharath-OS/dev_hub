@@ -58,7 +58,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.7,
                       color: isOverdue
-                          ? AppColors.onWarningContainer
+                          ? AppColors.warningOf(context)
                           : AppColors.mutedOf(context),
                     ),
                   ),
@@ -134,7 +134,7 @@ class WorkspaceProgressHeader extends StatelessWidget {
                   : 'Create or open a milestone to track release progress',
               style: AppTextStyles.captionSmall.copyWith(
                 color: isOverdue
-                    ? AppColors.onWarningContainer
+                    ? AppColors.warningOf(context)
                     : AppColors.mutedOf(context),
               ),
             ),

@@ -611,7 +611,7 @@ class _WorkspaceChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryFixed : AppColors.cardOf(context),
+          color: selected ? AppColors.primaryFixedOf(context) : AppColors.cardOf(context),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
             color: selected ? AppColors.accentOf(context) : AppColors.borderOf(context),

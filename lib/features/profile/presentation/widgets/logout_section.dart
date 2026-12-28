@@ -19,8 +19,8 @@ class LogoutSection extends StatelessWidget {
       ),
       child: ProfileTileItem(
         icon: Icons.logout_rounded,
-        iconColor: AppColors.errorOf(context),
-        iconBackgroundColor: AppColors.errorContainer,
+        iconColor: AppColors.onErrorContainerOf(context),
+        iconBackgroundColor: AppColors.errorContainerOf(context),
         title: 'Sign out',
         titleColor: AppColors.errorOf(context),
         subtitle: 'Sign out of DevHub on this device',

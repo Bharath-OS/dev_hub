@@ -282,8 +282,8 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
               ),
               body: _MessageState(
                 icon: Icons.error_outline_rounded,
-                iconColor: AppColors.errorOf(context),
-                iconBg: AppColors.errorContainer,
+                iconColor: AppColors.onErrorContainerOf(context),
+                iconBg: AppColors.errorContainerOf(context),
                 title: 'Couldn’t load workspace',
                 message: state.error,
               ),
@@ -498,9 +498,7 @@ class _WorkspaceTeamsTab extends StatelessWidget {
                     Builder(
                       builder: (context) {
                         final team = teams[i];
-                        final color = Color(
-                          (team.name.hashCode & 0x00FFFFFF) | 0xFF000000,
-                        ).withValues(alpha: 0.85);
+                        final color = AppColors.teamAvatarFill(team.name);
                         final canManageTeam = AccessControl.canManageTeam(
                           workspace: workspace,
                           team: team,
@@ -523,7 +521,7 @@ class _WorkspaceTeamsTab extends StatelessWidget {
                                 ? Text(
                                     teamAcronym(team.name),
                                     style: AppTextStyles.caption.copyWith(
-                                      color: AppColors.contrastingOn(color),
+                                      color: AppColors.contrastingOn(color, underlay: AppColors.cardOf(context)),
                                       fontWeight: FontWeight.bold,
                                     ),
                                   )

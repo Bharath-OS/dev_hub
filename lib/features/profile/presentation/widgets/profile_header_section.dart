@@ -135,7 +135,7 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                       Positioned.fill(
                         child: Center(
                           child: CircularProgressIndicator(
-                            color: AppColors.onPrimary,
+                            color: AppColors.onPrimaryOf(context),
                             strokeWidth: 2,
                           ),
                         ),
@@ -148,12 +148,12 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
                         child: Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: AppColors.accentOf(context),
+                            color: AppColors.primaryFillOf(context),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.edit_sharp,
-                            color: AppColors.onPrimary,
+                            color: AppColors.onPrimaryOf(context),
                             size: 16,
                           ),
                         ),

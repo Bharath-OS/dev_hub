@@ -31,21 +31,21 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
     String? message;
     VoidCallback? action;
     String actionLabel = 'Reconnect';
-    Color bg = AppColors.warningContainer;
-    Color fg = AppColors.onWarningContainer;
+    Color bg = AppColors.warningContainerOf(context);
+    Color fg = AppColors.onWarningContainerOf(context);
 
     if (installation.status ==
         GitHubAppInstallationStatus.pendingNewPermissions) {
       message = 'Accept updated GitHub App permissions to resume task sync.';
       action = () => context.openGitHubAppSettings(team.workspaceId);
       actionLabel = 'Review permissions';
-      bg = AppColors.infoContainer;
-      fg = AppColors.onInfoContainer;
+      bg = AppColors.infoContainerOf(context);
+      fg = AppColors.onInfoContainerOf(context);
     } else if (installation.status ==
         GitHubAppInstallationStatus.pendingApproval) {
       message = 'Ask your organization admin to approve Dev Hub on GitHub.';
-      bg = AppColors.infoContainer;
-      fg = AppColors.onInfoContainer;
+      bg = AppColors.infoContainerOf(context);
+      fg = AppColors.onInfoContainerOf(context);
     } else if (connection == GitHubRepoConnectionStatus.disconnected ||
         connection == GitHubRepoConnectionStatus.noAccess ||
         !repoAccessible) {

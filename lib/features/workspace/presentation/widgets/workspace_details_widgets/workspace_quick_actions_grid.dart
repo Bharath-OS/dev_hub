@@ -66,8 +66,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
     final actions = [
       _QuickActionItem(
         icon: Icons.groups_outlined,
-        iconColor: AppColors.overviewGradientStart,
-        bgColor: AppColors.quickActionBlue,
+        iconColor: AppColors.accentOf(context),
+        bgColor: AppColors.quickActionBlueOf(context),
         label: 'Teams',
         onTap: () {
           if (onOpenTeams != null) {
@@ -79,15 +79,15 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       ),
       _QuickActionItem(
         icon: Icons.person_add_outlined,
-        iconColor: AppColors.quickActionInviteIcon,
-        bgColor: AppColors.quickActionOrange,
+        iconColor: AppColors.quickActionInviteIconOf(context),
+        bgColor: AppColors.quickActionOrangeOf(context),
         label: 'Invite',
         onTap: () => _openInvite(context),
       ),
       _QuickActionItem(
         icon: Icons.people_outline,
-        iconColor: AppColors.secondary,
-        bgColor: AppColors.quickActionGray,
+        iconColor: AppColors.mutedOf(context),
+        bgColor: AppColors.quickActionGrayOf(context),
         label: 'Members',
         onTap:
             onOpenMembers ??
@@ -98,7 +98,7 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       _QuickActionItem(
         icon: Icons.assignment_turned_in_outlined,
         iconColor: AppColors.infoOf(context),
-        bgColor: AppColors.quickActionSky,
+        bgColor: AppColors.quickActionSkyOf(context),
         label: 'Create Task',
         onTap:
             onCreateTask ??
@@ -113,8 +113,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       _QuickActionItem(
         key: const Key('quick-action-kanban'),
         icon: Icons.view_kanban_rounded,
-        iconColor: AppColors.quickActionTaskIcon,
-        bgColor: AppColors.quickActionSky,
+        iconColor: AppColors.quickActionTaskIconOf(context),
+        bgColor: AppColors.quickActionSkyOf(context),
         label: 'Kanban board',
         onTap:
             onOpenKanban ??
@@ -131,8 +131,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       _QuickActionItem(
         key: const Key('entry-quick-milestones'),
         icon: Icons.flag_outlined,
-        iconColor: AppColors.quickActionTaskIcon,
-        bgColor: AppColors.quickActionSky,
+        iconColor: AppColors.quickActionTaskIconOf(context),
+        bgColor: AppColors.quickActionSkyOf(context),
         label: 'Milestones',
         onTap:
             onMilestones ??
@@ -141,8 +141,8 @@ class WorkspaceQuickActionsGrid extends StatelessWidget {
       ),
       _QuickActionItem(
         icon: Icons.code_rounded,
-        iconColor: AppColors.secondary,
-        bgColor: AppColors.quickActionGray,
+        iconColor: AppColors.mutedOf(context),
+        bgColor: AppColors.quickActionGrayOf(context),
         label: 'Repository',
         onTap: onOpenRepository ?? () => context.openWorkspaceInfo(workspace),
       ),

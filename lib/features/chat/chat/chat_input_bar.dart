@@ -226,7 +226,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                         child: Icon(
                           _hasText ? Icons.send_rounded : Icons.mic_rounded,
                           key: ValueKey<bool>(_hasText),
-                          color: AppColors.onPrimaryContainer,
+                          color: AppColors.onPrimaryOf(context),
                           size: 22,
                         ),
                       ),

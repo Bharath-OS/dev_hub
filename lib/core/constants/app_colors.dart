@@ -205,14 +205,18 @@ class AppColors {
       ? darkInfo
       : onInfoContainer;
 
-  /// On-primary text for filled brand buttons.
+  /// On-primary text for filled brand buttons (≥ AA on [primaryFillOf]).
   static Color onPrimaryOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? darkOnPrimary : onPrimary;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnPrimaryContainer
+      : onPrimary;
 
   /// Filled brand button / selected-chip background.
+  /// Dark mode uses [darkPrimaryContainer] (not the light [darkPrimary]
+  /// accent) so [onPrimaryOf] can meet WCAG AA on the fill.
   static Color primaryFillOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? darkPrimary
+      ? darkPrimaryContainer
       : primaryContainer;
 
   /// Soft surface for icon wells / empty-state discs.
@@ -221,10 +225,92 @@ class AppColors {
       ? darkNeutralContainer
       : surfaceContainerLow;
 
+  /// Soft selected-chip fill paired with [accentOf] (replaces light-only
+  /// [primaryFixed] in dark mode).
+  static Color primaryFixedOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPillBackground
+      : primaryFixed;
+
+  /// Ambient auth glow (replaces light-only [gradientColor] in dark mode).
+  static Color ambientGlowOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPrimary.withValues(alpha: 0.14)
+      : gradientColor;
+
+  /// Quick-action tile fills — soft in light, neutral wells in dark.
+  static Color quickActionBlueOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkNeutralContainer
+      : quickActionBlue;
+
+  static Color quickActionOrangeOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkWarningContainer
+      : quickActionOrange;
+
+  static Color quickActionSkyOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkInfoContainer
+      : quickActionSky;
+
+  static Color quickActionGrayOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkNeutralContainer
+      : quickActionGray;
+
+  static Color quickActionInviteIconOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkWarning
+      : quickActionInviteIcon;
+
+  static Color quickActionTaskIconOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkInfo
+      : quickActionTaskIcon;
+
+  /// Brand-safe palette for generated team/workspace avatar fills.
+  static const List<Color> teamAvatarPalette = [
+    primaryContainer,
+    tertiaryContainer,
+    secondary,
+    info,
+    Color(0xFF0F766E), // teal
+    Color(0xFF7C3AED), // violet
+    Color(0xFFB45309), // amber brown
+    Color(0xFFBE185D), // rose
+  ];
+
+  /// Picks a palette fill for [seed] (name) at the usual 0.85 avatar opacity.
+  static Color teamAvatarFill(String seed, {double opacity = 0.85}) {
+    if (seed.isEmpty) {
+      return teamAvatarPalette.first.withValues(alpha: opacity);
+    }
+    final index = seed.hashCode.abs() % teamAvatarPalette.length;
+    return teamAvatarPalette[index].withValues(alpha: opacity);
+  }
+
+  static double _contrastRatio(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final lighter = la > lb ? la : lb;
+    final darker = la > lb ? lb : la;
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
   /// Foreground that contrasts with an arbitrary background (avatar initials).
-  static Color contrastingOn(Color background) {
-    final luminance = background.computeLuminance();
-    return luminance > 0.45 ? onSurface : white;
+  ///
+  /// Composites [background] over [underlay] first (so 0.85-alpha avatar fills
+  /// are judged against the real card/page), then picks white or [onSurface]
+  /// by higher WCAG contrast — not a fixed luminance cutoff.
+  static Color contrastingOn(
+    Color background, {
+    Color underlay = white,
+  }) {
+    final effective = Color.alphaBlend(background, underlay);
+    final whiteRatio = _contrastRatio(white, effective);
+    final darkRatio = _contrastRatio(onSurface, effective);
+    return whiteRatio >= darkRatio ? white : onSurface;
   }
 
   /// Theme-aware soft error banner fill.
@@ -405,6 +491,11 @@ class AppColors {
           name: 'dark onPrimary / primary',
           foreground: darkOnPrimary,
           background: darkPrimary,
+        ),
+        AppColorContrastPair(
+          name: 'dark onPrimaryContainer / primaryContainer (primaryFillOf)',
+          foreground: darkOnPrimaryContainer,
+          background: darkPrimaryContainer,
         ),
         AppColorContrastPair(
           name: 'dark error / surface',

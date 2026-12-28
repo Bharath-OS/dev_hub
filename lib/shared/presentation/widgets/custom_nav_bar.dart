@@ -24,7 +24,7 @@ class CustomNavBar extends StatelessWidget {
         type: BottomNavigationBarType.fixed,
         backgroundColor: AppColors.cardOf(context),
         selectedItemColor: AppColors.accentOf(context),
-        unselectedItemColor: AppColors.secondary,
+        unselectedItemColor: AppColors.mutedOf(context),
         selectedLabelStyle: AppTextStyles.caption.copyWith(
           fontWeight: FontWeight.w600,
           fontSize: 12,

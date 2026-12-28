@@ -65,9 +65,7 @@ class WorkspaceTeamCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const taskProgress = 0.0;
-    final teamColor = Color(
-      (team.name.hashCode & 0x00FFFFFF) | 0xFF000000,
-    ).withValues(alpha: 0.8);
+    final teamColor = AppColors.teamAvatarFill(team.name);
     final canManage = _canManage(context);
 
     return Container(
@@ -111,7 +109,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                             ? team.name.substring(0, 2).toUpperCase()
                             : team.name.toUpperCase(),
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.contrastingOn(teamColor),
+                          color: AppColors.contrastingOn(teamColor, underlay: AppColors.cardOf(context)),
                           fontWeight: FontWeight.bold,
                           fontSize: 11,
                         ),

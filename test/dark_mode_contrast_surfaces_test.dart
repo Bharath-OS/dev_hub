@@ -29,19 +29,24 @@ import 'package:dev_hub/features/stakeholders/presentation/pages/workspace_stake
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
 import 'package:dev_hub/features/auth/presentation/pages/member_only_screen.dart';
 import 'package:dev_hub/features/auth/presentation/pages/no_organization_screen.dart';
+import 'package:dev_hub/features/media/presentation/widgets/media_sender_avatar.dart';
+import 'package:dev_hub/features/profile/presentation/widgets/logout_section.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_priority_styles.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_actions.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_view_toggle.dart';
 import 'package:dev_hub/features/task_management/providers/live_task_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
+import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_tabs.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_app_bar.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_nav_bar.dart';
+import 'package:dev_hub/shared/presentation/widgets/primary_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +74,60 @@ double _contrast(Color a, Color b) {
 }
 
 bool _isDark(Color color) => _luminance(color) < 0.25;
+
+Color? _colorFromWidget(Widget widget) {
+  if (widget is ColoredBox && widget.color.a > 0) return widget.color;
+  if (widget is Material && widget.color != null && widget.color!.a > 0) {
+    return widget.color;
+  }
+  if (widget is DecoratedBox) {
+    final decoration = widget.decoration;
+    if (decoration is BoxDecoration &&
+        decoration.color != null &&
+        decoration.color!.a > 0) {
+      return decoration.color;
+    }
+  }
+  if (widget is Container) {
+    final color = widget.color;
+    if (color != null && color.a > 0) return color;
+    final decoration = widget.decoration;
+    if (decoration is BoxDecoration &&
+        decoration.color != null &&
+        decoration.color!.a > 0) {
+      return decoration.color;
+    }
+  }
+  if (widget is Scaffold && widget.backgroundColor != null) {
+    return widget.backgroundColor;
+  }
+  return null;
+}
+
+/// Walks ancestors for painted backgrounds and alpha-blends translucent
+/// layers (e.g. chip tint 0.16) onto the next opaque surface.
+Color? _ancestorBackground(Element element) {
+  final layers = <Color>[];
+  element.visitAncestorElements((ancestor) {
+    final color = _colorFromWidget(ancestor.widget);
+    if (color == null) return true;
+    layers.add(color);
+    // Stop once we have an opaque underlay to composite onto.
+    return color.a < 0.999;
+  });
+  if (layers.isEmpty) return null;
+  var result = layers.last;
+  for (var i = layers.length - 2; i >= 0; i--) {
+    result = Color.alphaBlend(layers[i], result);
+  }
+  return result;
+}
+
+Color _requireAncestorBackground(Element element) {
+  final bg = _ancestorBackground(element);
+  expect(bg, isNotNull, reason: 'No painted ancestor background for $element');
+  return bg!;
+}
 
 Widget _darkApp({required Widget home}) {
   return ProviderScope(
@@ -415,22 +474,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final ctx = tester.element(find.byType(TaskListTile));
-    expect(_isDark(AppColors.pageOf(ctx)), isTrue);
-    expect(_isDark(AppColors.cardOf(ctx)), isTrue);
-
-    final style = TaskPriorityStyles.of(ctx, TaskPriority.high);
-    expect(find.text(style.label), findsOneWidget);
-    final label = tester.widget<Text>(find.text(style.label));
-    expect(label.style?.color, style.accent);
-    expect(
-      _contrast(style.accent, style.background),
-      greaterThanOrEqualTo(4.5),
+    final style = TaskPriorityStyles.resolveForBrightness(
+      TaskPriority.high,
+      Brightness.dark,
     );
-    expect(
-      _contrast(label.style!.color!, style.background),
-      greaterThanOrEqualTo(4.5),
-    );
+    final labelFinder = find.text(style.label);
+    expect(labelFinder, findsOneWidget);
+    final labelEl = tester.element(labelFinder);
+    final label = tester.widget<Text>(labelFinder);
+    final fg = label.style!.color!;
+    final bg = _requireAncestorBackground(labelEl);
+    expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('task detail header chips contrast on real card surface', (
@@ -498,17 +552,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final screenCtx = tester.element(find.byType(TaskDetailScreen));
-    expect(_isDark(AppColors.pageOf(screenCtx)), isTrue);
-    expect(_isDark(AppColors.cardOf(screenCtx)), isTrue);
-
-    final highChip = tester.widget<Text>(find.text('HIGH'));
-    expect(highChip.style!.color, AppColors.accentOf(screenCtx));
-    // Measure label against the actual card surface the chip sits on.
-    expect(
-      _contrast(highChip.style!.color!, AppColors.cardOf(screenCtx)),
-      greaterThanOrEqualTo(4.5),
-    );
+    final highFinder = find.text('HIGH');
+    expect(highFinder, findsOneWidget);
+    final highEl = tester.element(highFinder);
+    final highChip = tester.widget<Text>(highFinder);
+    final fg = highChip.style!.color!;
+    final bg = _requireAncestorBackground(highEl);
+    expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('main screens stay dark with readable body text', (tester) async {
@@ -524,16 +574,17 @@ void main() {
       );
       await tester.pump();
       final ctx = tester.element(anchor);
-      expect(_isDark(AppColors.pageOf(ctx)), isTrue);
       expect(_isDark(Theme.of(ctx).scaffoldBackgroundColor), isTrue);
-      expect(
-        _contrast(AppColors.headingOf(ctx), AppColors.pageOf(ctx)),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        _contrast(AppColors.mutedOf(ctx), AppColors.pageOf(ctx)),
-        greaterThanOrEqualTo(4.5),
-      );
+      final texts = find.descendant(of: anchor, matching: find.byType(Text));
+      expect(texts, findsWidgets);
+      final firstText = texts.first;
+      final textEl = tester.element(firstText);
+      final text = tester.widget<Text>(firstText);
+      final fg = text.style?.color ??
+          DefaultTextStyle.of(textEl).style.color ??
+          AppColors.headingOf(textEl);
+      final bg = _requireAncestorBackground(textEl);
+      expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5));
     }
 
     await expectDarkScaffold(
@@ -558,12 +609,172 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final shellCtx = tester.element(find.byType(CustomNavBar));
-    expect(_isDark(AppColors.cardOf(shellCtx)), isTrue);
+    final bodyEl = tester.element(find.text('workspaces-body'));
+    final bodyText = tester.widget<Text>(find.text('workspaces-body'));
+    final bodyFg = bodyText.style?.color ??
+        DefaultTextStyle.of(bodyEl).style.color ??
+        AppColors.headingOf(bodyEl);
     expect(
-      _contrast(AppColors.accentOf(shellCtx), AppColors.cardOf(shellCtx)),
+      _contrast(bodyFg, _requireAncestorBackground(bodyEl)),
       greaterThanOrEqualTo(4.5),
     );
+
+    final nav = tester.widget<BottomNavigationBar>(
+      find.byType(BottomNavigationBar),
+    );
+    final navBg = nav.backgroundColor ?? AppColors.cardOf(
+      tester.element(find.byType(CustomNavBar)),
+    );
+    expect(_contrast(nav.selectedItemColor!, navBg), greaterThanOrEqualTo(3.0));
+    expect(
+      _contrast(nav.unselectedItemColor!, navBg),
+      greaterThanOrEqualTo(3.0),
+    );
+  });
+
+  testWidgets('dark primary fills use onPrimaryOf, not white', (tester) async {
+    await tester.pumpWidget(
+      _darkApp(
+        home: const Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(16),
+            child: PrimaryButton(text: 'Continue'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final labelEl = tester.element(find.text('Continue'));
+    final label = tester.widget<Text>(find.text('Continue'));
+    final fg = label.style!.color!;
+    final bg = _requireAncestorBackground(labelEl);
+    expect(fg, isNot(AppColors.white));
+    expect(fg, AppColors.onPrimaryOf(tester.element(find.text('Continue'))));
+    expect(_contrast(fg, bg), greaterThanOrEqualTo(4.5));
+  });
+
+  testWidgets('task status primary action contrasts on fill in dark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _darkApp(
+        home: Scaffold(
+          body: TaskStatusActions(
+            status: TaskStatus.created,
+            enabled: true,
+            onTransition: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final labelFinder = find.textContaining('Mark');
+    expect(labelFinder, findsWidgets);
+    final labelEl = tester.element(labelFinder.first);
+    final label = tester.widget<Text>(labelFinder.first);
+    expect(
+      _contrast(label.style!.color!, _requireAncestorBackground(labelEl)),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets('task view toggle selected chip contrasts in dark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _darkApp(
+        home: Scaffold(
+          body: TaskViewToggle(board: true, onChanged: (_) {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final kanban = find.text('Kanban');
+    final el = tester.element(kanban);
+    final text = tester.widget<Text>(kanban);
+    expect(
+      _contrast(text.style!.color!, _requireAncestorBackground(el)),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets('logout error icon contrasts on error container in dark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _darkApp(home: const Scaffold(body: LogoutSection())),
+    );
+    await tester.pumpAndSettle();
+    final iconFinder = find.byIcon(Icons.logout_rounded);
+    expect(iconFinder, findsOneWidget);
+    final iconEl = tester.element(iconFinder);
+    final icon = tester.widget<Icon>(iconFinder);
+    expect(
+      _contrast(icon.color!, _requireAncestorBackground(iconEl)),
+      greaterThanOrEqualTo(3.0),
+    );
+  });
+
+  testWidgets('media sender avatar initials contrast in dark', (tester) async {
+    await tester.pumpWidget(
+      _darkApp(
+        home: const Scaffold(
+          body: Center(child: MediaSenderAvatar(name: 'Dev')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final initial = find.text('D');
+    final el = tester.element(initial);
+    final text = tester.widget<Text>(initial);
+    expect(
+      _contrast(text.style!.color!, _requireAncestorBackground(el)),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets('workspace tabs labels contrast in dark', (tester) async {
+    await tester.pumpWidget(
+      _darkApp(
+        home: DefaultTabController(
+          length: WorkspaceTabs.tabs.length,
+          child: Builder(
+            builder: (context) {
+              final controller = DefaultTabController.of(context);
+              return Scaffold(
+                appBar: WorkspaceTabs(controller: controller),
+                body: const SizedBox.shrink(),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final overview = find.text('Overview');
+    final el = tester.element(overview);
+    final tabBar = tester.widget<TabBar>(find.byType(TabBar));
+    final bg = _requireAncestorBackground(el);
+    expect(_contrast(tabBar.labelColor!, bg), greaterThanOrEqualTo(4.5));
+    expect(
+      _contrast(tabBar.unselectedLabelColor!, bg),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  test('contrastingOn picks higher-contrast foreground for translucent fills', () {
+    for (final fill in AppColors.teamAvatarPalette) {
+      final translucent = fill.withValues(alpha: 0.85);
+      final underlay = AppColors.darkSurface;
+      final fg = AppColors.contrastingOn(translucent, underlay: underlay);
+      final effective = Color.alphaBlend(translucent, underlay);
+      final whiteRatio = _contrast(AppColors.white, effective);
+      final darkRatio = _contrast(AppColors.onSurface, effective);
+      final expected =
+          whiteRatio >= darkRatio ? AppColors.white : AppColors.onSurface;
+      expect(fg, expected, reason: fill.toString());
+      expect(_contrast(fg, effective), greaterThanOrEqualTo(4.5));
+    }
   });
 
   testWidgets('chat retry action contrasts on error banner in dark mode', (

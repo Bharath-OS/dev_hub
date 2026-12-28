@@ -91,13 +91,14 @@ class AppTextStyles {
     height: 16 / 11,
   );
 
-  /// Button text style: 15px semi-bold
+  /// Button text style: 15px semi-bold.
+  /// Color is omitted so callers/themes supply [AppColors.onPrimaryOf] (or
+  /// another adaptive foreground) via `copyWith` / button `foregroundColor`.
   static const TextStyle button = TextStyle(
     fontFamily: fontFamily,
     fontSize: 15,
     fontWeight: FontWeight.w600,
     height: 20 / 15,
-    color: AppColors.onPrimary,
   );
 
   /// Overline style: 10px bold, letter spacing 0.8px

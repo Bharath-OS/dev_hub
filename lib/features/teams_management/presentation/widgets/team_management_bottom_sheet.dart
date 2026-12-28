@@ -375,6 +375,7 @@ class _TeamManagementBottomSheetBodyState
                             style: AppTextStyles.button.copyWith(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
+                              color: AppColors.onPrimaryOf(context),
                             ),
                           ),
                   );
