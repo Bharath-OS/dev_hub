@@ -1,9 +1,10 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
 import 'package:dev_hub/shared/presentation/widgets/entity_avatar_upload_field.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -251,19 +252,22 @@ class _TeamManagementBottomSheetBodyState
           child: BlocConsumer<TeamsBloc, TeamsState>(
             listener: (context, state) {
               if (state is TeamCreatedState || state is TeamUpdatedState) {
-                CustomSnackBar.showSuccess(
-                  context: context,
-                  message: state is TeamCreatedState
+                showAppSuccessOnHost(
+                  context,
+                  state is TeamCreatedState
                       ? '${state.team.name} Team is created successfully.'
                       : 'Team is updated successfully.',
                 );
                 FocusScope.of(context).unfocus();
                 Navigator.of(context).pop();
               } else if (state is TeamFailure) {
-                CustomSnackBar.show(
-                  context: context,
-                  message: state.message,
-                  color: AppColors.error,
+                showAppError(
+                  context,
+                  null,
+                  message: failureMessage(
+                    state.message,
+                    fallback: 'Could not save team. Please try again.',
+                  ),
                 );
               }
             },
@@ -285,10 +289,10 @@ class _TeamManagementBottomSheetBodyState
                             final description = _teamDescriptionController.text
                                 .trim();
                             if (name.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Please enter a team name'),
-                                ),
+                              showAppError(
+                                context,
+                                null,
+                                message: 'Please enter a team name',
                               );
                               return;
                             }
@@ -301,10 +305,10 @@ class _TeamManagementBottomSheetBodyState
                               if (!hasNameChanged &&
                                   !hasDescriptionChanged &&
                                   !hasNewImage) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('No changes detected'),
-                                  ),
+                                showAppError(
+                                  context,
+                                  null,
+                                  message: 'No changes detected',
                                 );
                                 return;
                               }

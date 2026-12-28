@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_task_created_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
@@ -224,13 +225,13 @@ void main() {
   ) async {
     setPhoneSurface(tester);
     repository.failWatch = true;
-    repository.watchFailureMessage = 'Connection lost';
+    repository.watchFailure = NetworkFailure();
 
     await pumpShell(tester);
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('chat_stream_error')), findsOneWidget);
-    expect(find.text('Connection lost'), findsOneWidget);
+    expect(find.textContaining('offline'), findsOneWidget);
     expect(find.byKey(const Key('chat_stream_retry')), findsOneWidget);
     expect(find.byType(ChatInputBar), findsOneWidget);
     expect(find.byKey(const Key('chat_compose_field')), findsOneWidget);

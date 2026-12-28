@@ -1,6 +1,18 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+
+/// Generic copy when GitHub sign-in fails for an unknown reason.
+const kGitHubSignInGenericMessage =
+    'Sign-in failed. Please try again.';
+
+/// Generic copy when logout fails unexpectedly.
+const kAuthLogoutGenericMessage =
+    'Sign-out failed. Please try again.';
 
 /// User-visible copy for GitHub sign-in failures (Firebase Auth wrappers).
+///
+/// Only known codes return curated text. Unknown / unexpected errors map to
+/// [kGitHubSignInGenericMessage]; raw details go to the debug log only.
 String githubAuthFailureMessage(Object error) {
   if (error is FirebaseAuthException) {
     switch (error.code) {
@@ -19,13 +31,21 @@ String githubAuthFailureMessage(Object error) {
       case 'user-disabled':
         return 'This account has been disabled. Contact support if you need help.';
       default:
-        final message = error.message?.trim();
-        if (message != null && message.isNotEmpty) {
-          return message;
-        }
-        return 'GitHub sign-in failed (${error.code}). Please try again.';
+        _logAuthRaw(error);
+        return kGitHubSignInGenericMessage;
     }
   }
 
-  return error.toString().replaceFirst('Exception: ', '');
+  _logAuthRaw(error);
+  return kGitHubSignInGenericMessage;
+}
+
+/// User-visible copy for logout failures — never returns raw exception text.
+String authLogoutFailureMessage(Object error) {
+  _logAuthRaw(error);
+  return kAuthLogoutGenericMessage;
+}
+
+void _logAuthRaw(Object error) {
+  debugPrint('Unmapped auth error (hidden from user): $error');
 }

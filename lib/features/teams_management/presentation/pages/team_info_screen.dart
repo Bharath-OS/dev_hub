@@ -7,6 +7,7 @@ import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
@@ -22,7 +23,6 @@ import 'package:dev_hub/features/github_app/presentation/widgets/github_app_feat
 import 'package:dev_hub/features/teams_management/presentation/widgets/team_management_bottom_sheet.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -296,16 +296,10 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
         BlocListener<MembershipBloc, MembershipState>(
           listener: (context, state) {
             if (state is TeamMemberActionSuccess) {
-              CustomSnackBar.showSuccess(
-                context: context,
-                message: state.message,
-              );
+              showAppSuccess(context, state.message);
             } else if (state is TeamMemberActionFailure) {
-              CustomSnackBar.show(
-                context: context,
-                message: state.message,
-                color: AppColors.error,
-              );
+              // Bloc stores failureMessage-mapped copy — preserve as override.
+              showAppError(context, null, message: state.message);
             } else if (state is InviteMemberSuccess &&
                 state.failureCount == 0) {
               // Team members stream updates itself; snackbar comes from sheet.
@@ -327,19 +321,13 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
             if (state is TeamDeletedState) {
               // Single success snackbar here (Workspace Details does not also
               // toast on TeamDeletedState).
-              CustomSnackBar.showSuccess(
-                context: context,
-                message: 'Team deleted successfully',
-              );
+              showAppSuccessSurvivingPop(context, 'Team deleted successfully');
               // Leave team info, then chat, back to workspace hub.
               context.pop();
               if (context.mounted) context.pop();
             } else if (state is TeamFailure) {
-              CustomSnackBar.show(
-                context: context,
-                message: state.message,
-                color: AppColors.error,
-              );
+              // TeamsBloc already maps via failureMessage — preserve copy.
+              showAppError(context, null, message: state.message);
             }
           },
         ),

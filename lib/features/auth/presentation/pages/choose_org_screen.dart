@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
@@ -135,12 +136,10 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
           }
         } else if (state is AuthOrgUpdateFailure) {
           _dismissLoadingDialog();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: AppColors.error,
-            ),
-          );
+          showAppError(context, state.message);
+        } else if (state is AuthFailure) {
+          _dismissLoadingDialog();
+          showAppError(context, state.message);
         } else if (state is AuthLogoutSuccess) {
           context.goAuth();
         }
@@ -592,12 +591,9 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         } else if (state is AuthNoOrganization) {
           context.goNoOrganization(state.user);
         } else if (state is AuthOrgError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: AppColors.error,
-            ),
-          );
+          showAppError(context, state.message);
+        } else if (state is AuthFailure) {
+          showAppError(context, state.message);
         } else if (state is AuthLogoutSuccess) {
           context.goAuth();
         }

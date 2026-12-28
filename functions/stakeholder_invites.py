@@ -4,12 +4,21 @@ from __future__ import annotations
 
 import os
 import smtplib
+from datetime import datetime, timezone
 from email.message import EmailMessage
 from typing import Any, Literal
 from urllib.parse import urlencode
 
 import requests
+from firebase_admin import firestore
 from firebase_functions import firestore_fn, options
+
+# Delivery receipts live OUTSIDE the Stakeholders portal contract:
+# Workspaces/{wid}/StakeholderInviteDeliveries/{stakeholderId}
+_DELIVERY_COLLECTION = "StakeholderInviteDeliveries"
+_DELIVERY_STATUS_SENDING = "sending"
+_DELIVERY_STATUS_SENT = "sent"
+_DELIVERY_STATUS_FAILED = "failed"
 
 _DEFAULT_PORTAL_BASE = "https://devhub-stakeholders.web.app"
 _DEFAULT_RESEND_FROM_EMAIL = (
@@ -267,20 +276,113 @@ def _inviter_label(invited_by: Any) -> str:
     return "Someone"
 
 
+def _delivery_reason_parts(exc: BaseException | str) -> tuple[str, str]:
+    """Map exceptions to (reasonCode, friendly reason) — never raw dumps."""
+    text = str(exc).strip()
+    lower = text.lower()
+    if "not configured" in lower or "no email transport" in lower:
+        return "not_configured", "Email delivery is not configured"
+    if "authentication failed" in lower:
+        return "smtp_auth_failed", "Email authentication failed"
+    if "timed out" in lower or "timeout" in lower:
+        return "timeout", "Email provider timed out"
+    if "connection failed" in lower or "connection refused" in lower:
+        return "connection_failed", "Could not connect to email provider"
+    if "resend api error" in lower or "provider rejected" in lower:
+        return "provider_rejected", "Email provider rejected the message"
+    if "smtp send failed" in lower or "send failed" in lower:
+        return "send_failed", "Email send failed"
+    if (
+        "missing email" in lower
+        or "invitetoken" in lower
+        or "missing email or token" in lower
+    ):
+        return "missing_invite_fields", "Invite is missing email or token"
+    # Unknown / secret-looking — keep details in logs only.
+    print(f"Unmapped stakeholder invite delivery error: {text[:500]}")
+    return "unknown", "Email send failed"
+
+
+def _short_delivery_reason(exc: BaseException | str) -> str:
+    """User/ops-safe reason — never include credentials or long dumps."""
+    return _delivery_reason_parts(exc)[1]
+
+
+def record_stakeholder_invite_delivery(
+    *,
+    workspace_id: str,
+    stakeholder_id: str,
+    status: str,
+    email: str = "",
+    reason: str | None = None,
+    db: Any | None = None,
+) -> bool:
+    """Write send result to StakeholderInviteDeliveries (not Stakeholders).
+
+    Returns True when the write succeeded. Callers must still send email even
+    when this returns False (log-only failure).
+    """
+    client = db if db is not None else firestore.client()
+    payload: dict[str, Any] = {
+        "status": status,
+        "updatedAt": datetime.now(timezone.utc),
+    }
+    if email:
+        payload["email"] = email.strip().lower()
+    if reason:
+        code, friendly = _delivery_reason_parts(reason)
+        payload["reason"] = friendly
+        payload["reasonCode"] = code
+    elif status == _DELIVERY_STATUS_SENT:
+        payload["reason"] = None
+        payload["reasonCode"] = None
+    try:
+        client.collection("Workspaces").document(workspace_id).collection(
+            _DELIVERY_COLLECTION
+        ).document(stakeholder_id).set(payload, merge=True)
+        return True
+    except Exception as exc:  # noqa: BLE001 — never block email on receipt write
+        print(
+            f"Failed to record stakeholder invite delivery "
+            f"(workspace={workspace_id}, stakeholder={stakeholder_id}, "
+            f"status={status}): {_short_delivery_reason(exc)}"
+        )
+        return False
+
+
 def _deliver_stakeholder_invite_email(
     *,
     workspace_id: str,
     stakeholder_id: str,
     data: dict[str, Any],
+    db: Any | None = None,
 ) -> None:
     to_email = (data.get("email") or "").strip().lower()
     invite_token = (data.get("inviteToken") or "").strip()
     if not to_email or not invite_token:
+        reason = "Invite is missing email or token"
         print(
             f"Skip stakeholder invite email ({workspace_id}/{stakeholder_id}): "
-            "missing email or inviteToken"
+            f"{reason}"
+        )
+        record_stakeholder_invite_delivery(
+            workspace_id=workspace_id,
+            stakeholder_id=stakeholder_id,
+            status=_DELIVERY_STATUS_FAILED,
+            email=to_email,
+            reason=reason,
+            db=db,
         )
         return
+
+    # If the initial receipt write fails, still send the email.
+    record_stakeholder_invite_delivery(
+        workspace_id=workspace_id,
+        stakeholder_id=stakeholder_id,
+        status=_DELIVERY_STATUS_SENDING,
+        email=to_email,
+        db=db,
+    )
 
     invite_url = stakeholder_invite_url(
         workspace_id=workspace_id,
@@ -296,17 +398,58 @@ def _deliver_stakeholder_invite_email(
         invite_url=invite_url,
     )
 
-    sent = send_stakeholder_invite_email(
-        to_email=payload["to"],
-        subject=payload["subject"],
-        html=payload["html"],
-        text=payload["text"],
-    )
+    try:
+        sent = send_stakeholder_invite_email(
+            to_email=payload["to"],
+            subject=payload["subject"],
+            html=payload["html"],
+            text=payload["text"],
+        )
+    except Exception as exc:
+        reason = _short_delivery_reason(exc)
+        print(
+            f"Stakeholder invite email FAILED "
+            f"(workspace={workspace_id}, stakeholder={stakeholder_id}, "
+            f"to={to_email}): {reason}"
+        )
+        record_stakeholder_invite_delivery(
+            workspace_id=workspace_id,
+            stakeholder_id=stakeholder_id,
+            status=_DELIVERY_STATUS_FAILED,
+            email=to_email,
+            reason=reason,
+            db=db,
+        )
+        return
+
     if sent:
         print(
             f"Sent stakeholder invite email to {to_email} "
             f"(workspace={workspace_id}, stakeholder={stakeholder_id})"
         )
+        record_stakeholder_invite_delivery(
+            workspace_id=workspace_id,
+            stakeholder_id=stakeholder_id,
+            status=_DELIVERY_STATUS_SENT,
+            email=to_email,
+            db=db,
+        )
+        return
+
+    reason = "Email delivery is not configured"
+    print(
+        f"Stakeholder invite email FAILED "
+        f"(workspace={workspace_id}, stakeholder={stakeholder_id}, "
+        f"to={to_email}): {reason}"
+    )
+    record_stakeholder_invite_delivery(
+        workspace_id=workspace_id,
+        stakeholder_id=stakeholder_id,
+        status=_DELIVERY_STATUS_FAILED,
+        email=to_email,
+        reason=reason,
+        db=db,
+    )
 
 
 _STAKEHOLDER_EMAIL_SECRETS = [

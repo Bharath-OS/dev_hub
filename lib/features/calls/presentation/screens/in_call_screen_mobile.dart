@@ -6,6 +6,7 @@ import 'package:dev_hub/core/config/agora_config.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/data/agora_call_engine_impl.dart';
 import 'package:dev_hub/features/calls/domain/agora_uid.dart';
@@ -265,13 +266,19 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final controller = ref.read(callSessionControllerProvider);
     await controller.end();
     final duration = _elapsed.inSeconds;
-    await ref
-        .read(teamCallRepositoryProvider)
-        .endCall(
-          call: widget.call,
-          terminalStatus: TeamCallStatus.ended,
-          durationSeconds: duration > 0 ? duration : null,
-        );
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .endCall(
+            call: widget.call,
+            terminalStatus: TeamCallStatus.ended,
+            durationSeconds: duration > 0 ? duration : null,
+          );
+    } catch (e) {
+      if (mounted) {
+        showAppError(context, e, message: 'Could not end the call cleanly');
+      }
+    }
     await controller.dispose();
     if (mounted) context.pop();
   }

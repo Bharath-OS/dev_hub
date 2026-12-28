@@ -1,7 +1,9 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
-import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Thin wrapper kept for existing call sites. All variants use the shared
+/// [showAppFeedback] implementation.
 class CustomSnackBar {
   static void show({
     required BuildContext context,
@@ -9,24 +11,24 @@ class CustomSnackBar {
     required Color color,
     Color? foregroundColor,
   }) {
-    final fg =
-        foregroundColor ??
-        (color == AppColors.snackbarSuccess
-            ? AppColors.onSnackbarSuccess
-            : color == AppColors.snackbarInfo || color == AppColors.info
-            ? AppColors.onSnackbarInfo
-            : color == AppColors.error
-            ? AppColors.onError
-            : AppColors.white);
-    final bg = color == AppColors.info ? AppColors.snackbarInfo : color;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message, style: AppTextStyles.body.copyWith(color: fg)),
-          backgroundColor: bg,
-        ),
-      );
+    showAppFeedback(
+      context,
+      message,
+      kind: _kindFor(color),
+      foregroundColor: foregroundColor,
+    );
+  }
+
+  static AppSnackKind _kindFor(Color color) {
+    if (color == AppColors.error || color == AppColors.onErrorContainer) {
+      return AppSnackKind.error;
+    }
+    if (color == AppColors.snackbarSuccess ||
+        color == AppColors.success ||
+        color == AppColors.onSuccessContainer) {
+      return AppSnackKind.success;
+    }
+    return AppSnackKind.info;
   }
 
   /// WCAG AA success snackbar (≥4.5:1). Prefer this over [AppColors.success].
@@ -34,12 +36,7 @@ class CustomSnackBar {
     required BuildContext context,
     required String message,
   }) {
-    show(
-      context: context,
-      message: message,
-      color: AppColors.snackbarSuccess,
-      foregroundColor: AppColors.onSnackbarSuccess,
-    );
+    showAppSuccess(context, message);
   }
 
   /// WCAG AA info snackbar (≥4.5:1). Prefer this over [AppColors.info].
@@ -47,12 +44,7 @@ class CustomSnackBar {
     required BuildContext context,
     required String message,
   }) {
-    show(
-      context: context,
-      message: message,
-      color: AppColors.snackbarInfo,
-      foregroundColor: AppColors.onSnackbarInfo,
-    );
+    showAppFeedback(context, message, kind: AppSnackKind.info);
   }
 }
 

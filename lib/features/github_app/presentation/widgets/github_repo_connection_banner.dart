@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
+import 'package:dev_hub/features/github_app/data/datasource/github_app_callable_errors.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -113,9 +115,11 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
                       );
                   if (!context.mounted) return;
                   if (error != null) {
-                    ScaffoldMessenger.of(
+                    showAppError(
                       context,
-                    ).showSnackBar(SnackBar(content: Text(error)));
+                      null,
+                      message: githubAppErrorMessage(error),
+                    );
                   }
                 },
                 icon: const Icon(Icons.sync, color: AppColors.primary),

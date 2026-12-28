@@ -6,23 +6,25 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('mapGitHubAppCallableError', () {
-    test('failed-precondition uses friendly install copy', () {
+    test('maps by code and ignores callable raw message', () {
       final error = FirebaseFunctionsException(
         code: 'failed-precondition',
-        message: 'firebase_functions/failed-precondition INTERNAL',
+        message: 'internal dump: missing installation for org_xyz',
       );
       expect(
         mapGitHubAppCallableError(error),
         contains('not installed on this organization'),
       );
+      expect(mapGitHubAppCallableError(error), isNot(contains('org_xyz')));
     });
 
     test('permission denied without message is actionable for admins', () {
       final error = FirebaseFunctionsException(
         code: 'permission-denied',
-        message: '',
+        message: 'RAW_INTERNAL_ONLY_ADMINS',
       );
       expect(mapGitHubAppCallableError(error), contains('workspace admin'));
+      expect(mapGitHubAppCallableError(error), isNot(contains('RAW_INTERNAL')));
     });
 
     test('raw firebase dumps are replaced with generic friendly copy', () {

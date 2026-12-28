@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any
 from urllib.parse import quote
@@ -17,6 +18,12 @@ from github_app.installation_store import (
     _now_iso,
 )
 from github_app.state_token import verify_setup_state
+
+_LOG = logging.getLogger(__name__)
+
+# Short codes for the client `error` query param (never put raw exceptions there).
+ERROR_MISSING_INSTALLATION = "missing_installation"
+ERROR_SETUP_FAILED = "setup_failed"
 
 
 def _redirect_base() -> str:
@@ -58,7 +65,8 @@ def handle_setup_callback(req: Any) -> Any:
     if not installation_raw:
         target = (
             f"{_redirect_base()}/callback"
-            f"?workspaceId={quote(workspace_id)}&error=missing_installation"
+            f"?workspaceId={quote(workspace_id)}"
+            f"&error={ERROR_MISSING_INSTALLATION}"
         )
         return https_fn.Response("", status=302, headers={"Location": target})
 
@@ -78,10 +86,15 @@ def handle_setup_callback(req: Any) -> Any:
         )
         write_workspace_installation(firestore.client(), workspace_id, doc)
     except Exception as exc:  # noqa: BLE001
+        _LOG.exception(
+            "GitHub App setup callback failed for workspace %s: %s",
+            workspace_id,
+            exc,
+        )
         target = (
             f"{_redirect_base()}/callback"
             f"?workspaceId={quote(workspace_id)}"
-            f"&error={quote(str(exc))}"
+            f"&error={ERROR_SETUP_FAILED}"
         )
         return https_fn.Response("", status=302, headers={"Location": target})
 

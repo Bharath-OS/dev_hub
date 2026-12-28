@@ -5,7 +5,10 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/safe_launch_url.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -29,7 +32,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class TaskDetailScreen extends ConsumerStatefulWidget {
   final TeamEntity team;
@@ -193,10 +195,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     if (success) {
       CustomSnackBar.showSuccess(context: context, message: label);
     } else {
-      CustomSnackBar.show(
-        context: context,
-        message: ref.read(tasksProvider(_tasksKey)).error ?? 'Failed',
-        color: AppColors.error,
+      showAppError(
+        context,
+        ref.read(tasksProvider(_tasksKey)).error,
+        fallback: 'Could not update the task. Please try again.',
       );
     }
   }
@@ -224,23 +226,23 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         );
     if (!mounted) return;
     if (success) {
-      // Leave details immediately; [_closing] prevents a second pop when the
-      // live stream later emits null for the deleted doc.
+      // Phone layouts clear route-scoped snacks on pop — show on root/host
+      // messenger after the detail route is gone.
+      showAppSuccessSurvivingPop(context, 'Task deleted');
+      // Leave details immediately; the close guard prevents a second pop when
+      // the live stream later emits null for the deleted doc.
       _closeAfterDelete();
     } else {
-      CustomSnackBar.show(
-        context: context,
-        message: ref.read(tasksProvider(_tasksKey)).error ?? 'Failed to delete',
-        color: AppColors.error,
+      showAppError(
+        context,
+        ref.read(tasksProvider(_tasksKey)).error,
+        fallback: 'Could not delete the task. Please try again.',
       );
     }
   }
 
   Future<void> _openUrl(String? url) async {
-    if (url == null || url.isEmpty) return;
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await safeLaunchUrl(context, url);
   }
 
   @override
@@ -381,7 +383,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     ),
                   ),
                   error: (e, _) => Text(
-                    e.toString(),
+                    failureMessage(
+                      e,
+                      fallback: 'Could not load activity. Please try again.',
+                    ),
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.error,
                     ),

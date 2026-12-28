@@ -62,6 +62,7 @@ import 'package:dev_hub/features/workspace/data/datasource/workspace_announcemen
 import 'package:dev_hub/features/workspace/data/repository/workspace_announcement_repository_impl.dart';
 import 'package:dev_hub/features/workspace/domain/usecases/workspace_announcement_usecases.dart';
 import 'package:dev_hub/features/stakeholders/data/datasource/stakeholder_datasource.dart';
+import 'package:dev_hub/features/stakeholders/data/datasource/stakeholder_invite_delivery_datasource.dart';
 import 'package:dev_hub/features/stakeholders/data/repository/stakeholder_repository_impl.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/reinvite_stakeholder_usecase.dart';
@@ -397,6 +398,8 @@ void main() async {
   final reinviteStakeholderUseCase = ReinviteStakeholderUseCase(
     stakeholderRepository,
   );
+  final stakeholderInviteDeliveryDatasource =
+      StakeholderInviteDeliveryDatasourceImpl(firestore: firestoreInstance);
 
   final gitHubAppFirestoreDatasource = GitHubAppFirestoreDatasourceImpl(
     firestore: firestoreInstance,
@@ -469,6 +472,9 @@ void main() async {
         ),
         reinviteStakeholderUseCaseProvider.overrideWithValue(
           reinviteStakeholderUseCase,
+        ),
+        stakeholderInviteDeliveryDatasourceProvider.overrideWithValue(
+          stakeholderInviteDeliveryDatasource,
         ),
         watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
           watchGitHubAppInstallationUseCase,

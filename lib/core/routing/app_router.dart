@@ -160,11 +160,12 @@ GoRouter createAppRouter({
         builder: (context, state) {
           final workspaceId = state.pathParameters['workspaceId']!;
           final setupAction = state.uri.queryParameters['setupAction'];
-          final error = state.uri.queryParameters['error'];
+          // Pass the short error CODE only; the screen maps it to copy.
+          final errorCode = state.uri.queryParameters['error'];
           return GitHubAppConnectScreen(
             workspaceId: workspaceId,
             setupAction: setupAction,
-            errorMessage: error,
+            errorMessage: errorCode,
           );
         },
       ),

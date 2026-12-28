@@ -10,9 +10,15 @@ Future<void> ensureFirebaseForTests() async {
   setupFirebaseCoreMocks();
   if (Firebase.apps.isNotEmpty) return;
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    late final FirebaseOptions options;
+    try {
+      options = DefaultFirebaseOptions.currentPlatform;
+    } on UnsupportedError {
+      // Desktop Linux CI has no FlutterFire options; mocks + android config
+      // are enough for widget/integration harnesses that only need an app.
+      options = DefaultFirebaseOptions.android;
+    }
+    await Firebase.initializeApp(options: options);
   } on FirebaseException catch (e) {
     if (e.code != 'duplicate-app') rethrow;
   }

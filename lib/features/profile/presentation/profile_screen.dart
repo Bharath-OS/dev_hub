@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/account_section.dart';
@@ -9,7 +10,7 @@ import 'package:dev_hub/features/profile/presentation/widgets/profile_header_sec
 import 'package:dev_hub/features/subscription/presentation/widgets/upgrade_to_pro_banner.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/subscription_section.dart';
 import 'package:dev_hub/shared/presentation/widgets/drag_to_refresh.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -22,11 +23,11 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _onRefresh(BuildContext context) async {
     final authBloc = context.read<AuthBloc>();
-    final state = authBloc.state;
-    if (state is! AuthenticatedState) return;
+    final user = userFromAuthState(authBloc.state);
+    if (user == null) return;
 
-    authBloc.add(AuthOrgVerification(state.user));
-    await authBloc.stream.firstWhere(
+    authBloc.add(AuthOrgVerification(user));
+    final next = await authBloc.stream.firstWhere(
       (next) =>
           next is AuthOrgAdminSuccess ||
           next is AuthOrgMember ||
@@ -34,6 +35,10 @@ class ProfileScreen extends StatelessWidget {
           next is AuthOrgError ||
           next is AuthNoOrganization,
     );
+    if (!context.mounted) return;
+    if (next is AuthOrgError) {
+      showAppError(context, next.message); // String → failureMessage mapping
+    }
   }
 
   @override
@@ -46,6 +51,8 @@ class ProfileScreen extends StatelessWidget {
             listener: (context, state) {
               if (state is AuthLogoutSuccess) {
                 context.goAuth();
+              } else if (state is AuthFailure) {
+                showAppError(context, state.message);
               }
             },
           ),
@@ -55,20 +62,15 @@ class ProfileScreen extends StatelessWidget {
                 context.read<AuthBloc>().add(
                   AuthLocalProfilePatched(avatarUrl: state.user.avatarUrl),
                 );
-                CustomSnackBar.showSuccess(
-                  context: context,
-                  message: 'Profile picture updated.',
-                );
+                showAppSuccess(context, 'Profile picture updated.');
               } else if (state is ProfilePictureUpdateFailure) {
-                CustomSnackBar.show(
-                  context: context,
-                  message: state.error,
-                  color: AppColors.error,
-                );
+                showAppError(context, state.error);
               } else if (state is UsernameUpdated) {
                 context.read<AuthBloc>().add(
                   AuthLocalProfilePatched(displayName: state.newUsername),
                 );
+                // Success snackbar is shown by EditUsernameBottomSheetContent
+                // via showAppSuccessOnHost so it survives the sheet messenger.
               }
             },
           ),

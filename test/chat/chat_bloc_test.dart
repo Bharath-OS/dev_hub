@@ -48,8 +48,13 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     final failed = bloc.state as ChatLoaded;
-    expect(failed.sendError, 'Network error');
+    expect(failed.sendError, isNotNull);
+    expect(failed.sendError!.toLowerCase(), contains('offline'));
     expect(failed.pendingRetry, isA<ChatFailedTextSend>());
+    final retryId =
+        (failed.pendingRetry as ChatFailedTextSend).params.messageId;
+    expect(retryId, isNotNull);
+    expect(retryId, isNotEmpty);
 
     bloc.add(const ChatRetrySendRequested());
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -58,6 +63,7 @@ void main() {
     expect(success.sendError, isNull);
     expect(success.messages, hasLength(1));
     expect(success.messages.first.text, 'hi');
+    expect(success.messages.first.id, retryId);
     expect(repository.textSendAttempts, 2);
   });
 
@@ -107,7 +113,11 @@ void main() {
     );
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
-    expect((bloc.state as ChatLoaded).sendError, 'Upload failed');
+    final failedMedia = bloc.state as ChatLoaded;
+    expect(failedMedia.sendError, isNotNull);
+    final mediaRetryId =
+        (failedMedia.pendingRetry as ChatFailedMediaSend).params.messageId;
+    expect(mediaRetryId, isNotNull);
 
     bloc.add(const ChatRetrySendRequested());
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -115,6 +125,7 @@ void main() {
     final loaded = bloc.state as ChatLoaded;
     expect(loaded.messages, hasLength(1));
     expect(loaded.messages.first.type, 'image');
+    expect(loaded.messages.first.id, mediaRetryId);
     expect(repository.mediaSendAttempts, 2);
   });
 }

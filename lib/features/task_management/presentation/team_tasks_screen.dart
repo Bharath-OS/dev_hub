@@ -4,8 +4,10 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -166,12 +168,11 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           : label;
       CustomSnackBar.showSuccess(context: context, message: doneMessage);
     } else {
-      final error =
-          ref.read(tasksProvider(_tasksKey)).error ?? 'Failed to update status';
-      CustomSnackBar.show(
-        context: context,
-        message: error,
-        color: AppColors.error,
+      final error = ref.read(tasksProvider(_tasksKey)).error;
+      showAppError(
+        context,
+        error,
+        fallback: 'Could not update task status. Please try again.',
       );
     }
   }
@@ -209,12 +210,11 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             : 'Task removed from DevHub',
       );
     } else {
-      final error =
-          ref.read(tasksProvider(_tasksKey)).error ?? 'Failed to delete task';
-      CustomSnackBar.show(
-        context: context,
-        message: error,
-        color: AppColors.error,
+      final error = ref.read(tasksProvider(_tasksKey)).error;
+      showAppError(
+        context,
+        error,
+        fallback: 'Could not delete task. Please try again.',
       );
     }
   }
@@ -413,7 +413,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Text(
-              tasksState.error!,
+              failureMessage(
+                tasksState.error,
+                fallback: 'Could not load tasks. Please try again.',
+              ),
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(color: AppColors.error),
             ),

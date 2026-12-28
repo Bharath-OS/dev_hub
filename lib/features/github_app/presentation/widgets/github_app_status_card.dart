@@ -1,14 +1,15 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/safe_launch_url.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
+import 'package:dev_hub/features/github_app/data/datasource/github_app_callable_errors.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/shared/presentation/widgets/primary_button.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class GitHubAppStatusCard extends ConsumerWidget {
   final String workspaceId;
@@ -83,33 +84,33 @@ class GitHubAppStatusCard extends ConsumerWidget {
     if (!context.mounted) return;
     if (url == null || url.isEmpty) {
       final error = ref.read(githubAppActionsProvider).error;
-      final message = error is String
-          ? error
-          : (error?.toString() ??
-                'Could not start GitHub App setup. Only workspace admins can connect it.');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
-      return;
-    }
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(
-        uri,
-        mode: kIsWeb
-            ? LaunchMode.platformDefault
-            : LaunchMode.externalApplication,
-      );
-      if (!context.mounted) return;
-      if (kIsWeb) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'After you finish on GitHub, return here and tap Refresh status.',
-            ),
-          ),
+      if (error != null) {
+        showAppError(
+          context,
+          null,
+          message: githubAppErrorMessage(error),
+        );
+      } else {
+        showAppError(
+          context,
+          null,
+          message:
+              'Could not start GitHub App setup. Only workspace admins can connect it.',
         );
       }
+      return;
+    }
+    final opened = await safeLaunchUrl(
+      context,
+      url,
+      errorMessage: 'Could not open GitHub',
+    );
+    if (!opened || !context.mounted) return;
+    if (kIsWeb) {
+      showAppFeedback(
+        context,
+        'After you finish on GitHub, return here and tap Refresh status.',
+      );
     }
   }
 
@@ -126,10 +127,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
       final isCurrent = route == null || route.isCurrent;
       // Success is visible on the status card — only toast when still current.
       if (!isCurrent) return;
-      CustomSnackBar.showSuccess(
-        context: context,
-        message: 'GitHub App status refreshed',
-      );
+      showAppSuccess(context, 'GitHub App status refreshed');
       return;
     }
 
@@ -137,34 +135,31 @@ class GitHubAppStatusCard extends ConsumerWidget {
     final messenger =
         rootMessenger ??
         (context.mounted ? ScaffoldMessenger.maybeOf(context) : null);
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            error,
-            style: AppTextStyles.body.copyWith(color: AppColors.onError),
-          ),
-          backgroundColor: AppColors.error,
-        ),
-      );
+    if (messenger == null || !messenger.mounted) return;
+    showAppFeedback(
+      messenger.context,
+      githubAppErrorMessage(error),
+      kind: AppSnackKind.error,
+      messenger: messenger,
+    );
   }
 
   Future<void> _openInstallationSettings(
+    BuildContext context,
     GitHubAppInstallationEntity installation,
   ) async {
     final id = installation.installationId;
-    if (id == null) return;
-    final uri = Uri.parse('https://github.com/settings/installations/$id');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(
-        uri,
-        mode: kIsWeb
-            ? LaunchMode.platformDefault
-            : LaunchMode.externalApplication,
-      );
+    if (id == null) {
+      if (context.mounted) {
+        showAppError(context, null, message: 'Could not open GitHub');
+      }
+      return;
     }
+    await safeLaunchUrl(
+      context,
+      'https://github.com/settings/installations/$id',
+      errorMessage: 'Could not open GitHub',
+    );
   }
 
   @override
@@ -312,7 +307,10 @@ class GitHubAppStatusCard extends ConsumerWidget {
                       TextButton(
                         onPressed: isLoading
                             ? null
-                            : () => _openInstallationSettings(installation),
+                            : () => _openInstallationSettings(
+                                context,
+                                installation,
+                              ),
                         child: Text(
                           'Accept permissions on GitHub',
                           style: AppTextStyles.bodyMedium.copyWith(
@@ -324,7 +322,10 @@ class GitHubAppStatusCard extends ConsumerWidget {
                       TextButton(
                         onPressed: isLoading
                             ? null
-                            : () => _openInstallationSettings(installation),
+                            : () => _openInstallationSettings(
+                                context,
+                                installation,
+                              ),
                         child: Text(
                           useShortLabels
                               ? 'Grant repo access'

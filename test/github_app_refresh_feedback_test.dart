@@ -186,7 +186,11 @@ void main() {
       completer.complete();
       await tester.pumpAndSettle();
 
-      expect(find.text('Refresh failed after navigate away'), findsOneWidget);
+      expect(
+        find.text('Could not complete that GitHub App action. Try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('Refresh failed after navigate away'), findsNothing);
     },
   );
 }

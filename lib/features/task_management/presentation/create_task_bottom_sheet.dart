@@ -2,6 +2,7 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -16,7 +17,7 @@ import 'package:dev_hub/features/task_management/presentation/widgets/task_prior
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -194,11 +195,11 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             githubAppReady: appReady,
           );
     if (createGitHubIssue && (owner.isEmpty || repo.isEmpty)) {
-      CustomSnackBar.show(
-        context: context,
+      showAppError(
+        context,
+        null,
         message:
             'This team has no linked GitHub repository. Re-link the repo and try again.',
-        color: AppColors.error,
       );
       return;
     }
@@ -291,24 +292,16 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     if (!mounted) return;
 
     if (success) {
-      CustomSnackBar.showSuccess(
-        context: context,
-        message: widget.isEditing
+      showAppSuccessOnHost(
+        context,
+        widget.isEditing
             ? 'Task updated successfully'
             : 'Task created successfully',
       );
       Navigator.of(context).pop(true);
     } else {
-      final error =
-          ref.read(tasksProvider(key)).error ??
-          (widget.isEditing
-              ? 'Failed to update task'
-              : 'Failed to create task');
-      CustomSnackBar.show(
-        context: context,
-        message: error,
-        color: AppColors.error,
-      );
+      final error = ref.read(tasksProvider(key)).error;
+      showAppError(context, error);
     }
   }
 
@@ -539,7 +532,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
 
             if (state is WatchMembersFailure) {
               return Text(
-                state.message,
+                failureMessage(
+                  state.message,
+                  fallback: 'Could not load members. Please try again.',
+                ),
                 style: AppTextStyles.caption.copyWith(color: AppColors.error),
               );
             }

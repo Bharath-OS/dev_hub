@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
@@ -100,29 +101,42 @@ class _IncomingCallScreenState extends ConsumerState<IncomingCallScreen> {
 
   Future<void> _respond(TeamCallStatus status) async {
     await ref.read(callRingtoneServiceProvider).stop();
-    await ref
-        .read(teamCallRepositoryProvider)
-        .respondToCall(
-          call: widget.call,
-          response: status,
-          localFirebaseUid: widget.localFirebaseUid,
-        );
-    if (mounted) context.pop();
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .respondToCall(
+            call: widget.call,
+            response: status,
+            localFirebaseUid: widget.localFirebaseUid,
+          );
+      if (mounted) context.pop();
+    } catch (e) {
+      if (mounted) {
+        showAppError(context, e, message: 'Could not update the call');
+        context.pop();
+      }
+    }
   }
 
   Future<void> _accept() async {
     await ref.read(callRingtoneServiceProvider).stop();
-    await ref
-        .read(teamCallRepositoryProvider)
-        .respondToCall(
-          call: widget.call,
-          response: TeamCallStatus.accepted,
-          localFirebaseUid: widget.localFirebaseUid,
-        );
-    if (!mounted) return;
-    context.openActiveCall(
-      call: widget.call.copyWith(status: TeamCallStatus.accepted),
-      localFirebaseUid: widget.localFirebaseUid,
-    );
+    try {
+      await ref
+          .read(teamCallRepositoryProvider)
+          .respondToCall(
+            call: widget.call,
+            response: TeamCallStatus.accepted,
+            localFirebaseUid: widget.localFirebaseUid,
+          );
+      if (!mounted) return;
+      context.openActiveCall(
+        call: widget.call.copyWith(status: TeamCallStatus.accepted),
+        localFirebaseUid: widget.localFirebaseUid,
+      );
+    } catch (e) {
+      if (mounted) {
+        showAppError(context, e, message: 'Could not accept the call');
+      }
+    }
   }
 }

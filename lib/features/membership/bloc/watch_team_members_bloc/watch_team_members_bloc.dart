@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/domain/usecases/get_team_members_usecase.dart';
 import 'package:equatable/equatable.dart';
@@ -21,12 +22,24 @@ class WatchTeamMembersBloc
         ),
       );
       await result.fold(
-        (failure) async => emit(WatchTeamMembersFailure(failure.message)),
+        (failure) async => emit(
+          WatchTeamMembersFailure(
+            failureMessage(
+              failure,
+              fallback: 'Could not load team members. Please try again.',
+            ),
+          ),
+        ),
         (stream) async {
           await emit.forEach<List<MemberEntity>>(
             stream,
             onData: (members) => WatchTeamMembersLoaded(members),
-            onError: (error, _) => WatchTeamMembersFailure(error.toString()),
+            onError: (error, _) => WatchTeamMembersFailure(
+              failureMessage(
+                error,
+                fallback: 'Could not load team members. Please try again.',
+              ),
+            ),
           );
         },
       );

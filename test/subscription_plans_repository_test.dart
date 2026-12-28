@@ -61,4 +61,21 @@ void main() {
     final result = await repository.fetchPlans();
     expect(result.getLeft().toNullable(), kPaymentsUnavailableMessage);
   });
+
+  test('does not pass through raw Cloud Functions messages', () async {
+    when(() => datasource.listSubscriptionPlans()).thenThrow(
+      FirebaseFunctionsException(
+        code: 'internal',
+        message: 'RAW stack [secret-plan-key]',
+        details: null,
+      ),
+    );
+
+    final result = await repository.fetchPlans();
+    final left = result.getLeft().toNullable();
+    expect(left, isNotNull);
+    expect(left, isNot(contains('RAW')));
+    expect(left, isNot(contains('secret-plan-key')));
+    expect(left, 'Could not load plans');
+  });
 }

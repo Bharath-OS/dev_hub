@@ -3,6 +3,7 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/features/github_app/domain/github_app_setup_error_messages.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class GitHubAppConnectScreen extends ConsumerStatefulWidget {
   final String workspaceId;
   final String? setupAction;
+
+  /// Setup-callback `error` query value (short code). Never display raw.
   final String? errorMessage;
 
   const GitHubAppConnectScreen({
@@ -48,6 +51,7 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
 
   @override
   Widget build(BuildContext context) {
+    final setupErrorCopy = mapGitHubAppSetupErrorCode(widget.errorMessage);
     return Scaffold(
       backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
@@ -97,11 +101,11 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
                   ),
                 ),
               ),
-            if (widget.errorMessage != null && widget.errorMessage!.isNotEmpty)
+            if (setupErrorCopy.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
                 child: Text(
-                  widget.errorMessage!,
+                  setupErrorCopy,
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.onErrorContainer,
                   ),

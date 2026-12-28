@@ -1,10 +1,10 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/milestone/params/milestone_params.dart';
 import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -124,22 +124,14 @@ class _CreateEditMilestoneSheetState
     if (!mounted) return;
 
     if (success) {
-      CustomSnackBar.showSuccess(
-        context: context,
-        message: widget.isEditing ? 'Milestone updated' : 'Milestone created',
+      showAppSuccessOnHost(
+        context,
+        widget.isEditing ? 'Milestone updated' : 'Milestone created',
       );
       Navigator.of(context).pop(true);
     } else {
-      final error =
-          ref.read(milestonesProvider(widget.workspaceId)).error ??
-          (widget.isEditing
-              ? 'Failed to update milestone'
-              : 'Failed to create milestone');
-      CustomSnackBar.show(
-        context: context,
-        message: error,
-        color: AppColors.error,
-      );
+      final error = ref.read(milestonesProvider(widget.workspaceId)).error;
+      showAppError(context, error);
     }
   }
 

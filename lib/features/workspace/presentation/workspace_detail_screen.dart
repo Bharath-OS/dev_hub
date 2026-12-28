@@ -7,7 +7,8 @@ import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
@@ -201,42 +202,33 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
             } else if (actionState is WorkspaceDeletedState) {
               if (_isDeleting) {
                 _isDeleting = false;
-                CustomSnackBar.showSuccess(
-                  context: context,
-                  message: 'Workspace deleted successfully',
-                );
+                showAppSuccess(context, 'Workspace deleted successfully');
                 Navigator.of(context).pop();
+              }
+            } else if (actionState is LeftFromTheWorkspaceState) {
+              // Avoid duplicate snacks when leave was started from info/list.
+              if (ModalRoute.of(context)?.isCurrent ?? false) {
+                showAppSuccess(context, 'Left workspace');
+                context.goHome();
               }
             } else if (actionState is WorkspaceActionFailure) {
               if (_isDeleting) {
                 _isDeleting = false;
-                CustomSnackBar.show(
-                  context: context,
-                  message: actionState.error,
-                  color: AppColors.error,
-                );
+                showAppError(context, actionState.error);
+              } else if (ModalRoute.of(context)?.isCurrent ?? false) {
+                showAppError(context, actionState.error);
               }
             }
           },
         ),
         BlocListener<TeamsBloc, TeamsState>(
           listener: (context, teamsState) {
-            if (teamsState is TeamCreatedState) {
-              CustomSnackBar.showSuccess(
-                context: context,
-                message: '${teamsState.team.name} Team created successfully',
-              );
-            } else if (teamsState is TeamUpdatedState) {
-              CustomSnackBar.showSuccess(
-                context: context,
-                message: 'Team updated successfully',
-              );
-            } else if (teamsState is TeamFailure) {
-              CustomSnackBar.show(
-                context: context,
-                message: teamsState.message,
-                color: AppColors.error,
-              );
+            // Create/update success is shown by TeamManagementBottomSheet via
+            // showAppSuccessOnHost — do not duplicate here.
+            // Team info shows the single team-deleted success snackbar.
+            if (teamsState is TeamFailure) {
+              // TeamsBloc already maps via failureMessage — preserve copy.
+              showAppError(context, null, message: teamsState.message);
             }
           },
         ),
@@ -266,7 +258,10 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                 iconColor: AppColors.error,
                 iconBg: AppColors.errorContainer,
                 title: 'Couldn’t load workspace',
-                message: state.error,
+                message: failureMessage(
+                  state.error,
+                  fallback: 'Could not load workspace. Please try again.',
+                ),
               ),
             );
           }
