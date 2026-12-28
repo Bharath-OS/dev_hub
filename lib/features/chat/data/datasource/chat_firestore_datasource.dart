@@ -42,9 +42,53 @@ bool chatMessageAlreadyPersistedBySender({
   return (data['senderId'] ?? '').toString() == senderId;
 }
 
+/// True when a retry server-check failed because of network / unavailable /
+/// timeout — not permission or other hard failures.
+bool isChatRetryOfflineCheckError(Object error) {
+  if (error is OfflineSyncFailure) return true;
+  if (error is TimeoutException) return true;
+  if (error is FirebaseException) {
+    switch (error.code) {
+      case 'unavailable':
+      case 'deadline-exceeded':
+      case 'network-request-failed':
+        return true;
+      default:
+        return false;
+    }
+  }
+  final lower = error.toString().toLowerCase();
+  return lower.contains('unavailable') ||
+      lower.contains('timeout') ||
+      lower.contains('timed out') ||
+      lower.contains('socketexception') ||
+      lower.contains('network-request-failed') ||
+      lower.contains('failed host lookup') ||
+      lower.contains('connection refused') ||
+      (lower.contains('network') && !lower.contains('permission'));
+}
+
+/// Maps a non-offline retry-check error to a typed [Failure] (never raw text).
+Failure failureFromChatRetryCheck(Object error) {
+  if (error is Failure) return error;
+  if (error is FirebaseException) {
+    switch (error.code) {
+      case 'permission-denied':
+      case 'unauthenticated':
+        return PermissionFailure();
+      case 'not-found':
+        return NotFoundFailure();
+      default:
+        break;
+    }
+  }
+  return ServerFailure();
+}
+
 /// Retry-only create-or-reuse. When the server check cannot complete (offline /
 /// timeout), throws [OfflineSyncFailure] and does **not** write — keeps the
-/// message pending instead of queuing an illegal UPDATE.
+/// message pending instead of queuing an illegal UPDATE. Permission and other
+/// hard failures throw typed [Failure]s (not offline copy).
 Future<MessageModel> retryChatMessageCreateOrReuse({
   required MessageModel message,
   required Future<({bool exists, Map<String, dynamic>? data})> Function()
@@ -54,8 +98,11 @@ Future<MessageModel> retryChatMessageCreateOrReuse({
   late final ({bool exists, Map<String, dynamic>? data}) existing;
   try {
     existing = await readServerDoc();
-  } catch (_) {
-    throw OfflineSyncFailure();
+  } catch (error) {
+    if (isChatRetryOfflineCheckError(error)) {
+      throw OfflineSyncFailure();
+    }
+    throw failureFromChatRetryCheck(error);
   }
   if (chatMessageAlreadyPersistedBySender(
     exists: existing.exists,

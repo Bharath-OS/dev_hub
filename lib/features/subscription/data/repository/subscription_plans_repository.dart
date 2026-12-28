@@ -34,8 +34,17 @@ class SubscriptionPlansRepository {
         }
         return left(kPaymentsUnavailableMessage);
       }
-      return left(e.message ?? 'Could not load plans');
-    } catch (_) {
+      if (kDebugMode) {
+        debugPrint(
+          'Unmapped listSubscriptionPlans error (hidden from user): '
+          '${e.code} ${e.message}',
+        );
+      }
+      return left('Could not load plans');
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Unmapped listSubscriptionPlans error (hidden from user): $e');
+      }
       return left('Could not load plans');
     }
   }

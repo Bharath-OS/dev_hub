@@ -4,26 +4,24 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('githubAuthFailureMessage', () {
-    test('maps account-exists-with-different-credential', () {
+    test('maps known cancellation code to curated copy', () {
       expect(
         githubAuthFailureMessage(
-          FirebaseAuthException(code: 'account-exists-with-different-credential'),
+          FirebaseAuthException(code: 'popup-closed-by-user'),
         ),
-        contains('already exists'),
+        'GitHub sign-in was cancelled. Tap Continue with GitHub to try again.',
       );
     });
 
-    test('maps sign-in cancellation codes', () {
-      for (final code in [
-        'popup-closed-by-user',
-        'web-context-cancelled',
-        'cancelled',
-      ]) {
-        expect(
-          githubAuthFailureMessage(FirebaseAuthException(code: code)),
-          contains('cancelled'),
-        );
-      }
+    test('maps account-exists-with-different-credential', () {
+      expect(
+        githubAuthFailureMessage(
+          FirebaseAuthException(
+            code: 'account-exists-with-different-credential',
+          ),
+        ),
+        contains('already exists'),
+      );
     });
 
     test('maps network failures', () {
@@ -35,11 +33,35 @@ void main() {
       );
     });
 
-    test('falls back to message for unknown errors', () {
-      expect(
-        githubAuthFailureMessage(Exception('something broke')),
-        contains('something broke'),
+    test('unknown Firebase Auth code maps to generic (hides raw message)', () {
+      final mapped = githubAuthFailureMessage(
+        FirebaseAuthException(
+          code: 'internal-error',
+          message: 'RAW_FIREBASE_DUMP xyz-secret-123',
+        ),
       );
+      expect(mapped, kGitHubSignInGenericMessage);
+      expect(mapped, isNot(contains('RAW_FIREBASE_DUMP')));
+      expect(mapped, isNot(contains('xyz-secret')));
+    });
+
+    test('non-Firebase exception maps to generic (hides raw text)', () {
+      final mapped = githubAuthFailureMessage(
+        Exception('socket hung up [token=abc]'),
+      );
+      expect(mapped, kGitHubSignInGenericMessage);
+      expect(mapped, isNot(contains('socket hung up')));
+      expect(mapped, isNot(contains('token=abc')));
+    });
+  });
+
+  group('authLogoutFailureMessage', () {
+    test('never returns raw exception text', () {
+      final mapped = authLogoutFailureMessage(
+        Exception('platform channel dump'),
+      );
+      expect(mapped, kAuthLogoutGenericMessage);
+      expect(mapped, isNot(contains('platform channel')));
     });
   });
 }

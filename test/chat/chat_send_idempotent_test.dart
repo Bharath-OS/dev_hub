@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/chat/data/datasource/chat_firestore_datasource.dart';
 import 'package:dev_hub/features/chat/data/models/message_model.dart';
@@ -145,6 +146,27 @@ void main() {
           },
         ),
         throwsA(isA<OfflineSyncFailure>()),
+      );
+      expect(createCalls, 0);
+    });
+
+    test('permission-denied is not reported as offline sync', () async {
+      var createCalls = 0;
+      await expectLater(
+        () => retryChatMessageCreateOrReuse(
+          message: _message(),
+          readServerDoc: () async {
+            throw FirebaseException(
+              plugin: 'cloud_firestore',
+              code: 'permission-denied',
+              message: 'Missing or insufficient permissions.',
+            );
+          },
+          create: (_) async {
+            createCalls++;
+          },
+        ),
+        throwsA(isA<PermissionFailure>()),
       );
       expect(createCalls, 0);
     });

@@ -2,6 +2,7 @@ import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/teams_management/bloc/watch_teams_bloc/watch_team_bloc.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/team_card.dart';
@@ -26,7 +27,10 @@ class WorkspaceTeamsTab extends StatelessWidget {
     }
 
     if (watchTeamState is WatchTeamsFailure) {
-      final message = (watchTeamState as WatchTeamsFailure).message;
+      final message = failureMessage(
+        (watchTeamState as WatchTeamsFailure).message,
+        fallback: 'Could not load teams. Please try again.',
+      );
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),

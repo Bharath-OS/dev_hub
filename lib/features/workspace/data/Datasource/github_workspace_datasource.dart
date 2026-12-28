@@ -3,6 +3,7 @@ import 'package:dev_hub/core/constants/api_endpoints.dart';
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/params/api_params.dart';
 import 'package:dev_hub/features/auth/data/models/user_model.dart';
+import 'package:dev_hub/features/workspace/data/list_org_repositories_messages.dart';
 import 'package:dev_hub/shared/data/datasources/remote/api_client.dart';
 import '../../../../core/utils/api_response_validator.dart';
 import '../model/repository_model.dart';
@@ -61,13 +62,7 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
             .map((item) => Map<String, dynamic>.from(item))
             .toList();
       } on FirebaseFunctionsException catch (error) {
-        final message = error.message?.trim();
-        // Intentional product copy — ValidationFailure keeps it trusted.
-        throw ValidationFailure(
-          (message != null && message.isNotEmpty)
-              ? message
-              : 'Install the Dev Hub GitHub App on this organization, then refresh the repository list.',
-        );
+        throw listOrgRepositoriesFailure(error);
       }
     };
   }
@@ -78,7 +73,7 @@ class GithubWorkspaceDataSourceImpl implements GithubWorkspaceDataSource {
     required String accessToken,
   }) async {
     if (orgName.trim().isEmpty) {
-      throw ValidationFailure('Choose an organization first.');
+      throw ValidationFailure(kListOrgChooseOrgMessage);
     }
     final repos = await _listRepositories(orgName.trim());
     return repos.map(RepositoryModel.fromMap).toList();

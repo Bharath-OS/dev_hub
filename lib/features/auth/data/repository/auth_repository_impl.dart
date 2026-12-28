@@ -105,7 +105,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return right(userToSave);
     } catch (e) {
       if (e is Failure) return left(e);
-      return left(Failure(githubAuthFailureMessage(e)));
+      return left(AuthFailure(githubAuthFailureMessage(e)));
     }
   }
 
@@ -177,7 +177,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return right(resolved);
     } catch (e) {
       if (e is Failure) return left(e);
-      return left(Failure('Failed to restore session: ${e.toString()}'));
+      return left(AuthFailure(githubAuthFailureMessage(e)));
     }
   }
 
@@ -240,7 +240,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await localDB.setIsAuthenticated(false);
       return right(null);
     } catch (error) {
-      return left(Failure(error.toString()));
+      return left(AuthFailure(authLogoutFailureMessage(error)));
     }
   }
 }

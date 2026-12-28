@@ -2,21 +2,22 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Guards against presentation widgets rendering raw exception dumps.
+/// Guards against presentation / bloc code rendering or storing raw dumps.
 ///
 /// Skips `lib/features/calls/**` (owned by a separate PR).
 void main() {
-  test('presentation code does not render e.toString() / raw \$e dumps', () {
+  test('presentation/bloc code does not trust or render raw exception dumps', () {
     final roots = [
       Directory('lib/features'),
       Directory('lib/shared/presentation'),
     ];
-    final presentationPath = RegExp(
-      r'/(presentation|pages|screens|widgets)/',
+    final scanPath = RegExp(
+      r'/(presentation|pages|screens|widgets|bloc)/',
     );
     final skipCalls = RegExp(r'/features/calls/');
 
-    // Patterns that put the raw exception object into user-visible UI.
+    // Patterns that put the raw exception object into user-visible UI or
+    // into trusted Failure wrappers / failure-state constructors.
     final banned = <RegExp>[
       // Text(e.toString()) / Text(error.toString())
       RegExp(r'Text\s*\(\s*(?:error|e)\.toString\(\)'),
@@ -28,12 +29,22 @@ void main() {
       RegExp(r'Could not .*: \$e'),
       // AsyncValue / error builders: message: error.toString()
       RegExp(r'message:\s*(?:error|e)\.toString\(\)'),
-      // Wrapping raw dumps in ValidationFailure makes them trusted and shown.
+      // Wrapping raw dumps in ValidationFailure / AuthFailure makes them trusted.
       RegExp(r'ValidationFailure\s*\(\s*(?:error|e)\.toString\(\)'),
+      RegExp(r'AuthFailure\s*\(\s*(?:error|e)\.toString\(\)'),
       RegExp(r"""ValidationFailure\s*\(\s*'\$e'\s*\)"""),
       RegExp(r'''ValidationFailure\s*\(\s*"\$e"\s*\)'''),
       RegExp(r"""ValidationFailure\s*\(\s*'[^']*\$e[^']*'\s*\)"""),
       RegExp(r'''ValidationFailure\s*\(\s*"[^"]*\$e[^"]*"\s*\)'''),
+      // ValidationFailure(state.error!) / ValidationFailure(state.message)
+      RegExp(
+        r'ValidationFailure\s*\(\s*state\.(?:error|message)!?\s*\)',
+      ),
+      // Storing error.toString() into *Failure(...) state / domain failures.
+      RegExp(
+        r'(?:Watch\w*Failure|\w*Failure)\s*\(\s*(?:error|e)\.toString\(\)',
+      ),
+      RegExp(r'Failure\s*\(\s*(?:error|e)\.toString\(\)'),
     ];
 
     final violations = <String>[];
@@ -44,7 +55,7 @@ void main() {
         if (entity is! File || !entity.path.endsWith('.dart')) continue;
         final path = entity.path.replaceAll('\\', '/');
         if (skipCalls.hasMatch(path)) continue;
-        if (!presentationPath.hasMatch(path)) continue;
+        if (!scanPath.hasMatch(path)) continue;
 
         final lines = entity.readAsLinesSync();
         for (var i = 0; i < lines.length; i++) {
@@ -68,7 +79,7 @@ void main() {
       violations,
       isEmpty,
       reason:
-          'Presentation must use failureMessage/showAppError, not raw dumps:\n'
+          'Must use failureMessage/showAppError; do not trust raw dumps:\n'
           '${violations.join('\n')}',
     );
   });
