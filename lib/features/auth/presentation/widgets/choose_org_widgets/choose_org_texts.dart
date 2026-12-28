@@ -11,7 +11,7 @@ class AdminSuccessTitleText extends StatelessWidget {
     return Text(
       'You\'re an admin!',
       style: AppTextStyles.heading.copyWith(
-        color: AppColors.onSurface,
+        color: AppColors.headingOf(context),
         fontWeight: FontWeight.w700,
       ),
       textAlign: TextAlign.center,
@@ -27,7 +27,7 @@ class ChooseOrgSubtitleText extends StatelessWidget {
     return Text(
       'You have admin access to the following organization(s).\nSelect an organization to manage.',
       style: AppTextStyles.body.copyWith(
-        color: AppColors.onSurfaceVariant,
+        color: AppColors.mutedOf(context),
         height: 1.4,
       ),
       textAlign: TextAlign.center,
@@ -43,7 +43,7 @@ class YourOrgsHeadingText extends StatelessWidget {
     return Text(
       'Your Organizations',
       style: AppTextStyles.bodyMedium.copyWith(
-        color: AppColors.onSurface,
+        color: AppColors.headingOf(context),
         fontWeight: FontWeight.w600,
       ),
     );
@@ -58,19 +58,19 @@ class TipCardWidget extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: AppColors.pageOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.lightbulb_outline_rounded,
-            color: AppColors.primary,
+            color: AppColors.accentOf(context),
             size: 24,
           ),
-          const SizedBox(width: AppSpacing.sm + 2),
+          SizedBox(width: AppSpacing.sm + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,15 +78,15 @@ class TipCardWidget extends StatelessWidget {
                 Text(
                   'Tip',
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.onSurface,
+                    color: AppColors.headingOf(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                SizedBox(height: AppSpacing.xs),
                 Text(
                   'Admins can manage teams, members, settings and workspace information.',
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.onSurfaceVariant,
+                    color: AppColors.mutedOf(context),
                     height: 1.3,
                   ),
                 ),

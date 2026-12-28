@@ -119,14 +119,14 @@ class _WorkspacePageState extends State<WorkspacePage> {
       floatingActionButton: _canCreate
           ? FloatingActionButton.extended(
               onPressed: _showCreateWorkspaceBottomSheet,
-              backgroundColor: AppColors.primaryContainer,
-              foregroundColor: AppColors.white,
+              backgroundColor: AppColors.primaryFillOf(context),
+              foregroundColor: AppColors.onPrimaryFillOf(context),
               elevation: 2,
               icon: const Icon(Icons.add, size: 22),
               label: Text(
                 'New workspace',
                 style: AppTextStyles.button.copyWith(
-                  color: AppColors.white,
+                  color: AppColors.onPrimaryFillOf(context),
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
                 ),
@@ -192,10 +192,10 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     : const <WorkspaceEntity>[];
 
                 return RefreshIndicator(
-                  color: AppColors.primary,
+                  color: AppColors.accentOf(context),
                   onRefresh: _refreshWorkspaces,
                   child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
+                    physics: AlwaysScrollableScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
                         child: Container(
@@ -242,7 +242,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                           ),
                         )
                       else if (state is WorkspaceLoadingState)
-                        const SliverFillRemaining(
+                        SliverFillRemaining(
                           hasScrollBody: false,
                           child: _WorkspaceLoadingState(),
                         )
@@ -282,7 +282,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                           ),
                         )
                       else
-                        const SliverFillRemaining(
+                        SliverFillRemaining(
                           hasScrollBody: false,
                           child: _WorkspaceLoadingState(),
                         ),
@@ -440,13 +440,12 @@ class _WorkspaceLoadingState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: AppColors.primary),
+          CircularProgressIndicator(color: AppColors.accentOf(context)),
           const SizedBox(height: AppSpacing.md),
           Text(
             'Loading workspaces…',
-            style: TextStyle(
+            style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.mutedOf(context),
-              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -472,16 +471,16 @@ class _WorkspaceErrorState extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: AppColors.errorContainer,
+              color: AppColors.errorContainerOf(context),
               borderRadius: AppRadius.mdBorderRadius,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.error_outline,
-              color: AppColors.error,
+              color: AppColors.errorOf(context),
               size: 32,
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           Text(
             'Couldn’t load workspaces',
             style: AppTextStyles.title.copyWith(
@@ -491,7 +490,7 @@ class _WorkspaceErrorState extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: AppSpacing.sm),
           Text(
             _friendlyWorkspaceError(message),
             style: AppTextStyles.caption.copyWith(
@@ -504,8 +503,8 @@ class _WorkspaceErrorState extends StatelessWidget {
           FilledButton(
             onPressed: onRetry,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primaryContainer,
-              foregroundColor: AppColors.white,
+              backgroundColor: AppColors.primaryFillOf(context),
+              foregroundColor: AppColors.onPrimaryFillOf(context),
             ),
             child: const Text('Try again'),
           ),
@@ -566,16 +565,16 @@ class _WorkspaceEmptyState extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: AppColors.primaryFixed,
+              color: AppColors.pillOf(context),
               borderRadius: AppRadius.lgBorderRadius,
             ),
             child: Icon(
               isFiltered ? Icons.search_off_rounded : Icons.workspaces_outline,
-              color: AppColors.primaryContainer,
+              color: AppColors.accentOf(context),
               size: 34,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          SizedBox(height: AppSpacing.lg),
           Text(
             title,
             style: AppTextStyles.title.copyWith(
@@ -585,7 +584,7 @@ class _WorkspaceEmptyState extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: AppSpacing.sm),
           Text(
             body,
             style: AppTextStyles.bodyCompact.copyWith(
@@ -594,12 +593,12 @@ class _WorkspaceEmptyState extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          SizedBox(height: AppSpacing.lg),
           if (isFiltered && onClearSearch != null)
             OutlinedButton(
               onPressed: onClearSearch,
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryContainer,
+                foregroundColor: AppColors.linkOf(context),
                 side: BorderSide(color: AppColors.borderOf(context)),
                 minimumSize: const Size(160, 44),
                 shape: RoundedRectangleBorder(
@@ -612,8 +611,8 @@ class _WorkspaceEmptyState extends StatelessWidget {
             FilledButton.icon(
               onPressed: onCreate,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primaryContainer,
-                foregroundColor: AppColors.white,
+                backgroundColor: AppColors.primaryFillOf(context),
+                foregroundColor: AppColors.onPrimaryFillOf(context),
                 minimumSize: const Size(200, 48),
                 shape: RoundedRectangleBorder(
                   borderRadius: AppRadius.mdBorderRadius,

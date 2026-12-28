@@ -49,16 +49,16 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar> {
         IconButton(
           onPressed: widget.onCancel,
           tooltip: 'Cancel recording',
-          icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+          icon: Icon(Icons.delete_outline_rounded, color: AppColors.errorOf(context)),
         ),
-        const SizedBox(width: 6),
-        const Icon(Icons.fiber_manual_record, color: AppColors.error, size: 14),
-        const SizedBox(width: 8),
+        SizedBox(width: 6),
+        Icon(Icons.fiber_manual_record, color: AppColors.errorOf(context), size: 14),
+        SizedBox(width: 8),
         Expanded(
           child: Text(
             'Recording  ${formatDuration(elapsed)}',
             style: AppTextStyles.body.copyWith(
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
               fontSize: 14,
             ),
           ),
@@ -68,13 +68,13 @@ class _VoiceRecordingBarState extends State<VoiceRecordingBar> {
           child: Container(
             width: 44,
             height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryContainer,
+            decoration: BoxDecoration(
+              color: AppColors.accentOf(context),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.send_rounded,
-              color: AppColors.white,
+              color: AppColors.onAccentOf(context),
               size: 22,
             ),
           ),

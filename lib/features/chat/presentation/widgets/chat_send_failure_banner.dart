@@ -25,15 +25,17 @@ class ChatSendFailureBanner extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
+        final onBanner = AppColors.onErrorContainerOf(context);
+
         return Material(
-          color: AppColors.errorContainer,
+          color: AppColors.errorContainerOf(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
-                  color: AppColors.onErrorContainer,
+                  color: onBanner,
                   size: 20,
                 ),
                 const SizedBox(width: 8),
@@ -45,9 +47,7 @@ class ChatSendFailureBanner extends StatelessWidget {
                       state.sendError,
                       fallback: state.sendError!,
                     ),
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.onErrorContainer,
-                    ),
+                    style: AppTextStyles.caption.copyWith(color: onBanner),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -58,7 +58,11 @@ class ChatSendFailureBanner extends StatelessWidget {
                       : () => context
                           .read<ChatBloc>()
                           .add(const ChatRetrySendRequested()),
-                  child: const Text('Retry'),
+                  style: TextButton.styleFrom(foregroundColor: onBanner),
+                  child: Text(
+                    'Retry',
+                    style: AppTextStyles.button.copyWith(color: onBanner),
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Dismiss',
@@ -66,7 +70,7 @@ class ChatSendFailureBanner extends StatelessWidget {
                       .read<ChatBloc>()
                       .add(const ChatDismissSendError()),
                   icon: const Icon(Icons.close, size: 20),
-                  color: AppColors.onErrorContainer,
+                  color: onBanner,
                 ),
               ],
             ),

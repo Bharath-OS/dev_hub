@@ -35,7 +35,7 @@ class WorkspaceSectionHeader extends StatelessWidget {
               style: AppTextStyles.caption.copyWith(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.surfaceTint,
+                color: AppColors.accentOf(context),
               ),
             ),
           ),

@@ -96,7 +96,7 @@ class ChatTextMessageBubble extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSenderAvatar(),
+          _buildSenderAvatar(context),
           const SizedBox(width: 10),
           Flexible(
             child: ConstrainedBox(
@@ -109,7 +109,7 @@ class ChatTextMessageBubble extends StatelessWidget {
                     child: Text(
                       message.senderName,
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.chatSenderLabel,
+                        color: AppColors.accentOf(context),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -120,7 +120,7 @@ class ChatTextMessageBubble extends StatelessWidget {
                       color: AppColors.cardOf(context),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: AppColors.chatIncomingBorder,
+                        color: AppColors.borderOf(context),
                         width: 1,
                       ),
                       boxShadow: [
@@ -144,11 +144,11 @@ class ChatTextMessageBubble extends StatelessWidget {
                             height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           message.time,
                           style: AppTextStyles.captionSmall.copyWith(
-                            color: AppColors.chatTimestampMuted,
+                            color: AppColors.mutedOf(context),
                           ),
                         ),
                       ],
@@ -163,19 +163,20 @@ class ChatTextMessageBubble extends StatelessWidget {
     );
   }
 
-  Widget _buildSenderAvatar() {
+  Widget _buildSenderAvatar(BuildContext context) {
     final initial = message.senderName.isNotEmpty
         ? message.senderName[0].toUpperCase()
         : '?';
+    final fill = AppColors.pillOf(context);
+    final fg = AppColors.accentOf(context);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: Container(
         width: 36,
         height: 36,
-        color: AppColors.chatAvatarFill,
-        child:
-            message.senderAvatarUrl != null &&
+        color: fill,
+        child: message.senderAvatarUrl != null &&
                 message.senderAvatarUrl!.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: message.senderAvatarUrl!,
@@ -184,7 +185,7 @@ class ChatTextMessageBubble extends StatelessWidget {
                   child: Text(
                     initial,
                     style: AppTextStyles.bodyCompactMedium.copyWith(
-                      color: AppColors.chatSenderLabel,
+                      color: fg,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -193,7 +194,7 @@ class ChatTextMessageBubble extends StatelessWidget {
                   child: Text(
                     initial,
                     style: AppTextStyles.bodyCompactMedium.copyWith(
-                      color: AppColors.chatSenderLabel,
+                      color: fg,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -203,7 +204,7 @@ class ChatTextMessageBubble extends StatelessWidget {
                 child: Text(
                   initial,
                   style: AppTextStyles.bodyCompactMedium.copyWith(
-                    color: AppColors.chatSenderLabel,
+                    color: fg,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

@@ -292,13 +292,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               },
               itemBuilder: (_) => [
                 if (_canEditOrComplete(task))
-                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'edit', child: Text('Edit')),
                 if (_canDelete)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'delete',
                     child: Text(
                       'Delete',
-                      style: TextStyle(color: AppColors.error),
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.errorOf(context),
+                      ),
                     ),
                   ),
               ],
@@ -306,7 +308,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
+          child: Container(height: 1, color: AppColors.borderOf(context)),
         ),
       ),
       body: Stack(
@@ -332,7 +334,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   TaskStatusWorkflow.availableTransitions(
                     task.status,
                   ).isNotEmpty)
-                const SizedBox(height: AppSpacing.md),
+                SizedBox(height: AppSpacing.md),
               _SectionCard(
                 title: 'Description',
                 child: Text(
@@ -352,7 +354,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 onOpenPr: () => _openUrl(task.linkedPr?.htmlUrl),
                 onOpenIssue: () => _openUrl(task.htmlUrl),
               ),
-              const SizedBox(height: AppSpacing.md),
+              SizedBox(height: AppSpacing.md),
               _SectionCard(
                 title: 'Activity',
                 child: activitiesAsync.when(
@@ -368,17 +370,17 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     return Column(
                       children: [
                         for (var i = 0; i < items.length; i++) ...[
-                          if (i > 0) const Divider(height: 20),
+                          if (i > 0) Divider(height: 20),
                           _ActivityRow(activity: items[i]),
                         ],
                       ],
                     );
                   },
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(12),
+                  loading: () => Padding(
+                    padding: const EdgeInsets.all(12),
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                       ),
                     ),
                   ),
@@ -388,19 +390,21 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       fallback: 'Could not load activity. Please try again.',
                     ),
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.error,
+                      color: AppColors.errorOf(context),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 40),
+              SizedBox(height: 40),
             ],
           ),
           if (submitting)
-            const ColoredBox(
+            ColoredBox(
               color: AppColors.scrimOverlay,
               child: Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+                child: CircularProgressIndicator(
+                  color: AppColors.accentOf(context),
+                ),
               ),
             ),
         ],
@@ -422,7 +426,7 @@ class _HeaderCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,24 +439,25 @@ class _HeaderCard extends StatelessWidget {
               color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              _chip(task.priority.name.toUpperCase()),
-              _chip(_statusLabel(task.status)),
+              _chip(context, task.priority.name.toUpperCase()),
+              _chip(context, _statusLabel(task.status)),
               if (task.dueDate != null)
                 _chip(
+                  context,
                   'Due ${DateFormat.yMMMd().format(task.dueDate!)}',
-                  color: task.isOverdue ? AppColors.error : null,
+                  color: task.isOverdue ? AppColors.errorOf(context) : null,
                 ),
               if (task.milestone != null && task.milestone!.isNotEmpty)
-                _chip(task.milestone!),
+                _chip(context, task.milestone!),
             ],
           ),
           if (task.assignees.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Text(
               'Assignees',
               style: AppTextStyles.caption.copyWith(
@@ -460,7 +465,7 @@ class _HeaderCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             Wrap(
               spacing: 8,
               children: task.assignees
@@ -486,18 +491,19 @@ class _HeaderCard extends StatelessWidget {
     );
   }
 
-  Widget _chip(String label, {Color? color}) {
+  Widget _chip(BuildContext context, String label, {Color? color}) {
+    final accent = color ?? AppColors.accentOf(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: (color ?? AppColors.primary).withValues(alpha: 0.12),
+        color: accent.withValues(alpha: 0.16),
         borderRadius: AppRadius.smBorderRadius,
       ),
       child: Text(
         label,
         style: AppTextStyles.caption.copyWith(
           fontWeight: FontWeight.w700,
-          color: color ?? AppColors.primary,
+          color: accent,
         ),
       ),
     );
@@ -520,7 +526,7 @@ class _SectionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -586,9 +592,9 @@ class _PullRequestSection extends StatelessWidget {
                           ? Icons.merge_type_rounded
                           : Icons.call_merge_rounded,
                       color: pr.merged
-                          ? AppColors.primary
+                          ? AppColors.accentOf(context)
                           : (pr.isOpen
-                                ? AppColors.success
+                                ? AppColors.successOf(context)
                                 : AppColors.mutedOf(context)),
                     ),
                     const SizedBox(width: 8),
@@ -602,7 +608,7 @@ class _PullRequestSection extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 Text(
                   pr.merged
                       ? 'Merged · #${pr.number}'
@@ -612,7 +618,7 @@ class _PullRequestSection extends StatelessWidget {
                   ),
                 ),
                 if (pr.authorLogin.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     'by @${pr.authorLogin}',
                     style: AppTextStyles.caption.copyWith(
@@ -644,18 +650,18 @@ class _ActivityRow extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 14,
-          backgroundColor: AppColors.primaryFixed,
+          backgroundColor: AppColors.accentSoftOf(context),
           child: Text(
             activity.actorLogin.isNotEmpty
                 ? activity.actorLogin[0].toUpperCase()
                 : '?',
             style: AppTextStyles.caption.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.accentOf(context),
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,13 +675,17 @@ class _ActivityRow extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: activity.actorLogin,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.headingOf(context),
+                        fontSize: 13,
+                      ),
                     ),
                     TextSpan(text: ' ${activity.message}'),
                   ],
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 2),
               Text(
                 DateFormat.yMMMd().add_jm().format(activity.createdAt),
                 style: AppTextStyles.caption.copyWith(

@@ -18,8 +18,12 @@ class ImageMessageContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = message.mediaUrl;
     final size = math.min(_size, ChatBubbleLayout.maxContentWidth(context));
-    const broken = Center(
-      child: Icon(Icons.broken_image_outlined, color: AppColors.outline),
+    final fill = AppColors.softSurfaceOf(context);
+    final broken = Center(
+      child: Icon(
+        Icons.broken_image_outlined,
+        color: AppColors.mutedOf(context),
+      ),
     );
 
     return Semantics(
@@ -36,18 +40,15 @@ class ImageMessageContent extends StatelessWidget {
               width: size,
               height: size,
               child: url == null
-                  ? const ColoredBox(
-                      color: AppColors.surfaceContainer,
-                      child: broken,
-                    )
+                  ? ColoredBox(color: fill, child: broken)
                   : Hero(
                       tag: message.id,
                       child: CachedNetworkImage(
                         imageUrl: url,
                         fit: BoxFit.cover,
-                        placeholder: (_, _) => const ColoredBox(
-                          color: AppColors.surfaceContainer,
-                          child: Center(
+                        placeholder: (_, _) => ColoredBox(
+                          color: fill,
+                          child: const Center(
                             child: SizedBox(
                               width: 22,
                               height: 22,
@@ -55,10 +56,8 @@ class ImageMessageContent extends StatelessWidget {
                             ),
                           ),
                         ),
-                        errorWidget: (_, _, _) => const ColoredBox(
-                          color: AppColors.surfaceContainer,
-                          child: broken,
-                        ),
+                        errorWidget: (_, _, _) =>
+                            ColoredBox(color: fill, child: broken),
                       ),
                     ),
             ),

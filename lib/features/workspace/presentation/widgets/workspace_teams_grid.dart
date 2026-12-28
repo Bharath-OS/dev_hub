@@ -66,16 +66,14 @@ class WorkspaceTeamCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const taskProgress = 0.0;
-    final teamColor = Color(
-      (team.name.hashCode & 0x00FFFFFF) | 0xFF000000,
-    ).withValues(alpha: 0.8);
+    final teamColor = AppColors.teamAvatarFill(team.name);
     final canManage = _canManage(context);
 
     return Container(
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowSoft,
@@ -110,13 +108,13 @@ class WorkspaceTeamCard extends StatelessWidget {
                     : Text(
                         entityInitials(team.name, fallback: 'T'),
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.white,
+                          color: AppColors.contrastingOn(teamColor, underlay: AppColors.cardOf(context)),
                           fontWeight: FontWeight.bold,
                           fontSize: 11,
                         ),
                       ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,12 +147,12 @@ class WorkspaceTeamCard extends StatelessWidget {
                     color: AppColors.mutedOf(context),
                   ),
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
+                  constraints: BoxConstraints(),
                   color: AppColors.cardOf(context),
                   elevation: 3,
                   shape: RoundedRectangleBorder(
                     borderRadius: AppRadius.smBorderRadius,
-                    side: const BorderSide(color: AppColors.border),
+                    side: BorderSide(color: AppColors.borderOf(context)),
                   ),
                   onSelected: (option) async {
                     if (option == 'edit') {
@@ -201,7 +199,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                             size: 14,
                             color: AppColors.headingOf(context),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Text(
                             'Edit',
                             style: AppTextStyles.caption.copyWith(
@@ -218,17 +216,17 @@ class WorkspaceTeamCard extends StatelessWidget {
                       height: 36,
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.delete_outline,
                             size: 14,
-                            color: AppColors.error,
+                            color: AppColors.errorOf(context),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Text(
                             'Delete',
                             style: AppTextStyles.caption.copyWith(
                               fontSize: 12,
-                              color: AppColors.error,
+                              color: AppColors.errorOf(context),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -255,7 +253,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: taskProgress,
                   minHeight: 5,
-                  backgroundColor: AppColors.outlineVariant,
+                  backgroundColor: AppColors.borderOf(context),
                   valueColor: AlwaysStoppedAnimation<Color>(teamColor),
                 ),
               ),

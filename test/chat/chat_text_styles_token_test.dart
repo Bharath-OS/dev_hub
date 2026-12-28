@@ -47,6 +47,7 @@ void main() {
     expect(bubbleText.style?.fontSize, AppTextStyles.bodyCompact.fontSize);
 
     final sendIcon = tester.widget<Icon>(find.byIcon(Icons.mic_rounded));
-    expect(sendIcon.color, AppColors.onPrimaryContainer);
+    final iconContext = tester.element(find.byIcon(Icons.mic_rounded));
+    expect(sendIcon.color, AppColors.onPrimaryFillOf(iconContext));
   });
 }

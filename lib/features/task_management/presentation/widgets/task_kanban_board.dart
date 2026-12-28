@@ -173,10 +173,10 @@ class _KanbanColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderColor = highlighted
-        ? AppColors.primary
+        ? AppColors.accentOf(context)
         : AppColors.borderOf(context);
     final fillColor = highlighted
-        ? AppColors.primaryFixed
+        ? AppColors.pillOf(context)
         : AppColors.cardOf(context);
 
     return DragTarget<TasksEntity>(
@@ -188,10 +188,10 @@ class _KanbanColumn extends StatelessWidget {
           key: Key('kanban-column-${status.name}'),
           width: 240,
           decoration: BoxDecoration(
-            color: hovering ? AppColors.primaryFixed : fillColor,
+            color: hovering ? AppColors.pillOf(context) : fillColor,
             borderRadius: AppRadius.mdBorderRadius,
             border: Border.all(
-              color: hovering ? AppColors.primary : borderColor,
+              color: hovering ? AppColors.accentOf(context) : borderColor,
               width: highlighted || hovering ? 2 : 1,
             ),
           ),
@@ -291,7 +291,7 @@ class _KanbanCard extends StatelessWidget {
     final card = Material(
       key: Key('kanban-card-${task.id}'),
       color: highlighted
-          ? AppColors.warningContainer
+          ? AppColors.warningContainerOf(context)
           : AppColors.pageOf(context),
       borderRadius: AppRadius.smBorderRadius,
       child: InkWell(
@@ -301,7 +301,7 @@ class _KanbanCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: AppRadius.smBorderRadius,
             border: Border.all(
-              color: highlighted ? AppColors.warning : AppColors.border,
+              color: highlighted ? AppColors.warningOf(context) : AppColors.borderOf(context),
               width: highlighted ? 2 : 1,
             ),
           ),

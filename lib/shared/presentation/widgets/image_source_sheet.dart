@@ -18,7 +18,7 @@ Future<ImageSource?> showImageSourceSheet({
 
   return showModalBottomSheet<ImageSource>(
     context: context,
-    backgroundColor: AppColors.surfaceContainerLowest,
+    backgroundColor: AppColors.cardOf(context),
     shape: RoundedRectangleBorder(borderRadius: AppRadius.lgBorderRadius),
     builder: (sheetContext) => SafeArea(
       child: Column(
@@ -36,7 +36,7 @@ Future<ImageSource?> showImageSourceSheet({
               title,
               style: AppTextStyles.title.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+                color: AppColors.headingOf(context),
               ),
             ),
           ),
@@ -46,12 +46,12 @@ Future<ImageSource?> showImageSourceSheet({
                 option.source == ImageSource.camera
                     ? Icons.photo_camera_outlined
                     : Icons.photo_library_outlined,
-                color: AppColors.primary,
+                color: AppColors.accentOf(context),
               ),
               title: Text(
                 option.label,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.onSurface,
+                  color: AppColors.headingOf(context),
                 ),
               ),
               onTap: () => Navigator.of(sheetContext).pop(option.source),

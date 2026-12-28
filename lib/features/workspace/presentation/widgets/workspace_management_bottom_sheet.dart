@@ -148,7 +148,7 @@ class _WorkspaceManagementBottomSheetBodyState
                       color: AppColors.headingOf(context),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  SizedBox(height: AppSpacing.xs),
                   Text(
                     widget.description,
                     style: AppTextStyles.caption.copyWith(
@@ -174,7 +174,7 @@ class _WorkspaceManagementBottomSheetBodyState
           existingAvatarUrl: widget.workspace?.avatarUrl,
           initialsBuilder: () => _nameController.text.trim(),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        SizedBox(height: AppSpacing.lg),
 
         Text(
           'Workspace Name',
@@ -184,14 +184,14 @@ class _WorkspaceManagementBottomSheetBodyState
             fontSize: 14,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         TextField(
           controller: _nameController,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'e.g. Next Dev Project',
             hintStyle: AppTextStyles.body.copyWith(
-              color: AppColors.outline,
+              color: AppColors.mutedOf(context),
               fontSize: 14,
             ),
             contentPadding: const EdgeInsets.symmetric(
@@ -200,19 +200,19 @@ class _WorkspaceManagementBottomSheetBodyState
             ),
             border: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.primaryContainer),
+              borderSide: BorderSide(color: AppColors.accentOf(context)),
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        SizedBox(height: AppSpacing.lg),
 
         Text(
           'Workspace Description (optional)',
@@ -222,7 +222,7 @@ class _WorkspaceManagementBottomSheetBodyState
             fontSize: 14,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         TextField(
           maxLines: 3,
           controller: _descriptionController,
@@ -230,7 +230,7 @@ class _WorkspaceManagementBottomSheetBodyState
           decoration: InputDecoration(
             hintText: 'What is this workspace for?',
             hintStyle: AppTextStyles.body.copyWith(
-              color: AppColors.outline,
+              color: AppColors.mutedOf(context),
               fontSize: 14,
             ),
             contentPadding: const EdgeInsets.symmetric(
@@ -239,19 +239,19 @@ class _WorkspaceManagementBottomSheetBodyState
             ),
             border: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.primaryContainer),
+              borderSide: BorderSide(color: AppColors.accentOf(context)),
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        SizedBox(height: AppSpacing.lg),
 
         Text(
           'Project Repository',
@@ -261,25 +261,25 @@ class _WorkspaceManagementBottomSheetBodyState
             fontSize: 14,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         if (widget.isEditing)
           TextField(
             enabled: false,
             controller: _repoDisplayController,
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.code, color: AppColors.black),
-              prefixIconConstraints: const BoxConstraints(minWidth: 40),
+              prefixIcon: Icon(Icons.code, color: AppColors.headingOf(context)),
+              prefixIconConstraints: BoxConstraints(minWidth: 40),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.md,
                 vertical: 14,
               ),
               border: OutlineInputBorder(
                 borderRadius: AppRadius.mdBorderRadius,
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: AppColors.borderOf(context)),
               ),
               disabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdBorderRadius,
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: AppColors.borderOf(context)),
               ),
             ),
           )
@@ -291,7 +291,7 @@ class _WorkspaceManagementBottomSheetBodyState
                 current is RepositoriesFailure,
             builder: (context, state) {
               if (state is RepositoriesLoading) {
-                return const LinearProgressIndicator();
+                return LinearProgressIndicator();
               }
 
               if (state is RepositoriesFailure) {
@@ -306,7 +306,7 @@ class _WorkspaceManagementBottomSheetBodyState
                       child: Text(
                         copy,
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.error,
+                          color: AppColors.errorOf(context),
                         ),
                       ),
                     ),
@@ -347,16 +347,16 @@ class _WorkspaceManagementBottomSheetBodyState
                         color: AppColors.headingOf(context),
                         fontSize: 14,
                       ),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.keyboard_arrow_down,
-                        color: AppColors.onSurfaceVariant,
+                        color: AppColors.mutedOf(context),
                       ),
                       decoration: InputDecoration(
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.code,
-                          color: AppColors.black,
+                          color: AppColors.headingOf(context),
                         ),
-                        prefixIconConstraints: const BoxConstraints(
+                        prefixIconConstraints: BoxConstraints(
                           minWidth: 40,
                         ),
                         hintText: repos.isEmpty
@@ -372,16 +372,16 @@ class _WorkspaceManagementBottomSheetBodyState
                         ),
                         border: OutlineInputBorder(
                           borderRadius: AppRadius.mdBorderRadius,
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: AppColors.borderOf(context)),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: AppRadius.mdBorderRadius,
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: AppColors.borderOf(context)),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: AppRadius.mdBorderRadius,
-                          borderSide: const BorderSide(
-                            color: AppColors.primaryContainer,
+                          borderSide: BorderSide(
+                            color: AppColors.accentOf(context),
                           ),
                         ),
                       ),
@@ -391,7 +391,9 @@ class _WorkspaceManagementBottomSheetBodyState
                           child: Text(
                             repo.fullName,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14),
+                            style: AppTextStyles.bodyCompact.copyWith(
+                              color: AppColors.headingOf(context),
+                            ),
                           ),
                         );
                       }).toList(),
@@ -423,7 +425,7 @@ class _WorkspaceManagementBottomSheetBodyState
             },
           ),
         if (!widget.isEditing) ...[
-          const SizedBox(height: AppSpacing.xs),
+          SizedBox(height: AppSpacing.xs),
           Text(
             'If you don’t see the repository you’re looking for, please click the refresh button to reload the list.',
             style: AppTextStyles.caption.copyWith(
@@ -646,8 +648,8 @@ class _WorkspaceManagementBottomSheetBodyState
                                 }
                               },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryContainer,
-                          foregroundColor: AppColors.white,
+                          backgroundColor: AppColors.primaryFillOf(context),
+                          foregroundColor: AppColors.onPrimaryFillOf(context),
                           shape: RoundedRectangleBorder(
                             borderRadius: AppRadius.mdBorderRadius,
                           ),
@@ -656,11 +658,11 @@ class _WorkspaceManagementBottomSheetBodyState
                         child:
                             state is WorkspaceActionLoading ||
                                 state is WorkspaceEditingState
-                            ? const SizedBox(
+                            ? SizedBox(
                                 height: 20,
                                 width: 20,
                                 child: CircularProgressIndicator(
-                                  color: AppColors.white,
+                                  color: AppColors.onPrimaryFillOf(context),
                                   strokeWidth: 2,
                                 ),
                               )
@@ -669,6 +671,7 @@ class _WorkspaceManagementBottomSheetBodyState
                                 style: AppTextStyles.button.copyWith(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
+                                  color: AppColors.onPrimaryFillOf(context),
                                 ),
                               ),
                       );

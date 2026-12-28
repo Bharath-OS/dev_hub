@@ -293,7 +293,7 @@ class _WorkspaceStakeholdersScreenState
             onPressed: () =>
                 context.popOrGo(AppRoutePaths.workspace(widget.workspace.id)),
           ),
-          title: const Text('Stakeholders'),
+          title: Text('Stakeholders'),
         ),
         body: Center(
           child: Padding(
@@ -436,18 +436,18 @@ class _WorkspaceStakeholdersScreenState
               onPressed: _openInviteSheet,
               backgroundColor: scheme.primaryContainer,
               foregroundColor: scheme.onPrimaryContainer,
-              icon: const Icon(Icons.mail_outline_rounded),
-              label: const Text('Invite'),
+              icon: Icon(Icons.mail_outline_rounded),
+              label: Text('Invite'),
             ),
       body: asyncStakeholders.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Text(
               'Could not load stakeholders. Please try again.',
               textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: AppColors.error),
+              style: AppTextStyles.body.copyWith(color: AppColors.errorOf(context)),
             ),
           ),
         ),
@@ -626,6 +626,7 @@ class _StakeholderTile extends StatelessWidget {
           // Material disables TextButtons at ~38% opacity — too faint.
           // Use a full-opacity readable token for the cooldown label.
           style: TextButton.styleFrom(
+            foregroundColor: AppColors.linkOf(context),
             disabledForegroundColor: AppColors.headingOf(context),
           ),
           child: Text(
@@ -634,7 +635,9 @@ class _StakeholderTile extends StatelessWidget {
                 ? AppTextStyles.button.copyWith(
                     color: AppColors.headingOf(context),
                   )
-                : null,
+                : AppTextStyles.button.copyWith(
+                    color: AppColors.linkOf(context),
+                  ),
           ),
         ),
       if (onRevoke != null)
@@ -642,11 +645,11 @@ class _StakeholderTile extends StatelessWidget {
           onPressed: onRevoke,
           child: Text(
             'Revoke',
-            style: AppTextStyles.button.copyWith(color: AppColors.error),
+            style: AppTextStyles.button.copyWith(color: AppColors.errorOf(context)),
           ),
         ),
       if (onReinvite != null)
-        TextButton(onPressed: onReinvite, child: const Text('Re-invite')),
+        TextButton(onPressed: onReinvite, child: Text('Re-invite')),
     ];
 
     final meta = Column(

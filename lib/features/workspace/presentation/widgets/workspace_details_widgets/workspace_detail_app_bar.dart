@@ -62,7 +62,7 @@ class WorkspaceDetailAppBar extends ConsumerWidget
       githubAppInstallationProvider(workspace.id),
     );
     final installation =
-        installationAsync.value ?? const GitHubAppInstallationEntity();
+        installationAsync.value ?? GitHubAppInstallationEntity();
     final repoConnected = _isRepoConnected(installation);
 
     return AppBar(
@@ -83,7 +83,7 @@ class WorkspaceDetailAppBar extends ConsumerWidget
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer,
+              color: AppColors.accentOf(context),
               borderRadius: AppRadius.smBorderRadius,
             ),
             clipBehavior: Clip.antiAlias,
@@ -101,7 +101,7 @@ class WorkspaceDetailAppBar extends ConsumerWidget
                   )
                 : _Initials(text: _getInitials(workspace.name)),
           ),
-          const SizedBox(width: AppSpacing.sm),
+          SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,14 +223,14 @@ class WorkspaceDetailAppBar extends ConsumerWidget
                 child: ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.delete_outline_rounded,
                     size: 22,
-                    color: AppColors.error,
+                    color: AppColors.errorOf(context),
                   ),
                   title: Text(
                     'Delete workspace',
-                    style: AppTextStyles.body.copyWith(color: AppColors.error),
+                    style: AppTextStyles.body.copyWith(color: AppColors.errorOf(context)),
                   ),
                 ),
               ),
@@ -273,7 +273,7 @@ class _WorkspaceRepoStatusSubtitle extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!hasRepositoryName) {
       return Text(
-        key: const Key('workspace-repo-status'),
+        key: Key('workspace-repo-status'),
         'No repository linked',
         style: AppTextStyles.captionSmall.copyWith(
           color: AppColors.mutedOf(context),
@@ -285,7 +285,7 @@ class _WorkspaceRepoStatusSubtitle extends StatelessWidget {
 
     if (connected) {
       return Text(
-        key: const Key('workspace-repo-status'),
+        key: Key('workspace-repo-status'),
         connectedLabel,
         style: AppTextStyles.captionSmall.copyWith(
           color: AppColors.mutedOf(context),
@@ -319,7 +319,7 @@ class _WorkspaceRepoStatusSubtitle extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: AppSpacing.xs),
+              SizedBox(width: AppSpacing.xs),
               Icon(
                 Icons.link_off_rounded,
                 size: 12,
@@ -341,12 +341,12 @@ class _Initials extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.primaryContainer,
+      color: AppColors.accentOf(context),
       child: Center(
         child: Text(
           text,
           style: AppTextStyles.captionSmall.copyWith(
-            color: AppColors.white,
+            color: AppColors.onAccentOf(context),
             fontWeight: FontWeight.bold,
           ),
         ),

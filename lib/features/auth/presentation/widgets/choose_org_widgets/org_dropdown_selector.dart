@@ -25,29 +25,29 @@ class OrgDropdownSelector extends StatelessWidget {
       isDense: false,
       itemHeight:
           80, // This height will now be respected because isDense is false
-      icon: const Icon(
+      icon: Icon(
         Icons.keyboard_arrow_down_rounded,
-        color: AppColors.outline,
+        color: AppColors.mutedOf(context),
         size: 24,
       ),
-      dropdownColor: AppColors.surfaceContainerLowest,
+      dropdownColor: AppColors.cardOf(context),
       decoration: InputDecoration(
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         filled: true,
-        fillColor: AppColors.surfaceContainerLowest,
+        fillColor: AppColors.fieldOf(context),
         hintText: 'Select an organization',
-        hintStyle: AppTextStyles.body.copyWith(color: AppColors.outline),
+        hintStyle: AppTextStyles.body.copyWith(color: AppColors.mutedOf(context)),
         border: OutlineInputBorder(
           borderRadius: AppRadius.mdBorderRadius,
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.borderOf(context)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdBorderRadius,
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.borderOf(context)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdBorderRadius,
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: AppColors.accentOf(context), width: 1.5),
         ),
       ),
       selectedItemBuilder: (BuildContext context) {
@@ -65,7 +65,7 @@ class OrgDropdownSelector extends StatelessWidget {
                   padding: const EdgeInsets.all(2.0),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.border, width: 1),
+                    border: Border.all(color: AppColors.borderOf(context), width: 1),
                   ),
                   child: ClipOval(
                     child: Image.network(
@@ -73,10 +73,10 @@ class OrgDropdownSelector extends StatelessWidget {
                       width: 36,
                       height: 36,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
+                      errorBuilder: (context, error, stackTrace) => Icon(
                         Icons.business_rounded,
                         size: 20,
-                        color: AppColors.outline,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
                   ),
@@ -93,17 +93,17 @@ class OrgDropdownSelector extends StatelessWidget {
                       Text(
                         org.login,
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.onSurface,
+                          color: AppColors.headingOf(context),
                           fontWeight: FontWeight.w600,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(
                         'Role: ${org.role ?? 'Member'} · Status: ${org.state ?? 'active'}',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.onSurfaceVariant,
+                          color: AppColors.mutedOf(context),
                           fontSize: 12,
                         ),
                         maxLines: 1,
@@ -121,13 +121,13 @@ class OrgDropdownSelector extends StatelessWidget {
                       vertical: AppSpacing.xs / 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
+                      color: AppColors.pageOf(context),
                       borderRadius: AppRadius.smBorderRadius,
                     ),
                     child: Text(
                       org.role!.toUpperCase(),
                       style: AppTextStyles.overline.copyWith(
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),
@@ -156,7 +156,7 @@ class OrgDropdownSelector extends StatelessWidget {
                   padding: const EdgeInsets.all(2.0),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.border, width: 1),
+                    border: Border.all(color: AppColors.borderOf(context), width: 1),
                   ),
                   child: ClipOval(
                     child: Image.network(
@@ -164,15 +164,15 @@ class OrgDropdownSelector extends StatelessWidget {
                       width: 36,
                       height: 36,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
+                      errorBuilder: (context, error, stackTrace) => Icon(
                         Icons.business_rounded,
                         size: 20,
-                        color: AppColors.outline,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                SizedBox(width: AppSpacing.md),
 
                 // Name & details
                 Expanded(
@@ -183,15 +183,15 @@ class OrgDropdownSelector extends StatelessWidget {
                       Text(
                         org.login,
                         style: AppTextStyles.body.copyWith(
-                          color: AppColors.onSurface,
+                          color: AppColors.headingOf(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(
                         'Role: ${org.role ?? 'Member'} · Status: ${org.state ?? 'active'}',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.onSurfaceVariant,
+                          color: AppColors.mutedOf(context),
                           fontSize: 12,
                         ),
                       ),
@@ -207,13 +207,13 @@ class OrgDropdownSelector extends StatelessWidget {
                       vertical: AppSpacing.xs / 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
+                      color: AppColors.pageOf(context),
                       borderRadius: AppRadius.smBorderRadius,
                     ),
                     child: Text(
                       org.role!.toUpperCase(),
                       style: AppTextStyles.overline.copyWith(
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),

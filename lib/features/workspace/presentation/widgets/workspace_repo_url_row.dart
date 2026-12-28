@@ -11,11 +11,11 @@ class WorkspaceRepoUrlRow extends StatelessWidget {
     return Row(
       children: [
         Icon(Icons.link, size: 16, color: AppColors.mutedOf(context)),
-        const SizedBox(width: 6),
+        SizedBox(width: 6),
         Text(
           url,
           style: AppTextStyles.caption.copyWith(
-            color: AppColors.surfaceTint,
+            color: AppColors.accentOf(context),
             fontSize: 13,
             fontWeight: FontWeight.w500,
           ),

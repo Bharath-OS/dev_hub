@@ -131,7 +131,7 @@ class _IncomingFrame extends StatelessWidget {
                   child: Text(
                     message.senderName,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.chatSenderLabel,
+                      color: AppColors.accentOf(context),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -142,7 +142,7 @@ class _IncomingFrame extends StatelessWidget {
                     color: AppColors.cardOf(context),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppColors.chatIncomingBorder,
+                      color: AppColors.borderOf(context),
                       width: 1,
                     ),
                     boxShadow: [
@@ -158,11 +158,11 @@ class _IncomingFrame extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       child,
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       Text(
                         message.time,
                         style: AppTextStyles.captionSmall.copyWith(
-                          color: AppColors.chatTimestampMuted,
+                          color: AppColors.mutedOf(context),
                         ),
                       ),
                     ],

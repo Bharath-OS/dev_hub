@@ -36,7 +36,7 @@ class GitHubAppConnectEntry extends ConsumerWidget {
       contentPadding: dense
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      leading: Icon(Icons.hub_outlined, color: AppColors.primary),
+      leading: Icon(Icons.hub_outlined, color: AppColors.accentOf(context)),
       title: Text(
         'GitHub App',
         style: AppTextStyles.bodyMedium.copyWith(
@@ -82,7 +82,7 @@ class GitHubRepoLinkEntry extends StatelessWidget {
       contentPadding: dense
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      leading: Icon(Icons.link_outlined, color: AppColors.primary),
+      leading: Icon(Icons.link_outlined, color: AppColors.accentOf(context)),
       title: Text(
         'Linked repository',
         style: AppTextStyles.bodyMedium.copyWith(
@@ -124,7 +124,7 @@ class GitHubIssuesEntry extends StatelessWidget {
       contentPadding: dense
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      leading: Icon(Icons.checklist_outlined, color: AppColors.primary),
+      leading: Icon(Icons.checklist_outlined, color: AppColors.accentOf(context)),
       title: Text(
         'Issues & tasks',
         style: AppTextStyles.bodyMedium.copyWith(
@@ -163,7 +163,7 @@ class GitHubPullRequestsEntry extends StatelessWidget {
       contentPadding: dense
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      leading: Icon(Icons.merge_type_outlined, color: AppColors.primary),
+      leading: Icon(Icons.merge_type_outlined, color: AppColors.accentOf(context)),
       title: Text(
         'Pull requests',
         style: AppTextStyles.bodyMedium.copyWith(

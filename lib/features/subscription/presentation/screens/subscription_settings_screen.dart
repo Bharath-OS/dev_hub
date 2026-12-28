@@ -26,7 +26,7 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
-        title: const Text('Plan & billing'),
+        title: Text('Plan & billing'),
         backgroundColor: AppColors.cardOf(context),
       ),
       body: billing.when(
@@ -53,8 +53,8 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                       child: FilledButton.icon(
                         onPressed: () => PaywallLauncher.show(context),
-                        icon: const Icon(Icons.workspace_premium),
-                        label: const Text('Upgrade to Pro'),
+                        icon: Icon(Icons.workspace_premium),
+                        label: Text('Upgrade to Pro'),
                       ),
                     ),
                   Text(
@@ -64,7 +64,7 @@ class SubscriptionSettingsScreen extends ConsumerWidget {
                       color: AppColors.headingOf(context),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   ListTile(
                     tileColor: AppColors.cardOf(context),
                     shape: RoundedRectangleBorder(

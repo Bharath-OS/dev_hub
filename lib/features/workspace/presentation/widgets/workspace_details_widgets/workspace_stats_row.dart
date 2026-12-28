@@ -30,7 +30,7 @@ class WorkspaceStatsRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.lgBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowSubtle,
@@ -53,7 +53,7 @@ class WorkspaceStatsRow extends StatelessWidget {
               label: 'Teams',
             ),
           ),
-          const _VerticalDivider(),
+          _VerticalDivider(),
           Expanded(
             child: _StatItem(
               icon: Icons.published_with_changes_outlined,
@@ -61,7 +61,7 @@ class WorkspaceStatsRow extends StatelessWidget {
               label: 'Tasks',
             ),
           ),
-          const _VerticalDivider(),
+          _VerticalDivider(),
           Expanded(
             child: _StatItem(
               icon: Icons.file_copy_outlined,
@@ -69,7 +69,7 @@ class WorkspaceStatsRow extends StatelessWidget {
               label: 'Open PRs',
             ),
           ),
-          const _VerticalDivider(),
+          _VerticalDivider(),
           Expanded(
             child: _StatItem(
               icon: Icons.code_outlined,
@@ -100,8 +100,8 @@ class _StatItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon, size: 22, color: AppColors.primaryContainer),
-        const SizedBox(height: 6),
+        Icon(icon, size: 22, color: AppColors.accentOf(context)),
+        SizedBox(height: 6),
         Text(
           value,
           style: AppTextStyles.title.copyWith(
@@ -110,7 +110,7 @@ class _StatItem extends StatelessWidget {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: 2),
         Text(
           label,
           style: AppTextStyles.caption.copyWith(
@@ -131,6 +131,6 @@ class _VerticalDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(height: 36, width: 1, color: AppColors.border);
+    return Container(height: 36, width: 1, color: AppColors.borderOf(context));
   }
 }

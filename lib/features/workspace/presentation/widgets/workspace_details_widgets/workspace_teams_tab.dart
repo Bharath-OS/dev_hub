@@ -41,9 +41,9 @@ class WorkspaceTeamsTab extends StatelessWidget {
               Icon(
                 Icons.error_outline,
                 size: 48,
-                color: AppColors.error.withValues(alpha: 0.5),
+                color: AppColors.errorOf(context).withValues(alpha: 0.5),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              SizedBox(height: AppSpacing.sm),
               Text(
                 'Failed to load teams',
                 style: AppTextStyles.title.copyWith(
@@ -52,7 +52,7 @@ class WorkspaceTeamsTab extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xs),
+              SizedBox(height: AppSpacing.xs),
               Text(
                 message,
                 style: AppTextStyles.caption.copyWith(

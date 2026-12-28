@@ -58,7 +58,7 @@ class _ToggleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primaryFixed : AppColors.cardOf(context),
+      color: selected ? AppColors.primaryFixedOf(context) : AppColors.cardOf(context),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
@@ -72,15 +72,15 @@ class _ToggleChip extends StatelessWidget {
                 icon,
                 size: 16,
                 color: selected
-                    ? AppColors.primary
+                    ? AppColors.accentOf(context)
                     : AppColors.mutedOf(context),
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Text(
                 label,
                 style: AppTextStyles.caption.copyWith(
                   color: selected
-                      ? AppColors.primary
+                      ? AppColors.accentOf(context)
                       : AppColors.mutedOf(context),
                   fontWeight: FontWeight.w700,
                 ),

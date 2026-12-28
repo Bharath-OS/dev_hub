@@ -1,5 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Named foreground/background pair used by contrast tests.
+class AppColorContrastPair {
+  final String name;
+  final Color foreground;
+  final Color background;
+  final double minRatio;
+
+  const AppColorContrastPair({
+    required this.name,
+    required this.foreground,
+    required this.background,
+    this.minRatio = 4.5,
+  });
+}
+
 /// Clean and organized color palette for DevHub, strictly following design.md specs.
 class AppColors {
   AppColors._();
@@ -131,25 +146,65 @@ class AppColors {
   static const Color headingTextColor = Color(0xFF1B1B24);
   static const Color mutedTextColor = Color(0xFF464555);
 
+  // ── Dark theme tokens (single source — AppTheme.darkTheme reads these) ──
+  static const Color darkScaffold = Color(0xFF121318);
+  static const Color darkSurface = Color(0xFF1C1B22);
+  static const Color darkOnSurface = Color(0xFFE6E1E8);
+  static const Color darkOnSurfaceVariant = Color(0xFFC9C5D0);
+  static const Color darkOutline = Color(0xFF938F99);
+  static const Color darkOutlineVariant = Color(0xFF49454F);
+  static const Color darkPrimary = Color(0xFFC3C0FF);
+  static const Color darkOnPrimary = Color(0xFF1B1464);
+  static const Color darkPrimaryContainer = Color(0xFF3B4CCA);
+  static const Color darkOnPrimaryContainer = Color(0xFFDEE0FF);
+  static const Color darkSecondary = Color(0xFFC0C7D6);
+  static const Color darkOnSecondary = Color(0xFF151C27);
+  static const Color darkError = Color(0xFFFFB4AB);
+  static const Color darkOnError = Color(0xFF690005);
+  static const Color darkErrorContainer = Color(0xFF93000A);
+  static const Color darkOnErrorContainer = Color(0xFFFFDAD6);
+  static const Color darkSuccess = Color(0xFF6EE7B7);
+  static const Color darkSuccessContainer = Color(0xFF064E3B);
+  static const Color darkOnSuccessContainer = Color(0xFFA7F3D0);
+  static const Color darkWarning = Color(0xFFFCD34D);
+  static const Color darkWarningContainer = Color(0xFF3A2A10);
+  static const Color darkOnWarningContainer = Color(0xFFFDE68A);
+  static const Color darkInfo = Color(0xFF93C5FD);
+  static const Color darkInfoContainer = Color(0xFF1A2A3A);
+  static const Color darkOnInfoContainer = Color(0xFFBFDBFE);
+  static const Color darkNeutralContainer = Color(0xFF2A2A32);
+  static const Color darkCriticalContainer = Color(0xFF3A1A1A);
+  static const Color darkPillBackground = Color(0xFF2C2868);
+
   /// Theme-aware heading color so light text is used on dark surfaces.
+  /// Uses [AppColors] tokens (not Material defaults) so contrast holds even
+  /// when a screen is pumped without [AppTheme].
   static Color headingOf(BuildContext context) =>
-      Theme.of(context).colorScheme.onSurface;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnSurface
+      : headingTextColor;
 
   /// Theme-aware secondary text with enough contrast in light and dark mode.
   static Color mutedOf(BuildContext context) =>
-      Theme.of(context).colorScheme.onSurfaceVariant;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnSurfaceVariant
+      : mutedTextColor;
 
   /// Theme-aware card/sheet surface.
   static Color cardOf(BuildContext context) =>
-      Theme.of(context).colorScheme.surface;
+      Theme.of(context).brightness == Brightness.dark ? darkSurface : white;
 
   /// Theme-aware page background.
   static Color pageOf(BuildContext context) =>
-      Theme.of(context).scaffoldBackgroundColor;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkScaffold
+      : surfaceContainerLow;
 
   /// Theme-aware border that stays visible on light and dark surfaces.
   static Color borderOf(BuildContext context) =>
-      Theme.of(context).colorScheme.outlineVariant;
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOutlineVariant
+      : border;
 
   /// Chip / soft fill with readable contrast against [pageOf] / [cardOf].
   static Color secondaryContainerOf(BuildContext context) =>
@@ -157,9 +212,208 @@ class AppColors {
       ? const Color(0xFF2F3540)
       : secondaryContainer;
 
-  /// High-contrast accent for percentages and progress labels.
+  // ── Semantic pairs (always use matching bg + fg together) ──────────────
+  // accentOf / onAccentOf — accent wells, splash, pro banners
+  // primaryFillOf / onPrimaryFillOf — filled buttons & selected chips
+  // primaryTextOf / linkOf — brand text/icons/links on page/card surfaces
+  // Never paint [primaryFillOf] as a foreground; use [primaryTextOf]/[linkOf].
+
+  /// Accent fill (splash, banners, accent wells). Pair with [onAccentOf].
   static Color accentOf(BuildContext context) =>
-      Theme.of(context).colorScheme.primary;
+      Theme.of(context).brightness == Brightness.dark ? darkPrimary : primary;
+
+  /// Foreground on [accentOf] fills (≥ AA).
+  static Color onAccentOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkOnPrimary : onPrimary;
+
+  /// Filled button / selected-chip background. Pair with [onPrimaryFillOf].
+  /// Never use as text/icon color — use [primaryTextOf] / [linkOf].
+  static Color primaryFillOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPrimaryContainer
+      : primaryContainer;
+
+  /// Foreground on [primaryFillOf] (≥ AA).
+  static Color onPrimaryFillOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnPrimaryContainer
+      : onPrimary;
+
+  /// Brand text/icon on page/card surfaces (≥ AA). Not a fill token.
+  static Color primaryTextOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkPrimary : primary;
+
+  /// Link / action text on surfaces. Alias of [primaryTextOf].
+  static Color linkOf(BuildContext context) => primaryTextOf(context);
+
+  /// @Deprecated — prefer [onPrimaryFillOf] (on fills) or [onAccentOf] (on accent).
+  /// Kept as an alias of [onPrimaryFillOf] for call sites already on primary fills.
+  static Color onPrimaryOf(BuildContext context) => onPrimaryFillOf(context);
+
+  /// Theme-aware success text/icon (≥ AA on light and dark surfaces).
+  /// Prefer this over [success] when painting labels/icons on cards/pages.
+  static Color successOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkSuccess
+      : onSuccessContainer;
+
+  /// Theme-aware warning text/icon (≥ AA on light and dark surfaces).
+  /// Prefer this over [warning] when painting labels/icons on cards/pages.
+  static Color warningOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkWarning
+      : onWarningContainer;
+
+  /// Theme-aware info text/icon (≥ AA on light and dark surfaces).
+  static Color infoOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkInfo
+      : onInfoContainer;
+
+  /// Soft surface for icon wells / empty-state discs.
+  static Color softSurfaceOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkNeutralContainer
+      : surfaceContainerLow;
+
+  /// Soft selected-chip fill paired with [accentOf] (replaces light-only
+  /// [primaryFixed] in dark mode).
+  static Color primaryFixedOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPillBackground
+      : primaryFixed;
+
+  /// Ambient auth glow (replaces light-only [gradientColor] in dark mode).
+  static Color ambientGlowOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPrimary.withValues(alpha: 0.14)
+      : gradientColor;
+
+  /// Quick-action tile fills — soft in light, neutral wells in dark.
+  static Color quickActionBlueOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkNeutralContainer
+      : quickActionBlue;
+
+  static Color quickActionOrangeOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkWarningContainer
+      : quickActionOrange;
+
+  static Color quickActionSkyOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkInfoContainer
+      : quickActionSky;
+
+  static Color quickActionGrayOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkNeutralContainer
+      : quickActionGray;
+
+  static Color quickActionInviteIconOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkWarning
+      : quickActionInviteIcon;
+
+  static Color quickActionTaskIconOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkInfo
+      : quickActionTaskIcon;
+
+  /// Brand-safe palette for generated team/workspace avatar fills.
+  /// Each entry keeps ≥ 4.5:1 for the better of white / [onSurface] when
+  /// composited at 0.85 opacity over a white underlay (light mode).
+  static const List<Color> teamAvatarPalette = [
+    primaryContainer,
+    tertiaryContainer,
+    secondary,
+    info,
+    Color(0xFF0B5F58), // teal (darkened for AA)
+    Color(0xFF6D28D9), // violet (darkened for AA)
+    Color(0xFF92400E), // amber brown (darkened for AA)
+    Color(0xFFBE185D), // rose
+  ];
+
+  /// Picks a palette fill for [seed] (name) at the usual 0.85 avatar opacity.
+  static Color teamAvatarFill(String seed, {double opacity = 0.85}) {
+    if (seed.isEmpty) {
+      return teamAvatarPalette.first.withValues(alpha: opacity);
+    }
+    final index = seed.hashCode.abs() % teamAvatarPalette.length;
+    return teamAvatarPalette[index].withValues(alpha: opacity);
+  }
+
+  static double _contrastRatio(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final lighter = la > lb ? la : lb;
+    final darker = la > lb ? lb : la;
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  /// Foreground that contrasts with an arbitrary background (avatar initials).
+  ///
+  /// Composites [background] over [underlay] first (so 0.85-alpha avatar fills
+  /// are judged against the real card/page), then picks white or [onSurface]
+  /// by higher WCAG contrast — not a fixed luminance cutoff.
+  static Color contrastingOn(
+    Color background, {
+    Color underlay = white,
+  }) {
+    final effective = Color.alphaBlend(background, underlay);
+    final whiteRatio = _contrastRatio(white, effective);
+    final darkRatio = _contrastRatio(onSurface, effective);
+    return whiteRatio >= darkRatio ? white : onSurface;
+  }
+
+  /// Theme-aware soft info banner fill.
+  static Color infoContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkInfoContainer
+      : infoContainer;
+
+  /// Theme-aware text/icon on [infoContainerOf].
+  static Color onInfoContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnInfoContainer
+      : onInfoContainer;
+
+  /// Theme-aware soft warning banner fill.
+  static Color warningContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkWarningContainer
+      : warningContainer;
+
+  /// Theme-aware text/icon on [warningContainerOf].
+  static Color onWarningContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnWarningContainer
+      : onWarningContainer;
+
+  /// Theme-aware soft success banner fill.
+  static Color successContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkSuccessContainer
+      : successContainer;
+
+  /// Theme-aware text/icon on [successContainerOf].
+  static Color onSuccessContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkOnSuccessContainer
+      : onSuccessContainer;
+
+  /// Soft accent pill / empty-state icon well.
+  static Color pillOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkPillBackground
+      : pillBackground;
+
+  /// Soft selected-assignee / chip tint of the theme accent.
+  static Color accentSoftOf(BuildContext context) =>
+      accentOf(context).withValues(alpha: 0.16);
+
+  /// Field fill that sits slightly inset from a card/sheet.
+  static Color fieldOf(BuildContext context) => pageOf(context);
 
   // Gradients & Custom Widget Colors
   static const Color gradientColor = Color(0xFFD2CBFD);
@@ -252,4 +506,206 @@ class AppColors {
   static const Color chatPrApprovedHeader = successContainer;
   static const Color chatPrApprovedChip = successContainer;
   static const Color chatPrApprovedBorder = onSuccessContainer;
+
+  /// Documented fg/bg token pairs that must meet WCAG AA in both themes.
+  static List<AppColorContrastPair> contrastPairs(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return const [
+        AppColorContrastPair(
+          name: 'dark onSurface / surface',
+          foreground: darkOnSurface,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onSurfaceVariant / surface',
+          foreground: darkOnSurfaceVariant,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'primaryTextOf / surface (dark)',
+          foreground: darkPrimary,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'linkOf / surface (dark)',
+          foreground: darkPrimary,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'onAccentOf / accentOf (dark)',
+          foreground: darkOnPrimary,
+          background: darkPrimary,
+        ),
+        AppColorContrastPair(
+          name: 'onPrimaryFillOf / primaryFillOf (dark)',
+          foreground: darkOnPrimaryContainer,
+          background: darkPrimaryContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark error / surface',
+          foreground: darkError,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onErrorContainer / errorContainer',
+          foreground: darkOnErrorContainer,
+          background: darkErrorContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark warning / surface',
+          foreground: darkWarning,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onWarningContainer / warningContainer',
+          foreground: darkOnWarningContainer,
+          background: darkWarningContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark info / surface',
+          foreground: darkInfo,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark onInfoContainer / infoContainer',
+          foreground: darkOnInfoContainer,
+          background: darkInfoContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark onSuccessContainer / successContainer',
+          foreground: darkOnSuccessContainer,
+          background: darkSuccessContainer,
+        ),
+        AppColorContrastPair(
+          name: 'darkSuccess / surface (successOf dark)',
+          foreground: darkSuccess,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'darkWarning / surface (warningOf dark)',
+          foreground: darkWarning,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'darkInfo / surface (infoOf dark)',
+          foreground: darkInfo,
+          background: darkSurface,
+        ),
+        AppColorContrastPair(
+          name: 'dark critical chip',
+          foreground: darkError,
+          background: darkCriticalContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark low-priority chip',
+          foreground: darkOnSurfaceVariant,
+          background: darkNeutralContainer,
+        ),
+        AppColorContrastPair(
+          name: 'dark onSurface / scaffold',
+          foreground: darkOnSurface,
+          background: darkScaffold,
+        ),
+        AppColorContrastPair(
+          name: 'white / primaryContainer',
+          foreground: white,
+          background: primaryContainer,
+        ),
+      ];
+    }
+
+    return const [
+      AppColorContrastPair(
+        name: 'onSurface / white',
+        foreground: onSurface,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'onSurfaceVariant / white',
+        foreground: onSurfaceVariant,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'heading / surfaceContainerLow',
+        foreground: headingTextColor,
+        background: surfaceContainerLow,
+      ),
+      AppColorContrastPair(
+        name: 'muted / surfaceContainerLow',
+        foreground: mutedTextColor,
+        background: surfaceContainerLow,
+      ),
+      AppColorContrastPair(
+        name: 'onAccentOf / accentOf (light)',
+        foreground: onPrimary,
+        background: primary,
+      ),
+      AppColorContrastPair(
+        name: 'onPrimaryFillOf / primaryFillOf (light)',
+        foreground: onPrimary,
+        background: primaryContainer,
+      ),
+      AppColorContrastPair(
+        name: 'primaryTextOf / white (light)',
+        foreground: primary,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'linkOf / white (light)',
+        foreground: primary,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'onPrimaryFixed / primaryFixed',
+        foreground: onPrimaryFixed,
+        background: primaryFixed,
+      ),
+      AppColorContrastPair(
+        name: 'onErrorContainer / errorContainer',
+        foreground: onErrorContainer,
+        background: errorContainer,
+      ),
+      AppColorContrastPair(
+        name: 'onWarningContainer / warningContainer',
+        foreground: onWarningContainer,
+        background: warningContainer,
+      ),
+      AppColorContrastPair(
+        name: 'onInfoContainer / infoContainer',
+        foreground: onInfoContainer,
+        background: infoContainer,
+      ),
+      AppColorContrastPair(
+        name: 'onSuccessContainer / successContainer',
+        foreground: onSuccessContainer,
+        background: successContainer,
+      ),
+      AppColorContrastPair(
+        name: 'onSuccessContainer / white (successOf light)',
+        foreground: onSuccessContainer,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'onWarningContainer / white (warningOf light)',
+        foreground: onWarningContainer,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'onInfoContainer / white (infoOf light)',
+        foreground: onInfoContainer,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'error / white',
+        foreground: error,
+        background: white,
+      ),
+      AppColorContrastPair(
+        name: 'outline / white',
+        foreground: outline,
+        background: white,
+        minRatio: 3.0,
+      ),
+    ];
+  }
 }

@@ -35,7 +35,7 @@ class _MainClassState extends State<MainClass> {
   Widget build(BuildContext context) {
     return NotificationHost(
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.pageOf(context),
         appBar: CustomAppBar(onMenuPressed: () {}, onSearchPressed: () {}),
         body: IndexedStack(index: _currentNavIndex, children: _screens),
         bottomNavigationBar: CustomNavBar(

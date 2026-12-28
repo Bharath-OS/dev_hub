@@ -25,7 +25,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: AppRadius.lgBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowSubtle,
@@ -44,12 +44,12 @@ class WorkspaceMilestoneCard extends StatelessWidget {
               Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(
-                  color: AppColors.success,
+                decoration: BoxDecoration(
+                  color: AppColors.successOf(context),
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Text(
                 'ACTIVE MILESTONE',
                 style: AppTextStyles.caption.copyWith(
@@ -59,13 +59,13 @@ class WorkspaceMilestoneCard extends StatelessWidget {
                   color: AppColors.mutedOf(context),
                 ),
               ),
-              const Spacer(),
+              Spacer(),
               Icon(
                 Icons.calendar_today_outlined,
                 size: 13,
                 color: AppColors.mutedOf(context),
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: 4),
               Text(
                 'Due: $dueDate',
                 style: AppTextStyles.caption.copyWith(
@@ -76,7 +76,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm + 4),
+          SizedBox(height: AppSpacing.sm + 4),
 
           // Milestone Title & Progress %
           Row(
@@ -108,9 +108,9 @@ class WorkspaceMilestoneCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: AppColors.outlineVariant.withValues(alpha: 0.5),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.primaryContainer,
+              backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.5),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                AppColors.primaryTextOf(context),
               ),
             ),
           ),
@@ -126,7 +126,7 @@ class WorkspaceMilestoneCard extends StatelessWidget {
                 horizontal: AppSpacing.md,
               ),
               decoration: BoxDecoration(
-                color: AppColors.pillBackground,
+                color: AppColors.pillOf(context),
                 borderRadius: AppRadius.mdBorderRadius,
               ),
               child: Row(
@@ -137,13 +137,13 @@ class WorkspaceMilestoneCard extends StatelessWidget {
                     style: AppTextStyles.caption.copyWith(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.surfaceTint,
+                      color: AppColors.accentOf(context),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
                     size: 18,
-                    color: AppColors.surfaceTint,
+                    color: AppColors.accentOf(context),
                   ),
                 ],
               ),

@@ -87,12 +87,12 @@ class ChatTaskCreatedCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.assignment_turned_in_outlined,
                         size: 18,
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Task created',
@@ -104,7 +104,7 @@ class ChatTaskCreatedCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Text(
                         message.time,
                         style: AppTextStyles.captionSmall.copyWith(

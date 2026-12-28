@@ -33,7 +33,7 @@ class TaskListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final priorityStyle = TaskPriorityStyles.resolve(task.priority);
+    final priorityStyle = TaskPriorityStyles.of(context, task.priority);
     final statusLabel = _statusLabel(task.status);
     final dateLabel = task.dueDate != null
         ? 'Due ${DateFormat('MMM d').format(task.dueDate!)}'
@@ -59,7 +59,7 @@ class TaskListTile extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: AppRadius.mdBorderRadius,
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.borderOf(context)),
           ),
           child: IntrinsicHeight(
             child: Row(
@@ -88,7 +88,7 @@ class TaskListTile extends StatelessWidget {
                                 task.title,
                                 style: AppTextStyles.bodyMedium.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.onSurface,
+                                  color: AppColors.headingOf(context),
                                 ),
                               ),
                             ),
@@ -113,8 +113,8 @@ class TaskListTile extends StatelessWidget {
                                       TaskStatusWorkflow.isFinished(
                                         primaryTarget,
                                       )
-                                      ? AppColors.success
-                                      : AppColors.primary,
+                                      ? AppColors.successOf(context)
+                                      : AppColors.accentOf(context),
                                 ),
                               ),
                             if (showMenu)
@@ -177,8 +177,8 @@ class TaskListTile extends StatelessWidget {
                                                   TaskStatusWorkflow.isFinished(
                                                     target,
                                                   )
-                                                  ? AppColors.success
-                                                  : AppColors.primary,
+                                                  ? AppColors.successOf(context)
+                                                  : AppColors.accentOf(context),
                                             ),
                                             const SizedBox(width: 8),
                                             Text(
@@ -202,17 +202,17 @@ class TaskListTile extends StatelessWidget {
                                       value: 'delete',
                                       child: Row(
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             Icons.delete_outline,
                                             size: 18,
-                                            color: AppColors.error,
+                                            color: AppColors.errorOf(context),
                                           ),
-                                          const SizedBox(width: 8),
+                                          SizedBox(width: 8),
                                           Text(
                                             'Delete',
                                             style: AppTextStyles.caption
                                                 .copyWith(
-                                                  color: AppColors.error,
+                                                  color: AppColors.errorOf(context),
                                                   fontWeight: FontWeight.w500,
                                                 ),
                                           ),
@@ -224,7 +224,7 @@ class TaskListTile extends StatelessWidget {
                           ],
                         ),
                         if (task.description.isNotEmpty) ...[
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Text(
                             task.description,
                             maxLines: 2,
@@ -253,7 +253,7 @@ class TaskListTile extends StatelessWidget {
                               icon: Icons.circle,
                               label: statusLabel,
                               foreground: task.isOverdue
-                                  ? AppColors.error
+                                  ? AppColors.errorOf(context)
                                   : null,
                             ),
                             if (workspaceLabel != null &&
@@ -277,14 +277,14 @@ class TaskListTile extends StatelessWidget {
                               icon: Icons.calendar_today_outlined,
                               label: dateLabel,
                               foreground: task.isOverdue
-                                  ? AppColors.error
+                                  ? AppColors.errorOf(context)
                                   : null,
                             ),
                             if (task.hasPullRequest)
-                              const _MetaChip(
+                              _MetaChip(
                                 icon: Icons.merge_type_rounded,
                                 label: 'PR',
-                                foreground: AppColors.primary,
+                                foreground: AppColors.accentOf(context),
                               ),
                           ],
                         ),
@@ -329,7 +329,7 @@ class _MetaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = foreground ?? AppColors.headingOf(context);
-    final bg = background ?? AppColors.surfaceContainerLow;
+    final bg = background ?? AppColors.pageOf(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

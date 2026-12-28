@@ -27,9 +27,9 @@ class SelectedUserTile extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
@@ -38,7 +38,7 @@ class SelectedUserTile extends StatelessWidget {
             backgroundImage: user.avatarUrl.isEmpty
                 ? null
                 : NetworkImage(user.avatarUrl),
-            backgroundColor: AppColors.surfaceContainerLow,
+            backgroundColor: AppColors.pageOf(context),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -52,7 +52,7 @@ class SelectedUserTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: AppColors.headingOf(context),
                   ),
                 ),
                 Text(
@@ -60,7 +60,7 @@ class SelectedUserTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.outline,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ],
@@ -71,21 +71,21 @@ class SelectedUserTile extends StatelessWidget {
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
+              color: AppColors.cardOf(context),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.primaryContainer),
+              border: Border.all(color: AppColors.accentOf(context)),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<RepoRoles>(
                 value: user.role,
-                icon: const Icon(
+                icon: Icon(
                   Icons.keyboard_arrow_down_rounded,
                   size: 18,
-                  color: AppColors.primary,
+                  color: AppColors.accentOf(context),
                 ),
                 isDense: true,
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.primary,
+                  color: AppColors.accentOf(context),
                   fontWeight: FontWeight.w600,
                 ),
                 onChanged: onRoleChanged,
@@ -96,7 +96,7 @@ class SelectedUserTile extends StatelessWidget {
                         child: Text(
                           role.label,
                           style: AppTextStyles.caption.copyWith(
-                            color: AppColors.primary,
+                            color: AppColors.accentOf(context),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -106,13 +106,13 @@ class SelectedUserTile extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.xs),
+          SizedBox(width: AppSpacing.xs),
           IconButton(
             onPressed: onRemove,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               size: 20,
-              color: AppColors.onSurfaceVariant,
+              color: AppColors.mutedOf(context),
             ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),

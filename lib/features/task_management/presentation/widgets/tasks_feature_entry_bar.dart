@@ -11,13 +11,13 @@ class TasksFeatureEntryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextButton.icon(
-      key: const Key('entry-milestones'),
+      key: Key('entry-milestones'),
       onPressed: onMilestonesTap,
-      icon: const Icon(Icons.flag_outlined, size: 18, color: AppColors.primary),
+      icon: Icon(Icons.flag_outlined, size: 18, color: AppColors.accentOf(context)),
       label: Text(
         'Milestones',
         style: AppTextStyles.caption.copyWith(
-          color: AppColors.primary,
+          color: AppColors.accentOf(context),
           fontWeight: FontWeight.w700,
         ),
       ),

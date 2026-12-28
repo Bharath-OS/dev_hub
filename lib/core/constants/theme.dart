@@ -3,11 +3,6 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
-  static const Color _darkSurface = Color(0xFF1C1B22);
-  static const Color _darkOnSurface = Color(0xFFE6E1E8);
-  static const Color _darkOnSurfaceVariant = Color(0xFFC9C5D0);
-  static const Color _darkScaffold = Color(0xFF121318);
-
   static PopupMenuThemeData _popupMenuTheme({
     required Color background,
     required Color foreground,
@@ -16,7 +11,7 @@ class AppTheme {
   }) {
     return PopupMenuThemeData(
       color: background,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
       elevation: 8,
       shadowColor: AppColors.black.withValues(alpha: 0.14),
       position: PopupMenuPosition.under,
@@ -56,7 +51,7 @@ class AppTheme {
       textStyle: AppTextStyles.bodyMedium.copyWith(color: foreground),
       menuStyle: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(background),
-        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        surfaceTintColor: const WidgetStatePropertyAll(AppColors.transparent),
       ),
     );
   }
@@ -76,6 +71,8 @@ class AppTheme {
       onSurfaceVariant: AppColors.onSurfaceVariant,
       error: AppColors.error,
       onError: AppColors.onError,
+      errorContainer: AppColors.errorContainer,
+      onErrorContainer: AppColors.onErrorContainer,
       outline: AppColors.outline,
       outlineVariant: AppColors.outlineVariant,
       surfaceContainerLow: AppColors.surfaceContainerLow,
@@ -85,7 +82,7 @@ class AppTheme {
       foregroundColor: AppColors.headingTextColor,
       elevation: 0,
       scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppColors.transparent,
       iconTheme: IconThemeData(color: AppColors.headingTextColor),
       actionsIconTheme: IconThemeData(color: AppColors.headingTextColor),
     ),
@@ -133,55 +130,57 @@ class AppTheme {
   );
 
   static final darkTheme = ThemeData.dark(useMaterial3: true).copyWith(
-    scaffoldBackgroundColor: _darkScaffold,
-    canvasColor: _darkSurface,
+    scaffoldBackgroundColor: AppColors.darkScaffold,
+    canvasColor: AppColors.darkSurface,
     colorScheme: const ColorScheme.dark(
-      primary: Color(0xFFC3C0FF),
-      onPrimary: Color(0xFF1B1464),
-      primaryContainer: Color(0xFF3B4CCA),
-      onPrimaryContainer: Color(0xFFDEE0FF),
-      secondary: Color(0xFFC0C7D6),
-      onSecondary: Color(0xFF151C27),
-      surface: _darkSurface,
-      onSurface: _darkOnSurface,
-      onSurfaceVariant: _darkOnSurfaceVariant,
-      error: AppColors.errorDark,
-      onError: Color(0xFF690005),
-      outline: Color(0xFF938F99),
-      outlineVariant: Color(0xFF49454F),
-      surfaceContainerLow: _darkScaffold,
+      primary: AppColors.darkPrimary,
+      onPrimary: AppColors.darkOnPrimary,
+      primaryContainer: AppColors.darkPrimaryContainer,
+      onPrimaryContainer: AppColors.darkOnPrimaryContainer,
+      secondary: AppColors.darkSecondary,
+      onSecondary: AppColors.darkOnSecondary,
+      surface: AppColors.darkSurface,
+      onSurface: AppColors.darkOnSurface,
+      onSurfaceVariant: AppColors.darkOnSurfaceVariant,
+      error: AppColors.darkError,
+      onError: AppColors.darkOnError,
+      errorContainer: AppColors.darkErrorContainer,
+      onErrorContainer: AppColors.darkOnErrorContainer,
+      outline: AppColors.darkOutline,
+      outlineVariant: AppColors.darkOutlineVariant,
+      surfaceContainerLow: AppColors.darkScaffold,
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: _darkSurface,
-      foregroundColor: _darkOnSurface,
+      backgroundColor: AppColors.darkSurface,
+      foregroundColor: AppColors.darkOnSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-      iconTheme: IconThemeData(color: _darkOnSurface),
-      actionsIconTheme: IconThemeData(color: _darkOnSurface),
+      surfaceTintColor: AppColors.transparent,
+      iconTheme: IconThemeData(color: AppColors.darkOnSurface),
+      actionsIconTheme: IconThemeData(color: AppColors.darkOnSurface),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppColors.primaryContainer,
       foregroundColor: AppColors.white,
     ),
     dividerTheme: const DividerThemeData(
-      color: Color(0xFF49454F),
+      color: AppColors.darkOutlineVariant,
       thickness: 1,
       space: 1,
     ),
     popupMenuTheme: _popupMenuTheme(
-      background: _darkSurface,
-      foreground: _darkOnSurface,
-      muted: _darkOnSurfaceVariant,
-      border: const Color(0xFF49454F),
+      background: AppColors.darkSurface,
+      foreground: AppColors.darkOnSurface,
+      muted: AppColors.darkOnSurfaceVariant,
+      border: AppColors.darkOutlineVariant,
     ),
     dropdownMenuTheme: _dropdownMenuTheme(
-      background: _darkSurface,
-      foreground: _darkOnSurface,
+      background: AppColors.darkSurface,
+      foreground: AppColors.darkOnSurface,
     ),
     textTheme: ThemeData.dark(useMaterial3: true).textTheme.apply(
-      bodyColor: _darkOnSurface,
-      displayColor: _darkOnSurface,
+      bodyColor: AppColors.darkOnSurface,
+      displayColor: AppColors.darkOnSurface,
       fontFamily: AppTextStyles.fontFamily,
     ),
     primaryTextTheme: ThemeData.dark(useMaterial3: true).primaryTextTheme.apply(
@@ -191,7 +190,7 @@ class AppTheme {
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        foregroundColor: _darkOnSurface,
+        foregroundColor: AppColors.darkOnSurface,
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
       ),

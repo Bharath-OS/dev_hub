@@ -81,9 +81,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
         color: AppColors.cardOf(context),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.04),
+            color: AppColors.accentOf(context).withValues(alpha: 0.04),
             blurRadius: 12,
-            offset: const Offset(0, -2),
+            offset: Offset(0, -2),
           ),
         ],
         border: Border(
@@ -104,7 +104,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   button: true,
                   label: 'Attach photo or file',
                   child: InkWell(
-                    key: const Key('chat_attach_button'),
+                    key: Key('chat_attach_button'),
                     onTap:
                         widget.onAttachmentTap ??
                         () => _showAttachmentBottomSheet(context),
@@ -113,15 +113,15 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
+                        color: AppColors.pageOf(context),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: AppColors.borderOf(context),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.attach_file_rounded,
-                        color: AppColors.onSurfaceVariant,
+                        color: AppColors.mutedOf(context),
                         size: 22,
                       ),
                     ),
@@ -131,7 +131,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
               const SizedBox(width: 10),
               Expanded(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
+                  constraints: BoxConstraints(
                     minHeight: 44,
                     maxHeight: 140,
                   ),
@@ -144,7 +144,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       border: Border.all(color: AppColors.borderOf(context)),
                     ),
                 child: TextField(
-                key: const Key('chat_compose_field'),
+                key: Key('chat_compose_field'),
                 controller: _controller,
                       minLines: 1,
                       maxLines: 5,
@@ -207,11 +207,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryContainer,
+                        color: AppColors.primaryFillOf(context),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryContainer.withValues(
+                            color: AppColors.primaryFillOf(context).withValues(
                               alpha: 0.28,
                             ),
                             blurRadius: 8,
@@ -226,7 +226,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                         child: Icon(
                           _hasText ? Icons.send_rounded : Icons.mic_rounded,
                           key: ValueKey<bool>(_hasText),
-                          color: AppColors.onPrimaryContainer,
+                          color: AppColors.onPrimaryFillOf(context),
                           size: 22,
                         ),
                       ),
@@ -259,7 +259,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.outlineVariant,
+                      color: AppColors.borderOf(context),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -281,7 +281,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       icon: Icons.image_outlined,
                       label: 'Photo',
                       semanticsLabel: 'Share photo or image',
-                      color: AppColors.success,
+                      color: AppColors.successOf(context),
                       onTap: () {
                         Navigator.pop(bottomSheetContext);
                         if (widget.onPickMedia != null) {
@@ -300,7 +300,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       icon: Icons.description_outlined,
                       label: 'File',
                       semanticsLabel: 'Share file or document',
-                      color: AppColors.info,
+                      color: AppColors.infoOf(context),
                       onTap: () {
                         Navigator.pop(bottomSheetContext);
                         if (widget.onPickDocument != null) {
@@ -316,11 +316,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
                     ),
                     if (widget.onCreateTask != null)
                       _buildAttachmentOption(
-                        key: const Key('chat_attach_task'),
+                        key: Key('chat_attach_task'),
                         icon: Icons.add_task_rounded,
                         label: 'Task',
                         semanticsLabel: 'Create task',
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                         onTap: () {
                           Navigator.pop(bottomSheetContext);
                           widget.onCreateTask!();
@@ -365,11 +365,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
                 ),
                 child: Icon(icon, color: color, size: 24),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 label,
                 style: AppTextStyles.captionSmall.copyWith(
-                  color: AppColors.onSurfaceVariant,
+                  color: AppColors.mutedOf(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),

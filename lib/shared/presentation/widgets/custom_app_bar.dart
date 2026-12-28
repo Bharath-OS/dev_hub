@@ -25,7 +25,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: Text(
         'DevHub',
         style: AppTextStyles.title.copyWith(
-          color: AppColors.surfaceTint,
+          color: AppColors.accentOf(context),
           fontWeight: FontWeight.bold,
           fontSize: 22,
         ),

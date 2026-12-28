@@ -287,9 +287,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
   @override
   Widget build(BuildContext context) {
     final name = _team.name.isNotEmpty ? _team.name : 'Team';
-    final color = Color(
-      (name.hashCode & 0x00FFFFFF) | 0xFF000000,
-    ).withValues(alpha: 0.85);
+    final color = AppColors.teamAvatarFill(name);
 
     return MultiBlocListener(
       listeners: [
@@ -349,7 +347,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                   is TeamMemberActionInProgress;
 
           return Scaffold(
-            backgroundColor: AppColors.surfaceContainerLow,
+            backgroundColor: AppColors.pageOf(context),
             appBar: AppBar(
               backgroundColor: AppColors.cardOf(context),
               elevation: 0,
@@ -382,7 +380,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                     color: AppColors.cardOf(context),
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.smBorderRadius,
-                      side: const BorderSide(color: AppColors.border),
+                      side: BorderSide(color: AppColors.borderOf(context)),
                     ),
                     onSelected: (option) {
                       if (option == 'edit') {
@@ -415,16 +413,16 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                         value: 'delete',
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.delete_outline,
                               size: 18,
-                              color: AppColors.error,
+                              color: AppColors.errorOf(context),
                             ),
                             const SizedBox(width: 10),
                             Text(
                               'Delete team',
                               style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.error,
+                                color: AppColors.errorOf(context),
                               ),
                             ),
                           ],
@@ -450,12 +448,12 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppColors.primaryFixed,
+                                color: AppColors.pillOf(context),
                                 width: 3,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withValues(
+                                  color: AppColors.accentOf(context).withValues(
                                     alpha: 0.12,
                                   ),
                                   blurRadius: 20,
@@ -473,7 +471,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                                   ? Text(
                                       _acronym(name),
                                       style: AppTextStyles.heading.copyWith(
-                                        color: AppColors.white,
+                                        color: AppColors.contrastingOn(color, underlay: AppColors.cardOf(context)),
                                         fontSize: 28,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -496,7 +494,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                             'Team · $memberCount ${memberCount == 1 ? 'member' : 'members'}',
                             style: AppTextStyles.caption.copyWith(
                               fontSize: 14,
-                              color: AppColors.surfaceTint,
+                              color: AppColors.accentOf(context),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -545,7 +543,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                             Text(
                               'Description',
                               style: AppTextStyles.caption.copyWith(
-                                color: AppColors.mutedTextColor,
+                                color: AppColors.mutedOf(context),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.2,
@@ -555,7 +553,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                             Text(
                               _team.description,
                               style: AppTextStyles.body.copyWith(
-                                color: AppColors.onSurfaceVariant,
+                                color: AppColors.mutedOf(context),
                                 height: 1.4,
                               ),
                             ),
@@ -582,7 +580,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                             'Members',
                             style: AppTextStyles.caption.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.mutedTextColor,
+                              color: AppColors.mutedOf(context),
                               letterSpacing: 0.2,
                             ),
                           ),
@@ -592,18 +590,18 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                               '${members.length}',
                               style: AppTextStyles.caption.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.surfaceTint,
+                                color: AppColors.accentOf(context),
                               ),
                             ),
                         ],
                       ),
                     ),
                     if (membersState is WatchTeamMembersLoading)
-                      const Padding(
-                        padding: EdgeInsets.all(24),
+                      Padding(
+                        padding: const EdgeInsets.all(24),
                         child: Center(
                           child: CircularProgressIndicator(
-                            color: AppColors.primary,
+                            color: AppColors.accentOf(context),
                           ),
                         ),
                       )
@@ -614,7 +612,7 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                               ? 'No team members yet. Tap Add to invite someone.'
                               : 'No team members yet.',
                           style: AppTextStyles.caption.copyWith(
-                            color: AppColors.mutedTextColor,
+                            color: AppColors.mutedOf(context),
                           ),
                         ),
                       )
@@ -651,11 +649,11 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
                   ],
                 ),
                 if (isBusy)
-                  const ColoredBox(
+                  ColoredBox(
                     color: AppColors.scrimFaint,
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                       ),
                     ),
                   ),
@@ -699,15 +697,15 @@ class _MemberTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
-        backgroundColor: AppColors.primaryFixed,
+        backgroundColor: AppColors.pillOf(context),
         backgroundImage: member.memberAvatarUrl.isNotEmpty
             ? NetworkImage(member.memberAvatarUrl)
             : null,
         child: member.memberAvatarUrl.isEmpty
             ? Text(
                 displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: AppTextStyles.bodyCompactMedium.copyWith(
+                  color: AppColors.accentOf(context),
                   fontWeight: FontWeight.bold,
                 ),
               )
@@ -722,7 +720,7 @@ class _MemberTile extends StatelessWidget {
       ),
       subtitle: Text(
         '@${member.githubUsername}',
-        style: AppTextStyles.caption.copyWith(color: AppColors.mutedTextColor),
+        style: AppTextStyles.caption.copyWith(color: AppColors.mutedOf(context)),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -731,13 +729,13 @@ class _MemberTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.primaryFixed.withValues(alpha: 0.55),
+                color: AppColors.pillOf(context).withValues(alpha: 0.55),
                 borderRadius: AppRadius.fullBorderRadius,
               ),
               child: Text(
                 roleLabel,
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.surfaceTint,
+                  color: AppColors.accentOf(context),
                   fontWeight: FontWeight.w600,
                   fontSize: 11,
                 ),
@@ -745,10 +743,10 @@ class _MemberTile extends StatelessWidget {
             ),
           if (canManage && !isCurrentUser)
             PopupMenuButton<String>(
-              icon: const Icon(
+              icon: Icon(
                 Icons.more_vert,
                 size: 20,
-                color: AppColors.mutedTextColor,
+                color: AppColors.mutedOf(context),
               ),
               onSelected: (value) {
                 if (value == 'developer') {
@@ -789,15 +787,15 @@ class _MemberTile extends StatelessWidget {
                   child: ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.person_remove_outlined,
                       size: 20,
-                      color: AppColors.error,
+                      color: AppColors.errorOf(context),
                     ),
                     title: Text(
                       'Remove from team',
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.error,
+                        color: AppColors.errorOf(context),
                       ),
                     ),
                   ),
@@ -860,16 +858,16 @@ class _ActionButton extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.borderOf(context)),
-                color: AppColors.surfaceContainerLow,
+                color: AppColors.pageOf(context),
               ),
-              child: Icon(icon, color: AppColors.surfaceTint, size: 22),
+              child: Icon(icon, color: AppColors.accentOf(context), size: 22),
             ),
             const SizedBox(height: 6),
             Text(
               label,
               style: AppTextStyles.caption.copyWith(
                 fontSize: 12,
-                color: AppColors.surfaceTint,
+                color: AppColors.accentOf(context),
                 fontWeight: FontWeight.w600,
               ),
             ),

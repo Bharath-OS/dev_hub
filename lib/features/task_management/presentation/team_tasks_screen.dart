@@ -120,7 +120,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         context: context,
         message:
             'Workspace unavailable. Open milestones from the workspace hub.',
-        color: AppColors.error,
+        color: AppColors.errorOf(context),
       );
       return;
     }
@@ -261,7 +261,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
               style: AppTextStyles.title.copyWith(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: AppColors.headingOf(context),
               ),
             ),
             Text(
@@ -284,13 +284,13 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryFixed,
+                    color: AppColors.pillOf(context),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     '$openCount open',
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.primary,
+                      color: AppColors.accentOf(context),
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
@@ -318,7 +318,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                   ),
                 ),
               ),
-              Container(height: 1, color: AppColors.border),
+              Container(height: 1, color: AppColors.borderOf(context)),
             ],
           ),
         ),
@@ -326,8 +326,8 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       floatingActionButton: _canCreateTask
           ? FloatingActionButton.extended(
               onPressed: tasksState.isSubmitting ? null : _openCreateTaskSheet,
-              backgroundColor: AppColors.primaryContainer,
-              foregroundColor: AppColors.onPrimary,
+              backgroundColor: AppColors.primaryFillOf(context),
+              foregroundColor: AppColors.onPrimaryFillOf(context),
               elevation: 2,
               icon: const Icon(Icons.add_task_rounded),
               label: const Text('Create Task'),
@@ -377,7 +377,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
               ),
               Expanded(
                 child: RefreshIndicator(
-                  color: AppColors.primary,
+                  color: AppColors.accentOf(context),
                   onRefresh: _refresh,
                   child: _buildBody(tasksState, listFiltered),
                 ),
@@ -385,10 +385,10 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             ],
           ),
           if (tasksState.isSubmitting)
-            const ColoredBox(
+            ColoredBox(
               color: AppColors.scrimOverlay,
               child: Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+                child: CircularProgressIndicator(color: AppColors.accentOf(context)),
               ),
             ),
         ],
@@ -398,8 +398,8 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
 
   Widget _buildBody(TasksState tasksState, List<TasksEntity> listFiltered) {
     if (tasksState.isLoading && tasksState.tasks.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: AppColors.accentOf(context)),
       );
     }
 
@@ -408,8 +408,8 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-          const Icon(Icons.error_outline, size: 48, color: AppColors.error),
-          const SizedBox(height: AppSpacing.md),
+          Icon(Icons.error_outline, size: 48, color: AppColors.errorOf(context)),
+          SizedBox(height: AppSpacing.md),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Text(
@@ -418,7 +418,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                 fallback: 'Could not load tasks. Please try again.',
               ),
               textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: AppColors.error),
+              style: AppTextStyles.body.copyWith(color: AppColors.errorOf(context)),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -463,7 +463,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                   CustomSnackBar.show(
                     context: context,
                     message: message,
-                    color: AppColors.error,
+                    color: AppColors.errorOf(context),
                   );
                 },
                 onOverdueEmpty: () {
@@ -542,7 +542,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
 
   Widget _emptyTasksBody({required String title, required String subtitle}) {
     return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: AlwaysScrollableScrollPhysics(),
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.2),
         Center(
@@ -550,24 +550,24 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: AppColors.primaryFixed,
+              color: AppColors.pillOf(context),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.12),
+                  color: AppColors.accentOf(context).withValues(alpha: 0.12),
                   blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  offset: Offset(0, 6),
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.assignment_outlined,
               size: 36,
-              color: AppColors.primary,
+              color: AppColors.accentOf(context),
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        SizedBox(height: AppSpacing.md),
         Text(
           title,
           textAlign: TextAlign.center,
@@ -577,7 +577,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.xs),
+        SizedBox(height: AppSpacing.xs),
         Text(
           subtitle,
           textAlign: TextAlign.center,

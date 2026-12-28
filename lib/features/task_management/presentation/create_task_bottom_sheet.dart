@@ -362,11 +362,11 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 color: AppColors.mutedOf(context),
               ),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+              constraints: BoxConstraints(),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
+        SizedBox(height: AppSpacing.xs),
         Text(
           widget.isEditing
               ? 'Update this task in the workspace.'
@@ -386,14 +386,14 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         text: label,
         style: AppTextStyles.caption.copyWith(
           fontWeight: FontWeight.w700,
-          color: AppColors.primary,
+          color: AppColors.headingOf(context),
         ),
         children: [
           TextSpan(
             text: ' *',
             style: AppTextStyles.caption.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.accentOf(context),
             ),
           ),
         ],
@@ -434,22 +434,25 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             fillColor: AppColors.pageOf(context),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(
-                color: AppColors.primary,
+              borderSide: BorderSide(
+                color: AppColors.accentOf(context),
                 width: 1.5,
               ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.error),
+              borderSide: BorderSide(color: AppColors.errorOf(context)),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+              borderSide: BorderSide(
+                color: AppColors.errorOf(context),
+                width: 1.5,
+              ),
             ),
           ),
         ),
@@ -468,7 +471,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         TextField(
           controller: _descriptionController,
           maxLines: 4,
@@ -487,12 +490,12 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             fillColor: AppColors.pageOf(context),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(
-                color: AppColors.primary,
+              borderSide: BorderSide(
+                color: AppColors.accentOf(context),
                 width: 1.5,
               ),
             ),
@@ -515,15 +518,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         BlocBuilder<WatchMembersBloc, WatchMembersState>(
           builder: (context, state) {
             if (state is MembersLoadingState) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Center(
                   child: SizedBox(
                     width: 24,
                     height: 24,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.primary,
+                      color: AppColors.accentOf(context),
                     ),
                   ),
                 ),
@@ -536,7 +539,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                   state.message,
                   fallback: 'Could not load members. Please try again.',
                 ),
-                style: AppTextStyles.caption.copyWith(color: AppColors.error),
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.errorOf(context),
+                ),
               );
             }
 
@@ -562,7 +567,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                     child: Text(
                       _assigneeError!,
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.error,
+                        color: AppColors.errorOf(context),
                       ),
                     ),
                   ),
@@ -608,7 +613,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           runSpacing: AppSpacing.sm,
           children: TaskPriority.values.map((priority) {
             final isSelected = _selectedPriority == priority;
-            final style = TaskPriorityStyles.resolve(priority);
+            final style = TaskPriorityStyles.of(context, priority);
             final icon = TaskPriorityStyles.iconFor(priority);
             return InkWell(
               onTap: () => setState(() => _selectedPriority = priority),
@@ -624,7 +629,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                       : style.background,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
-                    color: isSelected ? style.accent : AppColors.border,
+                    color: isSelected
+                        ? style.accent
+                        : AppColors.borderOf(context),
                     width: isSelected ? 1.5 : 1,
                   ),
                 ),
@@ -632,12 +639,14 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(icon, size: 14, color: style.accent),
-                    const SizedBox(width: AppSpacing.xs),
+                    SizedBox(width: AppSpacing.xs),
                     Text(
                       style.label,
                       style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.headingOf(context),
+                        color: isSelected
+                            ? AppColors.headingOf(context)
+                            : style.accent,
                       ),
                     ),
                   ],
@@ -679,7 +688,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 color: AppColors.headingOf(context),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.sm),
             DropdownButtonFormField<String>(
               // ignore: deprecated_member_use
               value: _selectedMilestoneId == null
@@ -719,8 +728,8 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: AppRadius.mdBorderRadius,
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
+                  borderSide: BorderSide(
+                    color: AppColors.accentOf(context),
                     width: 1.5,
                   ),
                 ),
@@ -789,14 +798,14 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         if (_selectedDueDate != null &&
             CreateTaskFormRules.isDueDateBeforeToday(_selectedDueDate!))
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
             child: Text(
               'This due date is in the past. Save only if you still want it.',
-              style: AppTextStyles.caption.copyWith(color: AppColors.warning),
+              style: AppTextStyles.caption.copyWith(color: AppColors.warningOf(context)),
             ),
           ),
         Row(
@@ -805,7 +814,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _pickDueDate,
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                icon: Icon(Icons.calendar_today_outlined, size: 18),
                 label: Text(
                   label,
                   maxLines: 1,
@@ -813,7 +822,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.headingOf(context),
-                  side: const BorderSide(color: AppColors.border),
+                  side: BorderSide(color: AppColors.borderOf(context)),
                   minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
@@ -825,7 +834,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               ),
             ),
             if (_selectedDueDate != null) ...[
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               IconButton(
                 onPressed: () => setState(() => _selectedDueDate = null),
                 icon: Icon(Icons.clear, color: AppColors.mutedOf(context)),
@@ -845,7 +854,7 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       githubAppReady: appReady,
     );
     return CheckboxListTile(
-      key: const Key('create-github-issue-option'),
+      key: Key('create-github-issue-option'),
       value: canOffer && _createGitHubIssue,
       onChanged: canOffer
           ? (value) => setState(() => _createGitHubIssue = value ?? false)
@@ -873,14 +882,14 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
           ),
           if (!canOffer)
             TextButton.icon(
-              key: const Key('create-github-issue-open-app'),
+              key: Key('create-github-issue-open-app'),
               onPressed: () =>
                   context.openGitHubAppSettings(widget.team.workspaceId),
-              icon: const Icon(Icons.hub_outlined, color: AppColors.primary),
+              icon: Icon(Icons.hub_outlined, color: AppColors.accentOf(context)),
               label: Text(
                 'Open GitHub App',
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.primary,
+                  color: AppColors.accentOf(context),
                 ),
               ),
             ),
@@ -904,21 +913,21 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       child: ElevatedButton.icon(
         onPressed: isSubmitting ? null : _onSubmit,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.onPrimary,
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
+          backgroundColor: AppColors.primaryFillOf(context),
+          foregroundColor: AppColors.onPrimaryFillOf(context),
+          disabledBackgroundColor: AppColors.primaryFillOf(context).withValues(alpha: 0.4),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.primaryBorderRadius,
           ),
         ),
         icon: isSubmitting
-            ? const SizedBox(
+            ? SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.onPrimary,
+                  color: AppColors.onPrimaryFillOf(context),
                 ),
               )
             : Icon(
@@ -927,7 +936,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               ),
         label: Text(
           isSubmitting ? busyLabel : idleLabel,
-          style: AppTextStyles.button,
+          style: AppTextStyles.button.copyWith(
+            color: AppColors.onPrimaryFillOf(context),
+          ),
         ),
       ),
     );
@@ -960,11 +971,13 @@ class _AssigneeAvatarTile extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.xs),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.primaryFixed.withValues(alpha: 0.45)
+              ? AppColors.accentSoftOf(context)
               : AppColors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.transparent,
+            color: isSelected
+                ? AppColors.accentOf(context)
+                : AppColors.transparent,
             width: 1.5,
           ),
         ),
@@ -976,7 +989,7 @@ class _AssigneeAvatarTile extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 22,
-                  backgroundColor: AppColors.surfaceContainerLow,
+                  backgroundColor: AppColors.pageOf(context),
                   backgroundImage: member.memberAvatarUrl.isNotEmpty
                       ? NetworkImage(member.memberAvatarUrl)
                       : null,
@@ -987,7 +1000,7 @@ class _AssigneeAvatarTile extends StatelessWidget {
                               : '?',
                           style: AppTextStyles.bodyMedium.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: AppColors.accentOf(context),
                           ),
                         )
                       : null,
@@ -999,15 +1012,15 @@ class _AssigneeAvatarTile extends StatelessWidget {
                     child: Container(
                       width: 10,
                       height: 10,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentOf(context),
                         shape: BoxShape.circle,
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: AppSpacing.xs),
+            SizedBox(height: AppSpacing.xs),
             Text(
               firstName,
               maxLines: 1,

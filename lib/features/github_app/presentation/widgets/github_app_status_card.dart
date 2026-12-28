@@ -65,13 +65,13 @@ class GitHubAppStatusCard extends ConsumerWidget {
   ) {
     switch (status) {
       case GitHubAppInstallationStatus.active:
-        return AppColors.success;
+        return AppColors.successOf(context);
       case GitHubAppInstallationStatus.pendingApproval:
       case GitHubAppInstallationStatus.pendingNewPermissions:
-        return AppColors.info;
+        return AppColors.infoOf(context);
       case GitHubAppInstallationStatus.suspended:
       case GitHubAppInstallationStatus.disconnected:
-        return AppColors.warning;
+        return AppColors.warningOf(context);
       case GitHubAppInstallationStatus.notConnected:
         return AppColors.mutedOf(context);
     }
@@ -245,7 +245,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
               Text(
                 'Finish install on GitHub, then tap Refresh status to link this workspace.',
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.onInfoContainer,
+                  color: AppColors.onInfoContainerOf(context),
                 ),
               ),
             ],
@@ -280,23 +280,23 @@ class GitHubAppStatusCard extends ConsumerWidget {
                             ? null
                             : () => _refresh(context, ref),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: const BorderSide(color: AppColors.primary),
+                          foregroundColor: AppColors.linkOf(context),
+                          side: BorderSide(color: AppColors.linkOf(context)),
                           minimumSize: const Size.fromHeight(44),
                         ),
                         child: isLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: AppColors.primary,
+                                  color: AppColors.linkOf(context),
                                 ),
                               )
                             : Text(
                                 'Refresh status',
                                 style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.primary,
+                                  color: AppColors.linkOf(context),
                                 ),
                               ),
                       ),
@@ -314,7 +314,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
                         child: Text(
                           'Accept permissions on GitHub',
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.info,
+                            color: AppColors.infoOf(context),
                           ),
                         ),
                       ),
@@ -331,7 +331,7 @@ class GitHubAppStatusCard extends ConsumerWidget {
                               ? 'Grant repo access'
                               : "Don't see your repo? Grant access",
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.info,
+                            color: AppColors.infoOf(context),
                           ),
                         ),
                       ),

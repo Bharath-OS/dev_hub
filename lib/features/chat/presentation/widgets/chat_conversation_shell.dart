@@ -101,13 +101,13 @@ class _ChatConversationShellState extends State<ChatConversationShell> {
         children: [
           Expanded(
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.surfaceContainerLow,
-                    AppColors.background,
+                    AppColors.pageOf(context),
+                    AppColors.cardOf(context),
                   ],
                 ),
               ),
@@ -121,30 +121,30 @@ class _ChatConversationShellState extends State<ChatConversationShell> {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(
-                          key: const Key('chat_stream_error'),
+                          key: Key('chat_stream_error'),
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.wifi_off_rounded,
-                              color: AppColors.error,
+                              color: AppColors.errorOf(context),
                               size: 36,
                             ),
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12),
                             Text(
                               state.message,
                               textAlign: TextAlign.center,
                               softWrap: true,
                               style: AppTextStyles.body.copyWith(
-                                color: AppColors.error,
+                                color: AppColors.errorOf(context),
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8),
                             Text(
                               'Could not load messages. Check your connection and try again.',
                               textAlign: TextAlign.center,
                               softWrap: true,
                               style: AppTextStyles.caption.copyWith(
-                                color: AppColors.onSurfaceVariant,
+                                color: AppColors.mutedOf(context),
                               ),
                             ),
                             const SizedBox(height: 12),

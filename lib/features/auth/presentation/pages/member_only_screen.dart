@@ -37,16 +37,18 @@ class MemberOnlyScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext);
               context.read<AuthBloc>().add(AuthLogOut());
             },
-            child: const Text(
+            child: Text(
               'Sign Out',
-              style: TextStyle(color: AppColors.error),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.errorOf(context),
+              ),
             ),
           ),
         ],
@@ -59,29 +61,26 @@ class MemberOnlyScreen extends StatelessWidget {
     final orgName = _activeOrgName;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.pageOf(context),
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
+          icon: Icon(Icons.arrow_back, color: AppColors.headingOf(context)),
           tooltip: 'Back to Organizations',
           onPressed: () => context.goChooseOrg(user),
         ),
         title: Text(
           'Member Portal',
           style: AppTextStyles.title.copyWith(
-            color: AppColors.onSurface,
+            color: AppColors.headingOf(context),
             fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.logout_rounded,
-              color: AppColors.mutedTextColor,
-            ),
+            icon: Icon(Icons.logout_rounded, color: AppColors.mutedOf(context)),
             tooltip: 'Sign Out',
             onPressed: () => _confirmSignOut(context),
           ),
@@ -114,7 +113,7 @@ class MemberOnlyScreen extends StatelessWidget {
                 vertical: AppSpacing.lg,
               ),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
+                constraints: BoxConstraints(maxWidth: 520),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -122,28 +121,28 @@ class MemberOnlyScreen extends StatelessWidget {
                     Container(
                       width: 90,
                       height: 90,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.surfaceContainerHigh,
+                        color: AppColors.softSurfaceOf(context),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.badge_outlined,
                         size: 44,
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    SizedBox(height: AppSpacing.lg),
 
                     // Title
                     Text(
                       'Member Access',
                       style: AppTextStyles.heading.copyWith(
-                        color: AppColors.onSurface,
+                        color: AppColors.headingOf(context),
                         fontWeight: FontWeight.w700,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(height: AppSpacing.sm),
 
                     // Organization Pill
                     if (orgName.isNotEmpty) ...[
@@ -153,29 +152,29 @@ class MemberOnlyScreen extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryFixed,
+                          color: AppColors.pillOf(context),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.business_rounded,
                               size: 15,
-                              color: AppColors.primary,
+                              color: AppColors.accentOf(context),
                             ),
-                            const SizedBox(width: 6),
+                            SizedBox(width: 6),
                             Text(
                               orgName,
                               style: AppTextStyles.caption.copyWith(
-                                color: AppColors.primary,
+                                color: AppColors.accentOf(context),
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      SizedBox(height: AppSpacing.md),
                     ],
 
                     // Description text
@@ -184,7 +183,7 @@ class MemberOnlyScreen extends StatelessWidget {
                       'Workspaces and teams must be assigned to you by an organization administrator. '
                       'Once an admin invites you to a repository or workspace, tap "Check Invitations" below.',
                       style: AppTextStyles.body.copyWith(
-                        color: AppColors.onSurfaceVariant,
+                        color: AppColors.mutedOf(context),
                         height: 1.4,
                       ),
                       textAlign: TextAlign.center,
@@ -197,13 +196,13 @@ class MemberOnlyScreen extends StatelessWidget {
                       onPressed: () {
                         context.read<AuthBloc>().add(AuthOrgVerification(user));
                       },
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.refresh_rounded,
                         size: 20,
-                        color: AppColors.onPrimary,
+                        color: AppColors.onPrimaryFillOf(context),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(height: AppSpacing.md),
 
                     // Secondary Action: Switch Organization
                     OutlinedButton.icon(
@@ -211,21 +210,21 @@ class MemberOnlyScreen extends StatelessWidget {
                         minimumSize: const Size.fromHeight(
                           AppHeights.buttonHeight,
                         ),
-                        side: const BorderSide(color: AppColors.border),
+                        side: BorderSide(color: AppColors.borderOf(context)),
                         shape: RoundedRectangleBorder(
                           borderRadius: AppRadius.mdBorderRadius,
                         ),
                       ),
                       onPressed: () => context.goChooseOrg(user),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.swap_horiz_rounded,
-                        color: AppColors.onSurface,
+                        color: AppColors.headingOf(context),
                         size: 20,
                       ),
                       label: Text(
                         'Switch Organization',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.onSurface,
+                          color: AppColors.headingOf(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),

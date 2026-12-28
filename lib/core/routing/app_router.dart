@@ -119,7 +119,7 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutePaths.subscriptionManage,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (_, _) => const SubscriptionSettingsScreen(),
+        builder: (_, _) => SubscriptionSettingsScreen(),
       ),
       // Workspace hub and its full-screen destinations are top-level siblings
       // (not nested children). Nested siblings under one parent made GoRouter

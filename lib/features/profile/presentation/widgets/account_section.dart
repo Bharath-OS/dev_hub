@@ -20,15 +20,15 @@ class AccountSection extends StatelessWidget {
           'Account',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: AppColors.headingOf(context),
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: AppColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.borderOf(context)),
           ),
           child: Column(
             children: [
@@ -49,7 +49,7 @@ class AccountSection extends StatelessWidget {
                   );
                 },
               ),
-              const Divider(height: 1, color: AppColors.border),
+              Divider(height: 1, color: AppColors.borderOf(context)),
               BlocSelector<AuthBloc, AuthState, String>(
                 selector: (state) {
                   final user = userFromAuthState(state);
@@ -67,7 +67,7 @@ class AccountSection extends StatelessWidget {
                   );
                 },
               ),
-              const Divider(height: 1, color: AppColors.border),
+              Divider(height: 1, color: AppColors.borderOf(context)),
               BlocSelector<AuthBloc, AuthState, String>(
                 selector: (state) {
                   final user = userFromAuthState(state);

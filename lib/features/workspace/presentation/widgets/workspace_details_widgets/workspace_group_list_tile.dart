@@ -42,7 +42,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
               child: Row(
                 children: [
                   leading,
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +57,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 3),
+                        SizedBox(height: 3),
                         Text(
                           subtitle,
                           style: AppTextStyles.caption.copyWith(
@@ -74,7 +74,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
                     const SizedBox(width: 4),
                     trailing!,
                   ] else if (showPin || timeLabel != null) ...[
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -88,7 +88,7 @@ class WorkspaceGroupListTile extends StatelessWidget {
                             ),
                           ),
                         if (showPin) ...[
-                          const SizedBox(height: 4),
+                          SizedBox(height: 4),
                           Icon(
                             Icons.push_pin_outlined,
                             size: 14,
@@ -98,9 +98,9 @@ class WorkspaceGroupListTile extends StatelessWidget {
                       ],
                     ),
                   ] else
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
-                      color: AppColors.outline,
+                      color: AppColors.mutedOf(context),
                       size: 22,
                     ),
                 ],

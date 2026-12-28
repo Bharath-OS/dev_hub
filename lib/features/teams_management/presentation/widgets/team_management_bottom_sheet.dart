@@ -138,21 +138,21 @@ class _TeamManagementBottomSheetBodyState
                     widget.title,
                     style: AppTextStyles.title.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.headingTextColor,
+                      color: AppColors.headingOf(context),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  SizedBox(height: AppSpacing.xs),
                   Text(
                     widget.description,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 ],
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close, color: AppColors.onSurfaceVariant),
+              icon: Icon(Icons.close, color: AppColors.mutedOf(context)),
               onPressed: () => Navigator.of(context).pop(),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -167,24 +167,24 @@ class _TeamManagementBottomSheetBodyState
           existingAvatarUrl: widget.team?.avatarUrl,
           initialsBuilder: () => _teamNameController.text.trim(),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        SizedBox(height: AppSpacing.lg),
 
         Text(
           'Team Name',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
             fontSize: 14,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         TextField(
           controller: _teamNameController,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'e.g. Frontend Team',
             hintStyle: AppTextStyles.body.copyWith(
-              color: AppColors.outline,
+              color: AppColors.mutedOf(context),
               fontSize: 14,
             ),
             contentPadding: const EdgeInsets.symmetric(
@@ -193,29 +193,29 @@ class _TeamManagementBottomSheetBodyState
             ),
             border: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.primaryContainer),
+              borderSide: BorderSide(color: AppColors.accentOf(context)),
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        SizedBox(height: AppSpacing.lg),
 
         Text(
           'Team Description (optional)',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.headingTextColor,
+            color: AppColors.headingOf(context),
             fontSize: 14,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: AppSpacing.sm),
         TextField(
           maxLines: 3,
           controller: _teamDescriptionController,
@@ -223,7 +223,7 @@ class _TeamManagementBottomSheetBodyState
           decoration: InputDecoration(
             hintText: 'What will this team work on?',
             hintStyle: AppTextStyles.body.copyWith(
-              color: AppColors.outline,
+              color: AppColors.mutedOf(context),
               fontSize: 14,
             ),
             contentPadding: const EdgeInsets.symmetric(
@@ -232,15 +232,15 @@ class _TeamManagementBottomSheetBodyState
             ),
             border: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadius.mdBorderRadius,
-              borderSide: const BorderSide(color: AppColors.primaryContainer),
+              borderSide: BorderSide(color: AppColors.accentOf(context)),
             ),
           ),
         ),
@@ -352,19 +352,19 @@ class _TeamManagementBottomSheetBodyState
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryContainer,
-                      foregroundColor: AppColors.white,
+                      backgroundColor: AppColors.primaryFillOf(context),
+                      foregroundColor: AppColors.onPrimaryFillOf(context),
                       shape: RoundedRectangleBorder(
                         borderRadius: AppRadius.mdBorderRadius,
                       ),
                       elevation: 0,
                     ),
                     child: state is LoadingState
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
-                              color: AppColors.white,
+                              color: AppColors.onPrimaryFillOf(context),
                               strokeWidth: 2,
                             ),
                           )
@@ -373,6 +373,7 @@ class _TeamManagementBottomSheetBodyState
                             style: AppTextStyles.button.copyWith(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
+                              color: AppColors.onPrimaryFillOf(context),
                             ),
                           ),
                   );

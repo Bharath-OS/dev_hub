@@ -19,8 +19,9 @@ class AudioMessageContent extends StatelessWidget {
       key: ValueKey(message.id),
       create: (_) => AudioPlaybackCubit(
         url: message.mediaUrl ?? '',
-        knownDuration:
-            durationMs == null ? null : Duration(milliseconds: durationMs),
+        knownDuration: durationMs == null
+            ? null
+            : Duration(milliseconds: durationMs),
       ),
       child: _AudioPlayerRow(message: message),
     );
@@ -35,28 +36,43 @@ class _AudioPlayerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isOutgoing = message.isOutgoing;
-    final accent = isOutgoing ? AppColors.white : AppColors.primaryContainer;
+    // Play circle fill. Keep [primaryFillOf] for incoming; white for outgoing.
+    final circleBg = isOutgoing
+        ? AppColors.onPrimary
+        : AppColors.primaryFillOf(context);
+    // Waveform / accent stroke on the bubble or card surface — never reuse
+    // [primaryFillOf] as a foreground on dark cards.
+    final waveActive = isOutgoing
+        ? AppColors.onPrimary
+        : AppColors.primaryTextOf(context);
     final inactive = isOutgoing
-        ? AppColors.white.withValues(alpha: 0.4)
-        : AppColors.onPrimaryContainer;
+        ? AppColors.onPrimary.withValues(alpha: 0.4)
+        : AppColors.mutedOf(context);
     final labelColor = isOutgoing
-        ? AppColors.white.withValues(alpha: 0.85)
-        : AppColors.onSurfaceVariant;
+        ? AppColors.onPrimary.withValues(alpha: 0.85)
+        : AppColors.mutedOf(context);
+    // Matching foreground for [circleBg] (≥ AA in both themes).
+    final iconColor = isOutgoing
+        ? AppColors.primary
+        : AppColors.onPrimaryFillOf(context);
 
     return BlocBuilder<AudioPlaybackCubit, AudioPlaybackState>(
       builder: (context, state) {
         final total = state.duration;
         final progress = (total == null || total.inMilliseconds == 0)
             ? 0.0
-            : (state.position.inMilliseconds / total.inMilliseconds)
-                .clamp(0.0, 1.0);
-        final showPosition = state.status == AudioPlaybackStatus.playing ||
+            : (state.position.inMilliseconds / total.inMilliseconds).clamp(
+                0.0,
+                1.0,
+              );
+        final showPosition =
+            state.status == AudioPlaybackStatus.playing ||
             state.status == AudioPlaybackStatus.paused;
         final label = total == null
             ? (message.audioDuration ?? '')
             : showPosition
-                ? '${formatDuration(state.position)} / ${formatDuration(total)}'
-                : formatDuration(total);
+            ? '${formatDuration(state.position)} / ${formatDuration(total)}'
+            : formatDuration(total);
 
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -68,13 +84,11 @@ class _AudioPlayerRow extends StatelessWidget {
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                child: _PlaybackIcon(
-                  status: state.status,
-                  color: isOutgoing
-                      ? AppColors.primaryContainer
-                      : AppColors.white,
+                decoration: BoxDecoration(
+                  color: circleBg,
+                  shape: BoxShape.circle,
                 ),
+                child: _PlaybackIcon(status: state.status, color: iconColor),
               ),
             ),
             const SizedBox(width: 12),
@@ -87,7 +101,7 @@ class _AudioPlayerRow extends StatelessWidget {
                   VoiceWaveform(
                     seed: message.id,
                     progress: progress,
-                    activeColor: accent,
+                    activeColor: waveActive,
                     inactiveColor: inactive,
                   ),
                   const SizedBox(height: 4),

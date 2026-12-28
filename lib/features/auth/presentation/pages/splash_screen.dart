@@ -51,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: AppColors.accentOf(context),
       body: BlocListener<AuthBloc, AuthState>(
         listener: _onAuthState,
         child: Center(
@@ -65,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen> {
               SizedBox(
                 width: 150,
                 child: LinearProgressIndicator(
-                  color: AppColors.white,
+                  color: AppColors.onAccentOf(context),
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(3),
                 ),

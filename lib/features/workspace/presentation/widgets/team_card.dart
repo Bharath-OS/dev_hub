@@ -94,7 +94,10 @@ class TeamCard extends StatelessWidget {
                         : Text(
                             acronym,
                             style: AppTextStyles.caption.copyWith(
-                              color: AppColors.white,
+                              color: AppColors.contrastingOn(
+                                teamColor,
+                                underlay: AppColors.cardOf(context),
+                              ),
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                             ),
@@ -138,7 +141,7 @@ class TeamCard extends StatelessWidget {
                       elevation: 3,
                       shape: RoundedRectangleBorder(
                         borderRadius: AppRadius.smBorderRadius,
-                        side: const BorderSide(color: AppColors.border),
+                        side: BorderSide(color: AppColors.borderOf(context)),
                       ),
                       onSelected: (option) async {
                         if (option == 'edit') {
@@ -205,17 +208,17 @@ class TeamCard extends StatelessWidget {
                           height: 36,
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.delete_outline,
                                 size: 14,
-                                color: AppColors.error,
+                                color: AppColors.errorOf(context),
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 'Delete',
                                 style: AppTextStyles.caption.copyWith(
                                   fontSize: 12,
-                                  color: AppColors.error,
+                                  color: AppColors.errorOf(context),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -234,14 +237,14 @@ class TeamCard extends StatelessWidget {
                       Icon(
                         Icons.chat_bubble_outline_rounded,
                         size: 14,
-                        color: AppColors.primaryContainer,
+                        color: AppColors.linkOf(context),
                       ),
                       const SizedBox(width: 4),
                       Text(
                         'Chat',
                         style: AppTextStyles.captionSmall.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primaryContainer,
+                          color: AppColors.linkOf(context),
                         ),
                       ),
                     ],
@@ -272,7 +275,7 @@ class TeamCard extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: taskProgress,
                       minHeight: 5,
-                      backgroundColor: AppColors.outlineVariant.withValues(
+                      backgroundColor: AppColors.borderOf(context).withValues(
                         alpha: 0.5,
                       ),
                       valueColor: AlwaysStoppedAnimation<Color>(teamColor),

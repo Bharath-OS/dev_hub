@@ -7,10 +7,7 @@ import 'package:material_ui/material_ui.dart';
 class WorkspaceOverallProgressCard extends StatelessWidget {
   final WorkspaceTaskProgress progress;
 
-  const WorkspaceOverallProgressCard({
-    super.key,
-    required this.progress,
-  });
+  const WorkspaceOverallProgressCard({super.key, required this.progress});
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +39,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
             Text(
               'Task progress',
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.white.withValues(alpha: 0.88),
+                color: AppColors.white,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -62,7 +59,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
               Text(
                 progress.weightedDetailLabel,
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.white.withValues(alpha: 0.85),
+                  color: AppColors.white,
                   fontSize: 13,
                 ),
               ),
@@ -94,7 +91,7 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
               Text(
                 progress.summaryLabel,
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.white.withValues(alpha: 0.9),
+                  color: AppColors.white,
                   fontSize: 13,
                 ),
               ),
@@ -104,19 +101,21 @@ class WorkspaceOverallProgressCard extends StatelessWidget {
                   child: Text(
                     progress.weightedDetailLabel,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.white.withValues(alpha: 0.75),
+                      color: AppColors.white,
                       fontSize: 11,
                     ),
                   ),
                 ),
             ],
-            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: AppSpacing.sm),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
                 value: barValue,
                 minHeight: 8,
-                backgroundColor: AppColors.white.withValues(alpha: 0.25),
+                backgroundColor: AppColors.cardOf(
+                  context,
+                ).withValues(alpha: 0.25),
                 valueColor: AlwaysStoppedAnimation<Color>(
                   theme.brightness == Brightness.dark
                       ? AppColors.white.withValues(alpha: 0.95)

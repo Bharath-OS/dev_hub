@@ -27,10 +27,14 @@ class MilestoneListTile extends StatelessWidget {
 
   bool get _isOverdue => milestone.isOverdue;
 
-  Color get _accentColor {
-    if (milestone.isClosed) return AppColors.outline;
-    if (_isOverdue) return AppColors.warning;
-    return AppColors.primaryContainer;
+  Color _accentColor(BuildContext context) {
+    if (milestone.isClosed) return AppColors.mutedOf(context);
+    if (_isOverdue) {
+      return Theme.of(context).brightness == Brightness.dark
+          ? AppColors.darkWarning
+          : AppColors.warningOf(context);
+    }
+    return AppColors.accentOf(context);
   }
 
   String get _statusLabel {
@@ -41,18 +45,22 @@ class MilestoneListTile extends StatelessWidget {
     return 'IN PROGRESS';
   }
 
-  Color get _statusFg {
-    if (milestone.isClosed) return AppColors.mutedTextColor;
-    if (_isOverdue) return AppColors.onWarningContainer;
-    if (milestone.progress >= 1) return AppColors.onSuccessContainer;
-    return AppColors.surfaceTint;
+  Color _statusFg(BuildContext context) {
+    if (milestone.isClosed) return AppColors.mutedOf(context);
+    if (_isOverdue) return AppColors.onWarningContainerOf(context);
+    if (milestone.progress >= 1) return AppColors.onSuccessContainerOf(context);
+    return AppColors.accentOf(context);
   }
 
-  Color get _statusBg {
-    if (milestone.isClosed) return AppColors.surfaceContainerHigh;
-    if (_isOverdue) return AppColors.warningContainer;
-    if (milestone.progress >= 1) return AppColors.successContainer;
-    return AppColors.pillBackground;
+  Color _statusBg(BuildContext context) {
+    if (milestone.isClosed) {
+      return Theme.of(context).brightness == Brightness.dark
+          ? AppColors.darkNeutralContainer
+          : AppColors.softSurfaceOf(context);
+    }
+    if (_isOverdue) return AppColors.warningContainerOf(context);
+    if (milestone.progress >= 1) return AppColors.successContainerOf(context);
+    return AppColors.pillOf(context);
   }
 
   @override
@@ -62,9 +70,10 @@ class MilestoneListTile extends StatelessWidget {
         ? 'No due date'
         : DateFormat.yMMMd().format(milestone.dueDate!);
     final remaining = milestone.openIssueCount;
+    final accent = _accentColor(context);
 
     return Material(
-      color: AppColors.white,
+      color: AppColors.cardOf(context),
       borderRadius: AppRadius.lgBorderRadius,
       elevation: 0,
       shadowColor: AppColors.transparent,
@@ -73,9 +82,9 @@ class MilestoneListTile extends StatelessWidget {
         borderRadius: AppRadius.lgBorderRadius,
         child: Ink(
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: AppColors.cardOf(context),
             borderRadius: AppRadius.lgBorderRadius,
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.borderOf(context)),
             boxShadow: [
               BoxShadow(
                 color: AppColors.cardShadow,
@@ -95,7 +104,7 @@ class MilestoneListTile extends StatelessWidget {
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: _accentColor,
+                        color: accent,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -106,7 +115,7 @@ class MilestoneListTile extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: _statusBg,
+                        color: _statusBg(context),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -115,41 +124,43 @@ class MilestoneListTile extends StatelessWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.7,
-                          color: _statusFg,
+                          color: _statusFg(context),
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    Spacer(),
                     Icon(
                       Icons.calendar_today_outlined,
                       size: 13,
                       color: _isOverdue
-                          ? AppColors.warning
-                          : AppColors.mutedTextColor,
+                          ? (Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.darkWarning
+                              : AppColors.warningOf(context))
+                          : AppColors.mutedOf(context),
                     ),
-                    const SizedBox(width: 4),
+                    SizedBox(width: 4),
                     Text(
                       dueLabel,
                       style: AppTextStyles.caption.copyWith(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: _isOverdue
-                            ? AppColors.onWarningContainer
-                            : AppColors.mutedTextColor,
+                            ? AppColors.onWarningContainerOf(context)
+                            : AppColors.mutedOf(context),
                       ),
                     ),
                     if (canManage) ...[
-                      const SizedBox(width: 4),
+                      SizedBox(width: 4),
                       PopupMenuButton<String>(
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
+                        constraints: BoxConstraints(
                           minWidth: 48,
                           minHeight: 48,
                         ),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.more_horiz_rounded,
                           size: 22,
-                          color: AppColors.onSurfaceVariant,
+                          color: AppColors.mutedOf(context),
                         ),
                         tooltip: 'Milestone actions',
                         onSelected: (value) {
@@ -200,7 +211,7 @@ class MilestoneListTile extends StatelessWidget {
                                 title: Text('Close'),
                               ),
                             ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'delete',
                             child: ListTile(
                               dense: true,
@@ -208,11 +219,13 @@ class MilestoneListTile extends StatelessWidget {
                               leading: Icon(
                                 Icons.delete_outline,
                                 size: 20,
-                                color: AppColors.error,
+                                color: AppColors.errorOf(context),
                               ),
                               title: Text(
                                 'Delete',
-                                style: TextStyle(color: AppColors.error),
+                                style: AppTextStyles.body.copyWith(
+                                  color: AppColors.errorOf(context),
+                                ),
                               ),
                             ),
                           ),
@@ -221,7 +234,7 @@ class MilestoneListTile extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                SizedBox(height: AppSpacing.sm + 2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -231,7 +244,7 @@ class MilestoneListTile extends StatelessWidget {
                         style: AppTextStyles.title.copyWith(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.headingTextColor,
+                          color: AppColors.headingOf(context),
                           height: 1.25,
                         ),
                         maxLines: 2,
@@ -244,13 +257,13 @@ class MilestoneListTile extends StatelessWidget {
                       style: AppTextStyles.bodyMedium.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: _accentColor,
+                        color: accent,
                       ),
                     ),
                   ],
                 ),
                 if (milestone.description.trim().isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Text(
                     milestone.description.trim(),
                     maxLines: 2,
@@ -258,20 +271,20 @@ class MilestoneListTile extends StatelessWidget {
                     style: AppTextStyles.caption.copyWith(
                       fontSize: 13,
                       height: 1.35,
-                      color: AppColors.mutedTextColor,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.sm + 4),
+                SizedBox(height: AppSpacing.sm + 4),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
                     value: milestone.progress.clamp(0.0, 1.0),
                     minHeight: 8,
-                    backgroundColor: AppColors.outlineVariant.withValues(
+                    backgroundColor: AppColors.borderOf(context).withValues(
                       alpha: 0.45,
                     ),
-                    valueColor: AlwaysStoppedAnimation<Color>(_accentColor),
+                    valueColor: AlwaysStoppedAnimation<Color>(accent),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -309,20 +322,20 @@ class _StatChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: AppColors.pageOf(context),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.surfaceTint),
-          const SizedBox(width: 6),
+          Icon(icon, size: 14, color: AppColors.accentOf(context)),
+          SizedBox(width: 6),
           Text(
             label,
             style: AppTextStyles.caption.copyWith(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurfaceVariant,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ],

@@ -72,7 +72,7 @@ class WorkspaceCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primaryFixed, width: 2),
+                  border: Border.all(color: AppColors.pillOf(context), width: 2),
                 ),
                 child: _WorkspaceAvatar(
                   name: workspace.name,
@@ -80,7 +80,7 @@ class WorkspaceCard extends StatelessWidget {
                   initials: _initials(workspace.name),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,7 +94,7 @@ class WorkspaceCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 3),
+                    SizedBox(height: 3),
                     Text(
                       subtitle,
                       style: AppTextStyles.caption.copyWith(
@@ -123,7 +123,7 @@ class WorkspaceCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: 4),
               SizedBox(
                 width: 40,
                 height: 40,
@@ -205,15 +205,15 @@ class WorkspaceCard extends StatelessWidget {
                         child: ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
+                          leading: Icon(
                             Icons.delete_outline_rounded,
                             size: 22,
-                            color: AppColors.error,
+                            color: AppColors.errorOf(context),
                           ),
                           title: Text(
                             'Delete workspace',
                             style: AppTextStyles.body.copyWith(
-                              color: AppColors.error,
+                              color: AppColors.errorOf(context),
                             ),
                           ),
                         ),
@@ -248,13 +248,13 @@ class _MetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: AppColors.surfaceTint),
-          const SizedBox(width: 4),
+          Icon(icon, size: 12, color: AppColors.accentOf(context)),
+          SizedBox(width: 4),
           Text(
             label,
             style: AppTextStyles.captionSmall.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.surfaceTint,
+              color: AppColors.accentOf(context),
             ),
           ),
         ],
@@ -297,7 +297,7 @@ class _WorkspaceAvatarState extends State<_WorkspaceAvatar> {
         !_imageFailed;
     return CircleAvatar(
       radius: 26,
-      backgroundColor: AppColors.primaryContainer,
+      backgroundColor: AppColors.accentOf(context),
       backgroundImage: showImage ? NetworkImage(widget.avatarUrl!) : null,
       onBackgroundImageError: showImage
           ? (_, _) {
@@ -309,7 +309,7 @@ class _WorkspaceAvatarState extends State<_WorkspaceAvatar> {
           : Text(
               widget.initials,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.white,
+                color: AppColors.onAccentOf(context),
                 fontWeight: FontWeight.bold,
               ),
             ),

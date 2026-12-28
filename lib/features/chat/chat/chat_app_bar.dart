@@ -101,7 +101,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: AppColors.chatTeamAvatarFill,
+                color: AppColors.pillOf(context),
                 shape: BoxShape.circle,
                 image: team != null && team!.avatarUrl.isNotEmpty
                     ? DecorationImage(
@@ -116,7 +116,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                   : Text(
                       acronym,
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.chatSenderLabel,
+                        color: AppColors.accentOf(context),
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                       ),
@@ -160,38 +160,38 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         if (!compactActions && onTasksTap != null)
           TextButton.icon(
-            key: const Key('entry-team-tasks'),
+            key: Key('entry-team-tasks'),
             onPressed: onTasksTap,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: AppColors.accentOf(context),
               padding: const EdgeInsets.symmetric(horizontal: 6),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            icon: const Icon(Icons.assignment_outlined, size: 18),
+            icon: Icon(Icons.assignment_outlined, size: 18),
             label: Text(
               'Tasks',
               style: AppTextStyles.caption.copyWith(
-                color: AppColors.primary,
+                color: AppColors.accentOf(context),
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
         if (!compactActions && onKanbanTap != null)
           TextButton.icon(
-            key: const Key('entry-team-kanban'),
+            key: Key('entry-team-kanban'),
             onPressed: onKanbanTap,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: AppColors.accentOf(context),
               padding: const EdgeInsets.symmetric(horizontal: 6),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            icon: const Icon(Icons.view_kanban_rounded, size: 18),
+            icon: Icon(Icons.view_kanban_rounded, size: 18),
             label: Text(
               'Kanban',
               style: AppTextStyles.caption.copyWith(
-                color: AppColors.primary,
+                color: AppColors.accentOf(context),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -264,7 +264,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
           ],
         ),
-        const SizedBox(width: 4),
+        SizedBox(width: 4),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),

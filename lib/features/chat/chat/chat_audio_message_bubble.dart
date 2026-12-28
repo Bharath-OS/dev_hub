@@ -82,7 +82,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                   child: Text(
                     widget.message.senderName,
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.chatSenderLabel,
+                      color: AppColors.accentOf(context),
                       fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                     ),
@@ -96,15 +96,15 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                     vertical: 14,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: AppColors.cardOf(context),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppColors.chatIncomingBorder,
+                      color: AppColors.borderOf(context),
                       width: 1,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.black.withValues(alpha: 0.02),
+                        color: AppColors.headingOf(context).withValues(alpha: 0.02),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
@@ -131,7 +131,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                                 _isPlaying
                                     ? Icons.pause_rounded
                                     : Icons.play_arrow_rounded,
-                                color: AppColors.white,
+                                color: AppColors.onPrimaryFillOf(context),
                                 size: 28,
                               ),
                             ),
@@ -194,7 +194,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                               widget.message.audioDuration ?? '0:12',
                               style: AppTextStyles.caption.copyWith(
                                 fontSize: 11,
-                                color: AppColors.onSurfaceVariant,
+                                color: AppColors.mutedOf(context),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -203,7 +203,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                             widget.message.time,
                             style: AppTextStyles.caption.copyWith(
                               fontSize: 11,
-                              color: AppColors.chatTimestampMuted,
+                              color: AppColors.mutedOf(context),
                             ),
                           ),
                         ],
@@ -229,7 +229,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
       child: Container(
         width: 36,
         height: 36,
-        color: AppColors.chatAvatarFill,
+        color: AppColors.pillOf(context),
         child: widget.message.senderAvatarUrl != null &&
                 widget.message.senderAvatarUrl!.isNotEmpty
             ? CachedNetworkImage(
@@ -239,7 +239,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                   child: Text(
                     initial,
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.chatSenderLabel,
+                      color: AppColors.accentOf(context),
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
@@ -249,7 +249,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                   child: Text(
                     initial,
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.chatSenderLabel,
+                      color: AppColors.accentOf(context),
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
@@ -260,7 +260,7 @@ class _ChatAudioMessageBubbleState extends State<ChatAudioMessageBubble>
                 child: Text(
                   initial,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.chatSenderLabel,
+                    color: AppColors.accentOf(context),
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),

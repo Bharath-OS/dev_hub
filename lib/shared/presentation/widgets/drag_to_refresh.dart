@@ -65,8 +65,8 @@ class DragToRefresh extends StatelessWidget {
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: color ?? AppColors.primary,
-      backgroundColor: backgroundColor ?? AppColors.surfaceContainerLowest,
+      color: color ?? AppColors.accentOf(context),
+      backgroundColor: backgroundColor ?? AppColors.cardOf(context),
       displacement: displacement,
       edgeOffset: edgeOffset,
       notificationPredicate: notificationPredicate,

@@ -11,18 +11,18 @@ class LogoutSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      key: const ValueKey('profile-entry-sign-out'),
+      key: ValueKey('profile-entry-sign-out'),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: ProfileTileItem(
         icon: Icons.logout_rounded,
-        iconColor: AppColors.error,
-        iconBackgroundColor: AppColors.errorContainer,
+        iconColor: AppColors.onErrorContainerOf(context),
+        iconBackgroundColor: AppColors.errorContainerOf(context),
         title: 'Sign out',
-        titleColor: AppColors.error,
+        titleColor: AppColors.errorOf(context),
         subtitle: 'Sign out of DevHub on this device',
         onTap: () async {
           final bool? shouldLogOut = await showAlertDialog(

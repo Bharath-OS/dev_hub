@@ -45,7 +45,7 @@ class CurrentOrganizationSection extends StatelessWidget {
           'Current Organization',
           style: AppTextStyles.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: AppColors.headingOf(context),
           ),
         ),
         const SizedBox(height: 12),
@@ -57,19 +57,19 @@ class CurrentOrganizationSection extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
+              color: AppColors.cardOf(context),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.borderOf(context)),
             ),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 22,
-                  backgroundColor: AppColors.primaryFixed,
+                  backgroundColor: AppColors.pillOf(context),
                   child: Text(
                     orgInitial,
                     style: AppTextStyles.title.copyWith(
-                      color: AppColors.primary,
+                      color: AppColors.accentOf(context),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -83,13 +83,15 @@ class CurrentOrganizationSection extends StatelessWidget {
                         _orgName,
                         style: AppTextStyles.bodyMedium.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurface,
+                          color: AppColors.headingOf(context),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Role: $_roleLabel · Tap to switch organization',
-                        style: AppTextStyles.caption,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.mutedOf(context),
+                        ),
                       ),
                     ],
                   ),
@@ -100,7 +102,7 @@ class CurrentOrganizationSection extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryFixed,
+                    color: AppColors.pillOf(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -109,13 +111,13 @@ class CurrentOrganizationSection extends StatelessWidget {
                       Text(
                         roleBadge,
                         style: AppTextStyles.overline.copyWith(
-                          color: AppColors.primary,
+                          color: AppColors.accentOf(context),
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.keyboard_arrow_down,
                         size: 16,
-                        color: AppColors.primary,
+                        color: AppColors.accentOf(context),
                       ),
                     ],
                   ),
@@ -127,9 +129,9 @@ class CurrentOrganizationSection extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: AppColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.borderOf(context)),
           ),
           child: ProfileTileItem(
             icon: Icons.groups_outlined,
@@ -336,10 +338,18 @@ class _OrganizationMembersSheetContentState
         children: [
           Text(
             'Organization Members',
-            style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w600),
+            style: AppTextStyles.title.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.headingOf(context),
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text('People in ${widget.orgName}', style: AppTextStyles.caption),
+          Text(
+            'People in ${widget.orgName}',
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedOf(context),
+            ),
+          ),
           const SizedBox(height: AppSpacing.md),
           BlocBuilder<ProfileBloc, ProfileState>(
             builder: (context, state) {
@@ -347,7 +357,9 @@ class _OrganizationMembersSheetContentState
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   child: Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
+                    child: CircularProgressIndicator(
+                      color: AppColors.accentOf(context),
+                    ),
                   ),
                 );
               }
@@ -361,7 +373,7 @@ class _OrganizationMembersSheetContentState
                         state.error,
                         textAlign: TextAlign.center,
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.outline,
+                          color: AppColors.mutedOf(context),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -372,7 +384,7 @@ class _OrganizationMembersSheetContentState
                         child: Text(
                           'Retry',
                           style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.primary,
+                            color: AppColors.accentOf(context),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -395,7 +407,7 @@ class _OrganizationMembersSheetContentState
                         ? 'No members yet. Invite someone to get started.'
                         : 'No members to show yet.',
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.outline,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 );
@@ -422,7 +434,7 @@ class _OrganizationMembersSheetContentState
                       },
                     ),
                     if (i != members.length - 1)
-                      const Divider(height: 1, color: AppColors.border),
+                      Divider(height: 1, color: AppColors.borderOf(context)),
                   ],
                 ],
               );
@@ -440,15 +452,19 @@ class _OrganizationMembersSheetContentState
                   child: ElevatedButton.icon(
                     onPressed: () => _openInviteDialog(loaded),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.onPrimary,
+                      backgroundColor: AppColors.primaryFillOf(context),
+                      foregroundColor: AppColors.onPrimaryFillOf(context),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: AppRadius.primaryBorderRadius,
                       ),
                     ),
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: Text('Invite member', style: AppTextStyles.button),
+                    icon: Icon(
+                      Icons.person_add_alt_1_rounded,
+                      size: 18,
+                      color: AppColors.onPrimaryFillOf(context),
+                    ),
+                    label: Text('Invite member', style: AppTextStyles.button.copyWith(color: AppColors.onPrimaryFillOf(context))),
                   ),
                 );
               },
@@ -492,7 +508,7 @@ class _OrganizationMemberRow extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: AppColors.surfaceContainerLow,
+            backgroundColor: AppColors.pageOf(context),
             backgroundImage: member.avatarUrl != null
                 ? NetworkImage(member.avatarUrl!)
                 : null,
@@ -501,7 +517,7 @@ class _OrganizationMemberRow extends StatelessWidget {
                     initial,
                     style: AppTextStyles.bodyMedium.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: AppColors.accentOf(context),
                     ),
                   )
                 : null,
@@ -517,7 +533,7 @@ class _OrganizationMemberRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: AppColors.headingOf(context),
                   ),
                 ),
                 Text(
@@ -525,7 +541,7 @@ class _OrganizationMemberRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.outline,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ],
@@ -537,21 +553,23 @@ class _OrganizationMemberRow extends StatelessWidget {
               vertical: AppSpacing.xs,
             ),
             decoration: BoxDecoration(
-              color: AppColors.primaryFixed,
+              color: AppColors.pillOf(context),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               member.roleLabel.toUpperCase(),
-              style: AppTextStyles.overline.copyWith(color: AppColors.primary),
+              style: AppTextStyles.overline.copyWith(
+                color: AppColors.accentOf(context),
+              ),
             ),
           ),
           if (!_isAdmin && onRemove != null)
             IconButton(
               onPressed: onRemove,
-              icon: const Icon(
+              icon: Icon(
                 Icons.remove_circle_outline_rounded,
                 size: 20,
-                color: AppColors.error,
+                color: AppColors.errorOf(context),
               ),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -673,7 +691,7 @@ class _InviteOrganizationMemberDialogState
         final hasQuery = _searchController.text.trim().isNotEmpty;
 
         return Dialog(
-          backgroundColor: AppColors.surfaceContainerLowest,
+          backgroundColor: AppColors.cardOf(context),
           shape: RoundedRectangleBorder(borderRadius: AppRadius.lgBorderRadius),
           insetPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
@@ -693,13 +711,14 @@ class _InviteOrganizationMemberDialogState
                         'Invite member',
                         style: AppTextStyles.title.copyWith(
                           fontWeight: FontWeight.w600,
+                          color: AppColors.headingOf(context),
                         ),
                       ),
                       IconButton(
                         onPressed: isInviting ? null : _close,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
-                          color: AppColors.onSurfaceVariant,
+                          color: AppColors.mutedOf(context),
                         ),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -710,7 +729,7 @@ class _InviteOrganizationMemberDialogState
                   Text(
                     'Search by GitHub username and add people to ${widget.orgName}.',
                     style: AppTextStyles.body.copyWith(
-                      color: AppColors.secondary,
+                      color: AppColors.mutedOf(context),
                       fontSize: 14,
                     ),
                   ),
@@ -719,7 +738,7 @@ class _InviteOrganizationMemberDialogState
                     'GitHub Username',
                     style: AppTextStyles.caption.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: AppColors.accentOf(context),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -730,12 +749,12 @@ class _InviteOrganizationMemberDialogState
                       onChanged: _onSearchChanged,
                       onSubmitted: _onSearchChanged,
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.onSurface,
+                        color: AppColors.headingOf(context),
                       ),
                       decoration: InputDecoration(
                         hintText: 'octocat',
                         hintStyle: AppTextStyles.body.copyWith(
-                          color: AppColors.onSurface,
+                          color: AppColors.mutedOf(context),
                         ),
                         prefixIcon: Padding(
                           padding: const EdgeInsets.only(
@@ -747,7 +766,7 @@ class _InviteOrganizationMemberDialogState
                             child: Text(
                               '@',
                               style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.onSurfaceVariant,
+                                color: AppColors.mutedOf(context),
                                 fontSize: 18,
                               ),
                             ),
@@ -758,15 +777,17 @@ class _InviteOrganizationMemberDialogState
                           vertical: AppSpacing.md,
                         ),
                         filled: true,
-                        fillColor: AppColors.surfaceContainerLowest,
+                        fillColor: AppColors.fieldOf(context),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: AppRadius.mdBorderRadius,
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(
+                            color: AppColors.borderOf(context),
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: AppRadius.mdBorderRadius,
-                          borderSide: const BorderSide(
-                            color: AppColors.primary,
+                          borderSide: BorderSide(
+                            color: AppColors.accentOf(context),
                             width: 1.5,
                           ),
                         ),
@@ -780,9 +801,9 @@ class _InviteOrganizationMemberDialogState
                       constraints: const BoxConstraints(maxHeight: 220),
                       padding: const EdgeInsets.all(AppSpacing.xs),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLowest,
+                        color: AppColors.cardOf(context),
                         borderRadius: AppRadius.mdBorderRadius,
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: AppColors.borderOf(context)),
                       ),
                       child: _buildSearchResults(state),
                     ),
@@ -792,7 +813,7 @@ class _InviteOrganizationMemberDialogState
                     'Selected',
                     style: AppTextStyles.bodyMedium.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: AppColors.headingOf(context),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -800,7 +821,7 @@ class _InviteOrganizationMemberDialogState
                     Text(
                       'No users selected yet.',
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.outline,
+                        color: AppColors.mutedOf(context),
                       ),
                     )
                   else
@@ -824,26 +845,32 @@ class _InviteOrganizationMemberDialogState
                           ? null
                           : _sendInvites,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.onPrimary,
+                        backgroundColor: AppColors.primaryFillOf(context),
+                        foregroundColor: AppColors.onPrimaryFillOf(context),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: AppRadius.primaryBorderRadius,
                         ),
                       ),
                       icon: isInviting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
-                                color: AppColors.onPrimary,
+                                color: AppColors.onPrimaryFillOf(context),
                                 strokeWidth: 2,
                               ),
                             )
-                          : const Icon(Icons.send_rounded, size: 18),
+                          : Icon(
+                              Icons.send_rounded,
+                              size: 18,
+                              color: AppColors.onPrimaryFillOf(context),
+                            ),
                       label: Text(
                         isInviting ? 'Sending...' : 'Send invite',
-                        style: AppTextStyles.button,
+                        style: AppTextStyles.button.copyWith(
+                          color: AppColors.onPrimaryFillOf(context),
+                        ),
                       ),
                     ),
                   ),
@@ -858,12 +885,12 @@ class _InviteOrganizationMemberDialogState
 
   Widget _buildSearchResults(ProfileState state) {
     if (state is SearchingInviteCandidates) {
-      return const Padding(
-        padding: EdgeInsets.all(AppSpacing.md),
+      return Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Center(
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppColors.primary,
+            color: AppColors.accentOf(context),
           ),
         ),
       );
@@ -875,7 +902,9 @@ class _InviteOrganizationMemberDialogState
         child: Text(
           state.error,
           textAlign: TextAlign.center,
-          style: AppTextStyles.caption.copyWith(color: AppColors.error),
+          style: AppTextStyles.caption.copyWith(
+            color: AppColors.errorOf(context),
+          ),
         ),
       );
     }
@@ -892,7 +921,9 @@ class _InviteOrganizationMemberDialogState
           child: Text(
             'No one left to invite from these results.',
             textAlign: TextAlign.center,
-            style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedOf(context),
+            ),
           ),
         );
       }
@@ -913,7 +944,9 @@ class _InviteOrganizationMemberDialogState
         child: Text(
           'No GitHub users matched that search.',
           textAlign: TextAlign.center,
-          style: AppTextStyles.caption.copyWith(color: AppColors.outline),
+          style: AppTextStyles.caption.copyWith(
+            color: AppColors.mutedOf(context),
+          ),
         ),
       );
     }
@@ -937,16 +970,16 @@ class _SelectedInviteeRow extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 20,
             backgroundImage: NetworkImage(user.avatarUrl),
-            backgroundColor: AppColors.surfaceContainerLow,
+            backgroundColor: AppColors.pageOf(context),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -960,7 +993,7 @@ class _SelectedInviteeRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: AppColors.headingOf(context),
                   ),
                 ),
                 Text(
@@ -968,7 +1001,7 @@ class _SelectedInviteeRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.outline,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ],
@@ -976,10 +1009,10 @@ class _SelectedInviteeRow extends StatelessWidget {
           ),
           IconButton(
             onPressed: onRemove,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               size: 20,
-              color: AppColors.onSurfaceVariant,
+              color: AppColors.mutedOf(context),
             ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),

@@ -70,9 +70,9 @@ class _CreateEditMilestoneSheetState
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(
-              context,
-            ).colorScheme.copyWith(primary: AppColors.primaryContainer),
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: AppColors.primaryTextOf(context),
+            ),
           ),
           child: child!,
         );
@@ -158,23 +158,23 @@ class _CreateEditMilestoneSheetState
             style: AppTextStyles.heading.copyWith(
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: AppColors.headingTextColor,
+              color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             'Track a release or sprint for this workspace repo.',
             style: AppTextStyles.body.copyWith(
-              color: AppColors.mutedTextColor,
+              color: AppColors.mutedOf(context),
               fontSize: 13,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          SizedBox(height: AppSpacing.lg),
           Text(
             'Title',
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -187,29 +187,30 @@ class _CreateEditMilestoneSheetState
                   : null;
             }),
             decoration: _inputDecoration(
+              context,
               'e.g. MVP Launch',
             ).copyWith(errorText: _titleError),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           Text(
             'Description',
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _descriptionController,
             maxLines: 3,
-            decoration: _inputDecoration('Optional overview'),
+            decoration: _inputDecoration(context, 'Optional overview'),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           Text(
             'Due date',
             style: AppTextStyles.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: AppColors.headingOf(context),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -217,7 +218,7 @@ class _CreateEditMilestoneSheetState
             onTap: _pickDueDate,
             borderRadius: AppRadius.mdBorderRadius,
             child: InputDecorator(
-              decoration: _inputDecoration('Choose a date'),
+              decoration: _inputDecoration(context, 'Choose a date'),
               child: Row(
                 children: [
                   Expanded(
@@ -227,8 +228,8 @@ class _CreateEditMilestoneSheetState
                           : DateFormat.yMMMMd().format(_dueDate!),
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: _dueDate == null
-                            ? AppColors.outline
-                            : AppColors.onSurface,
+                            ? AppColors.mutedOf(context)
+                            : AppColors.headingOf(context),
                       ),
                     ),
                   ),
@@ -236,34 +237,34 @@ class _CreateEditMilestoneSheetState
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() => _dueDate = null),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.clear,
                         size: 18,
-                        color: AppColors.onSurfaceVariant,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
-                  const Icon(
+                  Icon(
                     Icons.calendar_today_outlined,
                     size: 18,
-                    color: AppColors.onSurfaceVariant,
+                    color: AppColors.mutedOf(context),
                   ),
                 ],
               ),
             ),
           ),
           if (widget.isEditing) ...[
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: AppSpacing.md),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: Text(
                 'Mark as closed',
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: AppColors.headingOf(context),
                 ),
               ),
               value: _markClosed,
-              activeThumbColor: AppColors.primaryContainer,
+              activeThumbColor: AppColors.primaryTextOf(context),
               onChanged: (value) => setState(() => _markClosed = value),
             ),
           ],
@@ -273,25 +274,25 @@ class _CreateEditMilestoneSheetState
             child: FilledButton(
               onPressed: isSubmitting ? null : _onSubmit,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primaryContainer,
-                disabledBackgroundColor: AppColors.outlineVariant,
+                backgroundColor: AppColors.primaryFillOf(context),
+                disabledBackgroundColor: AppColors.borderOf(context),
                 shape: RoundedRectangleBorder(
                   borderRadius: AppRadius.mdBorderRadius,
                 ),
               ),
               child: isSubmitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.white,
+                        color: AppColors.onPrimaryFillOf(context),
                       ),
                     )
                   : Text(
                       widget.isEditing ? 'Save changes' : 'Create milestone',
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.white,
+                        color: AppColors.onPrimaryFillOf(context),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -302,23 +303,26 @@ class _CreateEditMilestoneSheetState
     );
   }
 
-  InputDecoration _inputDecoration(String hint) {
+  InputDecoration _inputDecoration(BuildContext context, String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: AppTextStyles.body.copyWith(color: AppColors.outline),
+      hintStyle: AppTextStyles.body.copyWith(color: AppColors.mutedOf(context)),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.md,
       ),
       filled: true,
-      fillColor: AppColors.surfaceContainerLowest,
+      fillColor: AppColors.fieldOf(context),
       enabledBorder: OutlineInputBorder(
         borderRadius: AppRadius.mdBorderRadius,
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: AppColors.borderOf(context)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: AppRadius.mdBorderRadius,
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: BorderSide(
+          color: AppColors.accentOf(context),
+          width: 1.5,
+        ),
       ),
     );
   }

@@ -20,8 +20,8 @@ class CustomBottomSheet extends StatelessWidget {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
+      backgroundColor: AppColors.transparent,
+      barrierColor: AppColors.black.withValues(alpha: 0.45),
       builder: (sheetContext) => HostScaffoldMessenger(
         messenger: hostMessenger,
         child: CustomBottomSheet(child: child),
@@ -38,7 +38,7 @@ class CustomBottomSheet extends StatelessWidget {
     // children appear on the sheet (not behind it on the host messenger).
     return ScaffoldMessenger(
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         body: Align(
           alignment: Alignment.bottomCenter,
           child: Material(
@@ -66,7 +66,7 @@ class CustomBottomSheet extends StatelessWidget {
                         width: 36,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.outlineVariant,
+                          color: AppColors.borderOf(context),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),

@@ -50,13 +50,13 @@ class _WorkspaceFilterChipsState extends State<WorkspaceFilterChips> {
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppColors.primaryContainer
+                    ? AppColors.primaryFillOf(context)
                     : AppColors.cardOf(context),
                 borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(
                   color: isSelected
-                      ? AppColors.primaryContainer
-                      : AppColors.border,
+                      ? AppColors.primaryFillOf(context)
+                      : AppColors.borderOf(context),
                 ),
               ),
               child: Center(
@@ -64,7 +64,7 @@ class _WorkspaceFilterChipsState extends State<WorkspaceFilterChips> {
                   filter,
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: isSelected
-                        ? AppColors.white
+                        ? AppColors.onPrimaryFillOf(context)
                         : AppColors.headingOf(context),
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     fontSize: 14,

@@ -45,7 +45,7 @@ class _AuthScreenState extends State<AuthScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.pageOf(context),
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthSuccess) {
@@ -112,7 +112,7 @@ class _AuthScreenState extends State<AuthScreen>
                       AuthenticationButton(),
                       const SizedBox(height: AppSpacing.lg),
 
-                      const TermsAndPrivacyText(),
+                      TermsAndPrivacyText(),
                     ],
                   ),
                 ),

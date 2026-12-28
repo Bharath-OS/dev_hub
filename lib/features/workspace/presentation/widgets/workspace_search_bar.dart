@@ -30,11 +30,11 @@ class WorkspaceSearchBar extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdBorderRadius,
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: AppColors.borderOf(context)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdBorderRadius,
-          borderSide: const BorderSide(color: AppColors.primaryContainer),
+          borderSide: BorderSide(color: AppColors.accentOf(context)),
         ),
       ),
     );

@@ -36,12 +36,12 @@ class ProfileTileItem extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: iconBackgroundColor ?? AppColors.surfaceContainerLow,
+              color: iconBackgroundColor ?? AppColors.softSurfaceOf(context),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               icon,
-              color: iconColor ?? AppColors.primary,
+              color: iconColor ?? AppColors.accentOf(context),
               size: 20,
             ),
           ),
@@ -54,7 +54,7 @@ class ProfileTileItem extends StatelessWidget {
                   title,
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: titleColor ?? AppColors.onSurface,
+                    color: titleColor ?? AppColors.headingOf(context),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -67,9 +67,9 @@ class ProfileTileItem extends StatelessWidget {
           ),
           ?trailingWidget,
           if (showChevron)
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.outline,
+              color: AppColors.mutedOf(context),
               size: 20,
             ),
         ],
