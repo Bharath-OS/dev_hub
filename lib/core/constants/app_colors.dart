@@ -250,10 +250,6 @@ class AppColors {
   /// Kept as an alias of [onPrimaryFillOf] for call sites already on primary fills.
   static Color onPrimaryOf(BuildContext context) => onPrimaryFillOf(context);
 
-  /// Theme-aware error text/icon color.
-  static Color errorOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? darkError : error;
-
   /// Theme-aware success text/icon (≥ AA on light and dark surfaces).
   /// Prefer this over [success] when painting labels/icons on cards/pages.
   static Color successOf(BuildContext context) =>
@@ -369,18 +365,6 @@ class AppColors {
     final darkRatio = _contrastRatio(onSurface, effective);
     return whiteRatio >= darkRatio ? white : onSurface;
   }
-
-  /// Theme-aware soft error banner fill.
-  static Color errorContainerOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? darkErrorContainer
-      : errorContainer;
-
-  /// Theme-aware text/icon on [errorContainerOf].
-  static Color onErrorContainerOf(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? darkOnErrorContainer
-      : onErrorContainer;
 
   /// Theme-aware soft info banner fill.
   static Color infoContainerOf(BuildContext context) =>
