@@ -30,6 +30,7 @@ GoRouter createAppRouter({
   required GlobalKey<NavigatorState> rootNavigatorKey,
   required Listenable refreshListenable,
   bool Function()? isSignedIn,
+  bool Function()? isSessionReady,
   String initialLocation = AppRoutePaths.splash,
 }) {
   bool signedIn() =>
@@ -43,6 +44,7 @@ GoRouter createAppRouter({
       return appAuthRedirect(
         matchedLocation: state.matchedLocation,
         isSignedIn: signedIn(),
+        sessionReady: isSessionReady?.call() ?? true,
       );
     },
     routes: [

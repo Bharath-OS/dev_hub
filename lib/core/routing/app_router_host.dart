@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/routing/app_router.dart';
 import 'package:dev_hub/core/routing/auth_session_refresh.dart';
 import 'package:dev_hub/core/routing/router_scope.dart';
@@ -35,6 +36,8 @@ class _AppRouterHostState extends ConsumerState<AppRouterHost> {
     _router ??= createAppRouter(
       rootNavigatorKey: ref.read(rootNavigatorKeyProvider),
       refreshListenable: _authRefresh!,
+      isSessionReady: () =>
+          authSessionReadyForHome(context.read<AuthBloc>().state),
     );
   }
 

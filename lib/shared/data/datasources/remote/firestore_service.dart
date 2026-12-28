@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/params/firestore_params.dart';
 import '../database_interface.dart';
+import 'snapshot_one_shot.dart';
 
 class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
   late final FirebaseFirestore _firestore;
@@ -83,7 +84,10 @@ class FirestoreService implements DatabaseInterface<FirestoreParams, dynamic> {
       query = query.orderBy(orderByField, descending: true);
     }
 
-    return query.snapshots();
+    return streamWithOneShotFallback(
+      snapshots: query.snapshots(),
+      loadOnce: () => query.get(),
+    );
   }
 
   /// Atomically adds [value] to an array field on a document using

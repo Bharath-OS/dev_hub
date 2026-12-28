@@ -17,3 +17,14 @@ bool isAuthSessionResolved(AuthState state) {
       state is AuthSessionNotFound ||
       state is AuthFailure;
 }
+
+/// Home may load Firestore only after login or session restore has finished.
+///
+/// [AuthSuccess] is intentionally excluded: organization verification is still
+/// in flight, and the auth screen owns the next navigation.
+bool authSessionReadyForHome(AuthState state) {
+  return state is AuthSessionRestored ||
+      state is AuthOrgAdminSuccess ||
+      state is AuthOrgMember ||
+      state is AuthOrgUpdateSuccess;
+}
