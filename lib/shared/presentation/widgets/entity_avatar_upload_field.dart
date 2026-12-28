@@ -124,7 +124,7 @@ class _EntityAvatarUploadFieldState extends State<EntityAvatarUploadField> {
         BlocConsumer<ImagePickerBloc, ImagePickerState>(
           listener: (context, state) {
             if (state is ImagePickingFailure) {
-              showAppSnackBar(message: state.message, context: context);
+              showAppError(context, state.message);
             } else if (state is ImagePickerInitial) {
               _previewShown = false;
             } else if (state is ImagePickedState && !_previewShown) {

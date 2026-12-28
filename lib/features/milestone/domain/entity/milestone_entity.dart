@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/utils/calendar_date.dart';
+
 class MilestoneEntity {
   final String id;
   final String workspaceId;
@@ -41,21 +43,19 @@ class MilestoneEntity {
   bool get isOpen => state == 'open';
   bool get isClosed => state == 'closed';
 
-  /// Open milestone whose due date is before today (calendar day).
-  bool get isOverdue {
+  /// Open milestone whose due date is before today (local calendar day).
+  bool get isOverdue => isOverdueAt(DateTime.now());
+
+  bool isOverdueAt(DateTime now) {
     if (isClosed || dueDate == null) return false;
-    final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    return due.isBefore(today);
+    return CalendarDate.isBeforeDay(dueDate!, now);
   }
 
   /// Whole days past due; 0 if due today or not overdue.
   int get daysOverdue {
     if (!isOverdue || dueDate == null) return 0;
-    final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final due = CalendarDate.dayOf(dueDate!);
+    final today = CalendarDate.dayOf(DateTime.now());
     return today.difference(due).inDays;
   }
 

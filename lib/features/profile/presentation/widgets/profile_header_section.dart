@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/shared/domain/usecase/select_profile_picture_use_case.dart';
 import 'package:dev_hub/shared/presentation/bloc/picture_bloc/image_picker_bloc.dart';
@@ -72,6 +73,8 @@ class _ProfileHeaderSectionBodyState extends State<_ProfileHeaderSectionBody> {
           listener: (context, pickerState) {
             if (pickerState is ImagePickerInitial) {
               _previewShown = false;
+            } else if (pickerState is ImagePickingFailure) {
+              showAppError(context, pickerState.message);
             } else if (pickerState is ImagePickedState && !_previewShown) {
               _previewShown = true;
               final profileBloc = context.read<ProfileBloc>();

@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/features/auth/domain/org_load_failure_messages.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/usecases/usecase.dart';
@@ -31,7 +33,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(AuthLoading());
       final result = await _authUseCase.call(null);
       result.fold(
-        (failure) => emit(AuthFailure(failure.message)),
+        (failure) => emit(AuthFailure(failureMessage(failure))),
         (user) => emit(AuthSuccess(user)),
       );
     });
@@ -40,7 +42,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(AuthOrgVerifying(event.user));
       final result = await _fetchUserOrgsUseCase.call(event.user);
       await result.fold(
-        (failure) async=> emit(AuthOrgError(failure.message, event.user)),
+        (failure) async => emit(
+          AuthOrgError(orgLoadFailureMessage(failure), event.user),
+        ),
         (user) async {
           final allOrgs = user.allOrganizations;
           if (allOrgs == null || allOrgs.isEmpty) {
@@ -99,7 +103,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         UpdateOrgParams(user: event.user, selectedOrg: event.selectedOrg),
       );
       result.fold(
-        (failure) => emit(AuthOrgUpdateFailure(failure.message, event.user)),
+        (failure) => emit(
+          AuthOrgUpdateFailure(orgLoadFailureMessage(failure), event.user),
+        ),
         (updatedUser) => emit(AuthOrgUpdateSuccess(updatedUser)),
       );
     });
@@ -107,7 +113,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLogOut>((event, emit) async {
       final result = await _logout.call(NoParams());
       result.fold(
-        (error) => emit(AuthFailure(error.message)),
+        (error) => emit(AuthFailure(failureMessage(error))),
         (_) => emit(AuthLogoutSuccess()),
       );
     });

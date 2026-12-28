@@ -61,15 +61,39 @@ class AppColors {
   // Status & Semantic Colors
   // Error / Danger
   static const Color error = Color(0xFFBA1A1A);
+  /// Dark-theme error (Material dark `error`) — readable on dark surfaces.
+  static const Color errorDark = Color(0xFFFFB4AB);
   static const Color onError = Color(0xFFFFFFFF);
   static const Color errorContainer = Color(0xFFFFDAD6);
   static const Color onErrorContainer = Color(0xFF93000A);
+  /// Dark-theme error container / on-container (Material dark error tones).
+  static const Color errorContainerDark = Color(0xFF93000A);
+  static const Color onErrorContainerDark = Color(0xFFFFDAD6);
+
+  /// Brightness-aware error for text on theme surfaces (WCAG AA).
+  static Color errorOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? errorDark : error;
+
+  static Color errorContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? errorContainerDark
+      : errorContainer;
+
+  static Color onErrorContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? onErrorContainerDark
+      : onErrorContainer;
 
   // Success
   static const Color success = Color(0xFF10B981);
   static const Color onSuccess = Color(0xFFFFFFFF);
   static const Color successContainer = Color(0xFFD1FAE5);
   static const Color onSuccessContainer = Color(0xFF065F46);
+
+  /// Snackbar / floating success surface (WCAG AA ≥4.5:1 with [onSnackbarSuccess]).
+  /// [success] (#10B981) on white text is only ~2.5:1 — use these for snackbars.
+  static const Color snackbarSuccess = Color(0xFF047857);
+  static const Color onSnackbarSuccess = Color(0xFFFFFFFF);
 
   // Warning
   static const Color warning = Color(0xFFF59E0B);
@@ -82,6 +106,11 @@ class AppColors {
   static const Color onInfo = Color(0xFFFFFFFF);
   static const Color infoContainer = Color(0xFFDBEAFE);
   static const Color onInfoContainer = Color(0xFF1E40AF);
+
+  /// Snackbar / floating info surface (WCAG AA ≥4.5:1 with [onSnackbarInfo]).
+  /// [info] (#3B82F6) on white text is only ~3.7:1 — use these for snackbars.
+  static const Color snackbarInfo = Color(0xFF1D4ED8);
+  static const Color onSnackbarInfo = Color(0xFFFFFFFF);
 
   // Fixed Tones
   static const Color primaryFixed = Color(0xFFE2DFFF);
@@ -176,6 +205,12 @@ class AppColors {
       Theme.of(context).brightness == Brightness.dark
       ? darkOutlineVariant
       : border;
+
+  /// Chip / soft fill with readable contrast against [pageOf] / [cardOf].
+  static Color secondaryContainerOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF2F3540)
+      : secondaryContainer;
 
   // ── Semantic pairs (always use matching bg + fg together) ──────────────
   // accentOf / onAccentOf — accent wells, splash, pro banners
@@ -417,10 +452,13 @@ class AppColors {
 
   /// Workspace hub tasks tab (dark-mode pill tokens).
   static const Color hubTasksHeaderDark = Color(0xFF2C2868);
+
   /// Light lavender foreground/on-header text for dark-mode task chips
   /// (not a surface fill — kept for contrast on [hubTasksHeaderDark]).
   static const Color hubTasksOnHeaderDark = Color(0xFFE8E6FF);
-  @Deprecated('Use hubTasksOnHeaderDark — this is a light foreground, not a surface')
+  @Deprecated(
+    'Use hubTasksOnHeaderDark — this is a light foreground, not a surface',
+  )
   static const Color hubTasksSurfaceDark = hubTasksOnHeaderDark;
   static const Color hubTasksAccentDark = Color(0xFFC3C0FF);
 

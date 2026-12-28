@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -14,34 +15,38 @@ class NoOrganizationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String message = 'Something went wrong.';
-    Color color = AppColors.errorOf(context);
     return Scaffold(
       backgroundColor: AppColors.pageOf(context),
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthOrgSuccess) {
-            message = 'Successfully found an organization.';
-            color = AppColors.successOf(context);
+            showAppSuccess(context, 'Successfully found an organization.');
             context.goChooseOrg(state.user);
           } else if (state is AuthOrgAdminSuccess) {
-            color = AppColors.successOf(context);
-            message = 'Found an organization. Navigating to the main screen';
+            showAppSuccess(
+              context,
+              'Found an organization. Navigating to the main screen',
+            );
             context.goHome();
           } else if (state is AuthNoOrganization) {
-            color = AppColors.errorOf(context);
-            message = 'Couldn\'t find any organizations. Try again later.';
+            showAppError(
+              context,
+              null,
+              message: "Couldn't find any organizations. Try again later.",
+            );
           } else if (state is AuthOrgMember) {
-            message = 'Found an organization. Navigating you to the home screen';
-            color = AppColors.successOf(context);
+            showAppSuccess(
+              context,
+              'Found an organization. Navigating you to the home screen',
+            );
             context.goHome();
           } else if (state is AuthOrgError) {
-            message = state.message;
-            color = AppColors.errorOf(context);
+            showAppError(context, state.message);
+          } else if (state is AuthFailure) {
+            showAppError(context, state.message);
+          } else if (state is AuthLogoutSuccess) {
+            context.goAuth();
           }
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message), backgroundColor: color),
-          );
         },
         child: SafeArea(
           child: Center(
@@ -66,8 +71,7 @@ class NoOrganizationScreen extends StatelessWidget {
                       color: AppColors.warningOf(context),
                     ),
                   ),
-                  SizedBox(height: AppSpacing.xl),
-
+                  const SizedBox(height: AppSpacing.xl),
                   Text(
                     'No Organizations Found',
                     style: AppTextStyles.heading.copyWith(
@@ -75,8 +79,7 @@ class NoOrganizationScreen extends StatelessWidget {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  SizedBox(height: AppSpacing.md),
-
+                  const SizedBox(height: AppSpacing.md),
                   Text(
                     'Your GitHub account (${user.githubUsername}) isn\'t a member of any organizations yet. '
                     'Ask an organization admin or team lead to invite you, then come back and check again.',
@@ -86,7 +89,6 @@ class NoOrganizationScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppSpacing.xxl),
-
                   PrimaryButton(
                     text: 'Refresh',
                     onPressed: () {

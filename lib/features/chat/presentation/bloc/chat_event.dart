@@ -27,6 +27,8 @@ final class ChatSendTextRequested extends ChatEvent {
   final String senderName;
   final String? senderAvatarUrl;
   final String text;
+  final String? messageId;
+  final bool isRetry;
 
   const ChatSendTextRequested({
     required this.workspaceId,
@@ -35,6 +37,8 @@ final class ChatSendTextRequested extends ChatEvent {
     required this.senderName,
     required this.text,
     this.senderAvatarUrl,
+    this.messageId,
+    this.isRetry = false,
   });
 
   @override
@@ -45,6 +49,8 @@ final class ChatSendTextRequested extends ChatEvent {
         senderName,
         senderAvatarUrl,
         text,
+        messageId,
+        isRetry,
       ];
 }
 
@@ -60,6 +66,8 @@ final class ChatSendMediaRequested extends ChatEvent {
   final int fileSizeBytes;
   final String mimeType;
   final int? durationMs;
+  final String? messageId;
+  final bool isRetry;
 
   const ChatSendMediaRequested({
     required this.workspaceId,
@@ -73,6 +81,8 @@ final class ChatSendMediaRequested extends ChatEvent {
     required this.mimeType,
     this.senderAvatarUrl,
     this.durationMs,
+    this.messageId,
+    this.isRetry = false,
   });
 
   @override
@@ -88,6 +98,8 @@ final class ChatSendMediaRequested extends ChatEvent {
         fileSizeBytes,
         mimeType,
         durationMs,
+        messageId,
+        isRetry,
       ];
 }
 

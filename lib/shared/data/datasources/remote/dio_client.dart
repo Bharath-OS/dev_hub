@@ -1,8 +1,9 @@
+import 'package:dev_hub/core/errors/dio_failure_mapper.dart';
+import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/params/api_params.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
-import '../../../../core/errors/failures.dart';
 import 'api_client.dart';
 import 'api_interceptor.dart';
 
@@ -38,9 +39,9 @@ class DioClient implements ApiClientInterface {
       );
       return right(response);
     } on DioException catch (error) {
-      return left(Failure(error.message ?? "Connection error"));
+      return left(mapDioException(error));
     } catch (e) {
-      return left(Failure(e.toString()));
+      return left(mapUnknownHttpError(e));
     }
   }
 
@@ -54,9 +55,9 @@ class DioClient implements ApiClientInterface {
       );
       return right(response);
     } on DioException catch (error) {
-      return left(Failure(error.message ?? "Connection error"));
+      return left(mapDioException(error));
     } catch (e) {
-      return left(Failure(e.toString()));
+      return left(mapUnknownHttpError(e));
     }
   }
 
@@ -70,9 +71,9 @@ class DioClient implements ApiClientInterface {
       );
       return right(response);
     } on DioException catch (error) {
-      return left(Failure(error.message ?? "Connection error"));
+      return left(mapDioException(error));
     } catch (e) {
-      return left(Failure(e.toString()));
+      return left(mapUnknownHttpError(e));
     }
   }
 
@@ -87,9 +88,9 @@ class DioClient implements ApiClientInterface {
       );
       return right(response);
     } on DioException catch (error) {
-      return left(Failure(error.message ?? "Connection error"));
+      return left(mapDioException(error));
     } catch (e) {
-      return left(Failure(e.toString()));
+      return left(mapUnknownHttpError(e));
     }
   }
 
@@ -103,9 +104,9 @@ class DioClient implements ApiClientInterface {
       );
       return right(response);
     } on DioException catch (error) {
-      return left(Failure(error.message ?? "Connection error"));
+      return left(mapDioException(error));
     } catch (e) {
-      return left(Failure(e.toString()));
+      return left(mapUnknownHttpError(e));
     }
   }
 }

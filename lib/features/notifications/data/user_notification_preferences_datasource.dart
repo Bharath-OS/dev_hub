@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/with_write_timeout.dart';
 
 abstract interface class UserNotificationPreferencesDatasource {
   Future<Map<String, dynamic>?> readUserFields(String userId);
@@ -27,9 +28,11 @@ class UserNotificationPreferencesDatasourceImpl
     String userId,
     Map<String, dynamic> fields,
   ) async {
-    await _firestore.collection('Users').doc(userId).set(
-          fields,
-          SetOptions(merge: true),
-        );
+    await withWriteTimeout(
+      () => _firestore.collection('Users').doc(userId).set(
+            fields,
+            SetOptions(merge: true),
+          ),
+    );
   }
 }

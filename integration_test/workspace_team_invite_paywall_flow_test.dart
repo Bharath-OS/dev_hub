@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/bloc/membership_bloc.dart';
@@ -75,6 +76,12 @@ void main() {
   testWidgets(
     'hub quick actions reach team create and invite; paywall on 4th workspace',
     (tester) async {
+      // Tall phone viewport — Linux desktop defaults are too short for sheets.
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final workspace = IntegrationFixtures.workspace();
       final auth = _MockAuthBloc();
       final teams = _MockTeamsBloc();
@@ -104,7 +111,19 @@ void main() {
             ],
             child: MaterialApp(
               home: Scaffold(
-                body: WorkspaceQuickActionsGrid(workspace: workspace),
+                // Mount like hub overview (ListView), not as sole Scaffold body —
+                // the grid alone overflows at 1280×720 on flutter-tester / linux.
+                body: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.xl,
+                  ),
+                  children: [
+                    WorkspaceQuickActionsGrid(workspace: workspace),
+                  ],
+                ),
               ),
             ),
           ),

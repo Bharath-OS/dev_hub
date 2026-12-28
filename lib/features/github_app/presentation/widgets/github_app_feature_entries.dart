@@ -49,6 +49,8 @@ class GitHubAppConnectEntry extends ConsumerWidget {
         style: AppTextStyles.caption.copyWith(
           color: AppColors.mutedOf(context),
         ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
       trailing: Icon(Icons.chevron_right, color: AppColors.mutedOf(context)),
       onTap: () => context.openGitHubAppSettings(workspaceId),

@@ -104,6 +104,31 @@ class _LifecycleFakeFirestore implements TeamCallFirestoreDatasource {
     if (fields['status'] == 'declined') {
       emitDeclined();
     }
+    if (fields['status'] == 'ended') {
+      emitEnded();
+    }
+  }
+
+  void emitEnded() {
+    _entity = _entity.copyWith(status: TeamCallStatus.ended);
+    _push();
+  }
+
+  @override
+  Future<bool> updateCallIfActive({
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+    required Map<String, dynamic> fields,
+  }) async {
+    if (_entity.status.isTerminal) return false;
+    await updateCall(
+      workspaceId: workspaceId,
+      teamId: teamId,
+      callId: callId,
+      fields: fields,
+    );
+    return true;
   }
 
   @override
@@ -129,6 +154,10 @@ class _LifecycleFakeFirestore implements TeamCallFirestoreDatasource {
     required String teamId,
     required String calleeUid,
   }) => const Stream.empty();
+
+  @override
+  Stream<List<TeamCallModel>> watchIncomingRingingForUser(String calleeUid) =>
+      const Stream.empty();
 }
 
 Widget _host({
@@ -302,5 +331,87 @@ void main() {
 
     expect(find.byType(OutgoingCallScreen), findsNothing);
     expect(find.text('Call declined'), findsOneWidget);
+  });
+
+  testWidgets('incoming accept then remote end closes caller in-call screen', (
+    tester,
+  ) async {
+    final auth = mockAuthenticatedAuthBloc();
+    final seed = TeamCallEntity(
+      id: 'call-life-3',
+      workspaceId: IntegrationFixtures.workspaceId,
+      teamId: IntegrationFixtures.teamId.toString(),
+      channelName: 'life-channel-3',
+      callerUid: 'caller-firebase',
+      callerName: 'Caller',
+      calleeUid: 'callee',
+      calleeName: 'Callee',
+      mediaType: CallMediaType.voice,
+      status: TeamCallStatus.accepted,
+      createdAt: DateTime.utc(2026, 6, 1),
+      answeredAt: DateTime.utc(2026, 6, 1, 12, 1),
+    );
+    final lifecycleDs = _LifecycleFakeFirestore(seed);
+    final repo = TeamCallRepository(lifecycleDs, FakeStartTeamCallDatasource());
+    final engine = MockCallEngine();
+
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+        GoRoute(
+          path: AppRoutePaths.callActive,
+          builder: (context, state) {
+            final extra = state.extra! as CallRouteExtra;
+            return InCallScreen(
+              call: extra.call,
+              localFirebaseUid: extra.localFirebaseUid,
+            );
+          },
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      _host(
+        auth: auth,
+        router: router,
+        overrides: [
+          teamCallRepositoryProvider.overrideWithValue(repo),
+          callRingtoneServiceProvider.overrideWithValue(
+            const NoOpCallRingtoneService(),
+          ),
+          callPermissionsServiceProvider.overrideWithValue(
+            FakeCallPermissionsService(),
+          ),
+          callEngineFactoryProvider.overrideWithValue(() => engine),
+          agoraTokenDatasourceProvider.overrideWithValue(
+            _FakeAgoraTokenDatasource(),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    router.push(
+      AppRoutePaths.callActive,
+      extra: CallRouteExtra(call: seed, localFirebaseUid: 'caller-firebase'),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InCallScreen), findsOneWidget);
+    expect(engine.joinCount, 1);
+
+    lifecycleDs.emitEnded();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InCallScreen), findsNothing);
+    expect(find.text('Call ended'), findsOneWidget);
+    expect(engine.leaveCount, greaterThanOrEqualTo(1));
   });
 }

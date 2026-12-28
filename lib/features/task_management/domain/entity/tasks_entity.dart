@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/calendar_date.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 
 enum TaskPriority { critical, high, medium, low }
@@ -84,16 +85,16 @@ class TasksEntity {
 
   /// Open task past its own [dueDate] on the local calendar day.
   ///
-  /// Uses [DateTime.toLocal] so UTC-stored midnights compare as the user's
-  /// calendar day (tests run with `TZ=Asia/Kolkata`). Finished tasks are never
-  /// overdue.
-  bool get isOverdue {
+  /// Due dates are calendar dates (not timestamps). A task is overdue when the
+  /// local due day is strictly before today's local day and status is not
+  /// Completed/Closed. Uses [CalendarDate] so UTC midnights and date-only
+  /// strings compare on the device timezone (e.g. IST).
+  bool get isOverdue => isOverdueAt(DateTime.now());
+
+  /// Same as [isOverdue] with an injectable clock for tests.
+  bool isOverdueAt(DateTime now) {
     if (isFinished || dueDate == null) return false;
-    final localDue = dueDate!.toLocal();
-    final due = DateTime(localDue.year, localDue.month, localDue.day);
-    final today = DateTime.now();
-    final todayDate = DateTime(today.year, today.month, today.day);
-    return due.isBefore(todayDate);
+    return CalendarDate.isBeforeDay(dueDate!, now);
   }
 
   @override

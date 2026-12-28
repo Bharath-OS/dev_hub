@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -58,11 +60,16 @@ class _EditUsernameBottomSheetContentState
     return BlocListener<ProfileBloc, ProfileState>(
       listener: (context, state) {
         if (state is UsernameUpdated) {
+          showAppSuccessOnHost(context, 'Display name updated');
           Navigator.of(context).pop(state.newUsername);
         } else if (state is ProfileFailure) {
           setState(() {
             _isSubmitting = false;
-            _fieldError = state.error;
+            // Never surface raw exception text in the form field.
+            _fieldError = failureMessage(
+              state.error,
+              fallback: 'Could not update display name. Please try again.',
+            );
           });
         }
       },

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
@@ -10,8 +11,8 @@ import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,15 +39,7 @@ class WorkspaceDetailAppBar extends ConsumerWidget
     this.leaveGithubUsername = '',
   });
 
-  String _getInitials(String name) {
-    if (name.trim().isEmpty) return 'WS';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    if (name.length >= 2) return name.substring(0, 2).toUpperCase();
-    return name.toUpperCase();
-  }
+  String _getInitials(String name) => entityInitials(name, fallback: 'WS');
 
   String _connectedRepoLabel() {
     if (workspace.repositoryName.isEmpty) return 'No repository linked';
@@ -81,8 +74,8 @@ class WorkspaceDetailAppBar extends ConsumerWidget
       // narrow phones (390px) instead of overflowing past the menu.
       titleSpacing: AppSpacing.sm,
       leading: IconButton(
-        icon: Icon(Icons.arrow_back_rounded),
-        onPressed: () => context.pop(),
+        icon: const Icon(Icons.arrow_back_rounded),
+        onPressed: () => context.popOrGo(AppRoutePaths.homeWorkspaces),
       ),
       title: Row(
         children: [

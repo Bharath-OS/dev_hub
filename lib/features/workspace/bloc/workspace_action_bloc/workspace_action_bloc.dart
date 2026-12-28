@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/domain/usecases/workspace_usecases.dart';
 import 'package:equatable/equatable.dart';
@@ -25,13 +26,13 @@ class WorkspaceActionBloc
       try {
         final response = await _createWorkspaceUseCase.call(event.params);
         response.fold(
-          (error) => emit(WorkspaceActionFailure(error.message)),
+          (error) => emit(WorkspaceActionFailure(failureMessage(error))),
           (workspace) => emit(WorkspaceCreated(workspace, _currentWorkspaces)),
         );
       } on Failure catch (error) {
-        emit(WorkspaceActionFailure(error.message));
+        emit(WorkspaceActionFailure(failureMessage(error)));
       } catch (e) {
-        emit(WorkspaceActionFailure(e.toString()));
+        emit(WorkspaceActionFailure(failureMessage(e)));
       }
     });
     on<DeleteWorkspaceEvent>((event, emit) async {
@@ -39,15 +40,15 @@ class WorkspaceActionBloc
       try {
         final response = await _deleteWorkspaceUseCase.call(event.workspace);
         response.fold(
-          (failure) => emit(WorkspaceActionFailure(failure.message)),
+          (failure) => emit(WorkspaceActionFailure(failureMessage(failure))),
           (success) => success
               ? emit(WorkspaceDeletedState())
               : emit(WorkspaceActionFailure('Failed to delete the workspace')),
         );
       } on Failure catch (error) {
-        emit(WorkspaceActionFailure(error.message));
+        emit(WorkspaceActionFailure(failureMessage(error)));
       } catch (e) {
-        emit(WorkspaceActionFailure(e.toString()));
+        emit(WorkspaceActionFailure(failureMessage(e)));
       }
     });
     on<ModifyWorkspaceEvent>((event, emit) async {
@@ -55,11 +56,11 @@ class WorkspaceActionBloc
       try {
         final response = await _editWorkspaceUseCase.call(event.params);
         response.fold(
-          (failure) => emit(WorkspaceActionFailure(failure.message)),
+          (failure) => emit(WorkspaceActionFailure(failureMessage(failure))),
           (modifiedWorkspace) => emit(WorkspaceEditedState()),
         );
       } catch (e) {
-        emit(WorkspaceActionFailure(e.toString()));
+        emit(WorkspaceActionFailure(failureMessage(e)));
       }
     });
     on<LeaveFromTheWorkspaceEvent>((event, emit) async {
@@ -72,7 +73,7 @@ class WorkspaceActionBloc
       );
       final result = await _leaveWorkspaceUseCase.call(params);
       result.fold(
-        (failure) => emit(WorkspaceActionFailure(failure.message)),
+        (failure) => emit(WorkspaceActionFailure(failureMessage(failure))),
         (_) => emit(LeftFromTheWorkspaceState()),
       );
     });

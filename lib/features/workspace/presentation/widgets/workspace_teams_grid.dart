@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/teams_management/bloc/teams_bloc.dart';
@@ -105,9 +106,7 @@ class WorkspaceTeamCard extends StatelessWidget {
                 child: team.avatarUrl.isNotEmpty
                     ? null
                     : Text(
-                        team.name.length >= 2
-                            ? team.name.substring(0, 2).toUpperCase()
-                            : team.name.toUpperCase(),
+                        entityInitials(team.name, fallback: 'T'),
                         style: AppTextStyles.caption.copyWith(
                           color: AppColors.contrastingOn(teamColor, underlay: AppColors.cardOf(context)),
                           fontWeight: FontWeight.bold,

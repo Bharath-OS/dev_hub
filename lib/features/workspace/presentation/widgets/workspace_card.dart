@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/utils/entity_initials.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
@@ -20,6 +21,9 @@ class WorkspaceCard extends StatelessWidget {
   final String userRole;
   final String userId;
   final String gitHubUsername;
+  /// Called when the user confirms Leave from this list card, before the
+  /// leave event is dispatched (so the list page can own failure snacks).
+  final VoidCallback? onLeaveRequested;
 
   const WorkspaceCard({
     super.key,
@@ -31,16 +35,10 @@ class WorkspaceCard extends StatelessWidget {
     required this.userRole,
     required this.userId,
     required this.gitHubUsername,
+    this.onLeaveRequested,
   });
 
-  String _initials(String name) {
-    if (name.trim().isEmpty) return 'W';
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
-  }
+  String _initials(String name) => entityInitials(name);
 
   @override
   Widget build(BuildContext context) {
@@ -76,21 +74,10 @@ class WorkspaceCard extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.pillOf(context), width: 2),
                 ),
-                child: CircleAvatar(
-                  radius: 26,
-                  backgroundColor: AppColors.primaryFillOf(context),
-                  backgroundImage: hasAvatar
-                      ? NetworkImage(workspace.avatarUrl!)
-                      : null,
-                  child: hasAvatar
-                      ? null
-                      : Text(
-                          _initials(workspace.name),
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.onPrimaryFillOf(context),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                child: _WorkspaceAvatar(
+                  name: workspace.name,
+                  avatarUrl: hasAvatar ? workspace.avatarUrl : null,
+                  initials: _initials(workspace.name),
                 ),
               ),
               SizedBox(width: 12),
@@ -179,6 +166,7 @@ class WorkspaceCard extends StatelessWidget {
                             'Do you really want to leave from this workspace?',
                       );
                       if (context.mounted && result == true) {
+                        onLeaveRequested?.call();
                         context.read<WorkspaceActionBloc>().add(
                           LeaveFromTheWorkspaceEvent(
                             userId: userId,
@@ -271,6 +259,60 @@ class _MetaChip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _WorkspaceAvatar extends StatefulWidget {
+  final String name;
+  final String? avatarUrl;
+  final String initials;
+
+  const _WorkspaceAvatar({
+    required this.name,
+    required this.avatarUrl,
+    required this.initials,
+  });
+
+  @override
+  State<_WorkspaceAvatar> createState() => _WorkspaceAvatarState();
+}
+
+class _WorkspaceAvatarState extends State<_WorkspaceAvatar> {
+  bool _imageFailed = false;
+
+  @override
+  void didUpdateWidget(covariant _WorkspaceAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.avatarUrl != widget.avatarUrl) {
+      _imageFailed = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showImage =
+        widget.avatarUrl != null &&
+        widget.avatarUrl!.isNotEmpty &&
+        !_imageFailed;
+    return CircleAvatar(
+      radius: 26,
+      backgroundColor: AppColors.accentOf(context),
+      backgroundImage: showImage ? NetworkImage(widget.avatarUrl!) : null,
+      onBackgroundImageError: showImage
+          ? (_, _) {
+              if (mounted) setState(() => _imageFailed = true);
+            }
+          : null,
+      child: showImage
+          ? null
+          : Text(
+              widget.initials,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.onAccentOf(context),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
     );
   }
 }

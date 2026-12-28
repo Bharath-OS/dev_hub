@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/routing/app_navigation.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -47,39 +48,36 @@ class _AuthScreenState extends State<AuthScreen>
       backgroundColor: AppColors.pageOf(context),
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
-          String message = '';
-          Color color = AppColors.successOf(context);
           if (state is AuthSuccess) {
             context.read<AuthBloc>().add(AuthOrgVerification(state.user));
             return;
           } else if (state is AuthOrgAdminSuccess) {
-            message = 'Organization verified successfully!';
+            showAppSuccess(context, 'Organization verified successfully!');
             context.goHome();
           } else if (state is AuthOrgSuccess) {
-            message = 'Successfully retrieved all the organizations.';
+            showAppSuccess(
+              context,
+              'Successfully retrieved all the organizations.',
+            );
             context.goChooseOrg(state.user);
           } else if (state is AuthNoOrganization) {
-            message =
-                'Sorry, we couldn\'t find any organization in your account.';
-            color = AppColors.errorOf(context);
+            showAppError(
+              context,
+              null,
+              message:
+                  'Sorry, we couldn\'t find any organization in your account.',
+            );
             context.goNoOrganization(state.user);
           } else if (state is AuthOrgMember) {
-            message = 'Organization verified successfully!';
+            showAppSuccess(context, 'Organization verified successfully!');
             context.goHome();
           } else if (state is AuthOrgError) {
-            message = state.message;
-            color = AppColors.errorOf(context);
+            // Bloc already mapped via orgLoadFailureMessage — show as override.
+            showAppError(context, null, message: state.message);
           } else if (state is AuthFailure) {
-            message = state.message;
-            color = AppColors.errorOf(context);
+            // Bloc/repo already mapped via githubAuthFailureMessage / mapper.
+            showAppError(context, null, message: state.message);
           }
-          if (message.isEmpty) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(message),
-              backgroundColor: color,
-            ),
-          );
         },
         child: Stack(
           children: [

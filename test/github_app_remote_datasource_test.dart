@@ -6,24 +6,52 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('mapGitHubAppCallableError', () {
-    test('returns server message when present', () {
+    test('maps by code and ignores callable raw message', () {
       final error = FirebaseFunctionsException(
         code: 'failed-precondition',
-        message:
-            'Dev Hub GitHub App is not installed on this organization yet.',
+        message: 'internal dump: missing installation for org_xyz',
       );
       expect(
         mapGitHubAppCallableError(error),
-        'Dev Hub GitHub App is not installed on this organization yet.',
+        contains('not installed on this organization'),
       );
+      expect(mapGitHubAppCallableError(error), isNot(contains('org_xyz')));
     });
 
     test('permission denied without message is actionable for admins', () {
       final error = FirebaseFunctionsException(
         code: 'permission-denied',
-        message: '',
+        message: 'RAW_INTERNAL_ONLY_ADMINS',
       );
       expect(mapGitHubAppCallableError(error), contains('workspace admin'));
+      expect(mapGitHubAppCallableError(error), isNot(contains('RAW_INTERNAL')));
+    });
+
+    test('raw firebase dumps are replaced with generic friendly copy', () {
+      final error = FirebaseFunctionsException(
+        code: 'unknown',
+        message:
+            'FirebaseFunctionsException: [firebase_functions/internal] INTERNAL',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        'Could not complete that GitHub App action. Try again.',
+      );
+    });
+
+    test('unmapped INTERNAL code never returns raw server text', () {
+      final error = FirebaseFunctionsException(
+        code: 'internal',
+        message: 'Secret upstream stack trace for admins only',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        'Could not complete that GitHub App action. Try again.',
+      );
+      expect(
+        mapGitHubAppCallableError(error),
+        isNot(contains('Secret upstream')),
+      );
     });
   });
 

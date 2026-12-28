@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
+import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/domain/failures/start_team_call_failure.dart';
 import 'package:dev_hub/features/calls/data/mappers/start_team_call_response_mapper.dart';
@@ -61,9 +62,7 @@ class StartTeamCallDatasourceImpl implements StartTeamCallDatasource {
         calleeDisplayName: calleeDisplayName ?? 'Teammate',
       );
     } on FirebaseFunctionsException catch (e) {
-      return Left(
-        StartTeamCallRemoteFailure(e.message ?? 'Could not start the call.'),
-      );
+      return Left(StartTeamCallRemoteFailure(CallUserMessages.startFailure(e)));
     } catch (_) {
       return Left(StartTeamCallRemoteFailure());
     }

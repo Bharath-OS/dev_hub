@@ -11,8 +11,8 @@ import 'package:dev_hub/features/calls/domain/call_session_controller.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 import 'package:dev_hub/features/calls/domain/call_history_merge.dart';
+import 'package:dev_hub/features/calls/domain/combine_latest_lists.dart';
 import 'package:dev_hub/features/calls/presentation/services/call_permissions_service.dart';
-import 'package:async/async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final teamCallDatasourceProvider = Provider<TeamCallFirestoreDatasource>(
@@ -148,9 +148,10 @@ final userAggregatedCallHistoryProvider = StreamProvider.autoDispose
             ),
           )
           .toList();
-      return StreamZip(
+      return combineLatestLists<TeamCallEntity>(
         streams,
-      ).map((lists) => mergeCallHistories(lists, limit: key.limit));
+        merge: (lists) => mergeCallHistories(lists, limit: key.limit),
+      );
     });
 
 class TeamCallHistoryKey {
@@ -218,3 +219,31 @@ final incomingTeamCallsProvider = StreamProvider.autoDispose
             calleeUid: key.calleeUid,
           );
     });
+
+/// App-wide ringing calls for the signed-in user (collection group).
+final globalIncomingRingingCallsProvider = StreamProvider.autoDispose
+    .family<List<TeamCallEntity>, String>((ref, calleeUid) {
+      if (calleeUid.isEmpty) return Stream.value(const []);
+      return ref
+          .watch(teamCallRepositoryProvider)
+          .watchIncomingRingingForUser(calleeUid);
+    });
+
+/// Non-null while any call UI (outgoing / incoming / in-call) is open.
+class CallUiOccupationNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void occupy(String callId) => state = callId;
+
+  void clearIf(String callId) {
+    // Safe when scheduled from dispose after ProviderScope tears down.
+    if (!ref.mounted) return;
+    if (state == callId) state = null;
+  }
+}
+
+final callUiOccupationProvider =
+    NotifierProvider<CallUiOccupationNotifier, String?>(
+      CallUiOccupationNotifier.new,
+    );

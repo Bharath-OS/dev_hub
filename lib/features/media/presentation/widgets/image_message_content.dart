@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
+import 'package:dev_hub/features/chat/presentation/utils/chat_bubble_layout.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +17,7 @@ class ImageMessageContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = message.mediaUrl;
+    final size = math.min(_size, ChatBubbleLayout.maxContentWidth(context));
     final fill = AppColors.softSurfaceOf(context);
     final broken = Center(
       child: Icon(
@@ -33,8 +37,8 @@ class ImageMessageContent extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
-              width: _size,
-              height: _size,
+              width: size,
+              height: size,
               child: url == null
                   ? ColoredBox(color: fill, child: broken)
                   : Hero(

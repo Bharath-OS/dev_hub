@@ -147,4 +147,25 @@ void main() {
     expect(foregroundCount, 1);
     await gateway.dispose();
   });
+
+  test('foreground incoming_call dispatches to open ringing UI', () async {
+    final gateway = _FakeGateway();
+    final coordinator = PushNotificationCoordinator(gateway: gateway);
+    final dispatcher = _RecordingDispatcher();
+    coordinator.bindDispatcher(dispatcher);
+
+    await coordinator.start();
+    gateway.emitForeground(
+      _message({
+        'type': 'incoming_call',
+        'workspaceId': 'ws1',
+        'teamId': '3',
+        'callId': 'call-9',
+      }),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(dispatcher.intents.single, isA<IncomingCallNotificationIntent>());
+    await gateway.dispose();
+  });
 }

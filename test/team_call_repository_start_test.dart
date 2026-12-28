@@ -44,7 +44,8 @@ class _FakeStartDatasource implements StartTeamCallDatasource {
 
 class _FakeTeamCallFirestoreDatasource implements TeamCallFirestoreDatasource {
   @override
-  Future<String> createCall(TeamCallModel call) async => throw UnimplementedError();
+  Future<String> createCall(TeamCallModel call) async =>
+      throw UnimplementedError();
 
   @override
   Future<void> updateCall({
@@ -55,12 +56,19 @@ class _FakeTeamCallFirestoreDatasource implements TeamCallFirestoreDatasource {
   }) async {}
 
   @override
+  Future<bool> updateCallIfActive({
+    required String workspaceId,
+    required String teamId,
+    required String callId,
+    required Map<String, dynamic> fields,
+  }) async => true;
+
+  @override
   Stream<TeamCallModel?> watchCall({
     required String workspaceId,
     required String teamId,
     required String callId,
-  }) =>
-      const Stream.empty();
+  }) => const Stream.empty();
 
   @override
   Stream<List<TeamCallModel>> watchCallHistory({
@@ -68,15 +76,17 @@ class _FakeTeamCallFirestoreDatasource implements TeamCallFirestoreDatasource {
     required String teamId,
     required String participantUid,
     int limit = 30,
-  }) =>
-      const Stream.empty();
+  }) => const Stream.empty();
 
   @override
   Stream<List<TeamCallModel>> watchIncomingRinging({
     required String workspaceId,
     required String teamId,
     required String calleeUid,
-  }) =>
+  }) => const Stream.empty();
+
+  @override
+  Stream<List<TeamCallModel>> watchIncomingRingingForUser(String calleeUid) =>
       const Stream.empty();
 }
 

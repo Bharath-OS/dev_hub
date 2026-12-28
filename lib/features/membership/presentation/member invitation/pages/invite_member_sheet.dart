@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/search_user_tile.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/selected_user_tile.dart';
@@ -5,7 +7,6 @@ import 'package:dev_hub/features/profile/bloc/profile_bloc.dart';
 import 'package:dev_hub/features/profile/domain/entitiy/org_member_preview_entity.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
-import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/constants/app_colors.dart';
@@ -133,11 +134,7 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             final successMessage = widget.team != null
                 ? 'Added ${state.successCount} member(s) to ${widget.team!.name}.'
                 : 'Added ${state.successCount} member(s) to this workspace.';
-            CustomSnackBar.show(
-              context: context,
-              message: successMessage,
-              color: AppColors.successOf(context),
-            );
+            showAppSuccessOnHost(context, successMessage);
             Navigator.pop(context);
           } else {
             setState(() {
@@ -149,20 +146,26 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
             });
             final failedMessages = state.results
                 .where((r) => !r.success)
-                .map((r) => '${r.username}: ${r.message}')
+                .map(
+                  (r) =>
+                      '${r.username}: ${failureMessage(r.message, fallback: 'Could not add member')}',
+                )
                 .join('\n');
-            CustomSnackBar.show(
-              context: context,
+            showAppError(
+              context,
+              null,
               message:
-                  "${state.failureCount} member(s) could not be given access.\n$failedMessages",
-              color: AppColors.errorOf(context),
+                  '${state.failureCount} member(s) could not be given access.\n$failedMessages',
             );
           }
         } else if (state is InviteFailureState) {
-          CustomSnackBar.show(
-            context: context,
-            message: state.message,
-            color: AppColors.errorOf(context),
+          showAppError(
+            context,
+            null,
+            message: failureMessage(
+              state.message,
+              fallback: 'Could not invite members. Please try again.',
+            ),
           );
         }
       },
@@ -170,67 +173,67 @@ class _InviteMemberSheetState extends State<InviteMemberSheet> {
         builder: (context, state) {
           final isInviting = state is InvitingMembersState;
 
-          return SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(context),
-                const SizedBox(height: AppSpacing.lg),
+          // Parent [CustomBottomSheet] already scrolls and pads keyboard/safe
+          // area — avoid a nested ScrollView that clips the trailing checkbox.
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(context),
+              const SizedBox(height: AppSpacing.lg),
 
-                // Organization Member Filter Field
-                _buildSearchSection(),
-                SizedBox(height: AppSpacing.xs),
+              // Organization Member Filter Field
+              _buildSearchSection(),
+              const SizedBox(height: AppSpacing.xs),
 
-                // Always-visible Organization Members List
-                Container(
-                  width: double.infinity,
-                  constraints: BoxConstraints(maxHeight: 250),
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardOf(context),
-                    borderRadius: AppRadius.mdBorderRadius,
-                    border: Border.all(color: AppColors.borderOf(context)),
-                  ),
-                  child: _buildSearchResultsContent(),
+              // Always-visible Organization Members List
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxHeight: 250),
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                decoration: BoxDecoration(
+                  color: AppColors.cardOf(context),
+                  borderRadius: AppRadius.mdBorderRadius,
+                  border: Border.all(color: AppColors.borderOf(context)),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                child: _buildSearchResultsContent(),
+              ),
+              const SizedBox(height: AppSpacing.lg),
 
-                // Selected Users List
-                _buildSelectedUsersSection(),
-                const SizedBox(height: AppSpacing.lg),
+              // Selected Users List
+              _buildSelectedUsersSection(),
+              const SizedBox(height: AppSpacing.lg),
 
-                // Optional Personal Message Text Field
-                _buildMessageField(),
-                const SizedBox(height: AppSpacing.xl),
+              // Optional Personal Message Text Field
+              _buildMessageField(),
+              const SizedBox(height: AppSpacing.xl),
 
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _grantRepoAccess,
-                  onChanged: isInviting
-                      ? null
-                      : (value) =>
-                            setState(() => _grantRepoAccess = value ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(
-                    'Also grant GitHub repository access',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.headingOf(context),
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Leave this off to add the person in Dev Hub only.',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.mutedOf(context),
-                    ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _grantRepoAccess,
+                onChanged: isInviting
+                    ? null
+                    : (value) =>
+                          setState(() => _grantRepoAccess = value ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  'Also grant GitHub repository access',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.headingOf(context),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                subtitle: Text(
+                  'Leave this off to add the person in Dev Hub only.',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.mutedOf(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
 
-                // Send Invite Primary Button
-                _buildSendInviteButton(isInviting),
-              ],
-            ),
+              // Send Invite Primary Button
+              _buildSendInviteButton(isInviting),
+            ],
           );
         },
       ),

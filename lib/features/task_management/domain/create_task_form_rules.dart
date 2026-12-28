@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/utils/calendar_date.dart';
+
 /// Pure validation for create/edit task bottom sheet fields.
 class CreateTaskFormRules {
   CreateTaskFormRules._();
@@ -16,11 +18,8 @@ class CreateTaskFormRules {
     return null;
   }
 
-  /// True when [due] is strictly before the calendar day of [reference].
+  /// True when [due] is strictly before the local calendar day of [reference].
   static bool isDueDateBeforeToday(DateTime due, [DateTime? reference]) {
-    final ref = reference ?? DateTime.now();
-    final dueDay = DateTime(due.year, due.month, due.day);
-    final today = DateTime(ref.year, ref.month, ref.day);
-    return dueDay.isBefore(today);
+    return CalendarDate.isBeforeDay(due, reference ?? DateTime.now());
   }
 }

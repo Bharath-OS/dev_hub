@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_checkout_prepare.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_config.dart';
+import 'package:dev_hub/features/subscription/domain/payments_error_messages.dart';
 import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -107,4 +108,25 @@ void main() {
       expect(result.getLeft().toNullable(), kPaymentsUnavailableMessage);
     },
   );
+
+  test('maps internal CF errors to checkout start failed (hides raw)', () async {
+    when(
+      () => callable.createRazorpaySubscription(planId: 'plan_monthly'),
+    ).thenThrow(
+      FirebaseFunctionsException(
+        code: 'internal',
+        message: 'stack [secret-key]',
+        details: null,
+      ),
+    );
+
+    final result = await prepareRazorpayCheckout(
+      callable,
+      planId: 'plan_monthly',
+      customerContact: '+919876543210',
+    );
+
+    expect(result.getLeft().toNullable(), kCheckoutStartFailedMessage);
+    expect(result.getLeft().toNullable(), isNot(contains('secret')));
+  });
 }
