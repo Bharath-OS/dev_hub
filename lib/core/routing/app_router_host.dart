@@ -57,8 +57,6 @@ class _AppRouterHostState extends ConsumerState<AppRouterHost> {
         debugShowCheckedModeBanner: false,
         title: 'DevHub',
         theme: AppTheme.appTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.system,
         routerConfig: router,
         builder: (context, child) => AuthSessionBootstrap(
           child: NotificationHost(
