@@ -185,47 +185,62 @@ class TaskListTile extends StatelessWidget {
     final showPr = pr != null || task.hasGitHubIssue;
     final due = task.dueDate;
 
-    return Row(
-      children: [
-        Expanded(
-          child: Row(
-            children: [
-              Flexible(
-                child: _Assignees(assignees: task.assignees, ring: surface),
-              ),
-              if (showPr) ...[
-                Container(
-                  width: 1,
-                  height: 14,
-                  margin: const EdgeInsets.symmetric(horizontal: 10),
-                  color: AppColors.mutedOf(context).withValues(alpha: 0.4),
-                ),
-                if (pr != null)
-                  _PrPill(number: pr.number)
-                else
-                  _MetaItem(
-                    icon: Icons.link_off_rounded,
-                    label: 'No PR',
-                    color: AppColors.mutedOf(context),
-                    flexible: false,
-                  ),
-              ],
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Caps only matter on very narrow screens or with large text.
+        Widget capped(double fraction, Widget child) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: constraints.maxWidth * fraction,
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        _MetaItem(
-          icon: Icons.calendar_today_outlined,
-          label: due == null
-              ? 'No due date'
-              : DateFormat('MMM d, yyyy').format(due),
-          color: overdue
-              ? AppColors.taskOverdueOf(context)
-              : AppColors.mutedOf(context),
-          weight: overdue ? FontWeight.w700 : FontWeight.w500,
-          flexible: false,
-        ),
-      ],
+          child: child,
+        );
+
+        return Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: _Assignees(assignees: task.assignees, ring: surface),
+                  ),
+                  if (showPr) ...[
+                    Container(
+                      width: 1,
+                      height: 14,
+                      margin: const EdgeInsets.symmetric(horizontal: 10),
+                      color: AppColors.mutedOf(context).withValues(alpha: 0.4),
+                    ),
+                    capped(
+                      0.3,
+                      pr != null
+                          ? _PrPill(number: pr.number)
+                          : _MetaItem(
+                              icon: Icons.link_off_rounded,
+                              label: 'No PR',
+                              color: AppColors.mutedOf(context),
+                            ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            capped(
+              0.45,
+              _MetaItem(
+                icon: Icons.calendar_today_outlined,
+                label: due == null
+                    ? 'No due date'
+                    : DateFormat('MMM d, yyyy').format(due),
+                color: overdue
+                    ? AppColors.taskOverdueOf(context)
+                    : AppColors.mutedOf(context),
+                weight: overdue ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -428,34 +443,33 @@ class _MetaItem extends StatelessWidget {
   final String label;
   final Color color;
   final FontWeight weight;
-  final bool flexible;
 
   const _MetaItem({
     required this.icon,
     required this.label,
     required this.color,
     this.weight = FontWeight.w500,
-    this.flexible = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTextStyles.captionSmall.copyWith(
-        fontSize: 12,
-        fontWeight: weight,
-        color: color,
-      ),
-    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 15, color: color),
         const SizedBox(width: 5),
-        if (flexible) Flexible(child: text) else text,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.captionSmall.copyWith(
+              fontSize: 12,
+              fontWeight: weight,
+              color: color,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -463,7 +477,7 @@ class _MetaItem extends StatelessWidget {
 
 class _Assignees extends StatelessWidget {
   static const double _size = 24;
-  static const double _step = 18;
+  static const double _step = 20;
   static const int _maxVisible = 2;
 
   final List<MemberEntity> assignees;
@@ -519,23 +533,30 @@ class _Assignees extends StatelessWidget {
         label: 'Assigned to $names',
         excludeSemantics: true,
         child: assignees.length == 1
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  stack,
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      names,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.captionSmall.copyWith(
-                        fontSize: 12,
-                        color: AppColors.mutedOf(context),
+            ? LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 64) {
+                    return FittedBox(fit: BoxFit.scaleDown, child: stack);
+                  }
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      stack,
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          names,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.captionSmall.copyWith(
+                            fontSize: 12,
+                            color: AppColors.mutedOf(context),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               )
             : FittedBox(
                 fit: BoxFit.scaleDown,

@@ -188,6 +188,8 @@ void main() {
     expect(find.byType(TaskStatusFilterChips), findsOneWidget);
     expect(find.byType(TaskListTile), findsOneWidget);
 
+    await tester.ensureVisible(find.textContaining('Completed ·'));
+    await tester.pump();
     await tester.tap(find.textContaining('Completed ·'));
     await tester.pump();
     expect(find.byType(TaskListTile), findsNothing);

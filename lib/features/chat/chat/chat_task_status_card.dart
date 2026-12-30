@@ -45,7 +45,7 @@ class ChatTaskStatusCard extends StatelessWidget {
     final rows = <Widget>[
       ChatActivityDetailRow(
         icon: Icons.person_outline,
-        label: 'Updated by ${message.senderName}',
+        label: 'Updated by ${message.isOutgoing ? 'you' : message.senderName}',
         maxLines: 1,
       ),
       if (model.toStatus != null)
@@ -53,7 +53,7 @@ class ChatTaskStatusCard extends StatelessWidget {
           icon: Icons.swap_horiz_rounded,
           label: model.fromStatus == null
               ? 'Status: ${TaskStatusWorkflow.label(model.toStatus!)}'
-              : '${TaskStatusWorkflow.label(model.fromStatus!)} → '
+              : '${TaskStatusWorkflow.label(model.fromStatus!)} to '
                     '${TaskStatusWorkflow.label(model.toStatus!)}',
           color: AppColors.headingOf(context),
         ),
