@@ -153,6 +153,20 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
           m.githubUsername.toLowerCase() == user.githubUsername.toLowerCase(),
     );
     if (already) return;
+    // This backfill grants Team Lead, so only run it for people who already
+    // manage the team.
+    final githubId = '${user.githubId}';
+    final manages =
+        AccessControl.isWorkspaceAdmin(
+          workspace: widget.workspace,
+          githubId: githubId,
+        ) ||
+        AccessControl.isTeamLead(
+          team: _team,
+          githubId: githubId,
+          githubUsername: user.githubUsername,
+        );
+    if (!manages) return;
     _ensureSelfRequested = true;
     context.read<MembershipBloc>().add(
       EnsureSelfOnTeamEvent(

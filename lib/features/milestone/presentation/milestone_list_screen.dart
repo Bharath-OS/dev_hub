@@ -52,8 +52,9 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
     );
 
     final membersState = context.read<WatchMembersBloc>().state;
-    if (membersState is! MembersLoaded &&
-        membersState is! MembersLoadingState) {
+    if ((membersState is! MembersLoaded &&
+            membersState is! MembersLoadingState) ||
+        membersState.isForOtherWorkspace(widget.workspace.id)) {
       context.read<WatchMembersBloc>().add(
         WatchAllMembersEvent(widget.workspace.id),
       );

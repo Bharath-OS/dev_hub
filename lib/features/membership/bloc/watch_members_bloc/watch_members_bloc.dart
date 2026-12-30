@@ -9,12 +9,18 @@ part 'watch_members_state.dart';
 
 class WatchMembersBloc extends Bloc<WatchMembersEvent, WatchMembersState> {
   final GetWorkspaceMembersUseCase _getWorkspaceMembersUseCase;
+  int _generation = 0;
 
   WatchMembersBloc(this._getWorkspaceMembersUseCase)
     : super(WatchMembersInitial()) {
     on<WatchAllMembersEvent>((event, emit) async {
-      emit(MembersLoadingState());
-      final result = await _getWorkspaceMembersUseCase.call(event.workspaceId);
+      // Handlers run concurrently, so only the latest request may emit.
+      final generation = ++_generation;
+      bool stale() => generation != _generation;
+      final workspaceId = event.workspaceId;
+      emit(MembersLoadingState(workspaceId: workspaceId));
+      final result = await _getWorkspaceMembersUseCase.call(workspaceId);
+      if (stale()) return;
       await result.fold((failure) async {
         emit(
           WatchMembersFailure(
@@ -27,13 +33,17 @@ class WatchMembersBloc extends Bloc<WatchMembersEvent, WatchMembersState> {
       }, (stream) async {
         await emit.forEach<List<MemberEntity>>(
           stream,
-          onData: (members) => MembersLoaded(members),
-          onError: (error, _) => WatchMembersFailure(
-            failureMessage(
-              error,
-              fallback: 'Could not load members. Please try again.',
-            ),
-          ),
+          onData: (members) => stale()
+              ? state
+              : MembersLoaded(members, workspaceId: workspaceId),
+          onError: (error, _) => stale()
+              ? state
+              : WatchMembersFailure(
+                  failureMessage(
+                    error,
+                    fallback: 'Could not load members. Please try again.',
+                  ),
+                ),
         );
       });
     });

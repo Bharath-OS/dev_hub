@@ -9,13 +9,13 @@ import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/task_permissions.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_kanban_board.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
@@ -25,7 +25,6 @@ import 'package:dev_hub/features/task_management/presentation/widgets/tasks_feat
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_repo_connection_banner.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
@@ -61,20 +60,11 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   String get _owner => widget.team.resolvedOwner;
   String get _repo => widget.team.resolvedRepo;
 
-  WorkspaceEntity? _workspace() {
-    final state = context.read<WorkspaceBloc>().state;
-    if (state is! WorkspaceDisplayState) return null;
-    for (final ws in state.workspaces) {
-      if (ws.id == widget.team.workspaceId) return ws;
-    }
-    return null;
-  }
+  WorkspaceEntity? _workspace() =>
+      TaskPermissions.workspace(context, widget.team.workspaceId);
 
-  List<MemberEntity> _members() {
-    final state = context.read<WatchMembersBloc>().state;
-    if (state is MembersLoaded) return state.members;
-    return const [];
-  }
+  List<MemberEntity> _members() =>
+      TaskPermissions.members(context, widget.team.workspaceId);
 
   ({String githubId, String? actorUid}) _actor() {
     final auth = context.read<AuthBloc>().state;
@@ -98,6 +88,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   @override
   void initState() {
     super.initState();
+    TaskPermissions.ensureMembers(context, widget.team.workspaceId);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref
           .read(tasksProvider(_tasksKey).notifier)
@@ -127,6 +118,14 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   }
 
   void _openEditTaskSheet(TasksEntity task) {
+    if (!TaskPermissions.ensureCanEdit(
+      context,
+      team: widget.team,
+      task: task,
+      githubUsername: widget.githubUsername,
+    )) {
+      return;
+    }
     CustomBottomSheet.show(
       context: context,
       child: CreateTaskBottomSheet(team: widget.team, task: task),
@@ -142,6 +141,14 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   }
 
   Future<void> _transitionTask(TasksEntity task, TaskStatus target) async {
+    if (!TaskPermissions.ensureCanEdit(
+      context,
+      team: widget.team,
+      task: task,
+      githubUsername: widget.githubUsername,
+    )) {
+      return;
+    }
     final actor = _actor();
     final label = TaskStatusWorkflow.actionLabel(task.status, target);
     final success = await ref
@@ -226,6 +233,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    TaskPermissions.watch(context);
     final tasksState = ref.watch(tasksProvider(_tasksKey));
     final teamName = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
     // Status filters apply to the list view only.

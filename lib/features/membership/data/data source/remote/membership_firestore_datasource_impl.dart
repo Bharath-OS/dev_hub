@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/constants/repo_roles.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -591,10 +592,21 @@ class MembershipFirestoreDatasourceImpl
         );
         if (existing != null) {
           if (!existing.teamIds.contains(teamId)) {
+            var teamRole = existing.roleForTeam(teamId);
+            final lead = RepoRoles.teamLead.label;
+            // Don't carry a Team Lead role over from another team.
+            if (existing.teamRoles.isNotEmpty &&
+                !existing.teamRoles.containsKey(teamId) &&
+                teamRole.toLowerCase() == lead.toLowerCase()) {
+              final leads = (data['team lead ids'] as List?) ?? const [];
+              teamRole = leads.map((e) => e.toString()).contains(id)
+                  ? lead
+                  : RepoRoles.developer.label;
+            }
             await upsertWorkspaceMember(
               member: existing,
               teamId: teamId,
-              teamRole: existing.roleForTeam(teamId),
+              teamRole: teamRole,
             );
             upserted++;
           }

@@ -13,6 +13,7 @@ import 'package:dev_hub/features/github_app/presentation/providers/github_app_pr
 import 'package:dev_hub/features/task_management/domain/create_task_form_rules.dart';
 import 'package:dev_hub/features/task_management/domain/create_task_github_option.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/task_management/presentation/task_permissions.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_priority_styles.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
@@ -89,26 +90,25 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
       );
     }
 
-    final watchState = context.read<WatchMembersBloc>().state;
-    if (watchState is! MembersLoaded && watchState is! MembersLoadingState) {
-      context.read<WatchMembersBloc>().add(
-        WatchAllMembersEvent(widget.team.workspaceId),
+    TaskPermissions.ensureMembers(context, widget.team.workspaceId);
+    if (existing != null) {
+      _syncAssigneesFromMembers(
+        TaskPermissions.members(context, widget.team.workspaceId),
       );
-    } else if (watchState is MembersLoaded && existing != null) {
-      _syncAssigneesFromMembers(watchState.members);
     }
   }
 
   /// Prefer live workspace members when editing so avatar/uid stay current.
   void _syncAssigneesFromMembers(List<MemberEntity> members) {
     if (_selectedAssignees.isEmpty) return;
-    final usernames = _selectedAssignees
-        .map((a) => a.githubUsername.toLowerCase())
-        .toSet();
-    final matched = members
-        .where((m) => usernames.contains(m.githubUsername.toLowerCase()))
-        .toList();
-    if (matched.isEmpty) return;
+    final byLogin = {
+      for (final m in members) m.githubUsername.toLowerCase(): m,
+    };
+    // Assignees missing from the member list stay assigned.
+    final matched = [
+      for (final a in _selectedAssignees)
+        byLogin[a.githubUsername.toLowerCase()] ?? a,
+    ];
     setState(() {
       _selectedAssignees
         ..clear()
@@ -165,6 +165,15 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
   }
 
   Future<void> _onSubmit() async {
+    final editing = widget.task;
+    if (editing != null &&
+        !TaskPermissions.ensureCanEdit(
+          context,
+          team: widget.team,
+          task: editing,
+        )) {
+      return;
+    }
     final titleError = CreateTaskFormRules.titleValidationMessage(
       _titleController.text,
     );
@@ -310,7 +319,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
     return BlocListener<WatchMembersBloc, WatchMembersState>(
       listener: (context, state) {
         if (state is MembersLoaded && widget.isEditing) {
-          _syncAssigneesFromMembers(state.members);
+          _syncAssigneesFromMembers(
+            TaskPermissions.members(context, widget.team.workspaceId),
+          );
         }
       },
       child: Column(
@@ -545,9 +556,10 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               );
             }
 
-            final members = state is MembersLoaded
-                ? state.members
-                : <MemberEntity>[];
+            final members = TaskPermissions.members(
+              context,
+              widget.team.workspaceId,
+            );
 
             if (members.isEmpty) {
               return Text(
@@ -773,12 +785,16 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
 
   Future<void> _pickDueDate() async {
     final now = DateTime.now();
+    final initial = _selectedDueDate ?? now;
+    final last = DateTime(now.year + 5);
+    // The picker rejects an initial date outside its range, such as an
+    // overdue task's due date.
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDueDate ?? now,
+      initialDate: initial,
       currentDate: now,
-      firstDate: now,
-      lastDate: DateTime(now.year + 5),
+      firstDate: initial.isBefore(now) ? initial : now,
+      lastDate: initial.isAfter(last) ? initial : last,
     );
     if (picked == null) return;
     setState(() => _selectedDueDate = picked);

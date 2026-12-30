@@ -216,9 +216,19 @@ class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
           .where('assignees', arrayContains: username)
           .get();
 
-      return snapshot.docs
-          .map((doc) => IssueModel.fromFirestore(doc.data()))
-          .toList();
+      return snapshot.docs.map((doc) {
+        final data = {...doc.data()};
+        // Older docs may omit these ids; the path always has them.
+        final team = doc.reference.parent.parent;
+        final workspace = team?.parent.parent;
+        if (team != null && workspace != null && team.parent.id == 'Teams') {
+          data['workspaceId'] = workspace.id;
+          data['teamId'] = team.id;
+          final id = (data['issueId'] ?? data['issue_id'] ?? '').toString();
+          if (id.isEmpty) data['issueId'] = doc.id;
+        }
+        return IssueModel.fromFirestore(data);
+      }).toList();
     } catch (error) {
       throw Exception(error.toString());
     }

@@ -136,6 +136,22 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
           m.githubUsername.toLowerCase() == user.githubUsername.toLowerCase(),
     );
     if (already) return;
+    // This backfill grants Team Lead, so only run it for people who already
+    // manage the team.
+    final workspace = _resolveWorkspace();
+    final githubId = '${user.githubId}';
+    final manages =
+        (workspace != null &&
+            AccessControl.isWorkspaceAdmin(
+              workspace: workspace,
+              githubId: githubId,
+            )) ||
+        AccessControl.isTeamLead(
+          team: widget.team,
+          githubId: githubId,
+          githubUsername: user.githubUsername,
+        );
+    if (!manages) return;
     _ensureSelfRequested = true;
     context.read<MembershipBloc>().add(
       EnsureSelfOnTeamEvent(
