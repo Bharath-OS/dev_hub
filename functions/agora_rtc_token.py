@@ -18,7 +18,11 @@ def _build_rtc_token(
     expire_seconds: int = 3600,
 ) -> str:
     try:
-        from agora_token_builder import RtcTokenBuilder, Role_Publisher
+        # The package root exports only the builders, not the role constants.
+        from agora_token_builder.RtcTokenBuilder import (
+            Role_Publisher,
+            RtcTokenBuilder,
+        )
     except ImportError as exc:
         raise https_fn.HttpsError(
             "failed-precondition",
@@ -68,6 +72,6 @@ def issue_agora_rtc_token(req: https_fn.CallableRequest) -> dict:
     return {"token": token, "appId": app_id, "uid": uid}
 
 
-@https_fn.on_call(secrets=["AGORA_APP_CERTIFICATE"])
+@https_fn.on_call(secrets=["AGORA_APP_ID", "AGORA_APP_CERTIFICATE"])
 def agora_rtc_token(req: https_fn.CallableRequest) -> dict:
     return issue_agora_rtc_token(req)

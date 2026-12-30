@@ -142,4 +142,85 @@ void main() {
     expect(find.text('Workspace 2'), findsOneWidget);
     expect(find.byType(GridView), findsOneWidget);
   });
+  group('without a signed-in user', () {
+    final loaded = WorkspaceLoaded([
+      WorkspaceEntity(
+        id: 'ws-1',
+        name: 'Acme',
+        orgId: '1',
+        githubOrgLogin: 'acme',
+        repositoryName: 'acme/app',
+        adminId: '42',
+      ),
+    ]);
+    late StreamController<AuthState> authEvents;
+    late StreamController<WorkspaceState> workspaceEvents;
+
+    setUpAll(() => registerFallbackValue(AuthCheckSession()));
+
+    setUp(() {
+      authEvents = StreamController<AuthState>.broadcast();
+      workspaceEvents = StreamController<WorkspaceState>.broadcast();
+      when(() => auth.stream).thenAnswer((_) => authEvents.stream);
+      when(() => workspace.state).thenReturn(loaded);
+      when(() => workspace.stream).thenAnswer((_) => workspaceEvents.stream);
+    });
+
+    tearDown(() async {
+      await authEvents.close();
+      await workspaceEvents.close();
+    });
+
+    Future<void> emitAuth(WidgetTester tester, AuthState next) async {
+      when(() => auth.state).thenReturn(next);
+      authEvents.add(next);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('waits for session restore, then shows the list', (
+      tester,
+    ) async {
+      when(() => auth.state).thenReturn(AuthSessionChecking());
+      await pumpAtSize(tester, const Size(390, 800));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Loading workspaces…'), findsOneWidget);
+      expect(find.text('Acme'), findsNothing);
+
+      await emitAuth(tester, AuthSessionRestored(_adminUser()));
+      await tester.pumpAndSettle();
+      expect(find.text('Acme'), findsOneWidget);
+    });
+
+    testWidgets('offers a session retry when restore failed', (tester) async {
+      when(() => auth.state).thenReturn(AuthSessionNotFound());
+      await pumpAtSize(tester, const Size(390, 800));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Couldn’t load workspaces'), findsOneWidget);
+
+      await tester.tap(find.text('Try again'));
+      verify(() => auth.add(any(that: isA<AuthCheckSession>()))).called(1);
+    });
+
+    testWidgets('keeps the list through a re-check or failed sign-out', (
+      tester,
+    ) async {
+      when(() => auth.state).thenReturn(AuthSessionRestored(_adminUser()));
+      await pumpAtSize(tester, const Size(390, 800));
+
+      for (final next in [AuthSessionChecking(), AuthFailure('offline')]) {
+        await emitAuth(tester, next);
+        workspaceEvents.add(WorkspaceLoaded([...loaded.workspaces]));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Acme'), findsOneWidget);
+      }
+
+      await emitAuth(tester, AuthLogoutSuccess());
+      expect(tester.takeException(), isNull);
+      expect(find.text('Acme'), findsNothing);
+    });
+  });
 }

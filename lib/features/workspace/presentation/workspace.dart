@@ -47,7 +47,19 @@ class _WorkspacePageState extends State<WorkspacePage> {
     final state = context.read<AuthBloc>().state;
     return state is AuthInitial ||
         state is AuthLoading ||
-        state is AuthSessionChecking;
+        state is AuthSessionChecking ||
+        state is AuthOrgUpdating ||
+        state is AuthLogoutSuccess;
+  }
+
+  void _retry() {
+    if (user == null) {
+      if (!_sessionStillRestoring) {
+        context.read<AuthBloc>().add(AuthCheckSession());
+      }
+      return;
+    }
+    _watchWorkspaces();
   }
 
   void _watchWorkspaces({bool rebuild = true}) {
@@ -87,7 +99,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
   }
 
   Future<void> _refreshWorkspaces() async {
-    _watchWorkspaces();
+    _retry();
     await Future<void>.delayed(const Duration(milliseconds: 350));
   }
 
@@ -167,14 +179,25 @@ class _WorkspacePageState extends State<WorkspacePage> {
           child: BlocListener<AuthBloc, AuthState>(
             listener: (context, authState) {
               final sessionUser = userFromAuthState(authState);
-              user = sessionUser;
+              if (sessionUser == null) {
+                // A session re-check or a failed sign-out carries no user but
+                // leaves the current session in place.
+                if (authState is AuthLogoutSuccess ||
+                    authState is AuthSessionNotFound) {
+                  user = null;
+                }
+                setState(() {});
+                return;
+              }
+              setState(() => user = sessionUser);
               // Re-attempt watch whenever auth settles so a late githubId
               // restore does not leave the "profile id missing" flash.
               _watchWorkspaces();
             },
             child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
               builder: (context, state) {
-                final githubId = '${user?.githubId ?? ''}';
+                final sessionUser = user;
+                final githubId = '${sessionUser?.githubId ?? ''}';
                 final workspaces = state is WorkspaceDisplayState
                     ? state.workspaces.where((w) {
                         final matchesQuery =
@@ -241,6 +264,18 @@ class _WorkspacePageState extends State<WorkspacePage> {
                             onRetry: _watchWorkspaces,
                           ),
                         )
+                      else if (sessionUser == null)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: _sessionStillRestoring
+                              ? const _WorkspaceLoadingState()
+                              : _WorkspaceErrorState(
+                                  message:
+                                      'Your session could not be restored. '
+                                      'Check your connection and try again.',
+                                  onRetry: _retry,
+                                ),
+                        )
                       else if (state is WorkspaceLoadingState)
                         SliverFillRemaining(
                           hasScrollBody: false,
@@ -266,9 +301,9 @@ class _WorkspacePageState extends State<WorkspacePage> {
                               )
                             : _WorkspaceListSliver(
                                 workspaces: workspaces,
-                                userRole: user!.currentRole ?? 'member',
-                                userId: user!.githubId.toString(),
-                                gitHubUsername: user!.githubUsername,
+                                userRole: sessionUser.currentRole ?? 'member',
+                                userId: sessionUser.githubId.toString(),
+                                gitHubUsername: sessionUser.githubUsername,
                                 onLeaveRequested: () {
                                   _leaveInProgress = true;
                                 },

@@ -20,6 +20,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final UpdateOrganizationUseCase _updateOrganizationUseCase;
   final CheckLogInUsecase _checkLogin;
   final AuthLogoutUseCase _logout;
+  bool _checkingSession = false;
 
   AuthBloc(
     this._authUseCase,
@@ -79,22 +80,30 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     });
 
     on<AuthCheckSession>((event, emit) async {
-      emit(AuthSessionChecking());
-      final result = await _getCurrentUserUseCase.call(NoParams());
-      await result.fold((failure) async => emit(AuthSessionNotFound()), (
-        user,
-      ) async {
-        if (user == null) {
-          emit(AuthSessionNotFound());
-        } else {
-          final isLoggedIn = await _checkLogin.call(NoParams());
-          if (isLoggedIn) {
-            emit(AuthSessionRestored(user));
+      // Bloc runs handlers concurrently. A second restore could finish after
+      // the first opened home and drop the session from under it.
+      if (_checkingSession) return;
+      _checkingSession = true;
+      try {
+        emit(AuthSessionChecking());
+        final result = await _getCurrentUserUseCase.call(NoParams());
+        await result.fold((failure) async => emit(AuthSessionNotFound()), (
+          user,
+        ) async {
+          if (user == null) {
+            emit(AuthSessionNotFound());
           } else {
-            emit(AuthSuccess(user));
+            final isLoggedIn = await _checkLogin.call(NoParams());
+            if (isLoggedIn) {
+              emit(AuthSessionRestored(user));
+            } else {
+              emit(AuthSuccess(user));
+            }
           }
-        }
-      });
+        });
+      } finally {
+        _checkingSession = false;
+      }
     });
 
     on<AuthUpdateOrganization>((event, emit) async {
