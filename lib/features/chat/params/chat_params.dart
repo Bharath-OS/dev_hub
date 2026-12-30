@@ -79,9 +79,7 @@ class SendTaskStatusChangedMessageParams {
   final String taskTitle;
   final String text;
   final TaskStatusChatDetails? taskStatus;
-  final List<String> assigneeLogins;
   final int? prNumber;
-  final String? prTitle;
   final String? prUrl;
 
   const SendTaskStatusChangedMessageParams({
@@ -94,9 +92,7 @@ class SendTaskStatusChangedMessageParams {
     required this.taskTitle,
     this.senderAvatarUrl,
     this.taskStatus,
-    this.assigneeLogins = const [],
     this.prNumber,
-    this.prTitle,
     this.prUrl,
   });
 }

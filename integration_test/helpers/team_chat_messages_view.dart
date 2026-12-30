@@ -1,4 +1,4 @@
-import 'package:dev_hub/features/chat/chat/chat_pull_request_card.dart';
+import 'package:dev_hub/features/chat/chat/chat_task_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/presentation/mappers/message_ui_mapper.dart';
@@ -27,7 +27,7 @@ class TeamChatMessagesView extends StatelessWidget {
       itemBuilder: (context, index) {
         final message = uiMessages[index];
         if (message.type == ChatMessageType.pullRequest) {
-          return ChatPullRequestCard(message: message);
+          return ChatTaskCard(message: message);
         }
         return ChatTextMessageBubble(message: message);
       },

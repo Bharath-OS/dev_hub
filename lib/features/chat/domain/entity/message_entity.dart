@@ -23,6 +23,9 @@ class MessageEntity {
   final int? prNumber;
   final String? prTitle;
   final String? prUrl;
+
+  /// GitHub login of whoever opened, reviewed, merged or closed the PR.
+  final String? prActorLogin;
   final TaskStatusChatDetails? taskStatus;
 
   const MessageEntity({
@@ -48,6 +51,7 @@ class MessageEntity {
     this.prNumber,
     this.prTitle,
     this.prUrl,
+    this.prActorLogin,
     this.taskStatus,
   });
 

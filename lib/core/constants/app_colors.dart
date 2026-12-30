@@ -508,29 +508,6 @@ class AppColors {
   static Color chatBubbleShadow(BuildContext context) =>
       Theme.of(context).colorScheme.shadow.withValues(alpha: 0.06);
 
-  /// Subtle fill for pull-request activity cards (opened).
-  static const Color chatPrOpenedAccent = info;
-  static const Color chatPrOpenedHeader = infoContainer;
-  static const Color chatPrOpenedChip = infoContainer;
-  static const Color chatPrOpenedBorder = outlineVariant;
-
-  /// Merged pull-request card colors.
-  static const Color chatPrMergedHeader = primaryFixed;
-  static const Color chatPrMergedChip = primaryFixedDim;
-  static const Color chatPrMergedBorder = outlineVariant;
-
-  /// Closed / rejected pull-request card colors.
-  static const Color chatPrClosedAccent = warning;
-  static const Color chatPrClosedHeader = warningContainer;
-  static const Color chatPrClosedChip = warningContainer;
-  static const Color chatPrClosedBorder = onWarningContainer;
-
-  /// Approved pull-request card colors.
-  static const Color chatPrApprovedAccent = success;
-  static const Color chatPrApprovedHeader = successContainer;
-  static const Color chatPrApprovedChip = successContainer;
-  static const Color chatPrApprovedBorder = onSuccessContainer;
-
   /// Documented fg/bg token pairs that must meet WCAG AA in both themes.
   static List<AppColorContrastPair> contrastPairs(Brightness brightness) {
     if (brightness == Brightness.dark) {

@@ -363,6 +363,8 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       message.senderName,
       message.prTitle,
       message.prTask,
+      message.prActorLogin,
+      message.taskTitle,
       message.fileName,
     ].whereType<String>().join(' ').toLowerCase();
     return haystack.contains(_searchQuery);

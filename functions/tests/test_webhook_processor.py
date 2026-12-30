@@ -45,6 +45,55 @@ def test_processor_updates_task_on_pr_opened():
     assert len(chat.messages) == 1
     assert chat.messages[0]["type"] == "pullRequest"
     assert chat.messages[0]["prEvent"] == "prOpened"
+    assert chat.messages[0]["prActorLogin"] == "dev1"
+    assert chat.messages[0]["taskToStatus"] == "in_progress"
+
+
+def _deliver(event: str, payload: dict, state: str = "in_progress") -> dict:
+    store = InMemoryTaskStore()
+    store.seed_team("ws1", "team1", "acme/app")
+    store.seed_task("ws1", "team1", "42", {"state": state, "title": "Bug"})
+    chat = InMemoryChatStore()
+    processor = GitHubWebhookProcessor(
+        store=store, chat_store=chat, webhook_secret="secret"
+    )
+    body = json.dumps(payload).encode()
+    processor.handle_delivery(
+        event=event,
+        payload=payload,
+        raw_body=body,
+        signature_header=_sign(body, "secret"),
+    )
+    return chat.messages[0]
+
+
+def test_merged_pr_chat_names_the_merger():
+    payload = load_fixture("pr_opened.json")
+    payload["action"] = "closed"
+    payload["pull_request"].update(
+        state="closed", merged=True, merged_by={"login": "lead1"}
+    )
+    message = _deliver("pull_request", payload)
+    assert message["prActorLogin"] == "lead1"
+    assert message["taskToStatus"] == "completed"
+
+
+def test_closed_pr_chat_names_the_sender():
+    payload = load_fixture("pr_opened.json")
+    payload["action"] = "closed"
+    payload["sender"] = {"login": "lead1"}
+    message = _deliver("pull_request", payload)
+    assert message["prActorLogin"] == "lead1"
+    assert message["taskToStatus"] == "in_progress"
+
+
+def test_approved_pr_chat_names_the_reviewer():
+    payload = load_fixture("pr_opened.json")
+    payload["action"] = "submitted"
+    payload["review"] = {"state": "approved", "user": {"login": "rev1"}}
+    message = _deliver("pull_request_review", payload, state="started")
+    assert message["prActorLogin"] == "rev1"
+    assert message["taskToStatus"] == "started"
 
 
 def test_processor_rejects_bad_signature():

@@ -43,6 +43,7 @@ extension MessageEntityUiMapper on MessageEntity {
       prNumber: prNumber,
       prTitle: prTitle,
       prUrl: prUrl,
+      prActorLogin: prActorLogin,
       prTask: _prTaskLabel(),
       status: switch (status) {
         'sending' => ChatMessageStatus.sending,

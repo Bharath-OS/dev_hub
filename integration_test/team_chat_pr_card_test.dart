@@ -9,7 +9,7 @@ import 'helpers/test_fixtures.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('team chat message list renders a PR activity card', (
+  testWidgets('team chat message list renders PR activity as a task card', (
     tester,
   ) async {
     final messages = [
@@ -38,7 +38,8 @@ void main() {
         prTitle: 'feat: notifications',
         prNumber: 12,
         prUrl: 'https://example.com/pr/12',
-        taskTitle: 'Task #7 — Alerts',
+        taskId: '7',
+        taskTitle: 'Alerts',
       ),
     ];
 
@@ -51,8 +52,14 @@ void main() {
     );
 
     expect(find.text('Ship it!'), findsOneWidget);
-    expect(find.text('Pull request merged'), findsOneWidget);
-    expect(find.text('feat: notifications'), findsOneWidget);
-    expect(find.text('GitHub'), findsOneWidget);
+    expect(find.text('Task completed'), findsOneWidget);
+    expect(
+      find.text(
+        'The task Alerts was completed when the pull request was merged.',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('View PR #12'), findsOneWidget);
   });
 }

@@ -33,6 +33,7 @@ class ChatMessage {
   final String? prTitle;
   final String? prTask;
   final String? prUrl;
+  final String? prActorLogin;
 
   // Audio details
   final String? audioDuration;
@@ -45,7 +46,7 @@ class ChatMessage {
   final String? mimeType;
   final int? durationMs;
 
-  // Task-created card details
+  // Task card details
   final String? taskId;
   final String? taskTitle;
   final List<String> assigneeLogins;
@@ -65,6 +66,7 @@ class ChatMessage {
     this.prTitle,
     this.prTask,
     this.prUrl,
+    this.prActorLogin,
     this.audioDuration,
     this.waveform,
     this.mediaUrl,
@@ -92,6 +94,7 @@ class ChatMessage {
     String? prTitle,
     String? prTask,
     String? prUrl,
+    String? prActorLogin,
     String? audioDuration,
     List<double>? waveform,
     String? mediaUrl,
@@ -118,6 +121,7 @@ class ChatMessage {
       prTitle: prTitle ?? this.prTitle,
       prTask: prTask ?? this.prTask,
       prUrl: prUrl ?? this.prUrl,
+      prActorLogin: prActorLogin ?? this.prActorLogin,
       audioDuration: audioDuration ?? this.audioDuration,
       waveform: waveform ?? this.waveform,
       mediaUrl: mediaUrl ?? this.mediaUrl,

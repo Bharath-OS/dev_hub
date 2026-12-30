@@ -76,8 +76,6 @@ class IssueRepositoryImpl implements IssueRepository {
         ? params.actorDisplayName!.trim()
         : (params.actorLogin ?? 'Someone');
     final taskTitle = issue.title;
-    final task = issue.toEntity();
-    final milestone = (issue.milestone ?? '').trim();
     // Only GitHub-backed tasks can carry a linked pull request.
     final pr = issue.linkedToGitHub ? issue.linkedPr : null;
     final text = TaskStatusWorkflow.teamChatStatusMessage(
@@ -96,19 +94,11 @@ class IssueRepositoryImpl implements IssueRepository {
           text: text,
           taskId: params.issueId,
           taskTitle: taskTitle,
-          assigneeLogins: issue.assignees,
           taskStatus: TaskStatusChatDetails(
             fromStatus: TaskStatusWorkflow.firestoreStateFor(from),
             toStatus: TaskStatusWorkflow.firestoreStateFor(to),
-            priority: task.priority.name,
-            dueDate: task.dueDate,
-            milestone: milestone.isEmpty ? null : milestone,
-            githubIssueNumber: issue.linkedToGitHub
-                ? (issue.githubIssueNumber ?? int.tryParse(issue.issueId))
-                : null,
           ),
           prNumber: pr?.number,
-          prTitle: pr?.title,
           prUrl: pr?.htmlUrl,
         ),
       );
