@@ -8,10 +8,6 @@ from typing import Any
 from firebase_admin import firestore
 from firebase_functions import https_fn
 
-_TEAM_LEAD_LABEL = "team lead"
-_WORKSPACE_ADMIN_LABELS = frozenset({"workspace admin", "admin", "owner"})
-
-
 def _db() -> Any:
     return firestore.client()
 
@@ -70,42 +66,6 @@ def _caller_is_workspace_member(db: Any, workspace_id: str, github_id: int) -> b
     return any(str(x) == gid for x in member_uids)
 
 
-def _is_workspace_admin(db: Any, workspace_id: str, github_id: int) -> bool:
-    snap = db.collection("Workspaces").document(workspace_id).get()
-    if not snap.exists:
-        return False
-    data = snap.to_dict() or {}
-    gid = str(github_id)
-    if str(data.get("Admin Id") or data.get("adminId") or "").strip() == gid:
-        return True
-    admin_uids = data.get("adminUids") or []
-    return any(str(x) == gid for x in admin_uids)
-
-
-def _team_doc(db: Any, workspace_id: str, team_id: str) -> dict[str, Any] | None:
-    snap = (
-        db.collection("Workspaces")
-        .document(workspace_id)
-        .collection("Teams")
-        .document(team_id)
-        .get()
-    )
-    if not snap.exists:
-        return None
-    return snap.to_dict() or {}
-
-
-def _is_team_lead_on_team(team_data: dict[str, Any], github_id: int, username: str) -> bool:
-    gid = str(github_id)
-    leads = team_data.get("team lead ids") or team_data.get("teamLeadIds") or []
-    if any(str(x) == gid for x in leads):
-        return True
-    uname = username.strip().lower()
-    if uname:
-        return any(str(x).strip().lower() == uname for x in leads)
-    return False
-
-
 def _member_doc(
     db: Any, workspace_id: str, github_id: int
 ) -> dict[str, Any] | None:
@@ -120,30 +80,6 @@ def _member_doc(
     if not snap.exists:
         return None
     return snap.to_dict() or {}
-
-
-def _caller_can_initiate_call(
-    db: Any,
-    workspace_id: str,
-    team_id: str,
-    caller_github_id: int,
-    caller_profile: dict[str, Any],
-) -> bool:
-    if _is_workspace_admin(db, workspace_id, caller_github_id):
-        return True
-    team_data = _team_doc(db, workspace_id, team_id) or {}
-    username = (
-        (caller_profile.get("githubUsername") or caller_profile.get("github_username") or "")
-        .strip()
-    )
-    if _is_team_lead_on_team(team_data, caller_github_id, username):
-        return True
-    member = _member_doc(db, workspace_id, caller_github_id) or {}
-    team_roles = member.get("team_roles") or {}
-    role_raw = (team_roles.get(team_id) or member.get("role") or "").strip().lower()
-    if role_raw in _WORKSPACE_ADMIN_LABELS:
-        return True
-    return _TEAM_LEAD_LABEL in role_raw
 
 
 def _callee_on_team(
@@ -233,14 +169,7 @@ def issue_start_team_call(req: https_fn.CallableRequest) -> dict[str, Any]:
     if not _caller_is_workspace_member(db, workspace_id, caller_gid):
         return _error("not_a_member", "You are not a member of this workspace.")
 
-    if not _caller_can_initiate_call(
-        db, workspace_id, team_id, caller_gid, caller_profile
-    ):
-        return _error(
-            "not_authorized",
-            "Only workspace admins and team leads can start calls.",
-        )
-
+    # Any workspace member may start a call, whatever their role.
     if invite_mode == "entire_team":
         callee_gids = [
             gid

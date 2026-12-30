@@ -32,7 +32,7 @@ Outgoing and in-call screens created a second Agora engine. The ringing screen s
 
 Joining a channel needs a token from `agora_rtc_token`. That function requires `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` in the Cloud Functions environment.
 
-If the callee never signed into DevHub, `start_team_call` returns `no_invitees_on_app`. Only workspace admins and team leads can start calls.
+If the callee never signed into DevHub, `start_team_call` returns `no_invitees_on_app`. Every workspace member can start calls.
 
 ### Developer login: Firestore permission denied on Workspaces
 
