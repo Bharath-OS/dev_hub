@@ -163,7 +163,7 @@ void main() {
     expect(find.byType(ChatTextMessageBubble), findsNothing);
     expect(find.text('Task started'), findsOneWidget);
     expect(find.text('Update the README'), findsOneWidget);
-    expect(find.text('Created → Started'), findsOneWidget);
+    expect(find.text('Created to Started'), findsOneWidget);
     expect(find.text('Updated by alex'), findsOneWidget);
     expect(find.text('High priority'), findsOneWidget);
     expect(find.text('@sam'), findsOneWidget);
