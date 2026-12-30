@@ -87,13 +87,12 @@ class TeamCallFirestoreDatasourceImpl implements TeamCallFirestoreDatasource {
     return stream.handleError(_forwardListenError);
   }
 
+  /// Errors are logged once by [_combineRinging].
   Stream<List<TeamCallModel>> _mapQuery(Query<Map<String, dynamic>> query) {
-    return _withForwardedErrors(
-      query.snapshots().map(
-        (snap) => snap.docs
-            .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
-            .toList(),
-      ),
+    return query.snapshots().map(
+      (snap) => snap.docs
+          .map((d) => TeamCallModel.fromFirestore(d.id, d.data()))
+          .toList(),
     );
   }
 

@@ -120,7 +120,7 @@ PR #34 does not change that collection. It does change task documents: states ma
 1. Publish `firestore.rules`.
 2. Deploy `start_team_call` so new calls store avatar URLs.
 3. After PR #34 merges, deploy the GitHub webhook function.
-4. Confirm Cloud Functions have `AGORA_APP_ID` and secret `AGORA_APP_CERTIFICATE`.
+4. Confirm Cloud Functions have secrets `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE`.
 5. Confirm the GitHub App setup URL points at `github_app_setup_callback`.
 6. Connect the GitHub App from the workspace screen.
 7. Confirm invited developers exist in workspace `memberUids` as GitHub ID strings.

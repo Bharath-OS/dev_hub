@@ -13,6 +13,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  bool _navigated = false;
+
   @override
   void initState() {
     super.initState();
@@ -21,12 +23,22 @@ class _SplashScreenState extends State<SplashScreen> {
 
   void _checkAuthAndNavigate() async {
     await Future.delayed(const Duration(seconds: 3));
-    if (!mounted) return;
-    context.read<AuthBloc>().add(AuthCheckSession());
+    // Splash stays mounted during its exit transition.
+    if (!mounted || _navigated) return;
+    final bloc = context.read<AuthBloc>();
+    final state = bloc.state;
+    // AuthSessionBootstrap may already have started the restore.
+    if (state is AuthSessionChecking || state is AuthOrgVerifying) return;
+    bloc.add(AuthCheckSession());
   }
 
   void _onAuthState(BuildContext context, AuthState state) {
-    switch (splashAuthDestinationFor(state)) {
+    if (_navigated) return;
+    final destination = splashAuthDestinationFor(state);
+    if (destination != null && destination != SplashAuthDestination.verifyOrg) {
+      _navigated = true;
+    }
+    switch (destination) {
       case SplashAuthDestination.auth:
         context.goAuth();
       case SplashAuthDestination.home:

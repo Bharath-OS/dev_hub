@@ -69,3 +69,15 @@ def test_agora_rtc_token_derives_uid_from_auth(monkeypatch):
     assert result["uid"] == expected
     assert result["token"] == f"tok-{expected}"
     assert result["appId"] == "app"
+
+
+
+def test_agora_rtc_token_builds_a_real_token(monkeypatch):
+    app_id = "970CA35de60c44645bbae8a215061b33"
+    monkeypatch.setenv("AGORA_APP_ID", app_id)
+    monkeypatch.setenv("AGORA_APP_CERTIFICATE", "5CFd2fd1755d40ecb72977518be15d3b")
+
+    result = issue_agora_rtc_token(_Request({"channelName": "ch"}, auth=_Auth()))
+
+    assert result["token"].startswith(f"006{app_id}")
+    assert result["appId"] == app_id

@@ -47,6 +47,7 @@ class _FakeStart implements StartTeamCallDatasource {
 
 class _RingingDatasource implements TeamCallFirestoreDatasource {
   final Map<String, StreamController<List<TeamCallModel>>> byUid = {};
+  int listens = 0;
 
   StreamController<List<TeamCallModel>> controllerFor(String uid) =>
       byUid.putIfAbsent(
@@ -96,8 +97,10 @@ class _RingingDatasource implements TeamCallFirestoreDatasource {
   }) => const Stream.empty();
 
   @override
-  Stream<List<TeamCallModel>> watchIncomingRingingForUser(String calleeUid) =>
-      controllerFor(calleeUid).stream;
+  Stream<List<TeamCallModel>> watchIncomingRingingForUser(String calleeUid) {
+    listens++;
+    return controllerFor(calleeUid).stream;
+  }
 }
 
 UserEntity _user(String id) {
@@ -222,6 +225,72 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     await tester.pump(const Duration(milliseconds: 750));
     expect(find.text("Couldn't check for incoming calls"), findsNothing);
+  });
+
+  testWidgets('retries do not repeat the listen error snackbar', (
+    tester,
+  ) async {
+    const message = "Couldn't check for incoming calls";
+    auth.emitState(AuthSuccess(_user('user-retry')));
+    await pumpHost(tester);
+    final calls = datasource.controllerFor('user-retry');
+
+    Future<void> partialFailure() async {
+      // The working query emits first, then the other one is denied.
+      calls.add(const []);
+      await tester.pump();
+      calls.addError(Exception('[cloud_firestore/permission-denied]'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<void> waitOutSnackbar() async {
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.pump(const Duration(milliseconds: 750));
+    }
+
+    await partialFailure();
+    expect(find.text(message), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(datasource.listens, 2);
+    await partialFailure();
+
+    await waitOutSnackbar();
+    expect(find.text(message), findsNothing);
+
+    await tester.pump(const Duration(seconds: 30));
+    expect(datasource.listens, 2);
+
+    auth.emitState(AuthOrgVerifying(_user('user-retry')));
+    await tester.pump();
+    auth.emitState(AuthOrgAdminSuccess(_user('user-retry')));
+    await tester.pump();
+    await partialFailure();
+    expect(find.text(message), findsNothing);
+  });
+
+  testWidgets('Retry listens again and reports a repeated failure', (
+    tester,
+  ) async {
+    const message = "Couldn't check for incoming calls";
+    auth.emitState(AuthSuccess(_user('user-manual')));
+    await pumpHost(tester);
+    final calls = datasource.controllerFor('user-manual');
+
+    calls.addError(StateError('listen failed'));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(datasource.listens, 2);
+
+    calls.addError(StateError('listen failed'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(find.text(message), findsOneWidget);
   });
 
   testWidgets('opens incoming screen via RouterScope (above GoRouter)', (

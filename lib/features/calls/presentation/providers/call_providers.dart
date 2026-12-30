@@ -220,6 +220,22 @@ final incomingTeamCallsProvider = StreamProvider.autoDispose
           );
     });
 
+/// Retry policy for the app-wide incoming call listener.
+///
+/// A denied or unindexed query gets one delayed retry, which covers the short
+/// window after sign-in when Firestore can reject valid credentials. Further
+/// retries would only repeat the same rejection.
+Duration? incomingCallsRetry(int retryCount, Object error) {
+  final text = error.toString().toLowerCase();
+  final rejected =
+      text.contains('permission-denied') ||
+      text.contains('permission_denied') ||
+      text.contains('failed-precondition') ||
+      text.contains('failed_precondition');
+  if (rejected) return retryCount == 0 ? const Duration(seconds: 3) : null;
+  return ProviderContainer.defaultRetry(retryCount, error);
+}
+
 /// App-wide ringing calls for the signed-in user (collection group).
 final globalIncomingRingingCallsProvider = StreamProvider.autoDispose
     .family<List<TeamCallEntity>, String>((ref, calleeUid) {
@@ -227,7 +243,7 @@ final globalIncomingRingingCallsProvider = StreamProvider.autoDispose
       return ref
           .watch(teamCallRepositoryProvider)
           .watchIncomingRingingForUser(calleeUid);
-    });
+    }, retry: incomingCallsRetry);
 
 /// Non-null while any call UI (outgoing / incoming / in-call) is open.
 class CallUiOccupationNotifier extends Notifier<String?> {

@@ -38,3 +38,13 @@ Only **workspace admins** and **team leads** may start calls. This is enforced i
 
 1. `firebase deploy --only functions:start_team_call,functions:on_team_call_ringing,functions:agora_rtc_token`
 2. `firebase deploy --only firestore:rules,firestore:indexes`
+## Agora configuration
+
+`agora_rtc_token` reads both values from Secret Manager:
+
+```bash
+firebase functions:secrets:set AGORA_APP_ID
+firebase functions:secrets:set AGORA_APP_CERTIFICATE
+```
+
+Do not also put `AGORA_APP_ID` in `functions/.env`. Firebase rejects a deploy when the same name is both an env var and a secret.

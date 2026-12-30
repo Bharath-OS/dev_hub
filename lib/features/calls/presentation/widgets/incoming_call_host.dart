@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/routing/app_route_extras.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/routing/router_scope.dart';
@@ -34,8 +35,9 @@ class _IncomingCallHostState extends ConsumerState<IncomingCallHost> {
   bool _authBound = false;
 
   String? _uidFrom(AuthState state) {
-    if (state is AuthenticatedState) return state.user.id;
-    return null;
+    // Keep listening through an organization refresh so it does not reset
+    // the listener and repeat the error snackbar.
+    return userFromAuthState(state)?.id;
   }
 
   void _onAuthUidChanged(String? uid) {
@@ -131,14 +133,14 @@ class _IncomingCallHostState extends ConsumerState<IncomingCallHost> {
           if (stackTrace != null) {
             debugPrintStack(stackTrace: stackTrace);
           }
-          // First error only — Riverpod auto-retry must not spam snackbars.
-          if (prev?.hasError ?? false) return;
+          // Once per session, or again after the user taps Retry. Each
+          // automatic retry can emit data from the working query before the
+          // other one fails, so data must not re-arm the snackbar.
           _showListenError(uid);
           return;
         }
         final ringing = next.asData?.value;
         if (ringing == null) return;
-        _listenErrorShown = false;
         if (ringing.isEmpty) return;
         _present(ringing.first, uid);
       });
