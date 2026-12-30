@@ -1,6 +1,22 @@
 {
   "indexes": [
     {
+      "collectionGroup": "Workspaces",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "memberUids", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "Created At", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "Workspaces",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "adminUids", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "Created At", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "Calls",
       "queryScope": "COLLECTION",
       "fields": [

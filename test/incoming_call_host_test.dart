@@ -198,6 +198,32 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('incoming call listen error snackbar dismisses itself', (
+    tester,
+  ) async {
+    auth.emitState(AuthSuccess(_user('user-error')));
+    await pumpHost(tester);
+
+    // Exception (not Error) so Riverpod retries and the provider stays in
+    // loading-with-error — the state the host must still surface.
+    datasource.controllerFor('user-error').addError(
+      Exception('permission-denied'),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text("Couldn't check for incoming calls"), findsOneWidget);
+    final snack = tester.widget<SnackBar>(find.byType(SnackBar));
+    expect(snack.persist, isFalse);
+    expect(snack.duration, const Duration(seconds: 6));
+
+    // Duration starts after the entrance animation finishes.
+    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(find.text("Couldn't check for incoming calls"), findsNothing);
+  });
+
   testWidgets('opens incoming screen via RouterScope (above GoRouter)', (
     tester,
   ) async {

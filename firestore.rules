@@ -323,10 +323,7 @@ service cloud.firestore {
                 && (
                   request.auth.uid == resource.data.callerUid
                   || request.auth.uid == resource.data.calleeUid
-                  || (
-                    resource.data.inviteeUids is list
-                    && request.auth.uid in resource.data.inviteeUids
-                  )
+                  || request.auth.uid in resource.data.get('inviteeUids', [])
                 );
           }
 
@@ -378,14 +375,17 @@ service cloud.firestore {
     // workspaceId is present on the doc.
     // Tradeoff (kept intentionally): any authenticated matching participant
     // can list ringing docs across workspaces via the CG query.
+    // Do not add `inviteeUids is list` to the list rule. The incoming-call
+    // query is `inviteeUids array-contains uid`, and Firestore cannot prove
+    // that type check for every potential result, so the listen fails with
+    // permission-denied even when the caller is in inviteeUids.
     match /{path=**}/Calls/{callId} {
       allow get: if request.auth != null
           && (
             request.auth.uid == resource.data.callerUid
             || request.auth.uid == resource.data.calleeUid
             || (
-              resource.data.inviteeUids is list
-              && request.auth.uid in resource.data.inviteeUids
+              request.auth.uid in resource.data.get('inviteeUids', [])
             )
           )
           && (
@@ -399,8 +399,7 @@ service cloud.firestore {
             request.auth.uid == resource.data.callerUid
             || request.auth.uid == resource.data.calleeUid
             || (
-              resource.data.inviteeUids is list
-              && request.auth.uid in resource.data.inviteeUids
+              request.auth.uid in resource.data.get('inviteeUids', [])
             )
           );
 

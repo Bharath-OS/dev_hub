@@ -86,6 +86,10 @@ class _IncomingCallHostState extends ConsumerState<IncomingCallHost> {
     messenger?.showSnackBar(
       SnackBar(
         content: const Text(CallUserMessages.incomingListenFailed),
+        // SnackBars with an action stay until dismissed unless persist is false.
+        persist: false,
+        duration: const Duration(seconds: 6),
+        showCloseIcon: true,
         action: SnackBarAction(
           label: 'Retry',
           onPressed: () {
@@ -118,21 +122,25 @@ class _IncomingCallHostState extends ConsumerState<IncomingCallHost> {
     final uid = _activeUid;
     if (uid != null) {
       ref.listen(globalIncomingRingingCallsProvider(uid), (prev, next) {
-        next.when(
-          data: (ringing) {
-            _listenErrorShown = false;
-            if (ringing.isEmpty) return;
-            _present(ringing.first, uid);
-          },
-          error: (error, stackTrace) {
-            debugPrint('Incoming call listener error: $error');
+        // Riverpod retries a failed stream and keeps the value in a loading
+        // state that still carries the error. AsyncValue.when treats that as
+        // loading, so the snackbar has to key off hasError instead.
+        if (next.hasError) {
+          debugPrint('Incoming call listener error: ${next.error}');
+          final stackTrace = next.stackTrace;
+          if (stackTrace != null) {
             debugPrintStack(stackTrace: stackTrace);
-            // First error only — Riverpod auto-retry must not spam snackbars.
-            if (prev?.hasError ?? false) return;
-            _showListenError(uid);
-          },
-          loading: () {},
-        );
+          }
+          // First error only — Riverpod auto-retry must not spam snackbars.
+          if (prev?.hasError ?? false) return;
+          _showListenError(uid);
+          return;
+        }
+        final ringing = next.asData?.value;
+        if (ringing == null) return;
+        _listenErrorShown = false;
+        if (ringing.isEmpty) return;
+        _present(ringing.first, uid);
       });
     }
 
