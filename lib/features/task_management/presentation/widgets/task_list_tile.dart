@@ -1,12 +1,14 @@
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
+import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_priority_styles.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
+/// Task card shared by the workspace Tasks tab, My Tasks and team tasks.
 class TaskListTile extends StatelessWidget {
   final TasksEntity task;
   final VoidCallback onTap;
@@ -17,6 +19,10 @@ class TaskListTile extends StatelessWidget {
   final bool canDelete;
   final String? workspaceLabel;
   final String? teamLabel;
+
+  /// Shows the workflow status above the title. The Overdue badge is always
+  /// shown for overdue tasks.
+  final bool showStatus;
 
   const TaskListTile({
     super.key,
@@ -29,333 +35,589 @@ class TaskListTile extends StatelessWidget {
     this.canDelete = false,
     this.workspaceLabel,
     this.teamLabel,
+    this.showStatus = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final priorityStyle = TaskPriorityStyles.of(context, task.priority);
-    final statusLabel = _statusLabel(task.status);
-    final dateLabel = task.dueDate != null
-        ? 'Due ${DateFormat('MMM d').format(task.dueDate!)}'
-        : DateFormat('MMM d, yyyy').format(task.createdAt);
-    final assigneeLabel = task.assignees.isEmpty
-        ? 'Unassigned'
-        : task.assignees.length == 1
-        ? task.assignees.first.memberName
-        : '${task.assignees.first.memberName} +${task.assignees.length - 1}';
-
+    final overdue = task.isOverdue;
+    final surface = overdue
+        ? AppColors.taskOverdueSurfaceOf(context)
+        : AppColors.cardOf(context);
+    final border = overdue
+        ? AppColors.taskOverdueBorderOf(context)
+        : AppColors.taskCardBorderOf(context);
+    final bar = overdue
+        ? AppColors.taskOverdueBar
+        : TaskPriorityStyles.barColor(task.priority);
+    final description = task.description.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final contextLabel = [
+      workspaceLabel,
+      teamLabel,
+    ].whereType<String>().where((label) => label.trim().isNotEmpty).join(' · ');
     final showMenu = canEditOrComplete || canDelete;
-    final primaryTarget = TaskStatusWorkflow.primaryTransition(task.status);
-    final transitionTargets = canEditOrComplete
-        ? TaskStatusWorkflow.availableTransitions(task.status)
-        : const <TaskStatus>[];
+    final hasBadges = overdue || showStatus;
 
-    return Material(
-      color: AppColors.cardOf(context),
-      borderRadius: AppRadius.mdBorderRadius,
-      child: InkWell(
-        onTap: onTap,
+    final title = Text(
+      task.title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: AppTextStyles.bodyMedium.copyWith(
+        fontSize: 15,
+        height: 1.3,
+        fontWeight: FontWeight.w700,
+        color: AppColors.headingOf(context),
+      ),
+    );
+
+    final trailing = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _PriorityPill(priority: task.priority),
+        if (showMenu) _buildMenu(context),
+      ],
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: AppRadius.mdBorderRadius,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.mdBorderRadius,
-            border: Border.all(color: AppColors.borderOf(context)),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.taskCardShadow,
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: 4,
-                  decoration: BoxDecoration(
-                    color: priorityStyle.accent,
-                    borderRadius: const BorderRadius.horizontal(
-                      left: Radius.circular(AppRadius.md),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: Material(
+        color: surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.mdBorderRadius,
+          side: BorderSide(color: border),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 5,
+                child: ColoredBox(color: bar),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(18, 10, showMenu ? 6 : 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      crossAxisAlignment: hasBadges
+                          ? CrossAxisAlignment.center
+                          : CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                task.title,
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.headingOf(context),
+                        Expanded(
+                          child: hasBadges
+                              ? Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: [
+                                    if (overdue) const _OverdueBadge(),
+                                    if (showStatus)
+                                      _StatusBadge(status: task.status),
+                                  ],
+                                )
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: title,
                                 ),
-                              ),
-                            ),
-                            if (canEditOrComplete &&
-                                primaryTarget != null &&
-                                onTransition != null)
-                              IconButton(
-                                tooltip: TaskStatusWorkflow.actionLabel(
-                                  task.status,
-                                  primaryTarget,
-                                ),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                  minWidth: 36,
-                                  minHeight: 36,
-                                ),
-                                onPressed: () => onTransition!(primaryTarget),
-                                icon: Icon(
-                                  _transitionIcon(primaryTarget),
-                                  size: 22,
-                                  color:
-                                      TaskStatusWorkflow.isFinished(
-                                        primaryTarget,
-                                      )
-                                      ? AppColors.successOf(context)
-                                      : AppColors.accentOf(context),
-                                ),
-                              ),
-                            if (showMenu)
-                              PopupMenuButton<String>(
-                                padding: EdgeInsets.zero,
-                                icon: Icon(
-                                  Icons.more_vert,
-                                  size: 20,
-                                  color: AppColors.mutedOf(context),
-                                ),
-                                onSelected: (value) {
-                                  if (value == 'edit') {
-                                    onEdit?.call();
-                                  } else if (value.startsWith('status:')) {
-                                    final name = value.substring(
-                                      'status:'.length,
-                                    );
-                                    final target = TaskStatus.values.firstWhere(
-                                      (s) => s.name == name,
-                                    );
-                                    onTransition?.call(target);
-                                  } else if (value == 'delete') {
-                                    onDelete?.call();
-                                  }
-                                },
-                                itemBuilder: (context) => [
-                                  if (canEditOrComplete)
-                                    PopupMenuItem(
-                                      value: 'edit',
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.edit_outlined,
-                                            size: 18,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'Edit',
-                                            style: AppTextStyles.caption
-                                                .copyWith(
-                                                  color: AppColors.headingOf(
-                                                    context,
-                                                  ),
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  for (final target in transitionTargets)
-                                    if (target != primaryTarget)
-                                      PopupMenuItem(
-                                        value: 'status:${target.name}',
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              _transitionIcon(target),
-                                              size: 18,
-                                              color:
-                                                  TaskStatusWorkflow.isFinished(
-                                                    target,
-                                                  )
-                                                  ? AppColors.successOf(context)
-                                                  : AppColors.accentOf(context),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              TaskStatusWorkflow.actionLabel(
-                                                task.status,
-                                                target,
-                                              ),
-                                              style: AppTextStyles.caption
-                                                  .copyWith(
-                                                    color: AppColors.headingOf(
-                                                      context,
-                                                    ),
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                  if (canDelete)
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            Icons.delete_outline,
-                                            size: 18,
-                                            color: AppColors.errorOf(context),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Text(
-                                            'Delete',
-                                            style: AppTextStyles.caption
-                                                .copyWith(
-                                                  color: AppColors.errorOf(context),
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ),
-                          ],
                         ),
-                        if (task.description.isNotEmpty) ...[
-                          SizedBox(height: 4),
-                          Text(
-                            task.description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.mutedOf(context),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            _MetaChip(
-                              icon: Icons.flag_outlined,
-                              label: priorityStyle.label,
-                              foreground: priorityStyle.accent,
-                              background: priorityStyle.background,
-                            ),
-                            _MetaChip(
-                              icon: Icons.person_outline,
-                              label: assigneeLabel,
-                            ),
-                            _MetaChip(
-                              icon: Icons.circle,
-                              label: statusLabel,
-                              foreground: task.isOverdue
-                                  ? AppColors.errorOf(context)
-                                  : null,
-                            ),
-                            if (workspaceLabel != null &&
-                                workspaceLabel!.isNotEmpty)
-                              _MetaChip(
-                                icon: Icons.workspaces_outline,
-                                label: workspaceLabel!,
-                              ),
-                            if (teamLabel != null && teamLabel!.isNotEmpty)
-                              _MetaChip(
-                                icon: Icons.groups_outlined,
-                                label: teamLabel!,
-                              ),
-                            if (task.milestone != null &&
-                                task.milestone!.isNotEmpty)
-                              _MetaChip(
-                                icon: Icons.timeline_outlined,
-                                label: task.milestone!,
-                              ),
-                            _MetaChip(
-                              icon: Icons.calendar_today_outlined,
-                              label: dateLabel,
-                              foreground: task.isOverdue
-                                  ? AppColors.errorOf(context)
-                                  : null,
-                            ),
-                            if (task.hasPullRequest)
-                              _MetaChip(
-                                icon: Icons.merge_type_rounded,
-                                label: 'PR',
-                                foreground: AppColors.accentOf(context),
-                              ),
-                          ],
-                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        trailing,
                       ],
                     ),
-                  ),
+                    Padding(
+                      padding: EdgeInsets.only(right: showMenu ? 6 : 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (hasBadges) ...[const SizedBox(height: 6), title],
+                          if (description.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              description,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.caption.copyWith(
+                                fontWeight: FontWeight.w400,
+                                color: AppColors.mutedOf(context),
+                              ),
+                            ),
+                          ],
+                          if (contextLabel.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            _MetaItem(
+                              icon: Icons.groups_outlined,
+                              label: contextLabel,
+                              color: AppColors.mutedOf(context),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          _buildFooter(context, surface, overdue),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  IconData _transitionIcon(TaskStatus target) {
-    return switch (target) {
-      TaskStatus.started => Icons.play_arrow_rounded,
-      TaskStatus.inProgress => Icons.timelapse_rounded,
-      TaskStatus.completed => Icons.check_circle_outline,
-      TaskStatus.closed => Icons.check_circle_outline,
-      TaskStatus.created => Icons.inbox_outlined,
-    };
+  Widget _buildFooter(BuildContext context, Color surface, bool overdue) {
+    final pr = task.linkedPr;
+    final showPr = pr != null || task.hasGitHubIssue;
+    final due = task.dueDate;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: _Assignees(assignees: task.assignees, ring: surface),
+              ),
+              if (showPr) ...[
+                Container(
+                  width: 1,
+                  height: 14,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  color: AppColors.mutedOf(context).withValues(alpha: 0.4),
+                ),
+                if (pr != null)
+                  _PrPill(number: pr.number)
+                else
+                  _MetaItem(
+                    icon: Icons.link_off_rounded,
+                    label: 'No PR',
+                    color: AppColors.mutedOf(context),
+                    flexible: false,
+                  ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        _MetaItem(
+          icon: Icons.calendar_today_outlined,
+          label: due == null
+              ? 'No due date'
+              : DateFormat('MMM d, yyyy').format(due),
+          color: overdue
+              ? AppColors.taskOverdueOf(context)
+              : AppColors.mutedOf(context),
+          weight: overdue ? FontWeight.w700 : FontWeight.w500,
+          flexible: false,
+        ),
+      ],
+    );
   }
 
-  String _statusLabel(TaskStatus status) => TaskStatusWorkflow.label(status);
+  Widget _buildMenu(BuildContext context) {
+    final primary = TaskStatusWorkflow.primaryTransition(task.status);
+    final targets = canEditOrComplete && onTransition != null
+        ? [
+            ?primary,
+            ...TaskStatusWorkflow.availableTransitions(
+              task.status,
+            ).where((target) => target != primary),
+          ]
+        : const <TaskStatus>[];
+
+    PopupMenuItem<String> item(String value, String label, {Color? color}) {
+      return PopupMenuItem(
+        value: value,
+        child: Text(
+          label,
+          style: AppTextStyles.bodyCompactMedium.copyWith(
+            color: color ?? AppColors.headingOf(context),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: PopupMenuButton<String>(
+        tooltip: 'Task actions',
+        padding: EdgeInsets.zero,
+        icon: Icon(
+          Icons.more_vert,
+          size: 20,
+          color: AppColors.mutedOf(context),
+        ),
+        onSelected: (value) {
+          if (value == 'edit') {
+            onEdit?.call();
+          } else if (value.startsWith('status:')) {
+            onTransition?.call(
+              TaskStatus.values.byName(value.substring('status:'.length)),
+            );
+          } else if (value == 'delete') {
+            onDelete?.call();
+          }
+        },
+        itemBuilder: (context) => [
+          if (canEditOrComplete) item('edit', 'Edit'),
+          for (final target in targets)
+            item(
+              'status:${target.name}',
+              TaskStatusWorkflow.actionLabel(task.status, target),
+            ),
+          if (canDelete)
+            item('delete', 'Delete', color: AppColors.errorOf(context)),
+        ],
+      ),
+    );
+  }
 }
 
-class _MetaChip extends StatelessWidget {
-  final IconData icon;
+class _Pill extends StatelessWidget {
+  final IconData? icon;
   final String label;
-  final Color? foreground;
-  final Color? background;
+  final Color foreground;
+  final Color background;
+  final EdgeInsets padding;
 
-  const _MetaChip({
-    required this.icon,
+  const _Pill({
+    this.icon,
     required this.label,
-    this.foreground,
-    this.background,
+    required this.foreground,
+    required this.background,
+    this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
   });
 
   @override
   Widget build(BuildContext context) {
-    final fg = foreground ?? AppColors.headingOf(context);
-    final bg = background ?? AppColors.pageOf(context);
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: padding,
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: AppRadius.smBorderRadius,
+        color: background,
+        borderRadius: AppRadius.fullBorderRadius,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: foreground ?? AppColors.mutedOf(context)),
-          const SizedBox(width: 4),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 140),
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: foreground),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.caption.copyWith(
-                fontSize: 11,
+              style: AppTextStyles.captionSmall.copyWith(
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: fg,
+                color: foreground,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PriorityPill extends StatelessWidget {
+  final TaskPriority priority;
+
+  const _PriorityPill({required this.priority});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TaskPriorityStyles.of(context, priority);
+    return _Pill(
+      icon: Icons.outlined_flag,
+      label: style.label,
+      foreground: style.accent,
+      background: style.background,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    );
+  }
+}
+
+class _OverdueBadge extends StatelessWidget {
+  const _OverdueBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Pill(
+      icon: Icons.schedule_rounded,
+      label: 'Overdue',
+      foreground: AppColors.taskOverdueOf(context),
+      background: AppColors.taskOverdueContainerOf(context),
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  final TaskStatus status;
+
+  const _StatusBadge({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final (foreground, background) = switch (status) {
+      TaskStatus.created => (
+        AppColors.mutedOf(context),
+        AppColors.quickActionGrayOf(context),
+      ),
+      TaskStatus.started => (
+        AppColors.infoOf(context),
+        AppColors.infoContainerOf(context),
+      ),
+      TaskStatus.inProgress => (
+        AppColors.accentOf(context),
+        AppColors.primaryFixedOf(context),
+      ),
+      TaskStatus.completed || TaskStatus.closed => (
+        AppColors.successOf(context),
+        AppColors.successContainerOf(context),
+      ),
+    };
+    return _Pill(
+      label: TaskStatusWorkflow.label(status),
+      foreground: foreground,
+      background: background,
+    );
+  }
+}
+
+class _PrPill extends StatelessWidget {
+  final int number;
+
+  const _PrPill({required this.number});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Pull request $number',
+      excludeSemantics: true,
+      child: _Pill(
+        icon: Icons.call_merge_rounded,
+        label: '#$number',
+        foreground: AppColors.accentOf(context),
+        background: AppColors.pillOf(context),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      ),
+    );
+  }
+}
+
+class _MetaItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final FontWeight weight;
+  final bool flexible;
+
+  const _MetaItem({
+    required this.icon,
+    required this.label,
+    required this.color,
+    this.weight = FontWeight.w500,
+    this.flexible = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTextStyles.captionSmall.copyWith(
+        fontSize: 12,
+        fontWeight: weight,
+        color: color,
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 5),
+        if (flexible) Flexible(child: text) else text,
+      ],
+    );
+  }
+}
+
+class _Assignees extends StatelessWidget {
+  static const double _size = 24;
+  static const double _step = 18;
+  static const int _maxVisible = 2;
+
+  final List<MemberEntity> assignees;
+  final Color ring;
+
+  const _Assignees({required this.assignees, required this.ring});
+
+  @override
+  Widget build(BuildContext context) {
+    if (assignees.isEmpty) {
+      return _MetaItem(
+        icon: Icons.person_outline,
+        label: 'Unassigned',
+        color: AppColors.mutedOf(context),
+      );
+    }
+
+    final names = assignees.map(_nameOf).join(', ');
+    final visible = assignees.take(_maxVisible).toList();
+    final extra = assignees.length - visible.length;
+    final circles = <Widget>[
+      for (final member in visible) _Avatar(member: member, ring: ring),
+      if (extra > 0)
+        _Circle(
+          ring: ring,
+          color: AppColors.primaryFixedOf(context),
+          child: Text(
+            '+$extra',
+            style: AppTextStyles.captionSmall.copyWith(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: AppColors.accentOf(context),
+            ),
+          ),
+        ),
+    ];
+
+    final stack = SizedBox(
+      width: _size + _step * (circles.length - 1),
+      height: _size,
+      child: Stack(
+        children: [
+          for (var i = 0; i < circles.length; i++)
+            Positioned(left: _step * i, child: circles[i]),
+        ],
+      ),
+    );
+
+    return Tooltip(
+      message: names,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: 'Assigned to $names',
+        excludeSemantics: true,
+        child: assignees.length == 1
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  stack,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      names,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.captionSmall.copyWith(
+                        fontSize: 12,
+                        color: AppColors.mutedOf(context),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: stack,
+              ),
+      ),
+    );
+  }
+}
+
+String _nameOf(MemberEntity member) => member.memberName.trim().isNotEmpty
+    ? member.memberName.trim()
+    : member.githubUsername.trim();
+
+class _Avatar extends StatelessWidget {
+  static final _githubLogin = RegExp(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$');
+
+  final MemberEntity member;
+  final Color ring;
+
+  const _Avatar({required this.member, required this.ring});
+
+  /// Tasks store only GitHub logins, so fall back to the public avatar.
+  String? get _url {
+    final stored = member.memberAvatarUrl.trim();
+    if (stored.isNotEmpty) return stored;
+    final login = member.githubUsername.trim();
+    if (!_githubLogin.hasMatch(login)) return null;
+    return 'https://github.com/$login.png?size=64';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _nameOf(member);
+    final fill = AppColors.teamAvatarFill(name, opacity: 1);
+    final initial = Text(
+      name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+      style: AppTextStyles.captionSmall.copyWith(
+        fontWeight: FontWeight.w700,
+        color: AppColors.contrastingOn(fill),
+      ),
+    );
+    final url = _url;
+    return _Circle(
+      ring: ring,
+      color: fill,
+      child: url == null
+          ? initial
+          : Image.network(
+              url,
+              width: _Assignees._size,
+              height: _Assignees._size,
+              fit: BoxFit.cover,
+              cacheWidth: 64,
+              frameBuilder: (_, child, frame, sync) =>
+                  sync || frame != null ? child : Center(child: initial),
+              errorBuilder: (_, _, _) => Center(child: initial),
+            ),
+    );
+  }
+}
+
+class _Circle extends StatelessWidget {
+  final Color ring;
+  final Color color;
+  final Widget child;
+
+  const _Circle({required this.ring, required this.color, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: _Assignees._size,
+      height: _Assignees._size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: ring),
+      padding: const EdgeInsets.all(1.5),
+      child: ClipOval(
+        child: ColoredBox(
+          color: color,
+          child: Center(child: child),
+        ),
       ),
     );
   }

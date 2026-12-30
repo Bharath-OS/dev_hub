@@ -44,29 +44,35 @@ class TaskPriorityStyles {
       ),
       TaskPriority.high => TaskPriorityStyle(
         label: 'High',
-        accent: dark
-            ? AppColors.darkWarning
-            : AppColors.onWarningContainer,
+        accent: dark ? AppColors.darkWarning : AppColors.taskHigh,
         background: dark
             ? AppColors.darkWarningContainer
-            : AppColors.warningContainer,
+            : AppColors.taskHighContainer,
       ),
       TaskPriority.medium => TaskPriorityStyle(
         label: 'Medium',
-        accent: dark ? AppColors.darkInfo : AppColors.onInfoContainer,
+        accent: dark ? AppColors.darkPrimary : AppColors.taskMedium,
         background: dark
-            ? AppColors.darkInfoContainer
-            : AppColors.infoContainer,
+            ? AppColors.darkPillBackground
+            : AppColors.taskMediumContainer,
       ),
       TaskPriority.low => TaskPriorityStyle(
         label: 'Low',
-        accent: dark
-            ? AppColors.darkOnSurfaceVariant
-            : AppColors.mutedTextColor,
+        accent: dark ? AppColors.darkSuccess : AppColors.taskLow,
         background: dark
-            ? AppColors.darkNeutralContainer
-            : AppColors.quickActionGray,
+            ? AppColors.darkSuccessContainer
+            : AppColors.taskLowContainer,
       ),
+    };
+  }
+
+  /// Brighter color for the decorative bar on the left of a task card.
+  static Color barColor(TaskPriority priority) {
+    return switch (priority) {
+      TaskPriority.critical => AppColors.error,
+      TaskPriority.high => AppColors.taskHighBar,
+      TaskPriority.medium => AppColors.taskMediumBar,
+      TaskPriority.low => AppColors.taskLowBar,
     };
   }
 

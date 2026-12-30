@@ -19,8 +19,8 @@ void main() {
       expect(critical.background, AppColors.errorContainer);
 
       final low = TaskPriorityStyles.resolve(TaskPriority.low);
-      expect(low.accent, AppColors.onSurfaceVariant);
-      expect(low.background, AppColors.quickActionGray);
+      expect(low.accent, AppColors.taskLow);
+      expect(low.background, AppColors.taskLowContainer);
     });
 
     test('dark resolve uses dark chip containers', () {
@@ -35,8 +35,8 @@ void main() {
         TaskPriority.low,
         Brightness.dark,
       );
-      expect(low.accent, AppColors.darkOnSurfaceVariant);
-      expect(low.background, AppColors.darkNeutralContainer);
+      expect(low.accent, AppColors.darkSuccess);
+      expect(low.background, AppColors.darkSuccessContainer);
     });
   });
 }

@@ -9,6 +9,7 @@ extension MessageEntityUiMapper on MessageEntity {
     final mediaKind = MediaKind.fromWireName(type);
     final chatType = switch (type) {
       'taskCreated' => ChatMessageType.taskCreated,
+      'taskStatusChanged' => ChatMessageType.taskStatusChanged,
       'pullRequest' => ChatMessageType.pullRequest,
       _ => switch (mediaKind) {
           MediaKind.image => ChatMessageType.image,
@@ -37,6 +38,7 @@ extension MessageEntityUiMapper on MessageEntity {
       taskId: taskId,
       taskTitle: taskTitle,
       assigneeLogins: assigneeLogins,
+      taskStatus: taskStatus,
       prEvent: prEvent,
       prNumber: prNumber,
       prTitle: prTitle,

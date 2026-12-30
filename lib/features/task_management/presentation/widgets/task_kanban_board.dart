@@ -3,117 +3,52 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/kanban_board.dart';
-import 'package:dev_hub/features/task_management/domain/kanban_focus.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
-import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Horizontal Kanban board. Filter chips scroll/highlight — they never hide tasks.
-class TaskKanbanBoard extends StatefulWidget {
+/// Horizontal Kanban board with one column per workflow status.
+class TaskKanbanBoard extends StatelessWidget {
   /// Bottom inset so the Create Task FAB does not cover the last card.
   static const double columnListBottomPadding =
       AppHeights.fabHeight + AppSpacing.md;
 
   final List<TasksEntity> tasks;
-  final TaskListFilter focusFilter;
   final bool Function(TasksEntity task) canMove;
   final ValueChanged<TasksEntity> onOpen;
   final void Function(TasksEntity task, TaskStatus target) onMove;
   final ValueChanged<String>? onRejected;
-  final VoidCallback? onOverdueEmpty;
 
   const TaskKanbanBoard({
     super.key,
     required this.tasks,
-    this.focusFilter = TaskListFilter.all,
     required this.canMove,
     required this.onOpen,
     required this.onMove,
     this.onRejected,
-    this.onOverdueEmpty,
   });
 
-  @override
-  State<TaskKanbanBoard> createState() => _TaskKanbanBoardState();
-}
-
-class _TaskKanbanBoardState extends State<TaskKanbanBoard> {
-  final ScrollController _scrollController = ScrollController();
-  final Map<TaskStatus, GlobalKey> _columnKeys = {
-    for (final status in KanbanBoard.columns) status: GlobalKey(),
-  };
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _applyFocus());
-  }
-
-  @override
-  void didUpdateWidget(covariant TaskKanbanBoard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.focusFilter != widget.focusFilter ||
-        oldWidget.tasks != widget.tasks) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _applyFocus());
-    }
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _applyFocus() {
-    if (!mounted) return;
-    final target = KanbanFocus.scrollTarget(
-      filter: widget.focusFilter,
-      tasks: widget.tasks,
-    );
-    if (target == null) {
-      if (widget.focusFilter == TaskListFilter.overdue) {
-        widget.onOverdueEmpty?.call();
-      }
-      return;
-    }
-    final ctx = _columnKeys[target]?.currentContext;
-    if (ctx == null) return;
-    Scrollable.ensureVisible(
-      ctx,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-      alignment: 0.0,
-    );
-  }
-
   void _handleMove(TasksEntity task, TaskStatus target) {
-    if (!widget.canMove(task)) {
-      widget.onRejected?.call('You cannot move this task.');
+    if (!canMove(task)) {
+      onRejected?.call('You cannot move this task.');
       return;
     }
     final result = KanbanBoard.evaluateMove(task: task, target: target);
     if (result.ignored) return;
     if (!result.isAllowed) {
-      widget.onRejected?.call(result.message);
+      onRejected?.call(result.message);
       return;
     }
-    widget.onMove(task, target);
+    onMove(task, target);
   }
 
   @override
   Widget build(BuildContext context) {
-    final grouped = KanbanBoard.group(widget.tasks);
-    final highlightedColumns = KanbanFocus.highlightedColumns(
-      widget.focusFilter,
-    );
+    final grouped = KanbanBoard.group(tasks);
 
-    // Row (not ListView.builder) so every column stays mounted — required for
-    // GlobalKey scroll targets and chip highlight on narrow viewports.
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
           key: const Key('kanban-board-scroll'),
-          controller: _scrollController,
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
@@ -129,15 +64,11 @@ class _TaskKanbanBoardState extends State<TaskKanbanBoard> {
                 for (var i = 0; i < KanbanBoard.columns.length; i++) ...[
                   if (i > 0) const SizedBox(width: AppSpacing.sm),
                   _KanbanColumn(
-                    key: _columnKeys[KanbanBoard.columns[i]],
+                    key: ValueKey(KanbanBoard.columns[i]),
                     status: KanbanBoard.columns[i],
                     tasks: grouped[KanbanBoard.columns[i]] ?? const [],
-                    highlighted: highlightedColumns.contains(
-                      KanbanBoard.columns[i],
-                    ),
-                    focusFilter: widget.focusFilter,
-                    canMove: widget.canMove,
-                    onOpen: widget.onOpen,
+                    canMove: canMove,
+                    onOpen: onOpen,
                     onMove: _handleMove,
                   ),
                 ],
@@ -153,8 +84,6 @@ class _TaskKanbanBoardState extends State<TaskKanbanBoard> {
 class _KanbanColumn extends StatelessWidget {
   final TaskStatus status;
   final List<TasksEntity> tasks;
-  final bool highlighted;
-  final TaskListFilter focusFilter;
   final bool Function(TasksEntity task) canMove;
   final ValueChanged<TasksEntity> onOpen;
   final void Function(TasksEntity task, TaskStatus target) onMove;
@@ -163,8 +92,6 @@ class _KanbanColumn extends StatelessWidget {
     super.key,
     required this.status,
     required this.tasks,
-    required this.highlighted,
-    required this.focusFilter,
     required this.canMove,
     required this.onOpen,
     required this.onMove,
@@ -172,13 +99,6 @@ class _KanbanColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = highlighted
-        ? AppColors.accentOf(context)
-        : AppColors.borderOf(context);
-    final fillColor = highlighted
-        ? AppColors.pillOf(context)
-        : AppColors.cardOf(context);
-
     return DragTarget<TasksEntity>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (details) => onMove(details.data, status),
@@ -188,11 +108,11 @@ class _KanbanColumn extends StatelessWidget {
           key: Key('kanban-column-${status.name}'),
           width: 240,
           decoration: BoxDecoration(
-            color: hovering ? AppColors.pillOf(context) : fillColor,
+            color: hovering ? AppColors.pillOf(context) : AppColors.cardOf(context),
             borderRadius: AppRadius.mdBorderRadius,
             border: Border.all(
-              color: hovering ? AppColors.accentOf(context) : borderColor,
-              width: highlighted || hovering ? 2 : 1,
+              color: hovering ? AppColors.accentOf(context) : AppColors.borderOf(context),
+              width: hovering ? 2 : 1,
             ),
           ),
           child: Column(
@@ -252,10 +172,6 @@ class _KanbanColumn extends StatelessWidget {
                           final task = tasks[index];
                           return _KanbanCard(
                             task: task,
-                            highlighted: KanbanFocus.isCardHighlighted(
-                              task,
-                              focusFilter,
-                            ),
                             canMove: canMove(task),
                             onOpen: () => onOpen(task),
                             onMove: (target) => onMove(task, target),
@@ -273,14 +189,12 @@ class _KanbanColumn extends StatelessWidget {
 
 class _KanbanCard extends StatelessWidget {
   final TasksEntity task;
-  final bool highlighted;
   final bool canMove;
   final VoidCallback onOpen;
   final ValueChanged<TaskStatus> onMove;
 
   const _KanbanCard({
     required this.task,
-    required this.highlighted,
     required this.canMove,
     required this.onOpen,
     required this.onMove,
@@ -290,9 +204,7 @@ class _KanbanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = Material(
       key: Key('kanban-card-${task.id}'),
-      color: highlighted
-          ? AppColors.warningContainerOf(context)
-          : AppColors.pageOf(context),
+      color: AppColors.pageOf(context),
       borderRadius: AppRadius.smBorderRadius,
       child: InkWell(
         onTap: onOpen,
@@ -301,8 +213,7 @@ class _KanbanCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: AppRadius.smBorderRadius,
             border: Border.all(
-              color: highlighted ? AppColors.warningOf(context) : AppColors.borderOf(context),
-              width: highlighted ? 2 : 1,
+              color: AppColors.borderOf(context),
             ),
           ),
           child: Padding(

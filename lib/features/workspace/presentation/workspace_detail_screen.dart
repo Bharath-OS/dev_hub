@@ -383,6 +383,7 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                                   WorkspaceHubTasksTab(
                                     workspace: workspace,
                                     teams: teams,
+                                    userId: widget.userId,
                                     githubUsername: widget.gitHubUsername,
                                   ),
                                   WorkspaceHubActivityTab(

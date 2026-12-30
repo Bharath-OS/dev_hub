@@ -1,5 +1,6 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/api_response_validator.dart';
+import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
 import 'package:dev_hub/features/chat/domain/repository/chat_repository.dart';
 import 'package:dev_hub/features/chat/params/chat_params.dart';
 import 'package:dev_hub/features/milestone/domain/repository/milestone_repository.dart';
@@ -65,7 +66,7 @@ class IssueRepositoryImpl implements IssueRepository {
     required UpdateIssueParams params,
     required TaskStatus from,
     required TaskStatus to,
-    required String taskTitle,
+    required IssueModel issue,
   }) async {
     final chat = chatRepository;
     if (chat == null) return;
@@ -74,6 +75,11 @@ class IssueRepositoryImpl implements IssueRepository {
     final actorName = (params.actorDisplayName?.trim().isNotEmpty ?? false)
         ? params.actorDisplayName!.trim()
         : (params.actorLogin ?? 'Someone');
+    final taskTitle = issue.title;
+    final task = issue.toEntity();
+    final milestone = (issue.milestone ?? '').trim();
+    // Only GitHub-backed tasks can carry a linked pull request.
+    final pr = issue.linkedToGitHub ? issue.linkedPr : null;
     final text = TaskStatusWorkflow.teamChatStatusMessage(
       actorName: actorName,
       taskTitle: taskTitle,
@@ -90,6 +96,20 @@ class IssueRepositoryImpl implements IssueRepository {
           text: text,
           taskId: params.issueId,
           taskTitle: taskTitle,
+          assigneeLogins: issue.assignees,
+          taskStatus: TaskStatusChatDetails(
+            fromStatus: TaskStatusWorkflow.firestoreStateFor(from),
+            toStatus: TaskStatusWorkflow.firestoreStateFor(to),
+            priority: task.priority.name,
+            dueDate: task.dueDate,
+            milestone: milestone.isEmpty ? null : milestone,
+            githubIssueNumber: issue.linkedToGitHub
+                ? (issue.githubIssueNumber ?? int.tryParse(issue.issueId))
+                : null,
+          ),
+          prNumber: pr?.number,
+          prTitle: pr?.title,
+          prUrl: pr?.htmlUrl,
         ),
       );
     } catch (_) {
@@ -447,7 +467,7 @@ class IssueRepositoryImpl implements IssueRepository {
             params: params,
             from: previousStatus,
             to: nextStatus,
-            taskTitle: updated.title,
+            issue: updated,
           );
         }
         return right(updated);
@@ -541,7 +561,7 @@ class IssueRepositoryImpl implements IssueRepository {
               params: params,
               from: previousStatus,
               to: nextStatus,
-              taskTitle: updated.title,
+              issue: updated,
             );
           }
 

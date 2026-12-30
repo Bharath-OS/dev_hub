@@ -1,7 +1,10 @@
+import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
+
 enum ChatMessageType {
   text,
   pullRequest,
   taskCreated,
+  taskStatusChanged,
   audio,
   image,
   file,
@@ -46,6 +49,7 @@ class ChatMessage {
   final String? taskId;
   final String? taskTitle;
   final List<String> assigneeLogins;
+  final TaskStatusChatDetails? taskStatus;
 
   const ChatMessage({
     required this.id,
@@ -71,6 +75,7 @@ class ChatMessage {
     this.taskId,
     this.taskTitle,
     this.assigneeLogins = const [],
+    this.taskStatus,
   });
 
   ChatMessage copyWith({
@@ -97,6 +102,7 @@ class ChatMessage {
     String? taskId,
     String? taskTitle,
     List<String>? assigneeLogins,
+    TaskStatusChatDetails? taskStatus,
   }) {
     return ChatMessage(
       id: id ?? this.id,
@@ -122,6 +128,7 @@ class ChatMessage {
       taskId: taskId ?? this.taskId,
       taskTitle: taskTitle ?? this.taskTitle,
       assigneeLogins: assigneeLogins ?? this.assigneeLogins,
+      taskStatus: taskStatus ?? this.taskStatus,
     );
   }
 
