@@ -1,6 +1,6 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
-import 'package:dev_hub/features/chat/chat/chat_task_created_card.dart';
+import 'package:dev_hub/features/chat/chat/chat_task_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
@@ -107,7 +107,7 @@ void main() {
                   child: ListView(
                     padding: const EdgeInsets.all(12),
                     children: [
-                      ChatTaskCreatedCard(
+                      ChatTaskCard(
                         message: ChatMessage(
                           id: 't1',
                           senderName: 'Sam Engineer',

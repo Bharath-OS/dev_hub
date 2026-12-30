@@ -170,7 +170,7 @@ Optional plain env vars (set in `functions/.env` for local deploy/emulator — *
 3. App slug for installs: `dev-hub-github-app`
 4. Repository permissions: Issues read and write, Pull requests read, Administration if collaborator grants are used.
 
-**Team chat:** For `prOpened`, `prMerged`, `prClosed`, and `prApproved`, the processor also writes a `pullRequest` message to `Workspaces/{ws}/Teams/{team}/Messages` (fields: `prEvent`, `prTitle`, `prUrl`, `prNumber`, `taskId`, `taskTitle`) so the Flutter chat renders PR cards.
+**Team chat:** For `prOpened`, `prMerged`, `prClosed`, and `prApproved`, the processor also writes a `pullRequest` message to `Workspaces/{ws}/Teams/{team}/Messages` (fields: `prEvent`, `prTitle`, `prUrl`, `prNumber`, `prActorLogin`, `taskId`, `taskTitle`, `taskToStatus`) so the Flutter chat renders it as a task card.
 
 ### Tests
 

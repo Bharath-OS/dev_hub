@@ -1,10 +1,11 @@
-import 'package:dev_hub/features/chat/chat/chat_task_status_card.dart';
+import 'package:dev_hub/features/chat/chat/chat_task_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/datasource/chat_firestore_datasource.dart';
 import 'package:dev_hub/features/chat/data/models/message_model.dart';
 import 'package:dev_hub/features/chat/data/repository/chat_repository_impl.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
-import 'package:dev_hub/features/chat/domain/mappers/task_status_chat_card_model.dart';
+import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
+import 'package:dev_hub/features/chat/domain/mappers/task_chat_card_model.dart';
 import 'package:dev_hub/features/chat/presentation/widgets/chat_message_list.dart';
 import 'package:dev_hub/features/task_management/data/datasource/issue_github_datasource.dart';
 import 'package:dev_hub/features/task_management/data/datasource/issue_remote_datasource.dart';
@@ -150,8 +151,57 @@ Future<void> _pump(
   );
 }
 
+MessageEntity _prMessage(String event, {String? actor}) =>
+    MessageModel.fromFirestore(
+      id: 'p1',
+      data: {
+        'senderId': 'github',
+        'senderName': 'GitHub',
+        'type': 'pullRequest',
+        'text': 'GitHub opened a pull request for Fix login',
+        'createdAt': DateTime(2026, 12, 27, 19),
+        'prEvent': event,
+        'prNumber': 42,
+        'prTitle': 'Fix',
+        'prUrl': _pr.htmlUrl,
+        'prActorLogin': ?actor,
+        'taskId': '7',
+        'taskTitle': 'Fix login',
+      },
+    );
+
+Finder _rich(String text) => find.text(text, findRichText: true);
+
 void main() {
-  testWidgets('status change renders a card without PR info for plain tasks', (
+  testWidgets('created card names the task and assignees', (tester) async {
+    await _pump(
+      tester,
+      MessageEntity(
+        id: 'c1',
+        workspaceId: 'ws',
+        teamId: '1',
+        senderId: 'alex-uid',
+        senderName: 'alex',
+        type: 'taskCreated',
+        text: '',
+        createdAt: DateTime(2026, 12, 27, 19),
+        status: 'sent',
+        taskId: '7',
+        taskTitle: 'Fix login',
+        assigneeLogins: const ['sam', 'kim'],
+      ),
+      tasks: {'7': _issue(githubNumber: 7, pr: _pr).toEntity()},
+    );
+    expect(find.text('Task created'), findsOneWidget);
+    expect(find.text('7:00 PM'), findsOneWidget);
+    expect(
+      _rich('alex created the task Fix login and assigned it to sam and kim.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('View PR'), findsNothing);
+  });
+
+  testWidgets('status change shows only the sentence and opens the task', (
     tester,
   ) async {
     final message = await _start(_issue());
@@ -159,57 +209,95 @@ void main() {
     String? opened;
     await _pump(tester, message, onOpen: (id) => opened = id);
 
-    expect(find.byType(ChatTaskStatusCard), findsOneWidget);
+    expect(find.byType(ChatTaskCard), findsOneWidget);
     expect(find.byType(ChatTextMessageBubble), findsNothing);
     expect(find.text('Task started'), findsOneWidget);
-    expect(find.text('Update the README'), findsOneWidget);
-    expect(find.text('Created to Started'), findsOneWidget);
-    expect(find.text('Updated by alex'), findsOneWidget);
-    expect(find.text('High priority'), findsOneWidget);
-    expect(find.text('@sam'), findsOneWidget);
-    expect(find.text('Due Dec 31, 2026'), findsOneWidget);
-    expect(find.text('MVP'), findsOneWidget);
+    final body = _rich('alex started the task Update the README.');
+    expect(body, findsOneWidget);
+    expect(find.textContaining('MVP', findRichText: true), findsNothing);
     expect(find.textContaining('PR'), findsNothing);
-    expect(find.textContaining('GitHub issue'), findsNothing);
 
-    await tester.tap(find.text('Open task'));
+    await tester.tap(body);
     expect(opened, 'abc');
   });
 
-  testWidgets('GitHub-backed task shows and opens its linked PR', (
-    tester,
-  ) async {
+  testWidgets('PR link opens the PR without opening the task', (tester) async {
     final message = await _start(_issue(githubNumber: 7, pr: _pr));
     String? url;
-    await _pump(tester, message, onGitHub: (u) => url = u);
-
-    expect(find.text('GitHub issue #7'), findsOneWidget);
-    expect(find.text('PR #42'), findsOneWidget);
-    await tester.tap(find.text('View PR'));
-    expect(url, _pr.htmlUrl);
-  });
-
-  testWidgets('GitHub-backed task without a PR says so', (tester) async {
-    await _pump(tester, await _start(_issue(githubNumber: 7)));
-    expect(find.text('No PR linked'), findsOneWidget);
-    expect(find.text('Open task'), findsOneWidget);
-  });
-
-  testWidgets('older messages use the loaded task for details', (tester) async {
+    String? opened;
     await _pump(
       tester,
-      _legacy('alex completed Fix login'),
-      tasks: {'7': _issue(githubNumber: 7, pr: _pr).toEntity()},
+      message,
+      onGitHub: (u) => url = u,
+      onOpen: (id) => opened = id,
     );
-    expect(find.text('Task completed'), findsOneWidget);
-    expect(find.text('Status: Completed'), findsOneWidget);
-    expect(find.text('PR #42'), findsOneWidget);
+    await tester.tap(find.text('View PR #42'));
+    expect(url, _pr.htmlUrl);
+    expect(opened, isNull);
   });
 
-  test('recovers the status of every older message format', () {
+  testWidgets('PR events render as task cards', (tester) async {
+    String? opened;
+    await _pump(
+      tester,
+      _prMessage('prOpened', actor: 'sam'),
+      onOpen: (id) => opened = id,
+    );
+    expect(find.byType(ChatTaskCard), findsOneWidget);
+    expect(find.text('Task in progress'), findsOneWidget);
+    expect(
+      _rich(
+        'sam opened a pull request and moved the task Fix login to In Progress.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('View PR #42'), findsOneWidget);
+    await tester.tap(find.text('Task in progress'));
+    expect(opened, '7');
+
+    await _pump(tester, _prMessage('prMerged'));
+    expect(find.text('Task completed'), findsOneWidget);
+    expect(
+      _rich(
+        'The task Fix login was completed when the pull request was merged.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('older messages fall back to the loaded task', (tester) async {
+    final tasks = {'7': _issue(githubNumber: 7, pr: _pr).toEntity()};
+    await _pump(tester, _legacy('alex completed Fix login'), tasks: tasks);
+    expect(find.text('Task completed'), findsOneWidget);
+    expect(find.text('View PR #42'), findsOneWidget);
+
+    await _pump(tester, _prMessage('prOpened'), tasks: tasks);
+    expect(
+      find.textContaining('sam opened a pull request', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
+  test('every transition reads the same from stored and older messages', () {
+    const expected = {
+      TaskStatus.created: 'Task moved to Created',
+      TaskStatus.started: 'Task started',
+      TaskStatus.inProgress: 'Task in progress',
+      TaskStatus.completed: 'Task completed',
+    };
     for (final from in TaskStatus.values) {
       for (final to in TaskStatusWorkflow.availableTransitions(from)) {
-        final model = TaskStatusChatCardModel.from(
+        final stored = TaskChatCardModel.statusChanged(
+          actor: 'alex',
+          text: '',
+          taskTitle: 'Fix login',
+          details: TaskStatusChatDetails(
+            fromStatus: TaskStatusWorkflow.firestoreStateFor(from),
+            toStatus: TaskStatusWorkflow.firestoreStateFor(to),
+          ),
+        );
+        final legacy = TaskChatCardModel.statusChanged(
+          actor: 'alex',
           text: TaskStatusWorkflow.teamChatStatusMessage(
             actorName: 'alex',
             taskTitle: 'Fix login',
@@ -218,23 +306,45 @@ void main() {
           ),
           taskTitle: 'Fix login',
         );
-        expect(model.toStatus, to);
-        expect(model.hasDetails, isFalse);
-        if (TaskStatusWorkflow.isFinished(from)) {
-          expect(model.headline, 'Task reopened');
-        }
+        expect(
+          stored.headline,
+          TaskStatusWorkflow.isFinished(from) ? 'Task reopened' : expected[to],
+        );
+        expect(stored.plainText, startsWith('alex '));
+        expect(stored.plainText, contains('the task Fix login'));
+        expect(legacy.headline, stored.headline);
+        expect(legacy.plainText, stored.plainText);
       }
     }
     expect(
-      TaskStatusChatCardModel.from(
-        text: 'alex submitted Fix login for review',
-        taskTitle: 'Fix login',
-      ).toStatus,
-      TaskStatus.inProgress,
+      TaskChatCardModel.statusChanged(
+        actor: 'alex',
+        text: 'something else',
+      ).plainText,
+      'alex updated a task.',
+    );
+  });
+
+  test('other PR events describe the linked task', () {
+    TaskChatCardModel model(String event, [String? actor]) =>
+        TaskChatCardModel.pullRequest(
+          event: event,
+          actor: actor,
+          taskTitle: 'Fix login',
+        );
+    expect(
+      model('prMerged', 'sam').plainText,
+      'sam merged the pull request and completed the task Fix login.',
     );
     expect(
-      TaskStatusChatCardModel.from(text: 'something else').headline,
-      'Task updated',
+      model('prClosed', 'sam').plainText,
+      'sam closed the pull request for the task Fix login without merging.',
     );
+    expect(
+      model('prApproved').plainText,
+      'The pull request for the task Fix login was approved.',
+    );
+    expect(model('prApproved').headline, 'Task in progress');
+    expect(model('other').headline, 'Task updated');
   });
 }

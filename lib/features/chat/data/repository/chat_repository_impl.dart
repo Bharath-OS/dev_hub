@@ -180,10 +180,8 @@ class ChatRepositoryImpl implements ChatRepository {
         status: 'sent',
         taskId: params.taskId,
         taskTitle: params.taskTitle,
-        assigneeLogins: params.assigneeLogins,
         taskStatus: params.taskStatus,
         prNumber: params.prNumber,
-        prTitle: params.prTitle,
         prUrl: params.prUrl,
       );
       final saved = await remoteDatasource.sendTextMessage(model);

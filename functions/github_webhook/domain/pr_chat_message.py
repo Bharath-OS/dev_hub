@@ -22,6 +22,8 @@ def build_pull_request_chat_message(
     pr: dict[str, Any],
     issue_number: int,
     task_title: str | None,
+    actor_login: str | None = None,
+    task_state: str | None = None,
 ) -> dict[str, Any]:
     """Matches Flutter `MessageModel` / `type: pullRequest` fields."""
     pr_number = pr.get("number")
@@ -35,7 +37,7 @@ def build_pull_request_chat_message(
         "prApproved": "approved a pull request",
     }.get(activity_type, "updated a pull request")
 
-    return {
+    message = {
         "workspaceId": workspace_id,
         "teamId": team_id,
         "senderId": "github",
@@ -52,3 +54,8 @@ def build_pull_request_chat_message(
         "taskId": str(issue_number),
         "taskTitle": task_label,
     }
+    if actor_login:
+        message["prActorLogin"] = actor_login
+    if task_state:
+        message["taskToStatus"] = task_state
+    return message

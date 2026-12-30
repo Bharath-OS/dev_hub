@@ -77,6 +77,7 @@ class GitHubWebhookProcessor:
                 count = self._apply_pull_request(
                     action=payload.get("action") or "",
                     pr=payload.get("pull_request") or {},
+                    sender_login=(payload.get("sender") or {}).get("login"),
                     repo_full_name=repo,
                     repo_id=repo_id,
                 )
@@ -148,6 +149,7 @@ class GitHubWebhookProcessor:
         pr: dict[str, Any],
         repo_full_name: str,
         repo_id: int | None = None,
+        sender_login: str | None = None,
     ) -> int:
         issue_numbers = issue_numbers_for_pr(pr)
         if not issue_numbers:
@@ -158,6 +160,13 @@ class GitHubWebhookProcessor:
 
         updated = 0
         patch, activity = build_pr_task_patch(action=action, pr=pr)
+        author = (pr.get("user") or {}).get("login")
+        if activity["type"] == "prMerged":
+            actor = (pr.get("merged_by") or {}).get("login") or sender_login
+        elif action == "opened":
+            actor = author or sender_login
+        else:
+            actor = sender_login
         for workspace_id, team_id in teams:
             for number in issue_numbers:
                 issue_id = str(number)
@@ -183,6 +192,8 @@ class GitHubWebhookProcessor:
                     issue_number=number,
                     activity_type=activity["type"],
                     pr=pr,
+                    actor_login=actor,
+                    task_state=patch.get("state"),
                 )
                 updated += 1
         return updated
@@ -251,6 +262,10 @@ class GitHubWebhookProcessor:
                     issue_number=number,
                     activity_type="prApproved",
                     pr=pr,
+                    actor_login=(review.get("user") or {}).get("login"),
+                    task_state=self._store.get_task_state(
+                        workspace_id, team_id, issue_id
+                    ),
                 )
                 updated += 1
         return updated
@@ -263,6 +278,8 @@ class GitHubWebhookProcessor:
         issue_number: int,
         activity_type: str,
         pr: dict[str, Any],
+        actor_login: str | None = None,
+        task_state: str | None = None,
     ) -> None:
         chat = self._chat_store
         if chat is None or not should_post_pr_chat(activity_type):
@@ -276,6 +293,8 @@ class GitHubWebhookProcessor:
             pr=pr,
             issue_number=issue_number,
             task_title=title,
+            actor_login=actor_login,
+            task_state=task_state,
         )
         chat.post_pull_request_message(
             workspace_id=workspace_id,

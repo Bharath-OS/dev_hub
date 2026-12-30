@@ -2,9 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/chat/chat/chat_date_chip.dart';
-import 'package:dev_hub/features/chat/chat/chat_pull_request_card.dart';
-import 'package:dev_hub/features/chat/chat/chat_task_created_card.dart';
-import 'package:dev_hub/features/chat/chat/chat_task_status_card.dart';
+import 'package:dev_hub/features/chat/chat/chat_task_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
@@ -33,7 +31,7 @@ class ChatMessageList extends StatelessWidget {
   final void Function(ChatMessage message)? onOpenTask;
   final void Function(String url)? onViewGitHub;
 
-  /// Loaded team tasks, used to fill in older task status messages.
+  /// Loaded team tasks, used to fill in older task messages.
   final Map<String, TasksEntity> tasksById;
   final String emptyLabel;
 
@@ -83,32 +81,18 @@ class ChatMessageList extends StatelessWidget {
             message.type == ChatMessageType.audio) {
           return MediaMessageBubble(message: message);
         }
-        if (message.type == ChatMessageType.taskCreated) {
-          return ChatTaskCreatedCard(
-            message: message,
-            onTap: onOpenTask != null ? () => onOpenTask!(message) : null,
-          );
-        }
-        if (message.type == ChatMessageType.taskStatusChanged) {
+        if (message.type == ChatMessageType.taskCreated ||
+            message.type == ChatMessageType.taskStatusChanged ||
+            message.type == ChatMessageType.pullRequest) {
           final hasTask = (message.taskId ?? '').isNotEmpty;
-          return ChatTaskStatusCard(
+          return ChatTaskCard(
+            key: ValueKey(message.id),
             message: message,
             liveTask: tasksById[message.taskId],
-            onOpenTask: hasTask && onOpenTask != null
+            onTap: hasTask && onOpenTask != null
                 ? () => onOpenTask!(message)
                 : null,
-            onViewGitHub: onViewGitHub,
-          );
-        }
-        if (message.type == ChatMessageType.pullRequest) {
-          return ChatPullRequestCard(
-            message: message,
-            onOpenTask: message.taskId != null && onOpenTask != null
-                ? () => onOpenTask!(message)
-                : null,
-            onViewGitHub: message.prUrl != null && onViewGitHub != null
-                ? () => onViewGitHub!(message.prUrl!)
-                : null,
+            onViewPullRequest: onViewGitHub,
           );
         }
         return ChatTextMessageBubble(message: message);
