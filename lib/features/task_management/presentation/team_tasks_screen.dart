@@ -23,7 +23,6 @@ import 'package:dev_hub/features/task_management/presentation/widgets/task_statu
 import 'package:dev_hub/features/task_management/presentation/widgets/task_view_toggle.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/tasks_feature_entry_bar.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
-import 'package:dev_hub/features/github_app/presentation/widgets/github_app_feature_entries.dart';
 import 'package:dev_hub/features/github_app/presentation/widgets/github_repo_connection_banner.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
@@ -229,7 +228,7 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
   Widget build(BuildContext context) {
     final tasksState = ref.watch(tasksProvider(_tasksKey));
     final teamName = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
-    // List view filters; Kanban keeps every task and scroll-highlights instead.
+    // Status filters apply to the list view only.
     final listFiltered = applyTaskFilters(
       tasks: tasksState.tasks,
       statusFilter: _filter,
@@ -338,43 +337,22 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           Column(
             children: [
               GitHubRepoConnectionBanner(team: widget.team),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  0,
-                ),
-                child: Material(
-                  color: AppColors.cardOf(context),
-                  borderRadius: AppRadius.mdBorderRadius,
-                  child: Column(
-                    children: [
-                      GitHubRepoLinkEntry(team: widget.team, dense: true),
-                      Divider(height: 1, color: AppColors.borderOf(context)),
-                      GitHubPullRequestsEntry(team: widget.team, dense: true),
-                    ],
+              if (!_boardView)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.sm,
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                ),
-                child: TaskStatusFilterChips(
-                  selected: _filter,
-                  tasks: tasksState.tasks,
-                  onSelected: (f) {
-                    // Clear "No overdue tasks" (and any other chip snackbar)
-                    // as soon as another chip is tapped.
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    setState(() => _filter = f);
-                  },
-                ),
-              ),
+                  child: TaskStatusFilterChips(
+                    selected: _filter,
+                    tasks: tasksState.tasks,
+                    onSelected: (f) => setState(() => _filter = f),
+                  ),
+                )
+              else
+                const SizedBox(height: AppSpacing.sm),
               Expanded(
                 child: RefreshIndicator(
                   color: AppColors.accentOf(context),
@@ -448,7 +426,6 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
               height: constraints.maxHeight,
               child: TaskKanbanBoard(
                 tasks: tasksState.tasks,
-                focusFilter: _filter,
                 canMove: (task) => AccessControl.canTransitionTaskStatus(
                   task: task,
                   team: widget.team,
@@ -464,12 +441,6 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
                     context: context,
                     message: message,
                     color: AppColors.errorOf(context),
-                  );
-                },
-                onOverdueEmpty: () {
-                  CustomSnackBar.showInfo(
-                    context: context,
-                    message: 'No overdue tasks',
                   );
                 },
               ),

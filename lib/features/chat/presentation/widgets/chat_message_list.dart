@@ -4,12 +4,14 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/chat/chat/chat_date_chip.dart';
 import 'package:dev_hub/features/chat/chat/chat_pull_request_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_task_created_card.dart';
+import 'package:dev_hub/features/chat/chat/chat_task_status_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
 import 'package:dev_hub/features/chat/presentation/mappers/message_ui_mapper.dart';
 import 'package:dev_hub/features/chat/presentation/utils/chat_date_labels.dart';
 import 'package:dev_hub/features/media/presentation/widgets/media_message_bubble.dart';
+import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Scrollable team chat transcript with date separators.
@@ -21,6 +23,7 @@ class ChatMessageList extends StatelessWidget {
     required this.scrollController,
     this.onOpenTask,
     this.onViewGitHub,
+    this.tasksById = const {},
     this.emptyLabel = 'No messages yet.\nSay hello to the team.',
   });
 
@@ -29,6 +32,9 @@ class ChatMessageList extends StatelessWidget {
   final ScrollController scrollController;
   final void Function(ChatMessage message)? onOpenTask;
   final void Function(String url)? onViewGitHub;
+
+  /// Loaded team tasks, used to fill in older task status messages.
+  final Map<String, TasksEntity> tasksById;
   final String emptyLabel;
 
   @override
@@ -81,6 +87,17 @@ class ChatMessageList extends StatelessWidget {
           return ChatTaskCreatedCard(
             message: message,
             onTap: onOpenTask != null ? () => onOpenTask!(message) : null,
+          );
+        }
+        if (message.type == ChatMessageType.taskStatusChanged) {
+          final hasTask = (message.taskId ?? '').isNotEmpty;
+          return ChatTaskStatusCard(
+            message: message,
+            liveTask: tasksById[message.taskId],
+            onOpenTask: hasTask && onOpenTask != null
+                ? () => onOpenTask!(message)
+                : null,
+            onViewGitHub: onViewGitHub,
           );
         }
         if (message.type == ChatMessageType.pullRequest) {

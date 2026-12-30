@@ -317,8 +317,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     final workspaceScoped = _workspaceFilterId == null
         ? liveTasks
         : liveTasks.where((t) => t.workspaceId == _workspaceFilterId).toList();
-    // List view filters; Kanban keeps every (workspace-scoped) task and
-    // scroll-highlights instead.
+    // Status filters apply to the list view only.
     final listFiltered = applyTaskFilters(
       tasks: workspaceScoped,
       statusFilter: _filter,
@@ -369,20 +368,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                     board: _boardView,
                     onChanged: (board) => setState(() => _boardView = board),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TaskStatusFilterChips(
-                    selected: _filter,
-                    tasks: _workspaceFilterId == null
-                        ? liveTasks
-                        : liveTasks
-                              .where((t) => t.workspaceId == _workspaceFilterId)
-                              .toList(),
-                    onSelected: (f) {
-                      // Clear "No overdue tasks" when leaving Overdue / tapping All.
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      setState(() => _filter = f);
-                    },
-                  ),
+                  if (!_boardView) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    TaskStatusFilterChips(
+                      selected: _filter,
+                      tasks: workspaceScoped,
+                      onSelected: (f) => setState(() => _filter = f),
+                    ),
+                  ],
                   if (workspaces.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.sm),
                     SizedBox(
@@ -506,7 +499,6 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
               height: constraints.maxHeight,
               child: TaskKanbanBoard(
                 tasks: workspaceScoped,
-                focusFilter: _filter,
                 canMove: (task) {
                   final team = _teamFor(task);
                   if (team == null) return false;
@@ -522,12 +514,6 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                 onMove: _transitionTask,
                 onRejected: (message) {
                   showAppError(context, message);
-                },
-                onOverdueEmpty: () {
-                  CustomSnackBar.showInfo(
-                    context: context,
-                    message: 'No overdue tasks',
-                  );
                 },
               ),
             ),

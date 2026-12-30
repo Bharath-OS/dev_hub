@@ -1,3 +1,5 @@
+import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
+
 class MessageEntity {
   final String id;
   final String workspaceId;
@@ -21,6 +23,7 @@ class MessageEntity {
   final int? prNumber;
   final String? prTitle;
   final String? prUrl;
+  final TaskStatusChatDetails? taskStatus;
 
   const MessageEntity({
     required this.id,
@@ -45,9 +48,11 @@ class MessageEntity {
     this.prNumber,
     this.prTitle,
     this.prUrl,
+    this.taskStatus,
   });
 
   bool get isText => type == 'text';
   bool get isTaskCreated => type == 'taskCreated';
+  bool get isTaskStatusChanged => type == 'taskStatusChanged';
   bool get isPullRequest => type == 'pullRequest';
 }

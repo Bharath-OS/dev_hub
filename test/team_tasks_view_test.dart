@@ -12,6 +12,9 @@ import 'package:dev_hub/features/task_management/domain/repository/issue_reposit
 import 'package:dev_hub/features/task_management/domain/usecases/issue_usecases.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/team_tasks_screen.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_kanban_board.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter_chips.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
@@ -48,7 +51,17 @@ class _EmptyIssues implements IssueRepository {
   @override
   Future<Either<Failure, List<IssueModel>>> getAllIssues(
     GetAllIssuesParams params,
-  ) async => right([]);
+  ) async => right([
+        IssueModel(
+          issueId: 't1',
+          title: 'Ship it',
+          description: '',
+          workspaceId: 'ws-1',
+          teamId: '7',
+          createdAt: '2026-01-01',
+          updatedAt: '2026-01-01',
+        ),
+      ]);
 
   @override
   Future<Either<Failure, List<IssueModel>>> getAssignedIssues(
@@ -85,7 +98,7 @@ class _AppRepo implements GitHubAppRepository {
 }
 
 void main() {
-  testWidgets('team tasks keeps List/Kanban and GitHub rows after merge', (
+  testWidgets('team tasks shows filters only in List view and no GitHub rows', (
     tester,
   ) async {
     final auth = _MockAuthBloc();
@@ -170,7 +183,24 @@ void main() {
 
     expect(find.text('List'), findsOneWidget);
     expect(find.text('Kanban'), findsOneWidget);
-    expect(find.text('Linked repository'), findsOneWidget);
-    expect(find.text('Pull requests'), findsOneWidget);
+    expect(find.text('Linked repository'), findsNothing);
+    expect(find.text('Pull requests'), findsNothing);
+    expect(find.byType(TaskStatusFilterChips), findsOneWidget);
+    expect(find.byType(TaskListTile), findsOneWidget);
+
+    await tester.tap(find.textContaining('Completed ·'));
+    await tester.pump();
+    expect(find.byType(TaskListTile), findsNothing);
+
+    await tester.tap(find.byKey(const Key('task-view-kanban')));
+    await tester.pump();
+    expect(find.byType(TaskStatusFilterChips), findsNothing);
+    expect(find.byType(TaskKanbanBoard), findsOneWidget);
+    expect(find.byKey(const Key('kanban-card-t1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('task-view-list')));
+    await tester.pump();
+    expect(find.byType(TaskStatusFilterChips), findsOneWidget);
+    expect(find.byType(TaskListTile), findsNothing);
   });
 }

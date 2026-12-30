@@ -1,3 +1,5 @@
+import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
+
 class WatchMessagesParams {
   final String workspaceId;
   final String teamId;
@@ -76,6 +78,11 @@ class SendTaskStatusChangedMessageParams {
   final String taskId;
   final String taskTitle;
   final String text;
+  final TaskStatusChatDetails? taskStatus;
+  final List<String> assigneeLogins;
+  final int? prNumber;
+  final String? prTitle;
+  final String? prUrl;
 
   const SendTaskStatusChangedMessageParams({
     required this.workspaceId,
@@ -86,6 +93,11 @@ class SendTaskStatusChangedMessageParams {
     required this.taskId,
     required this.taskTitle,
     this.senderAvatarUrl,
+    this.taskStatus,
+    this.assigneeLogins = const [],
+    this.prNumber,
+    this.prTitle,
+    this.prUrl,
   });
 }
 

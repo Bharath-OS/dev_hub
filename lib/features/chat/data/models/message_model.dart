@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/calendar_date.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
+import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
 
 class MessageModel extends MessageEntity {
   const MessageModel({
@@ -25,6 +27,7 @@ class MessageModel extends MessageEntity {
     super.prNumber,
     super.prTitle,
     super.prUrl,
+    super.taskStatus,
   });
 
   factory MessageModel.fromFirestore({
@@ -59,6 +62,17 @@ class MessageModel extends MessageEntity {
       prNumber: (data['prNumber'] as num?)?.toInt(),
       prTitle: data['prTitle'] as String?,
       prUrl: data['prUrl'] as String?,
+      taskStatus: data['taskToStatus'] == null
+          ? null
+          : TaskStatusChatDetails(
+              fromStatus: data['taskFromStatus']?.toString(),
+              toStatus: data['taskToStatus'].toString(),
+              priority: data['taskPriority']?.toString(),
+              dueDate: CalendarDate.tryParse(data['taskDueDate']),
+              milestone: data['taskMilestone']?.toString(),
+              githubIssueNumber: (data['taskGithubIssueNumber'] as num?)
+                  ?.toInt(),
+            ),
     );
   }
 
@@ -88,6 +102,18 @@ class MessageModel extends MessageEntity {
       if (prNumber != null) 'prNumber': prNumber,
       if (prTitle != null) 'prTitle': prTitle,
       if (prUrl != null) 'prUrl': prUrl,
+      if (taskStatus != null) ...{
+        if (taskStatus!.fromStatus != null)
+          'taskFromStatus': taskStatus!.fromStatus,
+        if (taskStatus!.toStatus != null) 'taskToStatus': taskStatus!.toStatus,
+        if (taskStatus!.priority != null) 'taskPriority': taskStatus!.priority,
+        if (taskStatus!.dueDate != null)
+          'taskDueDate': CalendarDate.formatDateOnly(taskStatus!.dueDate!),
+        if (taskStatus!.milestone != null)
+          'taskMilestone': taskStatus!.milestone,
+        if (taskStatus!.githubIssueNumber != null)
+          'taskGithubIssueNumber': taskStatus!.githubIssueNumber,
+      },
     };
   }
 

@@ -434,17 +434,41 @@ class AppColors {
   /// Modal / pinned header scrim.
   static const Color scrimFaint = Color(0x33000000);
 
-  /// Workspace hub tasks tab (dark-mode pill tokens).
-  static const Color hubTasksHeaderDark = Color(0xFF2C2868);
+  // Task card palette.
+  static const Color taskOverdue = Color(0xFFC8102E);
+  static const Color taskOverdueSurface = Color(0xFFFFF3F4);
+  static const Color taskOverdueContainer = Color(0xFFFFDDE2);
+  static const Color taskOverdueBorder = Color(0xFFF8CDD3);
+  static const Color taskOverdueBar = Color(0xFFE11D48);
+  static const Color taskHigh = Color(0xFF9A4A07);
+  static const Color taskHighContainer = Color(0xFFFDEBD3);
+  static const Color taskHighBar = Color(0xFFF59E0B);
+  static const Color taskMedium = Color(0xFF3F2FC8);
+  static const Color taskMediumContainer = Color(0xFFE9E6FD);
+  static const Color taskMediumBar = Color(0xFF8B7FE8);
+  static const Color taskLow = Color(0xFF166534);
+  static const Color taskLowContainer = Color(0xFFDCF5E3);
+  static const Color taskLowBar = Color(0xFF22A447);
+  static const Color taskCardBorder = Color(0xFFE6E3F0);
+  static const Color taskCardShadow = Color(0x0F2D1ACE);
 
-  /// Light lavender foreground/on-header text for dark-mode task chips
-  /// (not a surface fill — kept for contrast on [hubTasksHeaderDark]).
-  static const Color hubTasksOnHeaderDark = Color(0xFFE8E6FF);
-  @Deprecated(
-    'Use hubTasksOnHeaderDark — this is a light foreground, not a surface',
-  )
-  static const Color hubTasksSurfaceDark = hubTasksOnHeaderDark;
-  static const Color hubTasksAccentDark = Color(0xFFC3C0FF);
+  static bool _isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color taskOverdueOf(BuildContext context) =>
+      _isDark(context) ? darkError : taskOverdue;
+
+  static Color taskOverdueSurfaceOf(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF2A1C20) : taskOverdueSurface;
+
+  static Color taskOverdueContainerOf(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF4A2229) : taskOverdueContainer;
+
+  static Color taskOverdueBorderOf(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF5C2B33) : taskOverdueBorder;
+
+  static Color taskCardBorderOf(BuildContext context) =>
+      _isDark(context) ? darkOutlineVariant : taskCardBorder;
 
   /// Modal loading scrim and overlays.
   static const Color scrimOverlay = Color(0x33000000);

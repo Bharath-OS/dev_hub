@@ -477,6 +477,10 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         ? widget.team.name
         : 'Frontend Team';
     final user = _authUser();
+    final tasksById = {
+      for (final task in ref.watch(tasksProvider(_tasksKey)).tasks)
+        task.id: task,
+    };
 
     return BlocListener<WatchTeamMembersBloc, WatchTeamMembersState>(
       listener: (context, state) {
@@ -663,6 +667,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                 : 'No messages match that search.',
                             onOpenTask: _openTaskFromChat,
                             onViewGitHub: _openExternalUrl,
+                            tasksById: tasksById,
                           );
                         },
                       ),
