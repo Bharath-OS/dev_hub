@@ -193,23 +193,6 @@ class _TeamInfoScreenState extends ConsumerState<TeamInfoScreen> {
     final auth = context.read<AuthBloc>().state;
     if (auth is! AuthenticatedState) return;
     final user = auth.user;
-    final canCall = AccessControl.canInitiateTeamCall(
-      workspace: widget.workspace,
-      team: _team,
-      githubId: '${user.githubId}',
-      githubUsername: user.githubUsername,
-      members: members,
-    );
-    if (!canCall) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Only workspace admins and team leads can start calls.',
-          ),
-        ),
-      );
-      return;
-    }
     final teamName = _team.name.isNotEmpty ? _team.name : 'Team';
     final selection = await TeamCallRecipientPickerSheet.show(
       context,

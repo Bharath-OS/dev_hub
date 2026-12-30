@@ -424,25 +424,6 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   ) async {
     final user = _authUser();
     if (user == null) return;
-    final workspace = _resolveWorkspace();
-    final canCall = AccessControl.canInitiateTeamCall(
-      workspace: workspace,
-      team: widget.team,
-      githubId: '${user.githubId}',
-      githubUsername: user.githubUsername,
-      members: members,
-    );
-    if (!canCall) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Only workspace admins and team leads can start calls.',
-          ),
-        ),
-      );
-      return;
-    }
-
     final teamName = widget.team.name.isNotEmpty ? widget.team.name : 'Team';
     final selection = await TeamCallRecipientPickerSheet.show(
       context,
@@ -523,15 +504,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
               workspace: workspace,
               members: members,
             );
-            final canInitiateCall =
-                user != null &&
-                AccessControl.canInitiateTeamCall(
-                  workspace: workspace,
-                  team: widget.team,
-                  githubId: '${user.githubId}',
-                  githubUsername: user.githubUsername,
-                  members: members,
-                );
+            final canInitiateCall = user != null;
 
             return Scaffold(
               backgroundColor: AppColors.pageOf(context),

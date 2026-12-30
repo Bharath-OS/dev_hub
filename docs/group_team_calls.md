@@ -4,10 +4,7 @@ Team voice and video calls support **1:1**, **selected members**, and **entire-t
 
 ## Access control
 
-Only **workspace admins** and **team leads** may start calls. This is enforced in:
-
-- Flutter: `AccessControl.canInitiateTeamCall` (hides call buttons in team chat for developers)
-- Cloud Function: `start_team_call` returns `not_authorized` for regular members
+Every workspace member may start a voice or video call with anyone on the team, whatever their role. `start_team_call` only checks that the caller belongs to the workspace.
 
 ## Firestore shape
 
@@ -24,7 +21,7 @@ Only **workspace admins** and **team leads** may start calls. This is enforced i
 
 | Function | Role |
 |----------|------|
-| `start_team_call` | Creates call doc, resolves invitees on dev_hub, role gate |
+| `start_team_call` | Creates call doc, resolves invitees on dev_hub, membership check |
 | `agora_rtc_token` | RTC token per participant |
 | `on_team_call_ringing` | FCM fan-out to all `inviteeUids` |
 
