@@ -53,33 +53,13 @@ class ChatTaskCard extends StatelessWidget {
 
   (IconData, Color) _icon(BuildContext context, TaskChatAction action) =>
       switch (action) {
-        TaskChatAction.created => (
-          Icons.assignment_turned_in_outlined,
-          AppColors.accentOf(context),
-        ),
-        TaskChatAction.started => (
-          Icons.play_circle_outline_rounded,
-          AppColors.infoOf(context),
-        ),
-        TaskChatAction.inProgress => (
-          Icons.timelapse_rounded,
-          AppColors.warningOf(context),
-        ),
         TaskChatAction.completed => (
-          Icons.check_circle_outline_rounded,
-          AppColors.successOf(context),
+        Icons.assignment_turned_in_outlined,
+        AppColors.successOf(context),
         ),
-        TaskChatAction.reopened => (
-          Icons.replay_rounded,
-          AppColors.infoOf(context),
-        ),
-        TaskChatAction.movedToCreated => (
-          Icons.undo_rounded,
-          AppColors.mutedOf(context),
-        ),
-        TaskChatAction.updated => (
-          Icons.assignment_outlined,
-          AppColors.accentOf(context),
+        _ => (
+        Icons.assignment_outlined,
+        AppColors.accentOf(context),
         ),
       };
 
