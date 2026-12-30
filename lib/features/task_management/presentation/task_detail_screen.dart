@@ -10,7 +10,6 @@ import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:dev_hub/features/membership/bloc/watch_members_bloc/watch_members_bloc.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
@@ -18,13 +17,13 @@ import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/task_permissions.dart';
 import 'package:dev_hub/features/task_management/presentation/task_detail_close_guard.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_actions.dart';
 import 'package:dev_hub/features/task_management/providers/live_task_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
 import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:dev_hub/shared/presentation/widgets/snack_bar.dart';
@@ -102,20 +101,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     });
   }
 
-  WorkspaceEntity? _workspace() {
-    final state = context.read<WorkspaceBloc>().state;
-    if (state is! WorkspaceDisplayState) return null;
-    for (final ws in state.workspaces) {
-      if (ws.id == widget.team.workspaceId) return ws;
-    }
-    return null;
-  }
+  WorkspaceEntity? _workspace() =>
+      TaskPermissions.workspace(context, widget.team.workspaceId);
 
-  List<MemberEntity> _members() {
-    final state = context.read<WatchMembersBloc>().state;
-    if (state is MembersLoaded) return state.members;
-    return const [];
-  }
+  List<MemberEntity> _members() =>
+      TaskPermissions.members(context, widget.team.workspaceId);
 
   ({String githubId, String? actorUid}) _actor() {
     final auth = context.read<AuthBloc>().state;
@@ -160,7 +150,21 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
   }
 
+  @override
+  void initState() {
+    super.initState();
+    TaskPermissions.ensureMembers(context, widget.team.workspaceId);
+  }
+
   void _openEdit(TasksEntity task) {
+    if (!TaskPermissions.ensureCanEdit(
+      context,
+      team: widget.team,
+      task: task,
+      githubUsername: widget.githubUsername,
+    )) {
+      return;
+    }
     CustomBottomSheet.show(
       context: context,
       child: CreateTaskBottomSheet(team: widget.team, task: task),
@@ -168,6 +172,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   }
 
   Future<void> _transitionStatus(TasksEntity task, TaskStatus target) async {
+    if (!TaskPermissions.ensureCanEdit(
+      context,
+      team: widget.team,
+      task: task,
+      githubUsername: widget.githubUsername,
+    )) {
+      return;
+    }
     final actor = _actor();
     final auth = context.read<AuthBloc>().state;
     final displayName = auth is AuthenticatedState
@@ -247,6 +259,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    TaskPermissions.watch(context);
     final liveAsync = ref.watch(liveTaskProvider(_liveTaskKey));
     _popIfTaskDeleted(liveAsync);
     final task = _resolveTask(liveAsync);

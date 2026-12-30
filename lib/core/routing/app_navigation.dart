@@ -93,7 +93,7 @@ extension AppNavigation on BuildContext {
     ),
   );
 
-  void openTaskDetail({
+  Future<void> openTaskDetail({
     required TeamEntity team,
     required TasksEntity task,
     required String githubUsername,

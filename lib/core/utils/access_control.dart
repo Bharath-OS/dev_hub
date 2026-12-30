@@ -48,29 +48,53 @@ final class AccessControl {
   }
 
   /// True when [members] includes this user with Team Lead or Workspace Admin.
-  /// When [teamId] is set, uses [MemberEntity.roleForTeam] instead of legacy
-  /// [MemberEntity.role].
+  ///
+  /// With [teamId], a Team Lead role counts only for that team. The legacy
+  /// [MemberEntity.role] mirrors the most recently assigned team role, so it
+  /// is used only when the member has no per-team roles. Members loaded for
+  /// another workspace are ignored when [workspaceId] is set.
   static bool hasElevatedMemberRole({
     required List<MemberEntity> members,
     required String githubId,
     String? githubUsername,
     String? teamId,
+    String? workspaceId,
   }) {
+    final scoped = (workspaceId == null || workspaceId.isEmpty)
+        ? members
+        : members
+              .where(
+                (m) => m.workspaceId.isEmpty || m.workspaceId == workspaceId,
+              )
+              .toList();
     final me = _findSelf(
-      members: members,
+      members: scoped,
       githubId: githubId,
       githubUsername: githubUsername,
     );
     if (me == null) return false;
-    final role =
-        (teamId != null && teamId.isNotEmpty ? me.roleForTeam(teamId) : me.role)
-            .trim()
-            .toLowerCase();
-    return role == RepoRoles.teamLead.label.toLowerCase() ||
-        role == RepoRoles.workspaceAdmin.label.toLowerCase() ||
-        role == 'admin' ||
-        role == 'owner';
+
+    final legacyRole = me.role.trim().toLowerCase();
+    if (teamId == null || teamId.isEmpty) {
+      return _isAdminRole(legacyRole) || _isLeadRole(legacyRole);
+    }
+
+    final teamRole = (me.teamRoles[teamId] ?? '').trim().toLowerCase();
+    if (teamRole.isNotEmpty) {
+      return _isAdminRole(teamRole) || _isLeadRole(teamRole);
+    }
+    if (_isAdminRole(legacyRole)) return true;
+    if (!_isLeadRole(legacyRole) || me.teamRoles.isNotEmpty) return false;
+    return me.teamIds.isEmpty || me.teamIds.contains(teamId);
   }
+
+  static bool _isLeadRole(String role) =>
+      role == RepoRoles.teamLead.label.toLowerCase();
+
+  static bool _isAdminRole(String role) =>
+      role == RepoRoles.workspaceAdmin.label.toLowerCase() ||
+      role == 'admin' ||
+      role == 'owner';
 
   /// Create / edit / delete workspace milestones.
   ///
@@ -94,9 +118,10 @@ final class AccessControl {
     if (username.isEmpty) return false;
     return task.assignees.any((member) {
       final login = member.githubUsername.trim().toLowerCase();
-      final name = member.memberName.trim().toLowerCase();
+      if (login.isNotEmpty) return login == username;
       final uid = member.uid.trim().toLowerCase();
-      return login == username || name == username || uid == username;
+      final name = member.memberName.trim().toLowerCase();
+      return (uid.isNotEmpty ? uid : name) == username;
     });
   }
 
@@ -164,6 +189,7 @@ final class AccessControl {
       githubId: githubId,
       githubUsername: githubUsername,
       teamId: team.id.toString(),
+      workspaceId: team.workspaceId,
     );
   }
 
@@ -195,6 +221,7 @@ final class AccessControl {
       githubId: githubId,
       githubUsername: githubUsername,
       teamId: team.id.toString(),
+      workspaceId: team.workspaceId,
     );
   }
 
@@ -205,11 +232,16 @@ final class AccessControl {
   }) {
     final id = githubId.trim();
     final username = githubUsername?.trim().toLowerCase() ?? '';
-    for (final member in members) {
-      if (id.isNotEmpty && member.uid == id) return member;
-      if (username.isNotEmpty &&
-          member.githubUsername.toLowerCase() == username) {
-        return member;
+    if (id.isNotEmpty) {
+      for (final member in members) {
+        if (member.uid == id) return member;
+      }
+    }
+    if (username.isNotEmpty) {
+      for (final member in members) {
+        if (member.githubUsername.trim().toLowerCase() == username) {
+          return member;
+        }
       }
     }
     return null;

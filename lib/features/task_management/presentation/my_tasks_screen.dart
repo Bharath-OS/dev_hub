@@ -43,8 +43,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   bool _boardView = false;
   String? _workspaceFilterId;
   final Map<String, TeamEntity> _teamCache = {};
-  bool _loadingTeams = false;
-  bool _teamCacheReady = false;
+  /// Workspaces whose team list loaded, so a missing team means deleted.
+  final Set<String> _loadedWorkspaceIds = {};
+  Future<void>? _teamsLoad;
+  bool _teamsReloadQueued = false;
 
   String? get _githubUsername {
     final auth = context.read<AuthBloc>().state;
@@ -74,53 +76,70 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   }
 
   Future<void> _reload() async {
+    if (!mounted) return;
     final username = _githubUsername;
     if (username == null || username.isEmpty) return;
     await ref.read(myTasksProvider.notifier).load(githubUsername: username);
   }
 
-  Future<void> _warmTeamCache() async {
-    if (_loadingTeams) return;
-    final state = context.read<WorkspaceBloc>().state;
-    if (state is! WorkspaceDisplayState) return;
-    final githubId = _githubId;
-    final username = _githubUsername;
-    if (githubId == null || githubId.isEmpty) return;
-
-    setState(() => _loadingTeams = true);
-    final nextCache = <String, TeamEntity>{};
-    final getTeams = ref.read(getTeamsUseCaseProvider);
-    for (final ws in state.workspaces) {
-      final result = await getTeams(
-        TeamParams(
-          workspaceId: ws.id,
-          memberId: githubId,
-          memberUsername: username,
-        ),
-      );
-      await result.fold((_) async {}, (stream) async {
-        try {
-          final teams = await stream.first.timeout(
-            const Duration(seconds: 8),
-            onTimeout: () => <TeamEntity>[],
-          );
-          for (final team in teams) {
-            nextCache['${ws.id}|${team.id}'] = team;
-          }
-        } catch (_) {}
-      });
-    }
-    if (!mounted) return;
-    setState(() {
-      _teamCache
-        ..clear()
-        ..addAll(nextCache);
-      _loadingTeams = false;
-      _teamCacheReady = true;
+  Future<void> _warmTeamCache() {
+    final pending = _teamsLoad;
+    if (pending != null) return pending;
+    final load = _loadTeams();
+    _teamsLoad = load;
+    return load.whenComplete(() {
+      _teamsLoad = null;
+      if (_teamsReloadQueued && mounted) {
+        _teamsReloadQueued = false;
+        _warmTeamCache();
+      }
     });
   }
 
-  /// Hide tasks from deleted workspaces/teams (orphans after cascade gaps).
+  Future<void> _loadTeams() async {
+    final state = context.read<WorkspaceBloc>().state;
+    if (state is! WorkspaceDisplayState) return;
+    final getTeams = ref.read(getTeamsUseCaseProvider);
+
+    Future<List<TeamEntity>?> load(String workspaceId) async {
+      try {
+        // Any workspace member can be assigned to any team's task, so load
+        // every team here. An empty member id skips the membership filter.
+        final result = await getTeams(
+          TeamParams(workspaceId: workspaceId, memberId: ''),
+        );
+        return await result.fold<Future<List<TeamEntity>?>>(
+          (_) async => null,
+          (stream) => stream.first.timeout(const Duration(seconds: 8)),
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final ids = state.workspaces.map((w) => w.id).toList();
+    final results = await Future.wait(ids.map(load));
+    if (!mounted) return;
+    setState(() {
+      for (var i = 0; i < ids.length; i++) {
+        final teams = results[i];
+        if (teams == null) continue;
+        _teamCache.removeWhere((key, _) => key.startsWith('${ids[i]}|'));
+        for (final team in teams) {
+          _teamCache['${ids[i]}|${team.id}'] = team;
+        }
+        _loadedWorkspaceIds.add(ids[i]);
+      }
+    });
+  }
+
+  bool _isAssigned(TasksEntity task) => AccessControl.canUpdateTask(
+    task: task,
+    githubUsername: _githubUsername ?? '',
+  );
+
+  /// The signed-in user's tasks, without tasks from deleted
+  /// workspaces/teams (orphans after cascade gaps).
   List<TasksEntity> _liveTasks(List<TasksEntity> tasks) {
     final wsState = context.read<WorkspaceBloc>().state;
     final liveWorkspaceIds = wsState is WorkspaceDisplayState
@@ -128,10 +147,32 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         : <String>{};
 
     return tasks.where((task) {
+      if (!_isAssigned(task)) return false;
       if (!liveWorkspaceIds.contains(task.workspaceId)) return false;
-      if (!_teamCacheReady) return true;
-      return _teamCache.containsKey('${task.workspaceId}|${task.teamId}');
+      if (!_loadedWorkspaceIds.contains(task.workspaceId)) return true;
+      return _teamFor(task) != null;
     }).toList();
+  }
+
+  /// Resolves the task's team, or tells the user why [action] can't proceed.
+  Future<TeamEntity?> _requireTeam(TasksEntity task, String action) async {
+    var team = _teamFor(task);
+    if (team != null) return team;
+    await _warmTeamCache();
+    if (!mounted) return null;
+    team = _teamFor(task);
+    if (team != null) return team;
+    final deleted =
+        _workspaceFor(task.workspaceId) == null ||
+        _loadedWorkspaceIds.contains(task.workspaceId);
+    showAppError(
+      context,
+      null,
+      message: deleted
+          ? "This task's workspace or team was deleted and can no longer be $action."
+          : "Couldn't load this task's team. Please try again.",
+    );
+    return null;
   }
 
   TeamEntity? _teamFor(TasksEntity task) {
@@ -155,40 +196,20 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     final username = _githubUsername;
     if (username == null) return;
 
-    var team = _teamFor(task);
-    if (team == null) {
-      await _warmTeamCache();
-      if (!mounted) return;
-      team = _teamFor(task);
-    }
-    if (team == null) {
-      CustomSnackBar.showInfo(
-        context: context,
-        message:
-            "This task's workspace or team was deleted and can no longer be opened.",
-      );
-      return;
-    }
-    context.openTaskDetail(team: team, task: task, githubUsername: username);
+    final team = await _requireTeam(task, 'opened');
+    if (team == null || !mounted) return;
+    await context.openTaskDetail(
+      team: team,
+      task: task,
+      githubUsername: username,
+    );
     await _reload();
   }
 
   Future<void> _openEdit(TasksEntity task) async {
-    var team = _teamFor(task);
-    if (team == null) {
-      await _warmTeamCache();
-      if (!mounted) return;
-      team = _teamFor(task);
-    }
-    if (team == null) {
-      showAppError(
-        context,
-        null,
-        message:
-            "This task's workspace or team was deleted and can no longer be edited.",
-      );
-      return;
-    }
+    if (!_isAssigned(task)) return;
+    final team = await _requireTeam(task, 'edited');
+    if (team == null || !mounted) return;
     CustomBottomSheet.show(
       context: context,
       child: CreateTaskBottomSheet(team: team, task: task),
@@ -196,22 +217,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   }
 
   Future<void> _transitionTask(TasksEntity task, TaskStatus target) async {
-    var team = _teamFor(task);
+    if (!_isAssigned(task)) return;
     final username = _githubUsername;
-    if (team == null) {
-      await _warmTeamCache();
-      if (!mounted) return;
-      team = _teamFor(task);
-    }
-    if (team == null || username == null) {
-      showAppError(
-        context,
-        null,
-        message:
-            "This task's workspace or team was deleted and can no longer be updated.",
-      );
-      return;
-    }
+    if (username == null) return;
+    final team = await _requireTeam(task, 'updated');
+    if (team == null || !mounted) return;
     final key = teamTasksKey(
       workspaceId: team.workspaceId,
       teamId: team.id.toString(),
@@ -249,22 +259,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   }
 
   Future<void> _delete(TasksEntity task) async {
-    var team = _teamFor(task);
     final username = _githubUsername;
-    if (team == null) {
-      await _warmTeamCache();
-      if (!mounted) return;
-      team = _teamFor(task);
-    }
-    if (team == null || username == null) {
-      showAppError(
-        context,
-        null,
-        message:
-            "This task's workspace or team was deleted and can no longer be deleted.",
-      );
-      return;
-    }
+    if (username == null) return;
+    final team = await _requireTeam(task, 'deleted');
+    if (team == null || !mounted) return;
     final confirmed = await showAlertDialog(
       context: context,
       title: 'Delete Task',
@@ -332,7 +330,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         return prevIds != nextIds;
       },
       listener: (context, state) {
-        _warmTeamCache();
+        if (_teamsLoad != null) {
+          _teamsReloadQueued = true;
+        } else {
+          _warmTeamCache();
+        }
       },
       child: SafeArea(
         child: Column(
@@ -499,17 +501,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
               height: constraints.maxHeight,
               child: TaskKanbanBoard(
                 tasks: workspaceScoped,
-                canMove: (task) {
-                  final team = _teamFor(task);
-                  if (team == null) return false;
-                  return AccessControl.canTransitionTaskStatus(
-                    task: task,
-                    team: team,
-                    githubId: githubId,
-                    githubUsername: username,
-                    workspace: _workspaceFor(task.workspaceId),
-                  );
-                },
+                canMove: _isAssigned,
                 onOpen: _openDetail,
                 onMove: _transitionTask,
                 onRejected: (message) {
@@ -565,24 +557,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       itemBuilder: (context, index) {
         final task = listFiltered[index];
         final team = _teamFor(task);
-        final canEdit =
-            team != null &&
-            AccessControl.canEditOrCompleteTask(
-              task: task,
-              team: team,
-              githubId: githubId,
-              githubUsername: username,
-              workspace: _workspaceFor(task.workspaceId),
-            );
-        final canTransition =
-            team != null &&
-            AccessControl.canTransitionTaskStatus(
-              task: task,
-              team: team,
-              githubId: githubId,
-              githubUsername: username,
-              workspace: _workspaceFor(task.workspaceId),
-            );
+        final canEdit = _isAssigned(task);
         final canDelete =
             team != null &&
             AccessControl.canDeleteTask(
@@ -599,7 +574,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
           canDelete: canDelete,
           onTap: () => _openDetail(task),
           onEdit: canEdit ? () => _openEdit(task) : null,
-          onTransition: canTransition
+          onTransition: canEdit
               ? (target) => _transitionTask(task, target)
               : null,
           onDelete: canDelete ? () => _delete(task) : null,
