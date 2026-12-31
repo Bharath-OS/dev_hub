@@ -13,6 +13,7 @@ import 'package:dev_hub/features/task_management/domain/task_delete_copy.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_completion_celebration.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_kanban_board.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
@@ -226,6 +227,14 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       workspaceId: team.workspaceId,
       teamId: team.id.toString(),
     );
+    if (TaskStatusWorkflow.isFinished(target) &&
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(task)) {
+      CustomSnackBar.showInfo(
+        context: context,
+        message: TaskStatusWorkflow.openPullRequestCompletionNote,
+      );
+      return;
+    }
     final label = TaskStatusWorkflow.actionLabel(task.status, target);
     // Ensure team provider has this task in state for mutations.
     await ref
@@ -248,6 +257,9 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     if (!mounted) return;
     if (success) {
       CustomSnackBar.showSuccess(context: context, message: label);
+      if (TaskStatusWorkflow.isFinished(target)) {
+        TaskCompletionCelebration.show(context);
+      }
       await _reload();
     } else {
       showAppError(
@@ -505,7 +517,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                 onOpen: _openDetail,
                 onMove: _transitionTask,
                 onRejected: (message) {
-                  showAppError(context, message);
+                  CustomSnackBar.show(
+                    context: context,
+                    message: message,
+                    color: AppColors.errorOf(context),
+                  );
                 },
               ),
             ),

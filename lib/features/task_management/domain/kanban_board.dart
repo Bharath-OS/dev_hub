@@ -96,6 +96,12 @@ class KanbanBoard {
         'Cannot move from ${columnLabel(task.status)} to ${columnLabel(target)}.',
       );
     }
+    if (target == TaskStatus.completed &&
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(task)) {
+      return KanbanMoveResult.rejected(
+        TaskStatusWorkflow.openPullRequestCompletionNote,
+      );
+    }
     return KanbanMoveResult.allowed();
   }
 }

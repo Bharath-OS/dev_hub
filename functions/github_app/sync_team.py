@@ -13,7 +13,11 @@ from github_app.installation_store import (
     repo_is_accessible,
 )
 from github_webhook.domain.issue_sync import build_issue_task_patch
-from github_webhook.domain.pr_sync import build_pr_task_patch, issue_numbers_for_pr
+from github_webhook.domain.pr_sync import (
+    build_pr_task_patch,
+    issue_numbers_for_pr,
+    task_accepts_pull_request_update,
+)
 
 
 def installation_error_message(kind: str | None) -> str:
@@ -100,6 +104,10 @@ def sync_team_repository(
         tasks_ref.document(task_doc.id).set(patch, merge=True)
         tasks_ref.document(task_doc.id).collection("Activities").add(activity)
         updated += 1
+
+        latest = tasks_ref.document(task_doc.id).get().to_dict() or {}
+        if not task_accepts_pull_request_update(latest.get("state")):
+            continue
 
         pulls = [p for p in [issue] if issue.get("pull_request")]
         if not pulls:

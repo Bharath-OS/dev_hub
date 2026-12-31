@@ -78,6 +78,37 @@ void main() {
       );
     });
 
+    test('rejects completion while the linked pull request is open', () {
+      final task = TasksEntity(
+        id: 'a',
+        title: 'Task a',
+        description: '',
+        assignees: const [],
+        priority: TaskPriority.medium,
+        workspaceId: 'ws',
+        teamId: 1,
+        status: TaskStatus.inProgress,
+        createdAt: DateTime.utc(2026, 1, 1),
+        linkedPr: const TaskLinkedPr(
+          number: 4,
+          htmlUrl: 'https://github.com/acme/app/pull/4',
+          title: 'Fix',
+          state: 'open',
+          merged: false,
+          authorLogin: 'sam',
+        ),
+      );
+      final result = KanbanBoard.evaluateMove(
+        task: task,
+        target: TaskStatus.completed,
+      );
+      expect(result.isAllowed, isFalse);
+      expect(
+        result.message,
+        'Close or merge the linked PR to mark this task as complete.',
+      );
+    });
+
     test('rejects skipping ahead and other illegal manual moves', () {
       final skipped = KanbanBoard.evaluateMove(
         task: _task('a', TaskStatus.created),

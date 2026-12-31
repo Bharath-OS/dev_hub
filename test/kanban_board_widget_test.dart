@@ -103,6 +103,60 @@ void main() {
     expect(movedTo, TaskStatus.started);
   });
 
+  testWidgets('open pull request blocks completion and explains why', (
+    tester,
+  ) async {
+    TaskStatus? movedTo;
+    String? rejected;
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskKanbanBoard(
+            tasks: [
+              TasksEntity(
+                id: '2',
+                title: 'Ship fix',
+                description: '',
+                assignees: const [],
+                priority: TaskPriority.medium,
+                workspaceId: 'ws',
+                teamId: 1,
+                status: TaskStatus.inProgress,
+                createdAt: DateTime.utc(2026, 1, 1),
+                linkedPr: const TaskLinkedPr(
+                  number: 4,
+                  htmlUrl: 'https://github.com/acme/app/pull/4',
+                  title: 'Fix',
+                  state: 'open',
+                  merged: false,
+                  authorLogin: 'sam',
+                ),
+              ),
+            ],
+            canMove: (_) => true,
+            onOpen: (_) {},
+            onMove: (_, target) => movedTo = target,
+            onRejected: (message) => rejected = message,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('kanban-move-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark completed'));
+    await tester.pumpAndSettle();
+
+    expect(movedTo, isNull);
+    expect(
+      rejected,
+      'Close or merge the linked PR to mark this task as complete.',
+    );
+  });
+
   testWidgets('board is horizontally scrollable at 360px width', (
     tester,
   ) async {

@@ -26,9 +26,11 @@ def build_issue_task_patch(
     elif action == "reopened":
         new_state = "open"
         message = f"reopened issue #{number} on GitHub"
+        patch["closedViaPullRequest"] = False
     elif action == "opened":
         new_state = "open"
         message = f"opened issue #{number} on GitHub"
+        patch["closedViaPullRequest"] = False
 
     if new_state is not None:
         patch["state"] = new_state

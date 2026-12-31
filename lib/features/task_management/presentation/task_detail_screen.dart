@@ -19,6 +19,7 @@ import 'package:dev_hub/features/task_management/domain/task_status_workflow.dar
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/presentation/task_permissions.dart';
 import 'package:dev_hub/features/task_management/presentation/task_detail_close_guard.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_completion_celebration.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_actions.dart';
 import 'package:dev_hub/features/task_management/providers/live_task_provider.dart';
 import 'package:dev_hub/features/task_management/providers/task_activity_provider.dart';
@@ -187,6 +188,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               ? auth.user.displayName.trim()
               : widget.githubUsername)
         : widget.githubUsername;
+    if (TaskStatusWorkflow.isFinished(target) &&
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(task)) {
+      CustomSnackBar.showInfo(
+        context: context,
+        message: TaskStatusWorkflow.openPullRequestCompletionNote,
+      );
+      return;
+    }
     final label = TaskStatusWorkflow.actionLabel(task.status, target);
     final success = await ref
         .read(tasksProvider(_tasksKey).notifier)
@@ -206,6 +215,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     if (!mounted) return;
     if (success) {
       CustomSnackBar.showSuccess(context: context, message: label);
+      if (TaskStatusWorkflow.isFinished(target)) {
+        TaskCompletionCelebration.show(context);
+      }
     } else {
       showAppError(
         context,
@@ -340,6 +352,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   child: TaskStatusActions(
                     status: task.status,
                     enabled: !submitting,
+                    completionBlocked:
+                        TaskStatusWorkflow.completionBlockedByOpenPullRequest(
+                          task,
+                        ),
                     onTransition: (target) => _transitionStatus(task, target),
                   ),
                 ),
