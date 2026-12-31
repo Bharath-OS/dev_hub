@@ -19,6 +19,7 @@ class _FakeTasks extends TasksNotifier {
 
 TasksEntity _task(
   String id, {
+  int teamId = 7,
   int? dueIn,
   int created = 1,
   TaskStatus status = TaskStatus.created,
@@ -32,7 +33,7 @@ TasksEntity _task(
     assignees: const [],
     priority: priority,
     workspaceId: 'ws',
-    teamId: 7,
+    teamId: teamId,
     status: status,
     createdAt: DateTime(2026, 1, created),
     dueDate: dueIn == null
@@ -41,40 +42,50 @@ TasksEntity _task(
   );
 }
 
+TeamModel _team(int id, String name) => TeamModel(
+  id: id,
+  workspaceId: 'ws',
+  orgName: 'acme',
+  name: name,
+  description: '',
+  avatarUrl: '',
+  githubTeamSlug: name.toLowerCase(),
+  githubRepoName: 'app',
+  githubRepoFullName: 'acme/app',
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+  membersIds: const ['1', '2'],
+  teamLeadIds: const ['1'],
+  privacy: 'closed',
+  permission: 'push',
+  memberCount: 2,
+  repoCount: 1,
+);
+
 List<String> _ids(List<TasksEntity> tasks) => tasks.map((t) => t.id).toList();
 
 Future<void> _pump(
   WidgetTester tester,
   List<TasksEntity> tasks, {
   String userId = '1',
+  List<TeamModel>? teams,
 }) async {
-  tester.view.physicalSize = const Size(400, 1200);
+  tester.view.physicalSize = const Size(400, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final team = TeamModel(
-    id: 7,
-    workspaceId: 'ws',
-    orgName: 'acme',
-    name: 'Platform',
-    description: '',
-    avatarUrl: '',
-    githubTeamSlug: 'platform',
-    githubRepoName: 'app',
-    githubRepoFullName: 'acme/app',
-    createdAt: DateTime.utc(2026),
-    updatedAt: DateTime.utc(2026),
-    membersIds: const ['1', '2'],
-    teamLeadIds: const ['1'],
-    privacy: 'closed',
-    permission: 'push',
-    memberCount: 2,
-    repoCount: 1,
-  );
-  final key = teamTasksKey(workspaceId: 'ws', teamId: '7');
+  final resolvedTeams = teams ?? [_team(7, 'Platform')];
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        tasksProvider(key).overrideWith(() => _FakeTasks(key, tasks)),
+        for (final team in resolvedTeams)
+          tasksProvider(
+            teamTasksKey(workspaceId: 'ws', teamId: team.id.toString()),
+          ).overrideWith(
+            () => _FakeTasks(
+              teamTasksKey(workspaceId: 'ws', teamId: team.id.toString()),
+              tasks.where((task) => task.teamId == team.id).toList(),
+            ),
+          ),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -89,7 +100,7 @@ Future<void> _pump(
               githubOrgLogin: 'acme',
               adminId: '1',
             ),
-            teams: [team],
+            teams: resolvedTeams,
             githubUsername: 'user$userId',
             userId: userId,
           ),
@@ -117,62 +128,84 @@ void main() {
     _task('undated-new', created: 9),
   ];
 
-  test('selects five open tasks by earliest due date', () {
-    expect(_ids(WorkspaceFocusTasks.select(tasks)), [
+  test('groups open tasks and keeps completed tasks', () {
+    final groups = WorkspaceTaskGroups.from(tasks);
+    expect(_ids(groups.overdue), ['latest', 'late']);
+    expect(_ids(groups.upcoming), [
+      'soon',
+      'later',
+      'undated-new',
+      'undated-old',
+    ]);
+    expect(_ids(groups.completed), ['done']);
+  });
+
+  test('team filter keeps only that team', () {
+    final groups = WorkspaceTaskGroups.from([
+      _task('platform', teamId: 7, dueIn: 1),
+      _task('mobile', teamId: 8, dueIn: 2),
+    ], teamId: 8);
+    expect(_ids(groups.upcoming), ['mobile']);
+    expect(groups.overdue, isEmpty);
+  });
+
+  testWidgets('groups overdue, upcoming, and completed tasks', (tester) async {
+    await _pump(tester, tasks);
+    expect(_shown(tester), [
       'latest',
       'late',
       'soon',
       'later',
       'undated-new',
+      'undated-old',
+      'done',
     ]);
-  });
-
-  test('sorting reorders the same selection', () {
-    final byPriority = WorkspaceFocusTasks.select(
-      tasks,
-      sort: WorkspaceTaskSort.priority,
-    );
-    expect(byPriority.first.id, 'soon');
-    expect(byPriority.last.id, 'latest');
-    expect(_ids(byPriority), isNot(contains('undated-old')));
-    expect(
-      WorkspaceFocusTasks.select(
-        tasks,
-        sort: WorkspaceTaskSort.newest,
-      ).first.id,
-      'undated-new',
-    );
-  });
-
-  testWidgets('groups overdue and upcoming tasks without a progress header', (
-    tester,
-  ) async {
-    await _pump(tester, tasks);
-    expect(_shown(tester), ['latest', 'late', 'soon', 'later', 'undated-new']);
-    expect(find.text('Overdue'), findsNWidgets(3));
+    expect(find.text('Overdue'), findsWidgets);
     expect(find.text('Upcoming'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.textContaining('complete'), findsNothing);
+    expect(find.text('Completed'), findsWidgets);
+    expect(find.text('Platform'), findsWidgets);
+    expect(find.text('Sort'), findsNothing);
+    expect(find.text('All teams'), findsOneWidget);
     expect(find.byTooltip('Create task'), findsOneWidget);
-
-    await tester.tap(find.text('Sort'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Newest'));
-    await tester.pumpAndSettle();
-    expect(_shown(tester)[2], 'undated-new');
   });
 
-  testWidgets('keeps Sort when nothing is overdue; hides create for members', (
-    tester,
-  ) async {
+  testWidgets('filters the list to the chosen team', (tester) async {
+    await _pump(
+      tester,
+      [
+        _task('platform-open', teamId: 7, dueIn: 1),
+        _task('mobile-open', teamId: 8, dueIn: 2),
+        _task('mobile-done', teamId: 8, status: TaskStatus.completed),
+      ],
+      teams: [_team(7, 'Platform'), _team(8, 'Mobile')],
+    );
+
+    expect(_shown(tester), ['platform-open', 'mobile-open', 'mobile-done']);
+    expect(find.text('Platform'), findsWidgets);
+    expect(find.text('Mobile'), findsWidgets);
+
+    await tester.tap(find.text('All teams'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mobile').last);
+    await tester.pumpAndSettle();
+
+    expect(_shown(tester), ['mobile-open', 'mobile-done']);
+    expect(find.text('platform-open'), findsNothing);
+  });
+
+  testWidgets('keeps the team filter when nothing is overdue', (tester) async {
     await _pump(tester, [_task('soon', dueIn: 1)], userId: '2');
     expect(find.text('Overdue'), findsNothing);
-    expect(find.text('Sort'), findsOneWidget);
+    expect(find.text('All teams'), findsOneWidget);
     expect(find.byTooltip('Create task'), findsNothing);
   });
 
-  testWidgets('shows an empty state when every task is done', (tester) async {
+  testWidgets('shows completed tasks instead of an all-caught-up state', (
+    tester,
+  ) async {
     await _pump(tester, [_task('done', status: TaskStatus.completed)]);
-    expect(find.text('All caught up'), findsOneWidget);
+    expect(find.text('All caught up'), findsNothing);
+    expect(find.text('Completed'), findsWidgets);
+    expect(find.text('done'), findsOneWidget);
   });
 }

@@ -40,7 +40,7 @@ class WorkspaceHubTasksTab extends ConsumerStatefulWidget {
 }
 
 class _WorkspaceHubTasksTabState extends ConsumerState<WorkspaceHubTasksTab> {
-  WorkspaceTaskSort _sort = WorkspaceTaskSort.dueDate;
+  int? _teamFilterId;
 
   WorkspaceHubContext get _ctx => WorkspaceHubContext(
     workspaceId: widget.workspace.id,
@@ -119,26 +119,21 @@ class _WorkspaceHubTasksTabState extends ConsumerState<WorkspaceHubTasksTab> {
       );
     }
 
-    final selected = WorkspaceFocusTasks.select(tasks, sort: _sort);
-    if (selected.isEmpty) {
-      return const _HubEmptyState(
-        icon: Icons.task_alt_rounded,
-        title: 'All caught up',
-        message: 'Every task in this workspace is completed.',
-      );
-    }
-
-    final now = DateTime.now();
-    final overdue = selected.where((t) => t.isOverdueAt(now)).toList();
-    final upcoming = selected.where((t) => !t.isOverdueAt(now)).toList();
+    final groups = WorkspaceTaskGroups.from(tasks, teamId: _teamFilterId);
     final teamById = {for (final t in widget.teams) t.id: t};
+    final filter = _TeamFilterMenu(
+      teams: widget.teams,
+      selectedTeamId: _teamFilterId,
+      onSelected: (teamId) => setState(() => _teamFilterId = teamId),
+    );
 
     Widget tile(TasksEntity task) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TaskListTile(
         key: ValueKey('${task.teamId}|${task.id}'),
         task: task,
-        showStatus: false,
+        teamLabel: teamById[task.teamId]?.name,
+        showStatus: task.isFinished,
         onTap: () {
           final team = teamById[task.teamId];
           if (team == null) return;
@@ -151,11 +146,6 @@ class _WorkspaceHubTasksTabState extends ConsumerState<WorkspaceHubTasksTab> {
       ),
     );
 
-    final sortMenu = _SortMenu(
-      selected: _sort,
-      onSelected: (sort) => setState(() => _sort = sort),
-    );
-
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
@@ -165,28 +155,48 @@ class _WorkspaceHubTasksTabState extends ConsumerState<WorkspaceHubTasksTab> {
         fabListBottomPadding(context, hasFab: hasFab),
       ),
       children: [
-        if (overdue.isNotEmpty) ...[
+        Align(alignment: Alignment.centerRight, child: filter),
+        if (groups.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: AppSpacing.xl),
+            child: _HubEmptyState(
+              icon: Icons.groups_outlined,
+              title: 'No tasks for this team',
+              message: 'Choose another team, or All teams, to see more tasks.',
+            ),
+          ),
+        if (groups.overdue.isNotEmpty) ...[
           _SectionHeader(
             icon: Icons.schedule_rounded,
             title: 'Overdue',
-            count: overdue.length,
+            count: groups.overdue.length,
             accent: AppColors.taskOverdueOf(context),
             countBackground: AppColors.taskOverdueContainerOf(context),
-            trailing: sortMenu,
           ),
-          ...overdue.map(tile),
+          ...groups.overdue.map(tile),
         ],
-        if (upcoming.isNotEmpty) ...[
-          if (overdue.isNotEmpty) const SizedBox(height: AppSpacing.sm),
+        if (groups.upcoming.isNotEmpty) ...[
+          if (groups.overdue.isNotEmpty) const SizedBox(height: AppSpacing.sm),
           _SectionHeader(
             icon: Icons.calendar_today_outlined,
             title: 'Upcoming',
-            count: upcoming.length,
+            count: groups.upcoming.length,
             accent: AppColors.accentOf(context),
             countBackground: AppColors.primaryFixedOf(context),
-            trailing: overdue.isEmpty ? sortMenu : null,
           ),
-          ...upcoming.map(tile),
+          ...groups.upcoming.map(tile),
+        ],
+        if (groups.completed.isNotEmpty) ...[
+          if (groups.overdue.isNotEmpty || groups.upcoming.isNotEmpty)
+            const SizedBox(height: AppSpacing.sm),
+          _SectionHeader(
+            icon: Icons.task_alt_rounded,
+            title: 'Completed',
+            count: groups.completed.length,
+            accent: AppColors.successOf(context),
+            countBackground: AppColors.successContainerOf(context),
+          ),
+          ...groups.completed.map(tile),
         ],
       ],
     );
@@ -199,7 +209,6 @@ class _SectionHeader extends StatelessWidget {
   final int count;
   final Color accent;
   final Color countBackground;
-  final Widget? trailing;
 
   const _SectionHeader({
     required this.icon,
@@ -207,7 +216,6 @@ class _SectionHeader extends StatelessWidget {
     required this.count,
     required this.accent,
     required this.countBackground,
-    this.trailing,
   });
 
   @override
@@ -245,8 +253,6 @@ class _SectionHeader extends StatelessWidget {
                 ),
               ),
             ),
-            const Spacer(),
-            ?trailing,
           ],
         ),
       ),
@@ -254,21 +260,34 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _SortMenu extends StatelessWidget {
-  final WorkspaceTaskSort selected;
-  final ValueChanged<WorkspaceTaskSort> onSelected;
+class _TeamFilterMenu extends StatelessWidget {
+  final List<TeamEntity> teams;
+  final int? selectedTeamId;
+  final ValueChanged<int?> onSelected;
 
-  const _SortMenu({required this.selected, required this.onSelected});
+  const _TeamFilterMenu({
+    required this.teams,
+    required this.selectedTeamId,
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<WorkspaceTaskSort>(
-      tooltip: 'Sort tasks',
-      initialValue: selected,
-      onSelected: onSelected,
+    final selectedName = selectedTeamId == null
+        ? 'All teams'
+        : teams
+              .where((team) => team.id == selectedTeamId)
+              .map((team) => team.name)
+              .followedBy(const ['All teams'])
+              .first;
+
+    return PopupMenuButton<int>(
+      tooltip: 'Filter tasks by team',
+      onSelected: (teamId) => onSelected(teamId < 0 ? null : teamId),
       itemBuilder: (context) => [
-        for (final sort in WorkspaceTaskSort.values)
-          PopupMenuItem(value: sort, child: Text(sort.label)),
+        const PopupMenuItem(value: -1, child: Text('All teams')),
+        for (final team in teams)
+          PopupMenuItem(value: team.id, child: Text(team.name)),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -276,7 +295,7 @@ class _SortMenu extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Sort',
+              selectedName,
               style: AppTextStyles.bodyCompactMedium.copyWith(
                 color: AppColors.mutedOf(context),
               ),
