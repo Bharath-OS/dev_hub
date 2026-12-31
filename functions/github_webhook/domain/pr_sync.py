@@ -8,6 +8,14 @@ from typing import Any
 from github_webhook.domain.issue_refs import parse_closing_issue_numbers
 
 
+_FINISHED_TASK_STATES = frozenset({"completed", "closed"})
+
+
+def task_accepts_pull_request_update(state: str | None) -> bool:
+    """Completed tasks keep their status and linked pull request."""
+    return (state or "").strip().lower() not in _FINISHED_TASK_STATES
+
+
 def linked_pr_payload(pr: dict[str, Any]) -> dict[str, Any]:
     user = pr.get("user") or {}
     return {
@@ -45,6 +53,7 @@ def build_pr_task_patch(
         new_state = "in_progress"
         activity_type = "prOpened"
         message = f"opened pull request #{pr_number}"
+        patch["closedViaPullRequest"] = False
     elif action == "closed" and merged:
         new_state = "completed"
         activity_type = "prMerged"
@@ -54,6 +63,7 @@ def build_pr_task_patch(
         new_state = "in_progress"
         activity_type = "prClosed"
         message = f"closed pull request #{pr_number} without merge"
+        patch["closedViaPullRequest"] = False
     else:
         activity_type = "updated"
         message = f"updated pull request #{pr_number}"

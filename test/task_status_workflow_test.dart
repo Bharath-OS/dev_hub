@@ -99,6 +99,62 @@ void main() {
       expect(TaskStatusWorkflow.label(TaskStatus.completed), 'Completed');
     });
 
+    test('blocks manual completion while the linked pull request is open', () {
+      TasksEntity task({TaskLinkedPr? pr}) => TasksEntity(
+        id: '7',
+        title: 'Work',
+        description: '',
+        assignees: const [],
+        priority: TaskPriority.medium,
+        workspaceId: 'ws',
+        teamId: 1,
+        createdAt: DateTime(2026),
+        status: TaskStatus.inProgress,
+        linkedPr: pr,
+      );
+      const open = TaskLinkedPr(
+        number: 4,
+        htmlUrl: 'https://github.com/acme/app/pull/4',
+        title: 'Fix',
+        state: 'open',
+        merged: false,
+        authorLogin: 'sam',
+      );
+      const closed = TaskLinkedPr(
+        number: 4,
+        htmlUrl: 'https://github.com/acme/app/pull/4',
+        title: 'Fix',
+        state: 'closed',
+        merged: false,
+        authorLogin: 'sam',
+      );
+      const merged = TaskLinkedPr(
+        number: 4,
+        htmlUrl: 'https://github.com/acme/app/pull/4',
+        title: 'Fix',
+        state: 'closed',
+        merged: true,
+        authorLogin: 'sam',
+      );
+
+      expect(
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(task(pr: open)),
+        isTrue,
+      );
+      expect(
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(task(pr: closed)),
+        isFalse,
+      );
+      expect(
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(task(pr: merged)),
+        isFalse,
+      );
+      expect(
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(task()),
+        isFalse,
+      );
+    });
+
     test('blocks invalid transitions', () {
       expect(
         TaskStatusWorkflow.canTransition(

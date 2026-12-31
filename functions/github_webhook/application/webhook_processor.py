@@ -18,6 +18,7 @@ from github_webhook.domain.issue_sync import (
 from github_webhook.domain.pr_sync import (
     build_pr_task_patch,
     issue_numbers_for_pr,
+    task_accepts_pull_request_update,
 )
 from github_webhook.domain.signature import verify_github_signature
 
@@ -172,6 +173,10 @@ class GitHubWebhookProcessor:
                 issue_id = str(number)
                 if not self._store.task_exists(workspace_id, team_id, issue_id):
                     continue
+                if not task_accepts_pull_request_update(
+                    self._store.get_task_state(workspace_id, team_id, issue_id)
+                ):
+                    continue
                 self._store.patch_task(
                     workspace_id,
                     team_id,
@@ -241,6 +246,10 @@ class GitHubWebhookProcessor:
             for number in issue_numbers:
                 issue_id = str(number)
                 if not self._store.task_exists(workspace_id, team_id, issue_id):
+                    continue
+                if not task_accepts_pull_request_update(
+                    self._store.get_task_state(workspace_id, team_id, issue_id)
+                ):
                     continue
                 self._store.patch_task(
                     workspace_id,

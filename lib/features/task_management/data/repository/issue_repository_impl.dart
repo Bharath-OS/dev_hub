@@ -415,6 +415,10 @@ class IssueRepositoryImpl implements IssueRepository {
             'dueDate': params.dueDate,
           if (params.priority != null) 'priority': params.priority,
           if (params.state != null) 'state': params.state,
+          if (params.state != null &&
+              _isClosed(before.state) &&
+              !_isClosed(params.state))
+            'closedViaPullRequest': false,
           'updated_at': DateTime.now().toIso8601String(),
         };
         final updated = await issueRemoteDatasource.updateIssue(
@@ -490,6 +494,10 @@ class IssueRepositoryImpl implements IssueRepository {
               'dueDate': params.dueDate,
             if (params.priority != null) 'priority': params.priority,
             if (params.state != null) 'state': params.state,
+            if (params.state != null &&
+                _isClosed(before?.state) &&
+                !_isClosed(params.state))
+              'closedViaPullRequest': false,
             'html_url': data['html_url'],
             'updated_at':
                 data['updated_at'] ?? DateTime.now().toIso8601String(),

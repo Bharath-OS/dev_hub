@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 class TaskStatusActions extends StatelessWidget {
   final TaskStatus status;
   final bool enabled;
+  final bool completionBlocked;
   final ValueChanged<TaskStatus> onTransition;
 
   const TaskStatusActions({
@@ -16,6 +17,7 @@ class TaskStatusActions extends StatelessWidget {
     required this.status,
     required this.enabled,
     required this.onTransition,
+    this.completionBlocked = false,
   });
 
   @override
@@ -26,13 +28,23 @@ class TaskStatusActions extends StatelessWidget {
     final primary = TaskStatusWorkflow.primaryTransition(status);
     final accent = AppColors.accentOf(context);
     final border = AppColors.borderOf(context);
+    final showCompletionNote =
+        completionBlocked && transitions.contains(TaskStatus.completed);
+
+    bool canPress(TaskStatus target) {
+      if (!enabled) return false;
+      if (completionBlocked && TaskStatusWorkflow.isFinished(target)) {
+        return false;
+      }
+      return true;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (primary != null && transitions.contains(primary))
           FilledButton.icon(
-            onPressed: enabled ? () => onTransition(primary) : null,
+            onPressed: canPress(primary) ? () => onTransition(primary) : null,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primaryFillOf(context),
               foregroundColor: AppColors.onPrimaryFillOf(context),
@@ -51,7 +63,7 @@ class TaskStatusActions extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: OutlinedButton.icon(
-              onPressed: enabled ? () => onTransition(target) : null,
+              onPressed: canPress(target) ? () => onTransition(target) : null,
               style: OutlinedButton.styleFrom(
                 foregroundColor: accent,
                 side: BorderSide(color: border),
@@ -65,6 +77,15 @@ class TaskStatusActions extends StatelessWidget {
             ),
           );
         }),
+        if (showCompletionNote) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            TaskStatusWorkflow.openPullRequestCompletionNote,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedOf(context),
+            ),
+          ),
+        ],
       ],
     );
   }

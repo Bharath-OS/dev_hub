@@ -28,6 +28,13 @@ class TransitionTaskStatusUseCase
       );
     }
 
+    if (TaskStatusWorkflow.isFinished(params.targetStatus) &&
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(params.task)) {
+      return left(
+        ValidationFailure(TaskStatusWorkflow.openPullRequestCompletionNote),
+      );
+    }
+
     final update = TaskStatusWorkflow.buildUpdateParams(
       task: params.task,
       targetStatus: params.targetStatus,

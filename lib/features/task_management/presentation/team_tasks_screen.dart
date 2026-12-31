@@ -16,6 +16,7 @@ import 'package:dev_hub/features/task_management/domain/task_status_workflow.dar
 import 'package:dev_hub/features/task_management/params/issue_params.dart';
 import 'package:dev_hub/features/task_management/presentation/create_task_bottom_sheet.dart';
 import 'package:dev_hub/features/task_management/presentation/task_permissions.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_completion_celebration.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_kanban_board.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_list_tile.dart';
 import 'package:dev_hub/features/task_management/presentation/widgets/task_status_filter.dart';
@@ -150,6 +151,14 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
       return;
     }
     final actor = _actor();
+    if (TaskStatusWorkflow.isFinished(target) &&
+        TaskStatusWorkflow.completionBlockedByOpenPullRequest(task)) {
+      CustomSnackBar.showInfo(
+        context: context,
+        message: TaskStatusWorkflow.openPullRequestCompletionNote,
+      );
+      return;
+    }
     final label = TaskStatusWorkflow.actionLabel(task.status, target);
     final success = await ref
         .read(tasksProvider(_tasksKey).notifier)
@@ -173,6 +182,9 @@ class _TeamTasksScreenState extends ConsumerState<TeamTasksScreen> {
           ? '$label — task finished'
           : label;
       CustomSnackBar.showSuccess(context: context, message: doneMessage);
+      if (TaskStatusWorkflow.isFinished(target)) {
+        TaskCompletionCelebration.show(context);
+      }
     } else {
       final error = ref.read(tasksProvider(_tasksKey)).error;
       showAppError(

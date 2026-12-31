@@ -40,6 +40,16 @@ class TaskStatusWorkflow {
     return _allowed[from]?.contains(to) ?? false;
   }
 
+  /// Shown when Mark completed is unavailable because the linked PR is open.
+  static const openPullRequestCompletionNote =
+      'Close or merge the linked PR to mark this task as complete.';
+
+  /// A task with an open linked pull request cannot be completed by hand.
+  /// Merged and closed pull requests do not block completion.
+  static bool completionBlockedByOpenPullRequest(TasksEntity task) {
+    return task.linkedPr?.isOpen ?? false;
+  }
+
   static List<TaskStatus> availableTransitions(TaskStatus from) {
     final targets = _allowed[from];
     if (targets == null) return const [];

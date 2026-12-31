@@ -96,6 +96,43 @@ def test_approved_pr_chat_names_the_reviewer():
     assert message["taskToStatus"] == "started"
 
 
+def test_processor_ignores_pr_when_task_is_completed():
+    store = InMemoryTaskStore()
+    store.seed_team("ws1", "team1", "acme/app")
+    store.seed_task(
+        "ws1",
+        "team1",
+        "42",
+        {
+            "state": "completed",
+            "title": "Bug",
+            "linked_pr": {"number": 7, "merged": True, "state": "closed"},
+        },
+    )
+    chat = InMemoryChatStore()
+    processor = GitHubWebhookProcessor(
+        store=store,
+        chat_store=chat,
+        webhook_secret="secret",
+    )
+    payload = load_fixture("pr_opened.json")
+    body = json.dumps(payload).encode()
+    result = processor.handle_delivery(
+        event="pull_request",
+        payload=payload,
+        raw_body=body,
+        signature_header=_sign(body, "secret"),
+    )
+
+    assert result["ok"] is True
+    assert result["updated"] == 0
+    task = store.get_task("ws1", "team1", "42")
+    assert task["state"] == "completed"
+    assert task["linked_pr"]["number"] == 7
+    assert store.activities("ws1", "team1", "42") == []
+    assert chat.messages == []
+
+
 def test_processor_rejects_bad_signature():
     store = InMemoryTaskStore()
     processor = GitHubWebhookProcessor(store=store, webhook_secret="secret")
