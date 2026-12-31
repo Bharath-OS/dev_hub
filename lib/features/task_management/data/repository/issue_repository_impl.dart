@@ -2,6 +2,7 @@ import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/core/utils/api_response_validator.dart';
 import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
 import 'package:dev_hub/features/chat/domain/repository/chat_repository.dart';
+import 'package:dev_hub/features/chat/domain/task_chat_visibility.dart';
 import 'package:dev_hub/features/chat/params/chat_params.dart';
 import 'package:dev_hub/features/milestone/domain/repository/milestone_repository.dart';
 import 'package:dev_hub/features/milestone/params/milestone_params.dart';
@@ -70,14 +71,19 @@ class IssueRepositoryImpl implements IssueRepository {
   }) async {
     final chat = chatRepository;
     if (chat == null) return;
+    if (!TaskChatVisibility.showsStatusChange(
+      from: from,
+      to: to,
+      linkedToGitHub: issue.linkedToGitHub,
+    )) {
+      return;
+    }
     final senderId = (params.actorUid ?? '').trim();
     if (senderId.isEmpty) return;
     final actorName = (params.actorDisplayName?.trim().isNotEmpty ?? false)
         ? params.actorDisplayName!.trim()
         : (params.actorLogin ?? 'Someone');
     final taskTitle = issue.title;
-    // Only GitHub-backed tasks can carry a linked pull request.
-    final pr = issue.linkedToGitHub ? issue.linkedPr : null;
     final text = TaskStatusWorkflow.teamChatStatusMessage(
       actorName: actorName,
       taskTitle: taskTitle,
@@ -98,8 +104,6 @@ class IssueRepositoryImpl implements IssueRepository {
             fromStatus: TaskStatusWorkflow.firestoreStateFor(from),
             toStatus: TaskStatusWorkflow.firestoreStateFor(to),
           ),
-          prNumber: pr?.number,
-          prUrl: pr?.htmlUrl,
         ),
       );
     } catch (_) {

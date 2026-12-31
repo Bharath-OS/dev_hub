@@ -52,10 +52,10 @@ void main() {
     );
 
     expect(find.text('Ship it!'), findsOneWidget);
-    expect(find.text('Task completed'), findsOneWidget);
+    expect(find.text('Pull request merged'), findsOneWidget);
     expect(
       find.text(
-        'The task Alerts was completed when the pull request was merged.',
+        'The pull request for the task Alerts was merged.',
         findRichText: true,
       ),
       findsOneWidget,
