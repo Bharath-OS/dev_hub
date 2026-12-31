@@ -6,6 +6,7 @@ import 'package:dev_hub/features/chat/chat/chat_task_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
+import 'package:dev_hub/features/chat/domain/task_chat_visibility.dart';
 import 'package:dev_hub/features/chat/presentation/mappers/message_ui_mapper.dart';
 import 'package:dev_hub/features/chat/presentation/utils/chat_date_labels.dart';
 import 'package:dev_hub/features/media/presentation/widgets/media_message_bubble.dart';
@@ -49,11 +50,35 @@ class ChatMessageList extends StatelessWidget {
       );
     }
 
+    final visibleMessages = [
+      for (final message in messages)
+        if (TaskChatVisibility.showsMessage(
+          message,
+          linkedToGitHub: tasksById[message.taskId]?.hasGitHubIssue,
+        ))
+          message,
+    ];
+
+    if (visibleMessages.isEmpty) {
+      return Center(
+        child: Text(
+          emptyLabel,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.body.copyWith(
+            color: AppColors.mutedOf(context),
+          ),
+        ),
+      );
+    }
+
     final items = <_ChatListItem>[];
-    for (var i = 0; i < messages.length; i++) {
-      final entity = messages[i];
+    for (var i = 0; i < visibleMessages.length; i++) {
+      final entity = visibleMessages[i];
       if (i == 0 ||
-          !chatIsSameCalendarDay(messages[i - 1].createdAt, entity.createdAt)) {
+          !chatIsSameCalendarDay(
+            visibleMessages[i - 1].createdAt,
+            entity.createdAt,
+          )) {
         items.add(_ChatListItem.date(entity.createdAt));
       }
       items.add(_ChatListItem.message(entity));

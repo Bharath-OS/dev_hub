@@ -11,6 +11,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
+import 'package:dev_hub/features/chat/domain/task_chat_visibility.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:dev_hub/features/chat/presentation/mappers/message_ui_mapper.dart';
 import 'package:dev_hub/features/chat/presentation/widgets/chat_message_list.dart';
@@ -668,13 +669,18 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
                           final loaded = chatState as ChatLoaded;
                           final currentUserId = _currentUserId();
-                          final filteredMessages = loaded.messages
-                              .where(
-                                (m) => _messageMatchesSearch(
-                                  m.toChatMessage(currentUserId: currentUserId),
-                                ),
-                              )
-                              .toList();
+                          final filteredMessages = loaded.messages.where((m) {
+                            final task = tasksById[m.taskId];
+                            if (!TaskChatVisibility.showsMessage(
+                              m,
+                              linkedToGitHub: task?.hasGitHubIssue,
+                            )) {
+                              return false;
+                            }
+                            return _messageMatchesSearch(
+                              m.toChatMessage(currentUserId: currentUserId),
+                            );
+                          }).toList();
 
                           return ChatMessageList(
                             messages: filteredMessages,

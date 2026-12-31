@@ -1,5 +1,6 @@
 import 'package:dev_hub/features/chat/domain/entity/pull_request_chat_event.dart';
 import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
+import 'package:dev_hub/features/chat/domain/task_chat_visibility.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
 
@@ -10,19 +11,14 @@ enum TaskChatAction {
   inProgress('Task in progress'),
   completed('Task completed'),
   reopened('Task reopened'),
-  movedToCreated('Task moved to Created'),
-  updated('Task updated');
+  updated('Task updated'),
+  pullRequestOpened('Pull request opened'),
+  pullRequestApproved('Pull request approved'),
+  pullRequestMerged('Pull request merged'),
+  pullRequestClosed('Pull request closed');
 
   final String headline;
   const TaskChatAction(this.headline);
-
-  static TaskChatAction forStatus(TaskStatus? status) => switch (status) {
-    TaskStatus.created => movedToCreated,
-    TaskStatus.started => started,
-    TaskStatus.inProgress => inProgress,
-    TaskStatus.completed || TaskStatus.closed => completed,
-    null => updated,
-  };
 }
 
 /// One run of text in the card's sentence. Names and titles are emphasized.
@@ -74,38 +70,25 @@ class TaskChatCardModel {
     );
   }
 
-  /// [liveTask] supplies the pull request for older messages that stored no
-  /// status snapshot.
+  /// [liveTask] fills in a missing title on older messages.
   factory TaskChatCardModel.statusChanged({
     required String actor,
     required String text,
     String? taskTitle,
     TaskStatusChatDetails? details,
-    int? prNumber,
-    String? prUrl,
     TasksEntity? liveTask,
   }) {
     final title = _clean(taskTitle);
-    final change = details?.toStatus != null
-        ? _Change(
-            from: details!.fromStatus == null
-                ? null
-                : TaskStatusWorkflow.fromFirestoreState(details.fromStatus!),
-            to: TaskStatusWorkflow.fromFirestoreState(details.toStatus!),
-          )
-        : _parseLegacy(text, title ?? '');
-
-    final s = _Sentence();
+    final change = TaskChatVisibility.statusChange(
+      details: details,
+      text: text,
+      taskTitle: title,
+    );
     final name = title ?? _clean(liveTask?.title);
-    var action = TaskChatAction.forStatus(change?.to);
-    if (change != null && change.reopened) action = TaskChatAction.reopened;
+    final action = _actionFor(change);
+    final s = _Sentence();
 
     switch (action) {
-      case TaskChatAction.started when change?.from == TaskStatus.inProgress:
-        s
-          ..actorDid(actor, 'moved')
-          ..task(name)
-          ..text(' back to Started');
       case TaskChatAction.started:
         s
           ..actorDid(actor, 'started')
@@ -123,35 +106,26 @@ class TaskChatCardModel {
         s
           ..actorDid(actor, 'reopened')
           ..task(name);
-      case TaskChatAction.movedToCreated:
-        s
-          ..actorDid(actor, 'moved')
-          ..task(name)
-          ..text(' back to Created');
-      case TaskChatAction.created || TaskChatAction.updated:
+      case TaskChatAction.created ||
+          TaskChatAction.updated ||
+          TaskChatAction.pullRequestOpened ||
+          TaskChatAction.pullRequestApproved ||
+          TaskChatAction.pullRequestMerged ||
+          TaskChatAction.pullRequestClosed:
         s
           ..actorDid(actor, 'updated')
           ..task(name);
     }
 
-    final livePr = details == null && (liveTask?.hasGitHubIssue ?? false)
-        ? liveTask!.linkedPr
-        : null;
-    return TaskChatCardModel(
-      action: action,
-      sentence: s.done(),
-      prNumber: prNumber ?? livePr?.number,
-      prUrl: _clean(prUrl) ?? _clean(livePr?.htmlUrl),
-    );
+    return TaskChatCardModel(action: action, sentence: s.done());
   }
 
-  /// Pull request activity, described by its effect on the linked task.
+  /// Pull request activity for the linked task.
   factory TaskChatCardModel.pullRequest({
     String? event,
     String? actor,
     String? taskTitle,
     String? prTitle,
-    TaskStatusChatDetails? details,
     int? prNumber,
     String? prUrl,
     TasksEntity? liveTask,
@@ -169,42 +143,45 @@ class TaskChatCardModel {
       who = _clean(livePr.authorLogin);
     }
 
-    final stored = details?.toStatus == null
-        ? null
-        : TaskStatusWorkflow.fromFirestoreState(details!.toStatus!);
-    final status = switch (kind) {
-      PullRequestChatEvent.merged => TaskStatus.completed,
-      PullRequestChatEvent.opened ||
-      PullRequestChatEvent.closed => TaskStatus.inProgress,
-      PullRequestChatEvent.approved => stored ?? TaskStatus.inProgress,
-      PullRequestChatEvent.unknown => stored,
+    final action = switch (kind) {
+      PullRequestChatEvent.opened => TaskChatAction.pullRequestOpened,
+      PullRequestChatEvent.approved => TaskChatAction.pullRequestApproved,
+      PullRequestChatEvent.merged => TaskChatAction.pullRequestMerged,
+      PullRequestChatEvent.closed => TaskChatAction.pullRequestClosed,
+      PullRequestChatEvent.unknown => TaskChatAction.updated,
     };
-    var action = TaskChatAction.forStatus(status);
-    if (action == TaskChatAction.movedToCreated) {
-      action = TaskChatAction.updated;
-    }
 
     final s = _Sentence();
     switch (kind) {
       case PullRequestChatEvent.opened when who != null:
         s
           ..bold(who)
-          ..text(' opened a pull request and moved ')
-          ..task(name)
-          ..text(' to In Progress');
+          ..text(' opened a pull request for ')
+          ..task(name);
       case PullRequestChatEvent.opened:
         s
-          ..task(name, leading: true)
-          ..text(' moved to In Progress when a pull request was opened');
+          ..text('A pull request was opened for ')
+          ..task(name);
+      case PullRequestChatEvent.approved when who != null:
+        s
+          ..bold(who)
+          ..text(' approved the pull request for ')
+          ..task(name);
+      case PullRequestChatEvent.approved:
+        s
+          ..text('The pull request for ')
+          ..task(name)
+          ..text(' was approved');
       case PullRequestChatEvent.merged when who != null:
         s
           ..bold(who)
-          ..text(' merged the pull request and completed ')
+          ..text(' merged the pull request for ')
           ..task(name);
       case PullRequestChatEvent.merged:
         s
-          ..task(name, leading: true)
-          ..text(' was completed when the pull request was merged');
+          ..text('The pull request for ')
+          ..task(name)
+          ..text(' was merged');
       case PullRequestChatEvent.closed when who != null:
         s
           ..bold(who)
@@ -216,16 +193,6 @@ class TaskChatCardModel {
           ..text('The pull request for ')
           ..task(name)
           ..text(' was closed without merging');
-      case PullRequestChatEvent.approved when who != null:
-        s
-          ..bold(who)
-          ..text(' approved the pull request for ')
-          ..task(name);
-      case PullRequestChatEvent.approved:
-        s
-          ..text('The pull request for ')
-          ..task(name)
-          ..text(' was approved');
       case PullRequestChatEvent.unknown:
         s
           ..text('The pull request for ')
@@ -241,60 +208,25 @@ class TaskChatCardModel {
     );
   }
 
+  static TaskChatAction _actionFor(TaskChatStatusChange? change) {
+    if (change == null) return TaskChatAction.updated;
+    if (change.from != null &&
+        TaskStatusWorkflow.isFinished(change.from!) &&
+        !TaskStatusWorkflow.isFinished(change.to)) {
+      return TaskChatAction.reopened;
+    }
+    return switch (change.to) {
+      TaskStatus.started => TaskChatAction.started,
+      TaskStatus.inProgress => TaskChatAction.inProgress,
+      TaskStatus.completed || TaskStatus.closed => TaskChatAction.completed,
+      TaskStatus.created => TaskChatAction.updated,
+    };
+  }
+
   static String? _clean(String? value) {
     final trimmed = value?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
   }
-
-  /// Recovers the status from the one-line text older clients posted.
-  static _Change? _parseLegacy(String text, String title) {
-    final body = text.trim();
-    final marker = title.isEmpty ? 'a task' : title;
-    final index = body.indexOf(' $marker');
-    if (index < 0) return null;
-    final before = body.substring(0, index);
-    final after = body.substring(index + marker.length + 1).trim();
-
-    if (before.endsWith(' reopened')) {
-      return const _Change(from: TaskStatus.completed, to: TaskStatus.started);
-    }
-    if (before.endsWith(' completed')) {
-      return const _Change(to: TaskStatus.completed);
-    }
-    if (before.endsWith(' started')) {
-      return const _Change(to: TaskStatus.started);
-    }
-    if (before.endsWith(' submitted') && after == 'for review') {
-      return const _Change(to: TaskStatus.inProgress);
-    }
-    if (before.endsWith(' moved') && after == 'to Created') {
-      return const _Change(to: TaskStatus.created);
-    }
-    if (before.endsWith(' marked')) {
-      if (after == 'in progress') {
-        return const _Change(to: TaskStatus.inProgress);
-      }
-      if (after == 'started') {
-        return const _Change(
-          from: TaskStatus.inProgress,
-          to: TaskStatus.started,
-        );
-      }
-    }
-    return null;
-  }
-}
-
-class _Change {
-  final TaskStatus? from;
-  final TaskStatus to;
-
-  const _Change({this.from, required this.to});
-
-  bool get reopened =>
-      from != null &&
-      TaskStatusWorkflow.isFinished(from!) &&
-      !TaskStatusWorkflow.isFinished(to);
 }
 
 class _Sentence {

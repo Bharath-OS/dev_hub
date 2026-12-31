@@ -43,6 +43,9 @@ IssueModel _issue({int? githubNumber, TaskLinkedPr? pr}) => IssueModel(
   linkedPr: pr,
 );
 
+IssueModel _withState(IssueModel issue, String state) =>
+    IssueModel.fromFirestore({...issue.toFirestore(), 'state': state});
+
 class _Issues extends Fake implements IssueRemoteDatasource {
   _Issues(this.issue);
   IssueModel issue;
@@ -85,8 +88,8 @@ class _Chat extends Fake implements ChatFirestoreDatasource {
   }
 }
 
-/// Starts [issue] and returns the chat message as read back from Firestore.
-Future<MessageEntity> _start(IssueModel issue) async {
+/// Moves [issue] to [state] and returns the stored chat message, if one was posted.
+Future<MessageEntity?> _move(IssueModel issue, String state) async {
   final chat = _Chat();
   final repo = IssueRepositoryImpl(
     issueRemoteDatasource: _Issues(issue),
@@ -100,12 +103,14 @@ Future<MessageEntity> _start(IssueModel issue) async {
       repo: 'app',
       workspaceId: 'ws',
       teamId: '1',
-      state: 'started',
+      state: state,
       actorLogin: 'alex',
       actorUid: 'alex-uid',
     ),
   );
-  return MessageModel.fromFirestore(id: 'm1', data: chat.stored!);
+  final stored = chat.stored;
+  if (stored == null) return null;
+  return MessageModel.fromFirestore(id: 'm1', data: stored);
 }
 
 MessageEntity _legacy(String text, {String title = 'Fix login'}) =>
@@ -201,17 +206,26 @@ void main() {
     expect(find.textContaining('View PR'), findsNothing);
   });
 
-  testWidgets('status change shows only the sentence and opens the task', (
+  testWidgets('workspace start shows only the sentence and opens the task', (
     tester,
   ) async {
-    final message = await _start(_issue());
-    expect(message.text, 'alex started Update the README');
+    final issue = _issue();
+    final message = await _move(issue, 'started');
+    expect(message, isNotNull);
+    expect(message!.text, 'alex started Update the README');
+    expect(message.prUrl, isNull);
     String? opened;
-    await _pump(tester, message, onOpen: (id) => opened = id);
+    await _pump(
+      tester,
+      message,
+      tasks: {'abc': issue.toEntity()},
+      onOpen: (id) => opened = id,
+    );
 
     expect(find.byType(ChatTaskCard), findsOneWidget);
     expect(find.byType(ChatTextMessageBubble), findsNothing);
     expect(find.text('Task started'), findsOneWidget);
+    expect(find.byIcon(Icons.assignment_outlined), findsOneWidget);
     final body = _rich('alex started the task Update the README.');
     expect(body, findsOneWidget);
     expect(find.textContaining('MVP', findRichText: true), findsNothing);
@@ -221,13 +235,52 @@ void main() {
     expect(opened, 'abc');
   });
 
+  test('GitHub start and manual in-progress do not post a chat card', () async {
+    expect(await _move(_issue(githubNumber: 7), 'started'), isNull);
+    expect(
+      await _move(_withState(_issue(githubNumber: 7), 'started'), 'in_progress'),
+      isNull,
+    );
+    expect(
+      await _move(_withState(_issue(), 'started'), 'in_progress'),
+      isNull,
+    );
+  });
+
+  testWidgets('completion stays in chat without a pull request link', (
+    tester,
+  ) async {
+    final issue = _withState(_issue(pr: _pr), 'in_progress');
+    final message = await _move(issue, 'completed');
+    expect(message, isNotNull);
+    expect(message!.prUrl, isNull);
+    await _pump(
+      tester,
+      message,
+      tasks: {'abc': issue.toEntity()},
+    );
+    expect(find.text('Task completed'), findsOneWidget);
+    expect(find.byIcon(Icons.assignment_turned_in_outlined), findsOneWidget);
+    expect(_rich('alex completed the task Update the README.'), findsOneWidget);
+    expect(find.textContaining('View PR'), findsNothing);
+  });
+
+  testWidgets('an older GitHub start card is hidden', (tester) async {
+    await _pump(
+      tester,
+      _legacy('alex started Fix login'),
+      tasks: {'7': _issue(githubNumber: 7).toEntity()},
+    );
+    expect(find.byType(ChatTaskCard), findsNothing);
+    expect(find.text('Task started'), findsNothing);
+  });
+
   testWidgets('PR link opens the PR without opening the task', (tester) async {
-    final message = await _start(_issue(githubNumber: 7, pr: _pr));
     String? url;
     String? opened;
     await _pump(
       tester,
-      message,
+      _prMessage('prOpened', actor: 'sam'),
       onGitHub: (u) => url = u,
       onOpen: (id) => opened = id,
     );
@@ -244,32 +297,35 @@ void main() {
       onOpen: (id) => opened = id,
     );
     expect(find.byType(ChatTaskCard), findsOneWidget);
-    expect(find.text('Task in progress'), findsOneWidget);
+    expect(find.text('Pull request opened'), findsOneWidget);
+    expect(find.byIcon(Icons.call_split_rounded), findsOneWidget);
     expect(
-      _rich(
-        'sam opened a pull request and moved the task Fix login to In Progress.',
-      ),
+      _rich('sam opened a pull request for the task Fix login.'),
       findsOneWidget,
     );
     expect(find.text('View PR #42'), findsOneWidget);
-    await tester.tap(find.text('Task in progress'));
+    await tester.tap(find.text('Pull request opened'));
     expect(opened, '7');
 
     await _pump(tester, _prMessage('prMerged'));
-    expect(find.text('Task completed'), findsOneWidget);
+    expect(find.text('Pull request merged'), findsOneWidget);
+    expect(find.byIcon(Icons.call_merge_rounded), findsOneWidget);
     expect(
-      _rich(
-        'The task Fix login was completed when the pull request was merged.',
-      ),
+      _rich('The pull request for the task Fix login was merged.'),
       findsOneWidget,
     );
+
+    await _pump(tester, _prMessage('prClosed', actor: 'sam'));
+    expect(find.text('Pull request closed'), findsOneWidget);
+    expect(find.byIcon(Icons.call_split_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.call_merge_rounded), findsNothing);
   });
 
   testWidgets('older messages fall back to the loaded task', (tester) async {
     final tasks = {'7': _issue(githubNumber: 7, pr: _pr).toEntity()};
     await _pump(tester, _legacy('alex completed Fix login'), tasks: tasks);
     expect(find.text('Task completed'), findsOneWidget);
-    expect(find.text('View PR #42'), findsOneWidget);
+    expect(find.text('View PR #42'), findsNothing);
 
     await _pump(tester, _prMessage('prOpened'), tasks: tasks);
     expect(
@@ -278,51 +334,40 @@ void main() {
     );
   });
 
-  test('every transition reads the same from stored and older messages', () {
-    const expected = {
-      TaskStatus.created: 'Task moved to Created',
-      TaskStatus.started: 'Task started',
-      TaskStatus.inProgress: 'Task in progress',
-      TaskStatus.completed: 'Task completed',
-    };
-    for (final from in TaskStatus.values) {
-      for (final to in TaskStatusWorkflow.availableTransitions(from)) {
-        final stored = TaskChatCardModel.statusChanged(
-          actor: 'alex',
-          text: '',
-          taskTitle: 'Fix login',
-          details: TaskStatusChatDetails(
-            fromStatus: TaskStatusWorkflow.firestoreStateFor(from),
-            toStatus: TaskStatusWorkflow.firestoreStateFor(to),
-          ),
-        );
-        final legacy = TaskChatCardModel.statusChanged(
-          actor: 'alex',
-          text: TaskStatusWorkflow.teamChatStatusMessage(
-            actorName: 'alex',
-            taskTitle: 'Fix login',
-            from: from,
-            to: to,
-          ),
-          taskTitle: 'Fix login',
-        );
-        expect(
-          stored.headline,
-          TaskStatusWorkflow.isFinished(from) ? 'Task reopened' : expected[to],
-        );
-        expect(stored.plainText, startsWith('alex '));
-        expect(stored.plainText, contains('the task Fix login'));
-        expect(legacy.headline, stored.headline);
-        expect(legacy.plainText, stored.plainText);
-      }
-    }
-    expect(
-      TaskChatCardModel.statusChanged(
+  test('completion and reopen read the same from stored and older messages', () {
+    for (final from in [TaskStatus.started, TaskStatus.inProgress]) {
+      final stored = TaskChatCardModel.statusChanged(
         actor: 'alex',
-        text: 'something else',
-      ).plainText,
-      'alex updated a task.',
+        text: '',
+        taskTitle: 'Fix login',
+        details: TaskStatusChatDetails(
+          fromStatus: TaskStatusWorkflow.firestoreStateFor(from),
+          toStatus: 'completed',
+        ),
+      );
+      final legacy = TaskChatCardModel.statusChanged(
+        actor: 'alex',
+        text: TaskStatusWorkflow.teamChatStatusMessage(
+          actorName: 'alex',
+          taskTitle: 'Fix login',
+          from: from,
+          to: TaskStatus.completed,
+        ),
+        taskTitle: 'Fix login',
+      );
+      expect(stored.headline, 'Task completed');
+      expect(stored.plainText, 'alex completed the task Fix login.');
+      expect(legacy.headline, stored.headline);
+      expect(legacy.plainText, stored.plainText);
+    }
+
+    final reopened = TaskChatCardModel.statusChanged(
+      actor: 'alex',
+      text: 'alex reopened Fix login',
+      taskTitle: 'Fix login',
     );
+    expect(reopened.headline, 'Task reopened');
+    expect(reopened.plainText, 'alex reopened the task Fix login.');
   });
 
   test('other PR events describe the linked task', () {
@@ -334,17 +379,19 @@ void main() {
         );
     expect(
       model('prMerged', 'sam').plainText,
-      'sam merged the pull request and completed the task Fix login.',
+      'sam merged the pull request for the task Fix login.',
     );
+    expect(model('prMerged').headline, 'Pull request merged');
     expect(
       model('prClosed', 'sam').plainText,
       'sam closed the pull request for the task Fix login without merging.',
     );
+    expect(model('prClosed').headline, 'Pull request closed');
     expect(
       model('prApproved').plainText,
       'The pull request for the task Fix login was approved.',
     );
-    expect(model('prApproved').headline, 'Task in progress');
+    expect(model('prApproved').headline, 'Pull request approved');
     expect(model('other').headline, 'Task updated');
   });
 }

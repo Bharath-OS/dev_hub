@@ -35,7 +35,6 @@ class ChatTaskCard extends StatelessWidget {
       actor: message.prActorLogin,
       taskTitle: message.taskTitle,
       prTitle: message.prTitle,
-      details: message.taskStatus,
       prNumber: message.prNumber,
       prUrl: message.prUrl,
       liveTask: liveTask,
@@ -45,8 +44,6 @@ class ChatTaskCard extends StatelessWidget {
       text: message.text ?? '',
       taskTitle: message.taskTitle,
       details: message.taskStatus,
-      prNumber: message.prNumber,
-      prUrl: message.prUrl,
       liveTask: liveTask,
     ),
   };
@@ -54,13 +51,20 @@ class ChatTaskCard extends StatelessWidget {
   (IconData, Color) _icon(BuildContext context, TaskChatAction action) =>
       switch (action) {
         TaskChatAction.completed => (
-        Icons.assignment_turned_in_outlined,
-        AppColors.successOf(context),
+          Icons.assignment_turned_in_outlined,
+          AppColors.successOf(context),
         ),
-        _ => (
-        Icons.assignment_outlined,
-        AppColors.accentOf(context),
+        TaskChatAction.pullRequestMerged => (
+          Icons.call_merge_rounded,
+          AppColors.successOf(context),
         ),
+        TaskChatAction.pullRequestOpened ||
+        TaskChatAction.pullRequestApproved ||
+        TaskChatAction.pullRequestClosed => (
+          Icons.call_split_rounded,
+          AppColors.accentOf(context),
+        ),
+        _ => (Icons.assignment_outlined, AppColors.accentOf(context)),
       };
 
   @override
