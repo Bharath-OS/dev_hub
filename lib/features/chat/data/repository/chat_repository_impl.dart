@@ -1,6 +1,7 @@
 import 'package:dev_hub/core/errors/failures.dart';
 import 'package:dev_hub/features/chat/data/datasource/chat_firestore_datasource.dart';
 import 'package:dev_hub/features/chat/data/models/message_model.dart';
+import 'package:dev_hub/features/chat/domain/chat_mentions.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
 import 'package:dev_hub/features/chat/domain/repository/chat_repository.dart';
 import 'package:dev_hub/features/chat/params/chat_params.dart';
@@ -17,10 +18,7 @@ class ChatRepositoryImpl implements ChatRepository {
   ) async {
     try {
       final stream = remoteDatasource
-          .watchMessages(
-            workspaceId: params.workspaceId,
-            teamId: params.teamId,
-          )
+          .watchMessages(workspaceId: params.workspaceId, teamId: params.teamId)
           .map((models) => models.map((m) => m.toEntity()).toList());
       return right(stream);
     } catch (error) {
@@ -57,6 +55,7 @@ class ChatRepositoryImpl implements ChatRepository {
         text: trimmed,
         createdAt: now,
         status: 'sent',
+        mentionedUsernames: ChatMentions.mentionedUsernames(trimmed),
       );
       final saved = await remoteDatasource.sendTextMessage(
         model,

@@ -18,6 +18,7 @@ class GoRouterNotificationRouteDispatcher
     this.onIncomingCallClaimReleased,
     this.onIncomingCallOpenFailed,
     this.onIncomingCallMissing,
+    this.onMissingTarget,
   });
 
   final GoRouter router;
@@ -38,6 +39,9 @@ class GoRouterNotificationRouteDispatcher
 
   /// Call doc missing (ended / deleted) after releasing the claim.
   final void Function()? onIncomingCallMissing;
+
+  /// Target document is gone or unreadable.
+  final void Function(String message)? onMissingTarget;
 
   @override
   Future<void> dispatch(NotificationRouteIntent intent) async {
@@ -73,13 +77,13 @@ class GoRouterNotificationRouteDispatcher
           taskId: taskId,
         );
       case WorkspaceInvitationNotificationIntent(:final workspaceId):
-        router.push(AppRoutePaths.workspace(workspaceId));
+        await _openWorkspaceInvitation(workspaceId);
       case TeamInvitationNotificationIntent(:final workspaceId, :final teamId):
-        router.push(
-          AppRoutePaths.teamChat(workspaceId: workspaceId, teamId: teamId),
-        );
+        await _openTeamChat(workspaceId: workspaceId, teamId: teamId);
       case StakeholderInvitationNotificationIntent(:final workspaceId):
         router.push(AppRoutePaths.workspaceStakeholders(workspaceId));
+      case AnnouncementNotificationIntent(:final workspaceId):
+        await _openAnnouncement(workspaceId);
       case UnhandledNotificationIntent():
         break;
     }
@@ -122,23 +126,31 @@ class GoRouterNotificationRouteDispatcher
     required String teamId,
     String? taskId,
   }) async {
+    final team = await resolver.loadTeam(
+      workspaceId: workspaceId,
+      teamId: teamId,
+    );
+    if (team == null) {
+      onMissingTarget?.call('That team chat is no longer available.');
+      return;
+    }
+    if (taskId != null && taskId.isNotEmpty) {
+      final task = await resolver.loadTask(
+        workspaceId: workspaceId,
+        teamId: teamId,
+        taskId: taskId,
+      );
+      if (task == null) {
+        onMissingTarget?.call('That task is no longer available.');
+        return;
+      }
+    }
     unawaited(
       router.push(
         AppRoutePaths.teamChat(workspaceId: workspaceId, teamId: teamId),
       ),
     );
     if (taskId == null || taskId.isEmpty) return;
-    final task = await resolver.loadTask(
-      workspaceId: workspaceId,
-      teamId: teamId,
-      taskId: taskId,
-    );
-    if (task == null) return;
-    final team = await resolver.loadTeam(
-      workspaceId: workspaceId,
-      teamId: teamId,
-    );
-    if (team == null) return;
     unawaited(
       router.push(
         AppRoutePaths.teamTaskDetail(
@@ -148,5 +160,38 @@ class GoRouterNotificationRouteDispatcher
         ),
       ),
     );
+  }
+
+  Future<void> _openTeamChat({
+    required String workspaceId,
+    required String teamId,
+  }) {
+    return _openChat(workspaceId: workspaceId, teamId: teamId);
+  }
+
+  Future<void> _openWorkspaceInvitation(String workspaceId) async {
+    try {
+      final workspace = await resolver.loadWorkspace(workspaceId);
+      if (workspace == null) {
+        router.go(AppRoutePaths.homeWorkspaces);
+        return;
+      }
+      router.push(AppRoutePaths.workspace(workspaceId));
+    } catch (_) {
+      router.go(AppRoutePaths.homeWorkspaces);
+    }
+  }
+
+  Future<void> _openAnnouncement(String workspaceId) async {
+    try {
+      final workspace = await resolver.loadWorkspace(workspaceId);
+      if (workspace == null) {
+        onMissingTarget?.call('That workspace is no longer available.');
+        return;
+      }
+      router.push(AppRoutePaths.workspace(workspaceId));
+    } catch (_) {
+      onMissingTarget?.call('That workspace is no longer available.');
+    }
   }
 }

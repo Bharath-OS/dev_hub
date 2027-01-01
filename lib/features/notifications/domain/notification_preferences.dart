@@ -22,9 +22,16 @@ class NotificationPreferences {
   /// Whether an FCM data payload should surface while the app is in the foreground.
   /// Tap-to-open navigation is not filtered here (the user explicitly chose to open).
   bool allowsPayload(Map<String, dynamic> data) {
-    if (!pushEnabled) return false;
     final type = (data['type'] ?? '').toString().trim();
+    // Incoming calls still ring when the global push switch is off.
+    if (type == 'incoming_call') return true;
+    if (!pushEnabled) return false;
     if (type == 'chat_message') {
+      final taskId = (data['taskId'] ?? data['task_id'] ?? '')
+          .toString()
+          .trim();
+      // Pull request chat payloads carry a task id and are not team-chat mute.
+      if (taskId.isNotEmpty) return true;
       final workspaceId = (data['workspaceId'] ?? data['workspace_id'] ?? '')
           .toString()
           .trim();

@@ -15,6 +15,8 @@ def build_issue_task_patch(
     number = issue.get("number")
     patch: dict[str, Any] = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
+        "lastActorLogin": actor,
+        "lastActorUid": "",
     }
     message = f"GitHub issue #{number} updated"
     new_state: str | None = None

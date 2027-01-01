@@ -420,6 +420,10 @@ class IssueRepositoryImpl implements IssueRepository {
               !_isClosed(params.state))
             'closedViaPullRequest': false,
           'updated_at': DateTime.now().toIso8601String(),
+          if ((params.actorUid ?? '').trim().isNotEmpty)
+            'lastActorUid': params.actorUid!.trim(),
+          if ((params.actorLogin ?? '').trim().isNotEmpty)
+            'lastActorLogin': params.actorLogin!.trim(),
         };
         final updated = await issueRemoteDatasource.updateIssue(
           workspaceId: params.workspaceId,
@@ -501,6 +505,10 @@ class IssueRepositoryImpl implements IssueRepository {
             'html_url': data['html_url'],
             'updated_at':
                 data['updated_at'] ?? DateTime.now().toIso8601String(),
+            if ((params.actorUid ?? '').trim().isNotEmpty)
+              'lastActorUid': params.actorUid!.trim(),
+            if ((params.actorLogin ?? '').trim().isNotEmpty)
+              'lastActorLogin': params.actorLogin!.trim(),
           };
           final updated = await issueRemoteDatasource.updateIssue(
             workspaceId: params.workspaceId,

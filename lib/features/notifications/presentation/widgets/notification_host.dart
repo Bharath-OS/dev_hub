@@ -1,11 +1,15 @@
+import 'package:dev_hub/core/constants/app_colors.dart';
+import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/router_scope.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/calls/domain/call_lifecycle.dart';
 import 'package:dev_hub/features/calls/domain/call_user_messages.dart';
 import 'package:dev_hub/features/calls/presentation/providers/call_providers.dart';
+import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart';
 import 'package:dev_hub/features/notifications/presentation/go_router_notification_route_dispatcher.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,14 +26,32 @@ class NotificationHost extends ConsumerStatefulWidget {
 
 class _NotificationHostState extends ConsumerState<NotificationHost> {
   String? _boundUserId;
+  bool _started = false;
+  RemoteMessage? _bannerMessage;
+  NotificationRouteIntent? _bannerIntent;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _maybeBindDispatcher();
+    _startCoordinator();
+    _syncSession();
   }
 
-  void _maybeBindDispatcher() {
+  void _startCoordinator() {
+    if (_started) return;
+    _started = true;
+    final coordinator = ref.read(pushNotificationCoordinatorProvider);
+    coordinator.onForegroundBanner = (message, intent) {
+      if (!mounted) return;
+      setState(() {
+        _bannerMessage = message;
+        _bannerIntent = intent;
+      });
+    };
+    coordinator.start();
+  }
+
+  void _syncSession() {
     AuthBloc authBloc;
     try {
       authBloc = context.read<AuthBloc>();
@@ -47,12 +69,18 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
       _ => null,
     };
 
-    if (user == null) return;
+    final coordinator = ref.read(pushNotificationCoordinatorProvider);
+    if (user == null) {
+      if (_boundUserId != null) {
+        coordinator.unbindDispatcher();
+        _boundUserId = null;
+      }
+      return;
+    }
     final userId = user.id;
     if (_boundUserId == userId) return;
     _boundUserId = userId;
 
-    final coordinator = ref.read(pushNotificationCoordinatorProvider);
     final occupation = ref.read(callUiOccupationProvider.notifier);
     final dispatcher = GoRouterNotificationRouteDispatcher(
       router: RouterScope.of(context),
@@ -71,11 +99,7 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
       onIncomingCallOpenFailed: (error) {
         debugPrint('Incoming push open failed (hidden raw): $error');
         if (!mounted) return;
-        showAppError(
-          context,
-          error,
-          message: CallUserMessages.pushOpenFailed,
-        );
+        showAppError(context, error, message: CallUserMessages.pushOpenFailed);
       },
       onIncomingCallMissing: () {
         if (!mounted) return;
@@ -85,11 +109,103 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
           kind: AppSnackKind.info,
         );
       },
+      onMissingTarget: (message) {
+        if (!mounted) return;
+        showAppSnackBar(
+          context: context,
+          message: message,
+          kind: AppSnackKind.info,
+        );
+      },
     );
     coordinator.bindDispatcher(dispatcher);
-    coordinator.start();
+  }
+
+  Future<void> _openBanner() async {
+    final intent = _bannerIntent;
+    setState(() {
+      _bannerMessage = null;
+      _bannerIntent = null;
+    });
+    if (intent == null) return;
+    await ref.read(pushNotificationCoordinatorProvider).dispatchIntent(intent);
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    final banner = _bannerMessage;
+    AuthBloc? authBloc;
+    try {
+      authBloc = context.read<AuthBloc>();
+    } catch (_) {
+      authBloc = null;
+    }
+    final stack = Stack(
+      children: [
+        widget.child,
+        if (banner != null)
+          Positioned(
+            left: 12,
+            right: 12,
+            top: MediaQuery.paddingOf(context).top + 8,
+            child: Material(
+              key: const Key('foreground_notification_banner'),
+              elevation: 4,
+              color: AppColors.cardOf(context),
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                onTap: _openBanner,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              banner.notification?.title ?? 'Notification',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.headingOf(context),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if ((banner.notification?.body ?? '').isNotEmpty)
+                              Text(
+                                banner.notification!.body!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.mutedOf(context),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Dismiss',
+                        onPressed: () {
+                          setState(() {
+                            _bannerMessage = null;
+                            _bannerIntent = null;
+                          });
+                        },
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    if (authBloc == null) return stack;
+    return BlocListener<AuthBloc, AuthState>(
+      listener: (context, state) => _syncSession(),
+      child: stack,
+    );
+  }
 }

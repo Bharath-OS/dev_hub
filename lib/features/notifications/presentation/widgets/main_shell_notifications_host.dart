@@ -1,12 +1,13 @@
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/notifications/domain/notification_preferences.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:dev_hub/features/notifications/presentation/screens/notification_inbox_screen.dart';
 import 'package:dev_hub/features/notifications/presentation/widgets/notification_entry_actions.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Main-shell AppBar action that opens notification preferences.
+/// Main-shell AppBar action that opens the notification inbox.
 ///
 /// Always renders the bell so it stays discoverable on every shell tab and
 /// viewport width — including while auth is still restoring after a reload.
@@ -50,10 +51,13 @@ class _MainShellNotificationsHostState
   Future<void> _open() async {
     final userId = _userId;
     if (userId == null) return;
-    await showNotificationPreferencesSheet(
-      context: context,
-      userId: userId,
-      initial: _prefs,
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationInboxScreen(
+          userId: userId,
+          pushEnabled: _prefs.pushEnabled,
+        ),
+      ),
     );
     await _load(userId);
   }
@@ -72,9 +76,24 @@ class _MainShellNotificationsHostState
           });
         }
 
-        return MainShellNotificationsEntryButton(
-          pushEnabled: _prefs.pushEnabled,
-          onOpenPreferences: user != null && _userId != null ? _open : null,
+        final inbox = ref.watch(notificationInboxDatasourceProvider);
+        final userId = _userId;
+        if (userId == null) {
+          return MainShellNotificationsEntryButton(
+            pushEnabled: _prefs.pushEnabled,
+            onOpenPreferences: null,
+          );
+        }
+
+        return StreamBuilder<int>(
+          stream: inbox.watchUnreadCount(userId),
+          builder: (context, snapshot) {
+            return MainShellNotificationsEntryButton(
+              pushEnabled: _prefs.pushEnabled,
+              unreadCount: snapshot.data ?? 0,
+              onOpenPreferences: user != null ? _open : null,
+            );
+          },
         );
       },
     );

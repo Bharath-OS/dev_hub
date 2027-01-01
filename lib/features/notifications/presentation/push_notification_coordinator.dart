@@ -24,7 +24,13 @@ class PushNotificationCoordinator {
   /// Optional hook for tests to observe foreground payloads that pass [allowsPayload].
   void Function(Map<String, dynamic> data)? onForegroundPayload;
 
+  /// In-app banner for a foreground notification. Incoming calls are not sent here.
+  void Function(RemoteMessage message, NotificationRouteIntent intent)?
+  onForegroundBanner;
+
   NotificationRouteIntent? get pendingIntent => _pendingIntent;
+
+  NotificationPreferences get foregroundPreferences => _foregroundPreferences;
 
   void updateForegroundPreferences(NotificationPreferences preferences) {
     _foregroundPreferences = preferences;
@@ -37,6 +43,15 @@ class PushNotificationCoordinator {
       _pendingIntent = null;
       _dispatch(pending);
     }
+  }
+
+  /// Signed-out sessions keep the pending intent until the next sign-in.
+  void unbindDispatcher() {
+    _dispatcher = null;
+  }
+
+  Future<void> dispatchIntent(NotificationRouteIntent intent) async {
+    _dispatch(intent);
   }
 
   Future<void> start() async {
@@ -60,9 +75,12 @@ class PushNotificationCoordinator {
       // Incoming calls must open the ringing UI even while the app is foregrounded
       // (system tray notifications are not shown in foreground).
       final intent = _parser.parse(message.data);
+      if (intent == null) return;
       if (intent is IncomingCallNotificationIntent) {
         _dispatch(intent);
+        return;
       }
+      onForegroundBanner?.call(message, intent);
     });
   }
 

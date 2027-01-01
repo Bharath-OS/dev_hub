@@ -148,6 +148,22 @@ void main() {
     await gateway.dispose();
   });
 
+  test('signed-out tap stays pending until a dispatcher is bound', () async {
+    final gateway = _FakeGateway();
+    final coordinator = PushNotificationCoordinator(gateway: gateway);
+    await coordinator.start();
+    gateway.emitOpened(
+      _message({'type': 'announcement', 'workspaceId': 'ws1'}),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(coordinator.pendingIntent, isA<AnnouncementNotificationIntent>());
+
+    final dispatcher = _RecordingDispatcher();
+    coordinator.bindDispatcher(dispatcher);
+    expect(dispatcher.intents.single, isA<AnnouncementNotificationIntent>());
+    await gateway.dispose();
+  });
+
   test('foreground incoming_call dispatches to open ringing UI', () async {
     final gateway = _FakeGateway();
     final coordinator = PushNotificationCoordinator(gateway: gateway);

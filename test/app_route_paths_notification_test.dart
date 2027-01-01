@@ -6,10 +6,7 @@ void main() {
   test('chat intent maps to team chat path', () {
     expect(
       AppRoutePaths.locationForNotification(
-        const ChatNotificationIntent(
-          workspaceId: 'ws1',
-          teamId: '9',
-        ),
+        const ChatNotificationIntent(workspaceId: 'ws1', teamId: '9'),
       ),
       '/workspaces/ws1/teams/9/chat',
     );
@@ -25,6 +22,27 @@ void main() {
         ),
       ),
       '/workspaces/ws1/teams/9/tasks/42',
+    );
+  });
+
+  test('workspace invitation opens workspaces home', () {
+    expect(
+      AppRoutePaths.locationForNotification(
+        const WorkspaceInvitationNotificationIntent(
+          workspaceId: 'ws1',
+          invitationId: 'inv-1',
+        ),
+      ),
+      AppRoutePaths.homeWorkspaces,
+    );
+  });
+
+  test('announcement opens the workspace', () {
+    expect(
+      AppRoutePaths.locationForNotification(
+        const AnnouncementNotificationIntent(workspaceId: 'ws1'),
+      ),
+      '/workspaces/ws1',
     );
   });
 

@@ -40,32 +40,40 @@ class TeamNotificationsEntryButton extends StatelessWidget {
   }
 }
 
-/// Main-shell entry that opens notification preferences.
+/// Main-shell entry that opens the notification inbox.
 class MainShellNotificationsEntryButton extends StatelessWidget {
   static const entryKey = Key('entry-main-shell-notifications');
   static const tooltip = 'Notifications';
 
   final bool pushEnabled;
+  final int unreadCount;
   final VoidCallback? onOpenPreferences;
 
   const MainShellNotificationsEntryButton({
     super.key,
     required this.pushEnabled,
+    this.unreadCount = 0,
     this.onOpenPreferences,
   });
 
   @override
   Widget build(BuildContext context) {
+    final icon = Icon(
+      pushEnabled
+          ? Icons.notifications_outlined
+          : Icons.notifications_off_outlined,
+      color: AppColors.headingOf(context),
+      size: 22,
+    );
     return IconButton(
       key: entryKey,
       tooltip: tooltip,
-      icon: Icon(
-        pushEnabled
-            ? Icons.notifications_outlined
-            : Icons.notifications_off_outlined,
-        color: AppColors.headingOf(context),
-        size: 22,
-      ),
+      icon: unreadCount > 0
+          ? Badge(
+              label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+              child: icon,
+            )
+          : icon,
       onPressed: onOpenPreferences,
     );
   }

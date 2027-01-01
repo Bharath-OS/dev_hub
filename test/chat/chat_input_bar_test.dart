@@ -8,10 +8,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ChatInputBar(
-            teamName: 'Core',
-            onSendMessage: sent.add,
-          ),
+          body: ChatInputBar(teamName: 'Core', onSendMessage: sent.add),
         ),
       ),
     );
@@ -29,10 +26,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ChatInputBar(
-            teamName: 'Core',
-            onSendMessage: sent.add,
-          ),
+          body: ChatInputBar(teamName: 'Core', onSendMessage: sent.add),
         ),
       ),
     );
@@ -45,6 +39,41 @@ void main() {
 
     expect(sent, ['hello']);
     expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('typing @ lists and inserts a team username', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChatInputBar(
+            teamName: 'Core',
+            mentionUsernames: const ['ada', 'sam'],
+            onSendMessage: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byKey(const Key('chat_compose_field')), '@a');
+    await tester.pump();
+    expect(find.byKey(const Key('chat_mention_suggestions')), findsOneWidget);
+    expect(find.text('@ada'), findsOneWidget);
+    expect(find.text('@sam'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('chat_compose_field')), '@ad');
+    await tester.pump();
+    expect(find.text('@ada'), findsOneWidget);
+    expect(find.text('@sam'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('chat_mention_option_ada')));
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('chat_compose_field')))
+          .controller!
+          .text,
+      '@ada ',
+    );
   });
 
   testWidgets('voice callback only runs when input is empty', (tester) async {
