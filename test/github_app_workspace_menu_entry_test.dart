@@ -9,7 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('workspace menu exposes labeled GitHub App entry and navigates', (
+  testWidgets('workspace menu omits GitHub App and keeps Members & details', (
     tester,
   ) async {
     final workspace = WorkspaceEntity(
@@ -66,15 +66,12 @@ void main() {
     await tester.tap(find.byTooltip('Workspace menu'));
     await tester.pumpAndSettle();
 
-    expect(find.text('GitHub App'), findsOneWidget);
-    expect(find.byIcon(Icons.hub_outlined), findsOneWidget);
+    expect(find.text('GitHub App'), findsNothing);
+    expect(find.byIcon(Icons.hub_outlined), findsNothing);
+    expect(find.text('Members & details'), findsOneWidget);
     expect(
       AppRoutePaths.workspaceGitHubApp('ws-1'),
       '/workspaces/ws-1/github-app',
     );
-
-    await tester.tap(find.text('GitHub App'));
-    await tester.pumpAndSettle();
-    expect(find.text('github-app-screen'), findsOneWidget);
   });
 }

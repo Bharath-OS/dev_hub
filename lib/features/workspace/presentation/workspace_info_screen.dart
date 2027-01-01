@@ -15,8 +15,7 @@ import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 import 'package:dev_hub/features/membership/presentation/member%20invitation/pages/invite_member_sheet.dart';
 import 'package:dev_hub/features/milestone/bloc/watch_milestones_bloc/watch_milestones_bloc.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
-import 'package:dev_hub/features/github_app/presentation/widgets/github_app_feature_entries.dart';
-import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
+import 'package:dev_hub/features/github_app/presentation/widgets/github_app_install_banner.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
@@ -214,15 +213,10 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      GitHubAppStatusCard(
+                      GitHubAppInstallBanner(
                         workspaceId: workspace.id,
-                        compact: true,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Material(
-                        color: AppColors.cardOf(context),
-                        borderRadius: AppRadius.mdBorderRadius,
-                        child: GitHubAppConnectEntry(workspaceId: workspace.id),
+                        repositoryName: workspace.repositoryName,
+                        canManage: _canManageWorkspace,
                       ),
                     ],
                   ),
@@ -245,9 +239,9 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.accentOf(context).withValues(
-                                alpha: 0.12,
-                              ),
+                              color: AppColors.accentOf(
+                                context,
+                              ).withValues(alpha: 0.12),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),
@@ -362,7 +356,9 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                             decoration: BoxDecoration(
                               color: AppColors.pageOf(context),
                               borderRadius: AppRadius.smBorderRadius,
-                              border: Border.all(color: AppColors.borderOf(context)),
+                              border: Border.all(
+                                color: AppColors.borderOf(context),
+                              ),
                             ),
                             child: Icon(
                               Icons.code,
@@ -481,8 +477,7 @@ class _WorkspaceInfoScreenState extends State<WorkspaceInfoScreen> {
                     child: Text(
                       failureMessage(
                         membersState.message,
-                        fallback:
-                            'Could not load members. Please try again.',
+                        fallback: 'Could not load members. Please try again.',
                       ),
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.errorOf(context),
@@ -559,8 +554,9 @@ class _MilestoneSummary extends StatelessWidget {
     final isOverdue = active?.isOverdue ?? false;
     final progress = active?.progress ?? 0.0;
     final percent = (progress * 100).clamp(0, 100).toInt();
-    final accent =
-        isOverdue ? AppColors.warningOf(context) : AppColors.accentOf(context);
+    final accent = isOverdue
+        ? AppColors.warningOf(context)
+        : AppColors.accentOf(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

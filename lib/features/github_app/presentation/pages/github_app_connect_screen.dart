@@ -3,13 +3,18 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
+import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
+import 'package:dev_hub/features/github_app/data/datasource/github_app_callable_errors.dart';
 import 'package:dev_hub/features/github_app/domain/github_app_setup_error_messages.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
-import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Setup-return page after GitHub finishes an install request.
+///
+/// Install status itself lives on Workspace info. This route only reports the
+/// setup result and refreshes the stored installation.
 class GitHubAppConnectScreen extends ConsumerStatefulWidget {
   final String workspaceId;
   final String? setupAction;
@@ -35,6 +40,9 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _refresh();
+    });
   }
 
   @override
@@ -46,12 +54,25 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!kIsWeb || state != AppLifecycleState.resumed) return;
-    ref.read(githubAppActionsProvider.notifier).refresh(widget.workspaceId);
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final error = await ref
+        .read(githubAppActionsProvider.notifier)
+        .refresh(widget.workspaceId);
+    if (!mounted) return;
+    if (error == null || error.isEmpty) {
+      showAppSuccess(context, 'GitHub App status refreshed');
+      return;
+    }
+    showAppError(context, null, message: githubAppErrorMessage(error));
   }
 
   @override
   Widget build(BuildContext context) {
     final setupErrorCopy = mapGitHubAppSetupErrorCode(widget.errorMessage);
+    final isLoading = ref.watch(githubAppActionsProvider).isLoading;
     return Scaffold(
       backgroundColor: AppColors.pageOf(context),
       appBar: AppBar(
@@ -111,21 +132,31 @@ class _GitHubAppConnectScreenState extends ConsumerState<GitHubAppConnectScreen>
                   ),
                 ),
               ),
-            GitHubAppStatusCard(workspaceId: widget.workspaceId),
-            SizedBox(height: AppSpacing.lg),
             Text(
-              'Partial repository access',
-              style: AppTextStyles.title.copyWith(
-                color: AppColors.headingOf(context),
-                fontSize: 16,
-              ),
-            ),
-            SizedBox(height: AppSpacing.xs),
-            Text(
-              'If you chose “Only select repositories” on GitHub, link teams only to repos listed after you refresh. Use “Grant access” to add repos in GitHub settings.',
+              'GitHub App status is shown on Workspace info.',
               style: AppTextStyles.body.copyWith(
                 color: AppColors.mutedOf(context),
               ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            OutlinedButton(
+              key: const Key('github-app-refresh-status'),
+              onPressed: isLoading ? null : _refresh,
+              child: isLoading
+                  ? SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.linkOf(context),
+                      ),
+                    )
+                  : Text(
+                      'Refresh status',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.linkOf(context),
+                      ),
+                    ),
             ),
           ],
         ),
