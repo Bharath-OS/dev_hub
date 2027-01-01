@@ -1107,8 +1107,6 @@ void main() {
     testWidgets('paywall savings chip contrasts on accent ($mode)', (
       tester,
     ) async {
-      final phone = TextEditingController();
-      addTearDown(phone.dispose);
       await tester.pumpWidget(
         _themedApp(
           themeMode: mode,
@@ -1119,8 +1117,6 @@ void main() {
               phase: PaywallUiPhase.ready,
               statusMessage: null,
               errorMessage: null,
-              showPhoneField: false,
-              phoneController: phone,
               onClose: () {},
               onRetryLoad: () {},
               onRestoreStatus: () {},

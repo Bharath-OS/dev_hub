@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:dev_hub/core/constants/app_colors.dart';
-import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/data/datasource/user_billing_firestore_datasource.dart';
@@ -129,6 +127,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
 
+    expect(find.byKey(const Key('paywall-phone-field')), findsNothing);
     expect(find.textContaining('Activating your Pro plan'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsWidgets);
 
@@ -219,81 +218,164 @@ void main() {
     await billingController.close();
   });
 
-  testWidgets(
-    'invalid mobile shows errorText on phone field, not plain status',
-    (tester) async {
-      final auth = _MockAuthBloc();
-      final user = _testUser();
-      when(() => auth.state).thenReturn(AuthSuccess(user));
-      when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+  testWidgets('pay asks for a mobile number only when preferences have none', (
+    tester,
+  ) async {
+    final auth = _MockAuthBloc();
+    final user = _testUser();
+    when(() => auth.state).thenReturn(AuthSuccess(user));
+    when(() => auth.stream).thenAnswer((_) => const Stream.empty());
 
-      final callable = MockSubscriptionCallableDatasource();
-      when(() => callable.listSubscriptionPlans()).thenAnswer(
-        (_) async => {
-          'plans': [
-            {
-              'id': 'plan_yearly',
-              'name': 'Yearly',
-              'amount': 399900,
-              'currency': 'INR',
-              'period': 'yearly',
-              'interval': 1,
-            },
-          ],
-        },
-      );
+    final callable = MockSubscriptionCallableDatasource();
+    when(() => callable.listSubscriptionPlans()).thenAnswer(
+      (_) async => {
+        'plans': [
+          {
+            'id': 'plan_yearly',
+            'name': 'Yearly',
+            'amount': 399900,
+            'currency': 'INR',
+            'period': 'yearly',
+            'interval': 1,
+          },
+        ],
+      },
+    );
 
-      final billingController =
-          StreamController<UserBillingSnapshot>.broadcast();
-      billingController.add(UserBillingSnapshot.free());
-      SharedPreferences.setMockInitialValues({});
+    final billingController = StreamController<UserBillingSnapshot>.broadcast();
+    billingController.add(UserBillingSnapshot.free());
+    SharedPreferences.setMockInitialValues({});
+    final gateway = FakeRazorpayPaymentGateway();
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            subscriptionPlansRepositoryProvider.overrideWithValue(
-              SubscriptionPlansRepository(datasource: callable),
-            ),
-            subscriptionVerifyRepositoryProvider.overrideWithValue(
-              _pendingVerifyRepo(),
-            ),
-            userBillingDatasourceProvider.overrideWithValue(
-              UserBillingFirestoreDatasource.forStream(
-                billingController.stream,
-              ),
-            ),
-            razorpayPaymentGatewayProvider.overrideWithValue(
-              FakeRazorpayPaymentGateway(),
-            ),
-          ],
-          child: MaterialApp(
-            home: BlocProvider<AuthBloc>.value(
-              value: auth,
-              child: const PaywallScreen(),
-            ),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionPlansRepositoryProvider.overrideWithValue(
+            SubscriptionPlansRepository(datasource: callable),
+          ),
+          subscriptionVerifyRepositoryProvider.overrideWithValue(
+            _pendingVerifyRepo(),
+          ),
+          userBillingDatasourceProvider.overrideWithValue(
+            UserBillingFirestoreDatasource.forStream(billingController.stream),
+          ),
+          razorpayPaymentGatewayProvider.overrideWithValue(gateway),
+        ],
+        child: MaterialApp(
+          home: BlocProvider<AuthBloc>.value(
+            value: auth,
+            child: const PaywallScreen(),
           ),
         ),
-      );
+      ),
+    );
 
-      await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('paywall-phone-field')), findsNothing);
 
-      final subscribe = find.textContaining('Subscribe for');
-      await tester.ensureVisible(subscribe);
-      await tester.tap(subscribe);
-      await tester.pumpAndSettle();
+    final subscribe = find.textContaining('Subscribe for');
+    await tester.ensureVisible(subscribe);
+    await tester.tap(subscribe);
+    await tester.pumpAndSettle();
 
-      const message = 'Enter a valid mobile number to continue.';
-      final field = tester.widget<TextField>(
-        find.byKey(const Key('paywall-phone-field')),
-      );
-      expect(field.decoration?.errorText, message);
-      expect(field.decoration?.errorStyle?.color, AppColors.error);
-      expect(
-        field.decoration?.errorStyle?.fontSize,
-        AppTextStyles.caption.fontSize,
-      );
+    expect(find.text('Mobile number'), findsWidgets);
+    expect(
+      find.textContaining('DevHub saves it only on this device'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('paywall-phone-country')), findsOneWidget);
+    expect(gateway.lastContact, isNull);
 
-      await billingController.close();
-    },
-  );
+    await tester.enterText(find.byKey(const Key('paywall-phone-field')), '123');
+    await tester.tap(find.byKey(const Key('paywall-phone-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('paywall-phone-error')), findsOneWidget);
+    expect(gateway.lastContact, isNull);
+
+    await tester.enterText(
+      find.byKey(const Key('paywall-phone-field')),
+      '9876543210',
+    );
+    await tester.tap(find.byKey(const Key('paywall-phone-continue')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(gateway.lastContact, '+919876543210');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('razorpay_customer_contact'), '+919876543210');
+
+    await billingController.close();
+  });
+
+  testWidgets('cancel on the phone dialog leaves checkout unstarted', (
+    tester,
+  ) async {
+    final auth = _MockAuthBloc();
+    final user = _testUser();
+    when(() => auth.state).thenReturn(AuthSuccess(user));
+    when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+
+    final callable = MockSubscriptionCallableDatasource();
+    when(() => callable.listSubscriptionPlans()).thenAnswer(
+      (_) async => {
+        'plans': [
+          {
+            'id': 'plan_yearly',
+            'name': 'Yearly',
+            'amount': 399900,
+            'currency': 'INR',
+            'period': 'yearly',
+            'interval': 1,
+          },
+        ],
+      },
+    );
+
+    final billingController = StreamController<UserBillingSnapshot>.broadcast();
+    billingController.add(UserBillingSnapshot.free());
+    SharedPreferences.setMockInitialValues({});
+    final gateway = FakeRazorpayPaymentGateway();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionPlansRepositoryProvider.overrideWithValue(
+            SubscriptionPlansRepository(datasource: callable),
+          ),
+          subscriptionVerifyRepositoryProvider.overrideWithValue(
+            _pendingVerifyRepo(),
+          ),
+          userBillingDatasourceProvider.overrideWithValue(
+            UserBillingFirestoreDatasource.forStream(billingController.stream),
+          ),
+          razorpayPaymentGatewayProvider.overrideWithValue(gateway),
+        ],
+        child: MaterialApp(
+          home: BlocProvider<AuthBloc>.value(
+            value: auth,
+            child: const PaywallScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    final subscribe = find.textContaining('Subscribe for');
+    await tester.ensureVisible(subscribe);
+    await tester.tap(subscribe);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('paywall-phone-field')), findsNothing);
+    expect(find.textContaining('Subscribe for'), findsOneWidget);
+    expect(gateway.lastContact, isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('razorpay_customer_contact'), isNull);
+
+    await billingController.close();
+  });
 }
