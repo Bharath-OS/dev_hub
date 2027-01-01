@@ -43,38 +43,37 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(AuthOrgVerifying(event.user));
       final result = await _fetchUserOrgsUseCase.call(event.user);
       await result.fold(
-        (failure) async => emit(
-          AuthOrgError(orgLoadFailureMessage(failure), event.user),
-        ),
+        (failure) async =>
+            emit(AuthOrgError(orgLoadFailureMessage(failure), event.user)),
         (user) async {
           final allOrgs = user.allOrganizations;
           if (allOrgs == null || allOrgs.isEmpty) {
             emit(AuthNoOrganization(user));
-          } else if (allOrgs.length == 1) {
-            final result = await _updateOrganizationUseCase.call(
-              UpdateOrgParams(
-                user: user,
-                selectedOrg: user.allOrganizations!.first,
-              ),
-            );
-            await result.fold(
-              (failure) async => emit(
-                AuthOrgError('Failed to select an Organization', user),
-              ),
-              (currentUser) async {
-                final role =
-                    currentUser.currentRole?.toLowerCase() ??
-                    currentUser.allOrganizations!.first.role?.toLowerCase();
-                if (role == 'member') {
-                  emit(AuthOrgMember(currentUser));
-                } else {
-                  emit(AuthOrgAdminSuccess(currentUser));
-                }
-              },
-            );
-          } else {
-            emit(AuthOrgSuccess(user));
+            return;
           }
+
+          final hasCurrent = _hasCurrentOrganization(user);
+          final currentStillListed =
+              hasCurrent && _containsCurrentOrganization(user, allOrgs);
+
+          if (allOrgs.length > 1 || (hasCurrent && !currentStillListed)) {
+            emit(AuthOrgSuccess(user));
+            return;
+          }
+
+          if (hasCurrent && currentStillListed) {
+            _emitCurrentOrganization(emit, user);
+            return;
+          }
+
+          final result = await _updateOrganizationUseCase.call(
+            UpdateOrgParams(user: user, selectedOrg: allOrgs.first),
+          );
+          await result.fold(
+            (failure) async =>
+                emit(AuthOrgError('Failed to select an Organization', user)),
+            (currentUser) async => _emitCurrentOrganization(emit, currentUser),
+          );
         },
       );
     });
@@ -139,6 +138,35 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     });
   }
 
+  bool _hasCurrentOrganization(UserEntity user) {
+    final id = user.currentOrganizationId?.trim() ?? '';
+    final login = user.currentOrganizationLogin?.trim() ?? '';
+    return id.isNotEmpty || login.isNotEmpty;
+  }
+
+  bool _containsCurrentOrganization(
+    UserEntity user,
+    List<GitHubOrgInfo> organizations,
+  ) {
+    final id = user.currentOrganizationId?.trim() ?? '';
+    final login = user.currentOrganizationLogin?.trim().toLowerCase() ?? '';
+    return organizations.any((org) {
+      if (id.isNotEmpty && org.id == id) return true;
+      return login.isNotEmpty && org.login.toLowerCase() == login;
+    });
+  }
+
+  void _emitCurrentOrganization(Emitter<AuthState> emit, UserEntity user) {
+    final role =
+        user.currentRole?.toLowerCase() ??
+        user.allOrganizations?.first.role?.toLowerCase();
+    if (role == 'member') {
+      emit(AuthOrgMember(user));
+    } else {
+      emit(AuthOrgAdminSuccess(user));
+    }
+  }
+
   /// Re-emits the same authenticated subtype so route/role listeners stay stable.
   AuthenticatedState _authenticatedStateWithUser(
     AuthenticatedState current,
@@ -151,8 +179,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       AuthOrgMember() => AuthOrgMember(user),
       AuthSessionRestored() => AuthSessionRestored(user),
       AuthOrgUpdateSuccess() => AuthOrgUpdateSuccess(user),
-      AuthOrgUpdateFailure(:final message) =>
-        AuthOrgUpdateFailure(message, user),
+      AuthOrgUpdateFailure(:final message) => AuthOrgUpdateFailure(
+        message,
+        user,
+      ),
       // AuthenticatedState is abstract (not sealed); keep a safe fallback.
       AuthenticatedState() => AuthSessionRestored(user),
     };

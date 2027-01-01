@@ -9,7 +9,10 @@ class UserEntity {
   final DateTime createdAt; // account creation time
   final DateTime lastSeen; // last active time
   final String? avatarUrl; // GitHub profile picture
-  final List<GitHubOrgInfo>? allOrganizations; // orgs with admin/owner access
+  /// Every GitHub organization this account belongs to, admin or member.
+  final List<GitHubOrgInfo>? allOrganizations;
+
+  /// Organizations where this account is an admin or owner.
   final List<GitHubOrgInfo>? ownOrganizations;
   final String? currentOrganizationId; // selected org ID
   final String? currentOrganizationLogin; // selected org login

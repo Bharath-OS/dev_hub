@@ -74,6 +74,12 @@ def write_workspace_installation(
     )
 
 
+def record_removed_github_app_installation(db: Any, workspace_id: str) -> None:
+    """Mark the workspace and its teams disconnected after a confirmed uninstall."""
+    mark_workspace_disconnected(db, workspace_id)
+    disconnect_all_teams_in_workspace(db, workspace_id)
+
+
 def mark_workspace_disconnected(db: Any, workspace_id: str) -> None:
     db.collection("Workspaces").document(workspace_id).set(
         {

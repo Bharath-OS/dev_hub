@@ -484,38 +484,104 @@ void main() {
     expect(push.lastEnabled, isFalse);
   });
 
+  testWidgets('Push switch keeps optimistic value on offline save failure', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final push = _FakePushDatasource()..throwOnMerge = OfflineSyncFailure();
+    await tester.pumpWidget(
+      _profileHarness(
+        auth: auth,
+        profile: profile,
+        selectPicture: selectPicture,
+        pushDatasource: push,
+        child: const ProfileScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final pushRow = find.byKey(
+      const ValueKey('profile-entry-push-notifications'),
+    );
+    await tester.ensureVisible(pushRow);
+    await tester.tap(pushRow);
+    await tester.pumpAndSettle();
+
+    final switchAfter = tester.widget<SwitchListTile>(
+      find.descendant(of: pushRow, matching: find.byType(SwitchListTile)),
+    );
+    expect(switchAfter.value, isFalse);
+    expect(find.textContaining('sync when'), findsOneWidget);
+  });
+
   testWidgets(
-    'Push switch keeps optimistic value on offline save failure',
+    'current organization pushes select organization and back returns',
     (tester) async {
       tester.view.physicalSize = const Size(390, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final push = _FakePushDatasource()..throwOnMerge = OfflineSyncFailure();
+      final router = GoRouter(
+        initialLocation: '/profile-home',
+        routes: [
+          GoRoute(
+            path: '/profile-home',
+            builder: (_, _) =>
+                RepositoryProvider<SelectProfilePictureUseCase>.value(
+                  value: selectPicture,
+                  child: MultiBlocProvider(
+                    providers: [
+                      BlocProvider<AuthBloc>.value(value: auth),
+                      BlocProvider<ProfileBloc>.value(value: profile),
+                    ],
+                    child: const ProfileScreen(),
+                  ),
+                ),
+          ),
+          GoRoute(
+            path: AppRoutePaths.chooseOrg,
+            builder: (_, _) => BlocProvider<AuthBloc>.value(
+              value: auth,
+              child: const Scaffold(body: Text('select-organization-screen')),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
       await tester.pumpWidget(
-        _profileHarness(
-          auth: auth,
-          profile: profile,
-          selectPicture: selectPicture,
-          pushDatasource: push,
-          child: const ProfileScreen(),
+        ProviderScope(
+          overrides: [
+            profilePushPrefsStoreProvider.overrideWithValue(
+              ProfilePushPreferencesStore(_FakePushDatasource()),
+            ),
+            userBillingSnapshotProvider('uid-1').overrideWith(
+              (ref) => Stream.value(
+                const UserBillingSnapshot(
+                  plan: SubscriptionPlan.free,
+                  status: 'active',
+                  workspacesCreatedCount: 0,
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();
 
-      final pushRow = find.byKey(
-        const ValueKey('profile-entry-push-notifications'),
-      );
-      await tester.ensureVisible(pushRow);
-      await tester.tap(pushRow);
+      await tester.tap(find.text('acme'));
       await tester.pumpAndSettle();
+      expect(find.text('select-organization-screen'), findsOneWidget);
 
-      final switchAfter = tester.widget<SwitchListTile>(
-        find.descendant(of: pushRow, matching: find.byType(SwitchListTile)),
-      );
-      expect(switchAfter.value, isFalse);
-      expect(find.textContaining('sync when'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Current Organization'), findsOneWidget);
     },
   );
 
@@ -525,8 +591,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final push = _FakePushDatasource()
-      ..throwOnMerge = PermissionFailure();
+    final push = _FakePushDatasource()..throwOnMerge = PermissionFailure();
     await tester.pumpWidget(
       _profileHarness(
         auth: auth,

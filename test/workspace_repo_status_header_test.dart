@@ -78,7 +78,7 @@ void main() {
   });
 
   testWidgets(
-    'header shows Not connected when GitHub App is not linked and opens settings',
+    'header shows Not connected when GitHub App is not linked and opens workspace info',
     (tester) async {
       final workspace = _workspace();
       final router = GoRouter(
@@ -95,8 +95,9 @@ void main() {
             ),
           ),
           GoRoute(
-            path: '/workspaces/:workspaceId/github-app',
-            builder: (_, _) => const Scaffold(body: Text('github-app-screen')),
+            path: '/workspaces/:workspaceId/info',
+            builder: (_, _) =>
+                const Scaffold(body: Text('workspace-info-screen')),
           ),
         ],
       );
@@ -123,14 +124,11 @@ void main() {
         find.byKey(const Key('workspace-repo-not-connected')),
         findsOneWidget,
       );
-      expect(
-        AppRoutePaths.workspaceGitHubApp('ws-1'),
-        '/workspaces/ws-1/github-app',
-      );
+      expect(AppRoutePaths.workspaceInfo('ws-1'), '/workspaces/ws-1/info');
 
       await tester.tap(find.byKey(const Key('workspace-repo-not-connected')));
       await tester.pumpAndSettle();
-      expect(find.text('github-app-screen'), findsOneWidget);
+      expect(find.text('workspace-info-screen'), findsOneWidget);
     },
   );
 

@@ -3,62 +3,10 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
-import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Labeled entry to connect or manage the workspace GitHub App install.
-class GitHubAppConnectEntry extends ConsumerWidget {
-  final String workspaceId;
-  final bool dense;
-
-  const GitHubAppConnectEntry({
-    super.key,
-    required this.workspaceId,
-    this.dense = false,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final installation =
-        ref.watch(githubAppInstallationProvider(workspaceId)).value ??
-        const GitHubAppInstallationEntity();
-    final connected = installation.isConnectedForSync;
-    final subtitle = connected
-        ? (installation.accountLogin.isEmpty
-              ? 'Connected — manage permissions and repos'
-              : 'Connected to ${installation.accountLogin}')
-        : 'Connect or refresh the Dev Hub GitHub App';
-
-    return ListTile(
-      dense: dense,
-      contentPadding: dense
-          ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      leading: Icon(Icons.hub_outlined, color: AppColors.accentOf(context)),
-      title: Text(
-        'GitHub App',
-        style: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.headingOf(context),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.mutedOf(context),
-        ),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Icon(Icons.chevron_right, color: AppColors.mutedOf(context)),
-      onTap: () => context.openGitHubAppSettings(workspaceId),
-    );
-  }
-}
-
-/// Labeled entry for the team's linked GitHub repository / grant access.
+/// Labeled entry for the team's linked GitHub repository.
 class GitHubRepoLinkEntry extends StatelessWidget {
   final TeamEntity team;
   final bool dense;
@@ -91,15 +39,13 @@ class GitHubRepoLinkEntry extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        connected ? repo : '$repo — tap to reconnect',
+        connected ? repo : '$repo — not connected',
         style: AppTextStyles.caption.copyWith(
           color: AppColors.mutedOf(context),
         ),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Icon(Icons.chevron_right, color: AppColors.mutedOf(context)),
-      onTap: () => context.openGitHubAppSettings(team.workspaceId),
     );
   }
 }
@@ -124,7 +70,10 @@ class GitHubIssuesEntry extends StatelessWidget {
       contentPadding: dense
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      leading: Icon(Icons.checklist_outlined, color: AppColors.accentOf(context)),
+      leading: Icon(
+        Icons.checklist_outlined,
+        color: AppColors.accentOf(context),
+      ),
       title: Text(
         'Issues & tasks',
         style: AppTextStyles.bodyMedium.copyWith(
@@ -163,7 +112,10 @@ class GitHubPullRequestsEntry extends StatelessWidget {
       contentPadding: dense
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      leading: Icon(Icons.merge_type_outlined, color: AppColors.accentOf(context)),
+      leading: Icon(
+        Icons.merge_type_outlined,
+        color: AppColors.accentOf(context),
+      ),
       title: Text(
         'Pull requests',
         style: AppTextStyles.bodyMedium.copyWith(
@@ -220,8 +172,6 @@ class GitHubTeamFeatureShortcuts extends StatelessWidget {
           borderRadius: AppRadius.mdBorderRadius,
           child: Column(
             children: [
-              GitHubAppConnectEntry(workspaceId: team.workspaceId, dense: true),
-              Divider(height: 1, color: AppColors.borderOf(context)),
               GitHubRepoLinkEntry(team: team, dense: true),
               Divider(height: 1, color: AppColors.borderOf(context)),
               GitHubIssuesEntry(

@@ -9,6 +9,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_action_bloc/workspace_action_bloc.dart'
     hide WorkspaceDisplayState;
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
+import 'package:dev_hub/features/workspace/domain/current_organization_workspaces.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/subscription/presentation/widgets/upgrade_to_pro_banner.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_management_bottom_sheet.dart';
@@ -198,8 +199,17 @@ class _WorkspacePageState extends State<WorkspacePage> {
               builder: (context, state) {
                 final sessionUser = user;
                 final githubId = '${sessionUser?.githubId ?? ''}';
+                final orgWorkspaces = state is WorkspaceDisplayState
+                    ? workspacesForCurrentOrganization(
+                        workspaces: state.workspaces,
+                        currentOrganizationId:
+                            sessionUser?.currentOrganizationId,
+                        currentOrganizationLogin:
+                            sessionUser?.currentOrganizationLogin,
+                      )
+                    : const <WorkspaceEntity>[];
                 final workspaces = state is WorkspaceDisplayState
-                    ? state.workspaces.where((w) {
+                    ? orgWorkspaces.where((w) {
                         final matchesQuery =
                             _query.isEmpty ||
                             w.name.toLowerCase().contains(_query) ||

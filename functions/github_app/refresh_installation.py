@@ -19,6 +19,18 @@ _LOOKUP_FAILED = (
     "Could not reach GitHub to check the app installation. Try again."
 )
 
+LOOKUP_FAILED = _LOOKUP_FAILED
+MISSING_ORG = _MISSING_ORG
+
+
+def installation_confirmed_missing(lookup: InstallationLookup) -> bool:
+    """True when GitHub was reached and no installation exists for the workspace."""
+    if lookup.installation_id is not None:
+        return False
+    if lookup.error in (LOOKUP_FAILED, MISSING_ORG):
+        return False
+    return True
+
 
 @dataclass(frozen=True)
 class InstallationLookup:

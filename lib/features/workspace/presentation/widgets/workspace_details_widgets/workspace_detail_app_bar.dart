@@ -120,8 +120,7 @@ class WorkspaceDetailAppBar extends ConsumerWidget
                   connected: repoConnected,
                   connectedLabel: _connectedRepoLabel(),
                   hasRepositoryName: workspace.repositoryName.isNotEmpty,
-                  onOpenGitHubApp: () =>
-                      context.openGitHubAppSettings(workspace.id),
+                  onOpenGitHubApp: () => context.openWorkspaceInfo(workspace),
                 ),
               ],
             ),
@@ -135,8 +134,6 @@ class WorkspaceDetailAppBar extends ConsumerWidget
           onSelected: (option) async {
             if (option == 'details') {
               context.openWorkspaceInfo(workspace);
-            } else if (option == 'github_app') {
-              context.openGitHubAppSettings(workspace.id);
             } else if (option == 'stakeholders') {
               context.openWorkspaceStakeholders(workspace);
             } else if (option == 'edit') {
@@ -190,15 +187,6 @@ class WorkspaceDetailAppBar extends ConsumerWidget
                 title: Text('Members & details'),
               ),
             ),
-            const PopupMenuItem(
-              value: 'github_app',
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.hub_outlined, size: 22),
-                title: Text('GitHub App'),
-              ),
-            ),
             if (canManageWorkspace) ...[
               const PopupMenuItem(
                 value: 'stakeholders',
@@ -230,7 +218,9 @@ class WorkspaceDetailAppBar extends ConsumerWidget
                   ),
                   title: Text(
                     'Delete workspace',
-                    style: AppTextStyles.body.copyWith(color: AppColors.errorOf(context)),
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.errorOf(context),
+                    ),
                   ),
                 ),
               ),
@@ -298,7 +288,7 @@ class _WorkspaceRepoStatusSubtitle extends StatelessWidget {
     return Semantics(
       key: const Key('workspace-repo-status'),
       button: true,
-      label: 'Not connected. Open GitHub App settings',
+      label: 'Not connected. Open workspace info',
       child: InkWell(
         key: const Key('workspace-repo-not-connected'),
         onTap: onOpenGitHubApp,

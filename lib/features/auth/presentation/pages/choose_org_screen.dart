@@ -30,9 +30,6 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
   void initState() {
     super.initState();
     _allOrgs = widget.user.allOrganizations ?? [];
-    if (_allOrgs.isEmpty) {
-      _allOrgs = widget.user.ownOrganizations ?? [];
-    }
 
     if (_allOrgs.isNotEmpty) {
       // Prefer previously selected organization if still present
@@ -48,7 +45,30 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         _selectedOrg = _allOrgs.first;
       }
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _refreshOrganizations();
+    });
   }
+
+  void _applyOrganizations(UserEntity user) {
+    final next = user.allOrganizations ?? const <GitHubOrgInfo>[];
+    setState(() {
+      _allOrgs = next;
+      _selectedOrg = reconcileOrgSelection(
+        selected: _selectedOrg,
+        visible: _allOrgs,
+      );
+    });
+  }
+
+  bool get _canContinue => canContinueOrganizationSelection(
+    organizations: _allOrgs,
+    selected: _selectedOrg,
+    currentOrganizationId: widget.user.currentOrganizationId,
+    currentOrganizationLogin: widget.user.currentOrganizationLogin,
+  );
 
   bool _isAdmin(GitHubOrgInfo org) => isOrgAdminRole(org);
 
@@ -70,7 +90,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
   int get _memberCount => _allOrgs.where((org) => !_isAdmin(org)).length;
 
   void _onContinue() {
-    if (_selectedOrg == null) return;
+    if (!_canContinue || _selectedOrg == null) return;
 
     context.read<AuthBloc>().add(
       AuthUpdateOrganization(user: widget.user, selectedOrg: _selectedOrg!),
@@ -140,6 +160,13 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         } else if (state is AuthFailure) {
           _dismissLoadingDialog();
           showAppError(context, state.message);
+        } else if (state is AuthOrgSuccess) {
+          _applyOrganizations(state.user);
+        } else if (state is AuthOrgAdminSuccess || state is AuthOrgMember) {
+          final user = (state as AuthenticatedState).user;
+          _applyOrganizations(user);
+        } else if (state is AuthOrgError) {
+          showAppError(context, state.message);
         } else if (state is AuthLogoutSuccess) {
           context.goAuth();
         }
@@ -150,6 +177,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
           backgroundColor: AppColors.pageOf(context),
           elevation: 0,
           scrolledUnderElevation: 0,
+          automaticallyImplyLeading: Navigator.of(context).canPop(),
           title: Text(
             'Select Organization',
             style: AppTextStyles.title.copyWith(
@@ -158,6 +186,14 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
             ),
           ),
           actions: [
+            IconButton(
+              icon: Icon(
+                Icons.refresh_rounded,
+                color: AppColors.mutedOf(context),
+              ),
+              tooltip: 'Retry',
+              onPressed: _refreshOrganizations,
+            ),
             IconButton(
               icon: Icon(
                 Icons.logout_rounded,
@@ -309,11 +345,15 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
       selectedColor: AppColors.pillOf(context),
       backgroundColor: AppColors.cardOf(context),
       labelStyle: AppTextStyles.caption.copyWith(
-        color: isSelected ? AppColors.accentOf(context) : AppColors.mutedOf(context),
+        color: isSelected
+            ? AppColors.accentOf(context)
+            : AppColors.mutedOf(context),
         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
       ),
       side: BorderSide(
-        color: isSelected ? AppColors.accentOf(context) : AppColors.borderOf(context),
+        color: isSelected
+            ? AppColors.accentOf(context)
+            : AppColors.borderOf(context),
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.full),
@@ -333,7 +373,9 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
             : AppColors.cardOf(context),
         borderRadius: AppRadius.mdBorderRadius,
         border: Border.all(
-          color: isSelected ? AppColors.accentOf(context) : AppColors.borderOf(context),
+          color: isSelected
+              ? AppColors.accentOf(context)
+              : AppColors.borderOf(context),
           width: isSelected ? 1.8 : 1.0,
         ),
         boxShadow: isSelected
@@ -415,7 +457,9 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isSelected ? AppColors.accentOf(context) : AppColors.borderOf(context),
+                    color: isSelected
+                        ? AppColors.accentOf(context)
+                        : AppColors.borderOf(context),
                     width: isSelected ? 6 : 1.5,
                   ),
                   color: isSelected
@@ -445,7 +489,9 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
           Icon(
             isAdmin ? Icons.shield_rounded : Icons.person_rounded,
             size: 13,
-            color: isAdmin ? AppColors.accentOf(context) : AppColors.mutedOf(context),
+            color: isAdmin
+                ? AppColors.accentOf(context)
+                : AppColors.mutedOf(context),
           ),
           const SizedBox(width: 4),
           Text(
@@ -453,7 +499,9 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
             style: AppTextStyles.caption.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: isAdmin ? AppColors.accentOf(context) : AppColors.mutedOf(context),
+              color: isAdmin
+                  ? AppColors.accentOf(context)
+                  : AppColors.mutedOf(context),
             ),
           ),
         ],
@@ -541,11 +589,17 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
       child: Column(
         children: [
-          Icon(Icons.search_off_rounded, size: 40, color: AppColors.mutedOf(context)),
+          Icon(
+            Icons.search_off_rounded,
+            size: 40,
+            color: AppColors.mutedOf(context),
+          ),
           SizedBox(height: AppSpacing.sm),
           Text(
             'No organizations match the selected filter.',
-            style: AppTextStyles.caption.copyWith(color: AppColors.mutedOf(context)),
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedOf(context),
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -573,7 +627,7 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         text: _selectedOrg != null
             ? (selectedIsAdmin ? 'Continue as Admin' : 'Continue as Member')
             : 'Select an Organization',
-        onPressed: _selectedOrg != null ? _onContinue : null,
+        onPressed: _canContinue ? _onContinue : null,
         icon: Icon(
           Icons.arrow_forward_rounded,
           color: AppColors.onPrimaryFillOf(context),
@@ -589,9 +643,6 @@ class _ChooseOrgScreenState extends State<ChooseOrgScreen> {
         if (state is AuthOrgSuccess) {
           setState(() {
             _allOrgs = state.user.allOrganizations ?? [];
-            if (_allOrgs.isEmpty) {
-              _allOrgs = state.user.ownOrganizations ?? [];
-            }
             _selectedOrg = _allOrgs.isNotEmpty ? _allOrgs.first : null;
           });
         } else if (state is AuthNoOrganization) {

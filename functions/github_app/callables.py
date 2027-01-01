@@ -13,9 +13,13 @@ from requests import HTTPError
 from github_app import client as gh_client
 from github_app.installation_store import (
     installation_from_github,
+    record_removed_github_app_installation,
     write_workspace_installation,
 )
-from github_app.refresh_installation import resolve_installation_lookup
+from github_app.refresh_installation import (
+    installation_confirmed_missing,
+    resolve_installation_lookup,
+)
 from github_app.issue_ops import (
     create_issue,
     list_org_repositories,
@@ -121,6 +125,8 @@ def refresh_github_app_installation(req: https_fn.CallableRequest) -> dict[str, 
         lookup_user=gh_client.get_user_installation,
     )
     if lookup.error or lookup.installation_id is None:
+        if installation_confirmed_missing(lookup):
+            record_removed_github_app_installation(db, workspace_id)
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
             message=lookup.error
@@ -147,6 +153,8 @@ def refresh_github_app_installation(req: https_fn.CallableRequest) -> dict[str, 
             ignore_stored_id=True,
         )
         if rediscovered.error or rediscovered.installation_id is None:
+            if installation_confirmed_missing(rediscovered):
+                record_removed_github_app_installation(db, workspace_id)
             raise https_fn.HttpsError(
                 code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
                 message=rediscovered.error
@@ -159,6 +167,9 @@ def refresh_github_app_installation(req: https_fn.CallableRequest) -> dict[str, 
         try:
             gh_installation = gh_client.get_installation(installation_id)
         except HTTPError as retry_exc:
+            retry_status = getattr(retry_exc.response, "status_code", None)
+            if retry_status == 404:
+                record_removed_github_app_installation(db, workspace_id)
             raise https_fn.HttpsError(
                 code=https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
                 message=(

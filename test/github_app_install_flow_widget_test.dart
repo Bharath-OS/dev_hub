@@ -101,8 +101,11 @@ void main() {
     await tester.tap(find.text('Refresh status'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Dev Hub GitHub App connected'), findsOneWidget);
-    expect(find.textContaining('acme'), findsOneWidget);
-    expect(find.textContaining('Connect'), findsNothing);
+    expect(find.text('GitHub App status refreshed'), findsOneWidget);
+    expect(
+      find.text('GitHub App status is shown on Workspace info.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Connect GitHub App'), findsNothing);
   });
 }

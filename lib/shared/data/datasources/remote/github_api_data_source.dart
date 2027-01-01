@@ -29,97 +29,81 @@ class GithubApiDataSource {
   // ignore: prefer_initializing_formals
   GithubApiDataSource({required ApiClientInterface client}) : _client = client;
 
-  /// Fetches all organizations the authenticated user belongs to as an
-  /// official organization Member or Admin/Owner.
+  /// Fetches every organization the authenticated user belongs to as a
+  /// member, admin, or owner.
   ///
-  /// Uses `/user/memberships/orgs` which is dedicated to the authenticated user
-  /// and returns both the organization and the user's role ('admin' or 'member')
-  /// in a single call without requiring organization owner privileges.
+  /// Uses `/user/memberships/orgs` which returns the organization and the
+  /// user's role in a single call. `/user/orgs` is merged in so a membership
+  /// the first call omitted is still listed. Repository count is not a filter.
   Future<Either<Failure, List<GitHubOrgInfo>>> getOrganizations({
     required String githubUsername,
     required String accessToken,
   }) async {
     final Map<String, GitHubOrgInfo> orgsMap = {};
 
-    // 1. Fetch official organization memberships (works for both admins and members)
-    final membershipsResult = await _client.get(
-      ApiParams(
-        accessToken: accessToken,
-        endpoint: "/user/memberships/orgs?state=active&per_page=100",
-      ),
+    final membershipsResult = await _getAllPages(
+      accessToken: accessToken,
+      endpoint: '/user/memberships/orgs?state=active&per_page=100',
     );
+    final membershipFailure = membershipsResult.fold<Failure?>(
+      (failure) => failure,
+      (pages) {
+        for (final item in pages) {
+          if (item is! Map) continue;
+          final org = item['organization'];
+          if (org is! Map) continue;
+          final id = org['id']?.toString() ?? '';
+          final login = org['login']?.toString() ?? '';
+          if (id.isEmpty || login.isEmpty) continue;
+          orgsMap[id] = GitHubOrgInfo(
+            id: id,
+            login: login,
+            avatarUrl: org['avatar_url']?.toString() ?? '',
+            role: item['role']?.toString() ?? 'member',
+            state: item['state']?.toString() ?? 'active',
+          );
+        }
+        return null;
+      },
+    );
+    if (membershipFailure != null) {
+      debugPrint(
+        '[GithubApiDataSource] /user/memberships/orgs failed: ${membershipFailure.message}',
+      );
+      return left(membershipFailure);
+    }
 
-    membershipsResult.fold(
+    final orgsResult = await _getAllPages(
+      accessToken: accessToken,
+      endpoint: '/user/orgs?per_page=100',
+    );
+    final orgsFailure = orgsResult.fold<Failure?>(
       (failure) {
         debugPrint(
-          "[GithubApiDataSource] /user/memberships/orgs failed: ${failure.message}",
+          '[GithubApiDataSource] /user/orgs failed: ${failure.message}',
         );
+        return failure;
       },
-      (response) {
-        if (response.data is List) {
-          for (final item in (response.data as List)) {
-            final org = item['organization'];
-            if (org is Map) {
-              final id = org['id']?.toString() ?? '';
-              final login = org['login']?.toString() ?? '';
-              if (id.isNotEmpty && login.isNotEmpty) {
-                orgsMap[id] = GitHubOrgInfo(
-                  id: id,
-                  login: login,
-                  avatarUrl: org['avatar_url']?.toString() ?? '',
-                  role: item['role']?.toString() ?? 'member',
-                  state: item['state']?.toString() ?? 'active',
-                );
-              }
-            }
-          }
+      (pages) {
+        for (final org in pages) {
+          if (org is! Map) continue;
+          final id = org['id']?.toString() ?? '';
+          final login = org['login']?.toString() ?? '';
+          if (id.isEmpty || login.isEmpty || orgsMap.containsKey(id)) continue;
+          orgsMap[id] = GitHubOrgInfo(
+            id: id,
+            login: login,
+            avatarUrl: org['avatar_url']?.toString() ?? '',
+            role: 'member',
+            state: 'active',
+          );
         }
+        return null;
       },
     );
 
-    // 2. Query /user/orgs as a complementary source so no organization is missed
-    final orgsResult = await _client.get(
-      ApiParams(accessToken: accessToken, endpoint: "/user/orgs?per_page=100"),
-    );
-
-    orgsResult.fold(
-      (failure) {
-        debugPrint(
-          "[GithubApiDataSource] /user/orgs failed: ${failure.message}",
-        );
-      },
-      (response) {
-        if (response.data is List) {
-          for (final org in (response.data as List)) {
-            if (org is Map) {
-              final id = org['id']?.toString() ?? '';
-              final login = org['login']?.toString() ?? '';
-              if (id.isNotEmpty &&
-                  login.isNotEmpty &&
-                  !orgsMap.containsKey(id)) {
-                // If role was not provided by memberships, default to member rather than dropping
-                orgsMap[id] = GitHubOrgInfo(
-                  id: id,
-                  login: login,
-                  avatarUrl: org['avatar_url']?.toString() ?? '',
-                  role: 'member',
-                  state: 'active',
-                );
-              }
-            }
-          }
-        }
-      },
-    );
-
-    // If both failed and we found no organizations, return the failure
-    if (orgsMap.isEmpty) {
-      if (membershipsResult.isLeft() && orgsResult.isLeft()) {
-        return left(
-          membershipsResult.getLeft().toNullable() ??
-              Failure('Failed to fetch user organizations'),
-        );
-      }
+    if (orgsMap.isEmpty && orgsFailure != null) {
+      return left(orgsFailure);
     }
 
     return right(orgsMap.values.toList());
@@ -169,9 +153,52 @@ class GithubApiDataSource {
     );
   }
 
+  Future<Either<Failure, List<dynamic>>> _getAllPages({
+    required String accessToken,
+    required String endpoint,
+  }) async {
+    final items = <dynamic>[];
+    var page = 1;
+    while (true) {
+      final pageEndpoint = RegExp(r'(^|[?&])page=').hasMatch(endpoint)
+          ? endpoint
+          : '$endpoint&page=$page';
+      final result = await _client.get(
+        ApiParams(accessToken: accessToken, endpoint: pageEndpoint),
+      );
+      final failure = result.fold<Failure?>((failure) => failure, (response) {
+        final status = response.statusCode ?? 0;
+        if (status < 200 || status >= 300) {
+          return _failureForStatus(status);
+        }
+        if (response.data is List) {
+          items.addAll(response.data as List);
+        }
+        return null;
+      });
+      if (failure != null) return left(failure);
+
+      final response = result.getRight().toNullable();
+      if (response == null || !_hasNextPage(response)) break;
+      page++;
+      if (page > 20) break;
+    }
+    return right(items);
+  }
+
+  bool _hasNextPage(Response<dynamic> response) {
+    final link = response.headers.value('link');
+    if (link == null || link.isEmpty) return false;
+    return link.contains('rel="next"') || link.contains("rel='next'");
+  }
+
   Failure? _statusFailure(Response<dynamic> response) {
     final status = response.statusCode ?? 0;
     if (status >= 200 && status < 300) return null;
+    return _failureForStatus(status);
+  }
+
+  Failure _failureForStatus(int status) {
     if (status == 401 || status == 403) return PermissionFailure();
     if (status == 404) return NotFoundFailure();
     return ServerFailure();
