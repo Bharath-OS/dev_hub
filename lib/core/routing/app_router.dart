@@ -55,8 +55,14 @@ GoRouter createAppRouter({
       GoRoute(path: AppRoutePaths.auth, builder: (_, _) => const AuthScreen()),
       GoRoute(
         path: AppRoutePaths.chooseOrg,
+        parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) {
-          final user = _extraAs<ChooseOrgRouteExtra>(state)?.user;
+          // Auth refresh rebuilds this route and can drop `extra`. Profile
+          // opens choose-org while signed in, so fall back to the session user
+          // instead of Splash, which would restore the session onto home.
+          final user =
+              _extraAs<ChooseOrgRouteExtra>(state)?.user ??
+              authenticatedUser(context);
           if (user == null) return const SplashScreen();
           return ChooseOrgScreen(user: user);
         },

@@ -5,8 +5,10 @@ import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_list_filter.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_validation.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_resend_policy.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_limit.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/reinvite_stakeholder_usecase.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _RecordingStakeholderRepository implements StakeholderRepository {
@@ -180,6 +182,80 @@ void main() {
         throwsA(isA<DuplicateStakeholderEmailsException>()),
       );
     });
+
+    test('free plan refuses an invite that would pass two stakeholders', () async {
+      await expectLater(
+        useCase(
+          workspaceId: 'ws1',
+          workspaceName: 'Alpha',
+          invitedByUid: 'uid',
+          emails: ['third@example.com'],
+          plan: SubscriptionPlan.free,
+          existingStakeholders: [
+            _entity(
+              id: '1',
+              email: 'one@example.com',
+              status: StakeholderStatus.pending,
+            ),
+            _entity(
+              id: '2',
+              email: 'two@example.com',
+              status: StakeholderStatus.accepted,
+            ),
+          ],
+        ),
+        throwsA(isA<StakeholderInviteLimitException>()),
+      );
+      expect(repo.lastInviteEmails, isNull);
+    });
+
+    test('pro plan invites past the free stakeholder limit', () async {
+      await useCase(
+        workspaceId: 'ws1',
+        workspaceName: 'Alpha',
+        invitedByUid: 'uid',
+        emails: ['third@example.com'],
+        plan: SubscriptionPlan.pro,
+        existingStakeholders: [
+          _entity(
+            id: '1',
+            email: 'one@example.com',
+            status: StakeholderStatus.pending,
+          ),
+          _entity(
+            id: '2',
+            email: 'two@example.com',
+            status: StakeholderStatus.accepted,
+          ),
+        ],
+      );
+
+      expect(repo.lastInviteEmails, ['third@example.com']);
+    });
+
+    test('rejected stakeholders do not block a free-plan invite', () async {
+      await useCase(
+        workspaceId: 'ws1',
+        workspaceName: 'Alpha',
+        invitedByUid: 'uid',
+        emails: ['new@example.com'],
+        plan: SubscriptionPlan.free,
+        existingStakeholders: [
+          _entity(
+            id: '1',
+            email: 'gone@example.com',
+            status: StakeholderStatus.rejected,
+          ),
+          _entity(
+            id: '2',
+            email: 'also-gone@example.com',
+            status: StakeholderStatus.rejected,
+          ),
+        ],
+      );
+
+      expect(repo.lastInviteEmails, ['new@example.com']);
+    });
   });
 
   group('ReinviteStakeholderUseCase', () {
@@ -214,6 +290,39 @@ void main() {
       );
 
       expect(repo.lastReinviteId, 's9');
+    });
+
+    test('free plan blocks reinvite when two stakeholders are already active', () async {
+      final repo = _RecordingStakeholderRepository();
+      final useCase = ReinviteStakeholderUseCase(repo);
+      final rejected = _entity(
+        id: 's9',
+        email: 'back@example.com',
+        status: StakeholderStatus.rejected,
+      );
+
+      await expectLater(
+        useCase(
+          workspaceId: 'ws1',
+          stakeholder: rejected,
+          plan: SubscriptionPlan.free,
+          existingStakeholders: [
+            _entity(
+              id: '1',
+              email: 'one@example.com',
+              status: StakeholderStatus.pending,
+            ),
+            _entity(
+              id: '2',
+              email: 'two@example.com',
+              status: StakeholderStatus.accepted,
+            ),
+            rejected,
+          ],
+        ),
+        throwsA(isA<StakeholderInviteLimitException>()),
+      );
+      expect(repo.lastReinviteId, isNull);
     });
 
     test('resend pending respects cooldown', () async {

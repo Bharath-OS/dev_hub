@@ -27,6 +27,8 @@ from stakeholder_invites import (  # noqa: E402,F401
     on_stakeholder_invite_updated,
 )
 
+from stakeholder_profiles import list_stakeholder_profiles  # noqa: E402,F401
+
 from agora_rtc_token import agora_rtc_token  # noqa: E402,F401
 from start_team_call import start_team_call  # noqa: E402,F401
 from github_webhook.http.handler import handle_github_webhook_request  # noqa: E402

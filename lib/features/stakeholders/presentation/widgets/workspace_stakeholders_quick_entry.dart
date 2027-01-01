@@ -4,8 +4,10 @@ import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/routing/authenticated_user.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
+import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
+import 'package:dev_hub/features/stakeholders/presentation/stakeholder_invite_gate.dart';
 import 'package:dev_hub/features/stakeholders/presentation/widgets/invite_stakeholders_sheet.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
@@ -30,6 +32,24 @@ class WorkspaceStakeholdersQuickEntry extends ConsumerWidget {
   Future<void> _openInvite(BuildContext context, WidgetRef ref) async {
     final user = authenticatedUser(context);
     if (user == null) return;
+    List<StakeholderEntity> existing;
+    try {
+      existing = await ref.read(
+        workspaceStakeholdersProvider(workspace.id).future,
+      );
+    } catch (_) {
+      existing = const [];
+    }
+    if (!context.mounted) return;
+    final plan = await ensureStakeholderInviteAllowed(
+      context: context,
+      ref: ref,
+      uid: user.id,
+      existing: existing,
+      additionalCount: 1,
+      fallbackSubscription: user.subscription,
+    );
+    if (plan == null || !context.mounted) return;
     final sent = await CustomBottomSheet.show<bool>(
       context: context,
       child: InviteStakeholdersSheet(
