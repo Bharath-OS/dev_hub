@@ -7,7 +7,9 @@ import hmac
 import json
 import os
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import requests
 from firebase_admin import firestore
@@ -17,6 +19,8 @@ HttpsError = https_fn.HttpsError
 
 _PLAN_CACHE_TTL_SECONDS = 60.0
 _plan_cache: tuple[float, list[dict[str, Any]]] | None = None
+_BILLING_TZ = ZoneInfo("Asia/Kolkata")
+_UNSET = object()
 
 
 def _invalidate_plan_cache() -> None:
@@ -153,6 +157,114 @@ def _total_count_for_plan(plan: dict[str, Any]) -> int:
     return int(os.environ.get("RAZORPAY_TOTAL_COUNT", "120"))
 
 
+def _server_now() -> datetime:
+    """Cloud Function clock. Callers cannot supply this time."""
+    return datetime.now(timezone.utc)
+
+
+def _unix_to_datetime(value: Any) -> datetime | None:
+    if value is None or value == "":
+        return None
+    try:
+        stamp = int(value)
+    except (TypeError, ValueError):
+        return None
+    if stamp <= 0:
+        return None
+    return datetime.fromtimestamp(stamp, tz=timezone.utc)
+
+
+def _as_datetime(value: Any) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return None
+        if raw.endswith("Z"):
+            raw = raw[:-1] + "+00:00"
+        try:
+            parsed = datetime.fromisoformat(raw)
+        except ValueError:
+            return _unix_to_datetime(raw)
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    return _unix_to_datetime(value)
+
+
+def _iso(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _renews_at_from_entity(entity: dict[str, Any]) -> datetime | None:
+    return _unix_to_datetime(entity.get("charge_at")) or _unix_to_datetime(
+        entity.get("current_end")
+    )
+
+
+def _started_at_from_entity(entity: dict[str, Any]) -> datetime | None:
+    return _unix_to_datetime(entity.get("start_at")) or _unix_to_datetime(
+        entity.get("current_start")
+    )
+
+
+def _access_until_from_entity(entity: dict[str, Any]) -> datetime | None:
+    return _unix_to_datetime(entity.get("current_end")) or _renews_at_from_entity(
+        entity
+    )
+
+
+def _period_still_open(access_until: datetime | None, now: datetime) -> bool:
+    return access_until is not None and access_until > now
+
+
+def _kolkata_date(value: datetime):
+    return value.astimezone(_BILLING_TZ).date()
+
+
+def _cancel_available_at(started_at: datetime) -> datetime:
+    start_day = _kolkata_date(started_at)
+    next_midnight = datetime.combine(
+        start_day + timedelta(days=1),
+        datetime.min.time(),
+        tzinfo=_BILLING_TZ,
+    )
+    return next_midnight.astimezone(timezone.utc)
+
+
+def _start_day_blocks_cancel(
+    started_at: datetime | None, now: datetime
+) -> tuple[bool, datetime | None]:
+    """Block cancel on the Asia/Kolkata calendar day of the subscription start."""
+    if started_at is None:
+        return False, None
+    if _kolkata_date(now) <= _kolkata_date(started_at):
+        return True, _cancel_available_at(started_at)
+    return False, None
+
+
+def _billing_fields_from_entity(
+    entity: dict[str, Any], *, period: str | None = None
+) -> dict[str, Any]:
+    fields: dict[str, Any] = {}
+    renews_at = _renews_at_from_entity(entity)
+    started_at = _started_at_from_entity(entity)
+    if renews_at is not None:
+        fields["renewsAt"] = renews_at
+    if started_at is not None:
+        fields["startedAt"] = started_at
+    if period:
+        fields["period"] = period
+    return fields
+
+
 def _subscription_write(
     uid: str,
     *,
@@ -161,6 +273,11 @@ def _subscription_write(
     subscription_id: str | None = None,
     razorpay_plan_id: str | None = None,
     period: str | None = None,
+    renews_at: Any = _UNSET,
+    started_at: Any = _UNSET,
+    cancelled_at: Any = _UNSET,
+    access_until: Any = _UNSET,
+    cancel_at_period_end: Any = _UNSET,
 ) -> None:
     subscription: dict[str, Any] = {
         "plan": plan,
@@ -172,8 +289,138 @@ def _subscription_write(
         subscription["razorpayPlanId"] = razorpay_plan_id
     if period:
         subscription["period"] = period
+    if renews_at is not _UNSET:
+        subscription["renewsAt"] = renews_at
+    if started_at is not _UNSET:
+        subscription["startedAt"] = started_at
+    if cancelled_at is not _UNSET:
+        subscription["cancelledAt"] = cancelled_at
+    if access_until is not _UNSET:
+        subscription["accessUntil"] = access_until
+    if cancel_at_period_end is not _UNSET:
+        subscription["cancelAtPeriodEnd"] = bool(cancel_at_period_end)
     _db().collection("Users").document(uid).set(
         {"subscription": subscription}, merge=True
+    )
+
+
+def _write_from_entity(
+    uid: str,
+    entity: dict[str, Any],
+    *,
+    plan: str,
+    status: str,
+    period: str | None,
+    cancel_at_period_end: bool | None = None,
+    cancelled_at: Any = _UNSET,
+    access_until: Any = _UNSET,
+    clear_schedule: bool = False,
+) -> None:
+    fields = _billing_fields_from_entity(entity, period=period)
+    sub_id = str(entity.get("id") or "").strip() or None
+    plan_id = str(entity.get("plan_id") or "").strip() or None
+    kwargs: dict[str, Any] = {
+        "plan": plan,
+        "status": status,
+        "subscription_id": sub_id,
+        "razorpay_plan_id": plan_id,
+        "period": fields.get("period"),
+    }
+    if "renewsAt" in fields:
+        kwargs["renews_at"] = fields["renewsAt"]
+    if "startedAt" in fields:
+        kwargs["started_at"] = fields["startedAt"]
+    if clear_schedule:
+        kwargs["cancel_at_period_end"] = False
+        kwargs["cancelled_at"] = None
+        kwargs["access_until"] = None
+    if cancel_at_period_end is not None:
+        kwargs["cancel_at_period_end"] = cancel_at_period_end
+    if cancelled_at is not _UNSET:
+        kwargs["cancelled_at"] = cancelled_at
+    if access_until is not _UNSET:
+        kwargs["access_until"] = access_until
+    _subscription_write(uid, **kwargs)
+
+
+def _stored_subscription(uid: str) -> dict[str, Any]:
+    snap = _db().collection("Users").document(uid).get()
+    if not getattr(snap, "exists", False):
+        return {}
+    data = snap.to_dict() if callable(getattr(snap, "to_dict", None)) else None
+    if not isinstance(data, dict):
+        return {}
+    subscription = data.get("subscription")
+    return subscription if isinstance(subscription, dict) else {}
+
+
+def _require_auth_uid(req: https_fn.CallableRequest) -> str:
+    if not req.auth or not req.auth.uid:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.UNAUTHENTICATED,
+            "Sign in required",
+        )
+    return req.auth.uid
+
+
+def _require_razorpay_keys() -> tuple[str, str]:
+    key_id, key_secret = _razorpay_keys()
+    if not key_id or not key_secret:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Payments not configured yet",
+        )
+    return key_id, key_secret
+
+
+def _assert_subscription_owner(entity: dict[str, Any], uid: str) -> None:
+    notes = entity.get("notes") or {}
+    note_uid = str(notes.get("firebaseUid") or "").strip()
+    if note_uid != uid:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.PERMISSION_DENIED,
+            "Subscription does not belong to this account",
+        )
+
+
+def _razorpay_error_text(response: requests.Response) -> str:
+    try:
+        payload = response.json()
+    except ValueError:
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    error = payload.get("error")
+    if isinstance(error, dict):
+        return str(error.get("description") or error.get("reason") or "").strip()
+    return str(payload.get("description") or "").strip()
+
+
+def _is_final_cycle_cancel_error(message: str) -> bool:
+    lower = message.lower()
+    return any(
+        phrase in lower
+        for phrase in (
+            "final cycle",
+            "last cycle",
+            "last billing cycle",
+            "cannot cancel at cycle end",
+            "can't cancel at cycle end",
+            "cancel_at_cycle_end",
+        )
+    )
+
+
+def _is_no_cycle_error(message: str) -> bool:
+    lower = message.lower()
+    return any(
+        phrase in lower
+        for phrase in (
+            "no billing cycle",
+            "not cancellable",
+            "created status",
+            "authenticated state",
+        )
     )
 
 
@@ -280,15 +527,6 @@ def list_subscription_plans(req: https_fn.CallableRequest) -> dict[str, Any]:
 )
 def create_razorpay_subscription(req: https_fn.CallableRequest) -> dict[str, Any]:
     return create_razorpay_subscription_handler(req)
-
-
-def _stored_subscription(uid: str) -> dict[str, Any]:
-    snap = _db().collection("Users").document(uid).get()
-    if not snap.exists:
-        return {}
-    data = snap.to_dict() or {}
-    subscription = data.get("subscription")
-    return subscription if isinstance(subscription, dict) else {}
 
 
 def _fetch_razorpay_subscription(
@@ -403,8 +641,6 @@ def verify_razorpay_subscription_handler(
             "Subscription does not belong to this account",
         )
 
-    sub_id = str(entity.get("id") or fetch_subscription_id).strip()
-    plan_id = str(entity.get("plan_id") or "").strip()
     rz_status = str(entity.get("status") or "").strip()
     mapped = _plan_status_from_razorpay(rz_status)
 
@@ -414,14 +650,52 @@ def verify_razorpay_subscription_handler(
         return {"plan": current_plan, "status": current_status}
 
     plan, status = mapped
+    plan_id = str(entity.get("plan_id") or "").strip()
     period = _plan_period_for_id(plan_id) if plan_id else ""
-    _subscription_write(
+    now = _server_now()
+    access_until = _access_until_from_entity(entity)
+    scheduled = bool(stored.get("cancelAtPeriodEnd"))
+
+    # Cycle-end cancel leaves Razorpay status active until current_end.
+    # A cancelled status with time left must not drop Pro immediately.
+    if rz_status.lower() == "cancelled" and _period_still_open(access_until, now):
+        plan, status = "pro", "active"
+        scheduled = True
+    elif rz_status.lower() in {"active", "authenticated"} and scheduled:
+        plan, status = "pro", "active"
+
+    if plan == "pro" and scheduled and _period_still_open(access_until, now):
+        _write_from_entity(
+            uid,
+            entity,
+            plan="pro",
+            status="active",
+            period=period or None,
+            cancel_at_period_end=True,
+            cancelled_at=_as_datetime(stored.get("cancelledAt")) or now,
+            access_until=access_until,
+        )
+        return {"plan": "pro", "status": "active"}
+
+    if plan == "pro":
+        _write_from_entity(
+            uid,
+            entity,
+            plan="pro",
+            status="active",
+            period=period or None,
+            clear_schedule=not scheduled,
+            cancel_at_period_end=False if not scheduled else None,
+        )
+        return {"plan": "pro", "status": "active"}
+
+    _write_from_entity(
         uid,
+        entity,
         plan=plan,
         status=status,
-        subscription_id=sub_id or None,
-        razorpay_plan_id=plan_id or None,
         period=period or None,
+        cancel_at_period_end=False,
     )
     return {"plan": plan, "status": status}
 
@@ -458,32 +732,74 @@ def razorpay_webhook_handler(req: https_fn.Request) -> https_fn.Response:
     if not uid:
         return https_fn.Response("ok", status=200)
 
+    stored = _stored_subscription(uid)
+    stored_id = str(stored.get("razorpaySubscriptionId") or "").strip()
+    same_subscription = bool(sub_id) and stored_id == sub_id
+    scheduled = same_subscription and bool(stored.get("cancelAtPeriodEnd"))
+    now = _server_now()
+    access_until = _access_until_from_entity(entity)
+
     if event_name in {"subscription.activated", "subscription.charged"}:
-        _subscription_write(
+        if scheduled and _period_still_open(access_until, now):
+            _write_from_entity(
+                uid,
+                entity,
+                plan="pro",
+                status="active",
+                period=period or None,
+                cancel_at_period_end=True,
+                cancelled_at=_as_datetime(stored.get("cancelledAt")) or now,
+                access_until=access_until,
+            )
+        else:
+            _write_from_entity(
+                uid,
+                entity,
+                plan="pro",
+                status="active",
+                period=period or None,
+                clear_schedule=True,
+            )
+    elif event_name == "subscription.cancelled":
+        if _period_still_open(access_until, now):
+            _write_from_entity(
+                uid,
+                entity,
+                plan="pro",
+                status="active",
+                period=period or None,
+                cancel_at_period_end=True,
+                cancelled_at=_as_datetime(stored.get("cancelledAt")) or now,
+                access_until=access_until,
+            )
+        else:
+            _write_from_entity(
+                uid,
+                entity,
+                plan="free",
+                status="cancelled",
+                period=period or None,
+                cancel_at_period_end=False,
+                cancelled_at=_as_datetime(stored.get("cancelledAt")) or now,
+                access_until=access_until,
+            )
+    elif event_name == "subscription.halted":
+        _write_from_entity(
             uid,
-            plan="pro",
-            status="active",
-            subscription_id=sub_id or None,
-            razorpay_plan_id=plan_id or None,
-            period=period or None,
-        )
-    elif event_name in {"subscription.cancelled", "subscription.halted"}:
-        _subscription_write(
-            uid,
+            entity,
             plan="free",
             status="cancelled",
-            subscription_id=sub_id or None,
-            razorpay_plan_id=plan_id or None,
             period=period or None,
+            cancel_at_period_end=False,
         )
     elif event_name == "subscription.completed":
-        _subscription_write(
+        _write_from_entity(
             uid,
+            entity,
             plan="free",
             status="expired",
-            subscription_id=sub_id or None,
-            razorpay_plan_id=plan_id or None,
             period=period or None,
+            cancel_at_period_end=False,
         )
     elif event_name == "subscription.pending":
         _subscription_write(
@@ -504,3 +820,330 @@ def razorpay_webhook_handler(req: https_fn.Request) -> https_fn.Response:
 )
 def razorpay_webhook(req: https_fn.Request) -> https_fn.Response:
     return razorpay_webhook_handler(req)
+
+
+def _period_for_entity(entity: dict[str, Any], stored: dict[str, Any]) -> str:
+    plan_id = str(entity.get("plan_id") or "").strip()
+    if plan_id:
+        period = _plan_period_for_id(plan_id)
+        if period:
+            return period
+    return str(stored.get("period") or "").strip().lower()
+
+
+def _sync_owned_subscription(
+    uid: str, entity: dict[str, Any], stored: dict[str, Any]
+) -> dict[str, Any]:
+    """Write Razorpay state and return the billing fields the app should show."""
+    rz_status = str(entity.get("status") or "").strip().lower()
+    now = _server_now()
+    access_until = _access_until_from_entity(entity)
+    period = _period_for_entity(entity, stored)
+    scheduled = bool(stored.get("cancelAtPeriodEnd"))
+    cancelled_at = _as_datetime(stored.get("cancelledAt"))
+
+    if rz_status == "halted":
+        _write_from_entity(
+            uid,
+            entity,
+            plan="free",
+            status="cancelled",
+            period=period or None,
+            cancel_at_period_end=False,
+        )
+        plan, status, scheduled = "free", "cancelled", False
+    elif rz_status == "completed" or (
+        rz_status == "cancelled" and not _period_still_open(access_until, now)
+    ):
+        expired = rz_status == "completed"
+        _write_from_entity(
+            uid,
+            entity,
+            plan="free",
+            status="expired" if expired else "cancelled",
+            period=period or None,
+            cancel_at_period_end=False,
+            cancelled_at=cancelled_at or now,
+            access_until=access_until,
+        )
+        plan = "free"
+        status = "expired" if expired else "cancelled"
+        scheduled = False
+    elif rz_status in {"active", "authenticated", "cancelled"}:
+        if scheduled or rz_status == "cancelled":
+            scheduled = True
+            cancelled_at = cancelled_at or now
+            _write_from_entity(
+                uid,
+                entity,
+                plan="pro",
+                status="active",
+                period=period or None,
+                cancel_at_period_end=True,
+                cancelled_at=cancelled_at,
+                access_until=access_until,
+            )
+        else:
+            _write_from_entity(
+                uid,
+                entity,
+                plan="pro",
+                status="active",
+                period=period or None,
+                clear_schedule=True,
+            )
+        plan, status = "pro", "active"
+    else:
+        plan = str(stored.get("plan") or "free").strip() or "free"
+        status = str(stored.get("status") or "pending").strip() or "pending"
+
+    started_at = _started_at_from_entity(entity) or _as_datetime(
+        stored.get("startedAt")
+    )
+    renews_at = _renews_at_from_entity(entity) or _as_datetime(stored.get("renewsAt"))
+    blocked, available_at = _start_day_blocks_cancel(started_at, now)
+    can_cancel = (
+        plan == "pro"
+        and status == "active"
+        and not scheduled
+        and not blocked
+        and rz_status in {"active", "authenticated"}
+    )
+    return {
+        "plan": plan,
+        "status": status,
+        "period": period or None,
+        "razorpaySubscriptionId": str(entity.get("id") or "").strip() or None,
+        "renewsAt": _iso(renews_at),
+        "startedAt": _iso(started_at),
+        "cancelledAt": _iso(cancelled_at) if scheduled else None,
+        "accessUntil": _iso(access_until if scheduled else None),
+        "cancelAtPeriodEnd": scheduled,
+        "canCancel": can_cancel,
+        "cancelAvailableAt": _iso(available_at) if blocked and plan == "pro" else None,
+        "cancelBlockedReason": "start_day"
+        if blocked and plan == "pro" and not scheduled
+        else None,
+        "serverNow": _iso(now),
+    }
+
+
+def _empty_billing_payload(stored: dict[str, Any]) -> dict[str, Any]:
+    now = _server_now()
+    plan = str(stored.get("plan") or "free").strip() or "free"
+    status = str(stored.get("status") or "active").strip() or "active"
+    return {
+        "plan": plan,
+        "status": status,
+        "period": str(stored.get("period") or "").strip() or None,
+        "razorpaySubscriptionId": str(stored.get("razorpaySubscriptionId") or "").strip()
+        or None,
+        "renewsAt": _iso(_as_datetime(stored.get("renewsAt"))),
+        "startedAt": _iso(_as_datetime(stored.get("startedAt"))),
+        "cancelledAt": _iso(_as_datetime(stored.get("cancelledAt"))),
+        "accessUntil": _iso(_as_datetime(stored.get("accessUntil"))),
+        "cancelAtPeriodEnd": bool(stored.get("cancelAtPeriodEnd")),
+        "canCancel": False,
+        "cancelAvailableAt": None,
+        "cancelBlockedReason": None,
+        "serverNow": _iso(now),
+    }
+
+
+def _owned_subscription_entity(uid: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    stored = _stored_subscription(uid)
+    subscription_id = str(stored.get("razorpaySubscriptionId") or "").strip()
+    if not subscription_id:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "No subscription to manage",
+        )
+    key_id, key_secret = _require_razorpay_keys()
+    entity = _fetch_razorpay_subscription(
+        subscription_id, key_id=key_id, key_secret=key_secret
+    )
+    _assert_subscription_owner(entity, uid)
+    return stored, entity
+
+
+def refresh_razorpay_subscription_handler(
+    req: https_fn.CallableRequest,
+) -> dict[str, Any]:
+    uid = _require_auth_uid(req)
+    # Device clocks are ignored. Cancel availability uses _server_now only.
+    stored = _stored_subscription(uid)
+    subscription_id = str(stored.get("razorpaySubscriptionId") or "").strip()
+    if not subscription_id or str(stored.get("plan") or "") != "pro":
+        return _empty_billing_payload(stored)
+    _require_razorpay_keys()
+    stored, entity = _owned_subscription_entity(uid)
+    return _sync_owned_subscription(uid, entity, stored)
+
+
+def cancel_razorpay_subscription_handler(
+    req: https_fn.CallableRequest,
+) -> dict[str, Any]:
+    uid = _require_auth_uid(req)
+    # Ignore any client-supplied time. The start-day lock uses the function clock.
+    stored, entity = _owned_subscription_entity(uid)
+    if str(stored.get("plan") or "") != "pro" or str(stored.get("status") or "") != "active":
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Only an active Pro subscription can be cancelled",
+        )
+    if stored.get("cancelAtPeriodEnd"):
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "Cancellation is already scheduled for the end of this billing period",
+        )
+
+    rz_status = str(entity.get("status") or "").strip().lower()
+    if rz_status in {"cancelled", "expired", "completed", "halted"}:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This subscription can no longer be cancelled",
+        )
+    if rz_status not in {"active", "authenticated"}:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "This subscription has no billing cycle to cancel yet",
+        )
+
+    now = _server_now()
+    started_at = _started_at_from_entity(entity) or _as_datetime(stored.get("startedAt"))
+    blocked, available_at = _start_day_blocks_cancel(started_at, now)
+    if blocked:
+        when = _iso(available_at) or ""
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            f"Cancellation opens on the next billing day ({when})",
+        )
+
+    access_until = _access_until_from_entity(entity)
+    key_id, key_secret = _require_razorpay_keys()
+    subscription_id = str(entity.get("id") or stored.get("razorpaySubscriptionId") or "").strip()
+    response = requests.post(
+        f"https://api.razorpay.com/v1/subscriptions/{subscription_id}/cancel",
+        json={"cancel_at_cycle_end": True},
+        auth=(key_id, key_secret),
+        timeout=30,
+    )
+    no_further_charge = False
+    if response.status_code >= 400:
+        message = _razorpay_error_text(response)
+        if _is_final_cycle_cancel_error(message) and _period_still_open(
+            access_until, now
+        ):
+            no_further_charge = True
+        elif _is_no_cycle_error(message):
+            raise https_fn.HttpsError(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This subscription has no billing cycle to cancel yet",
+            )
+        elif "already" in message.lower() and "cancel" in message.lower():
+            raise https_fn.HttpsError(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "This subscription is already cancelled",
+            )
+        else:
+            raise https_fn.HttpsError(
+                https_fn.FunctionsErrorCode.INTERNAL,
+                "Could not cancel subscription",
+            )
+    else:
+        payload = response.json()
+        if isinstance(payload, dict):
+            access_until = _access_until_from_entity(payload) or access_until
+
+    period = _period_for_entity(entity, stored)
+    _write_from_entity(
+        uid,
+        entity,
+        plan="pro",
+        status="active",
+        period=period or None,
+        cancel_at_period_end=True,
+        cancelled_at=now,
+        access_until=access_until,
+    )
+    return {
+        "plan": "pro",
+        "status": "active",
+        "cancelAtPeriodEnd": True,
+        "cancelledAt": _iso(now),
+        "accessUntil": _iso(access_until),
+        "renewsAt": _iso(_renews_at_from_entity(entity)),
+        "noFurtherCharge": no_further_charge,
+        "serverNow": _iso(now),
+    }
+
+
+def list_razorpay_invoices_handler(req: https_fn.CallableRequest) -> dict[str, Any]:
+    uid = _require_auth_uid(req)
+    stored = _stored_subscription(uid)
+    subscription_id = str(stored.get("razorpaySubscriptionId") or "").strip()
+    if not subscription_id:
+        return {"invoices": []}
+
+    key_id, key_secret = _require_razorpay_keys()
+    entity = _fetch_razorpay_subscription(
+        subscription_id, key_id=key_id, key_secret=key_secret
+    )
+    _assert_subscription_owner(entity, uid)
+
+    response = requests.get(
+        "https://api.razorpay.com/v1/invoices",
+        params={"subscription_id": subscription_id, "count": 100},
+        auth=(key_id, key_secret),
+        timeout=30,
+    )
+    if response.status_code >= 400:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.INTERNAL,
+            "Could not load invoices",
+        )
+    payload = response.json()
+    items = payload.get("items") if isinstance(payload, dict) else None
+    invoices: list[dict[str, Any]] = []
+    if isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            item_sub = str(item.get("subscription_id") or "").strip()
+            if item_sub and item_sub != subscription_id:
+                continue
+            invoices.append(
+                {
+                    "id": str(item.get("id") or "").strip(),
+                    "status": str(item.get("status") or "").strip(),
+                    "amount": int(item.get("amount") or 0),
+                    "currency": str(item.get("currency") or "INR").strip() or "INR",
+                    "paidAt": _iso(_unix_to_datetime(item.get("paid_at"))),
+                    "issuedAt": _iso(
+                        _unix_to_datetime(item.get("issued_at") or item.get("date"))
+                    ),
+                    "shortUrl": str(item.get("short_url") or "").strip() or None,
+                }
+            )
+    return {"invoices": invoices}
+
+
+@https_fn.on_call(
+    secrets=["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_PLAN_ID"],
+)
+def refresh_razorpay_subscription(req: https_fn.CallableRequest) -> dict[str, Any]:
+    return refresh_razorpay_subscription_handler(req)
+
+
+@https_fn.on_call(
+    secrets=["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_PLAN_ID"],
+)
+def cancel_razorpay_subscription(req: https_fn.CallableRequest) -> dict[str, Any]:
+    return cancel_razorpay_subscription_handler(req)
+
+
+@https_fn.on_call(
+    secrets=["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"],
+)
+def list_razorpay_invoices(req: https_fn.CallableRequest) -> dict[str, Any]:
+    return list_razorpay_invoices_handler(req)

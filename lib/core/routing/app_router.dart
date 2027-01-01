@@ -20,6 +20,7 @@ import 'package:dev_hub/features/calls/presentation/screens/incoming_call_screen
 import 'package:dev_hub/features/calls/presentation/screens/outgoing_call_screen.dart';
 import 'package:dev_hub/features/media/screens/image_viewer_screen.dart';
 import 'package:dev_hub/features/github_app/presentation/pages/github_app_connect_screen.dart';
+import 'package:dev_hub/features/subscription/presentation/screens/billing_invoices_screen.dart';
 import 'package:dev_hub/features/subscription/presentation/screens/subscription_settings_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace_detail_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -128,6 +129,11 @@ GoRouter createAppRouter({
         path: AppRoutePaths.subscriptionManage,
         parentNavigatorKey: rootNavigatorKey,
         builder: (_, _) => SubscriptionSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutePaths.subscriptionInvoices,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, _) => const BillingInvoicesScreen(),
       ),
       // Workspace hub and its full-screen destinations are top-level siblings
       // (not nested children). Nested siblings under one parent made GoRouter

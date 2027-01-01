@@ -44,4 +44,28 @@ class SubscriptionCallableDatasource {
     final result = await callable.call<Map<String, dynamic>>(payload);
     return Map<String, dynamic>.from(result.data as Map);
   }
+
+  Future<Map<String, dynamic>> refreshRazorpaySubscription() async {
+    final callable = _functions.httpsCallable('refresh_razorpay_subscription');
+    final result = await callable.call<Map<String, dynamic>>({});
+    return Map<String, dynamic>.from(result.data as Map);
+  }
+
+  Future<Map<String, dynamic>> cancelRazorpaySubscription() async {
+    final callable = _functions.httpsCallable('cancel_razorpay_subscription');
+    final result = await callable.call<Map<String, dynamic>>({});
+    return Map<String, dynamic>.from(result.data as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> listRazorpayInvoices() async {
+    final callable = _functions.httpsCallable('list_razorpay_invoices');
+    final result = await callable.call<Map<String, dynamic>>({});
+    final data = Map<String, dynamic>.from(result.data as Map);
+    final raw = data['invoices'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+  }
 }

@@ -6,16 +6,24 @@ class UserBillingSnapshot {
   final String status;
   final int workspacesCreatedCount;
   final String? razorpaySubscriptionId;
+  final String? period;
   final DateTime? renewsAt;
+  final DateTime? startedAt;
   final DateTime? cancelledAt;
+  final DateTime? accessUntil;
+  final bool cancelAtPeriodEnd;
 
   const UserBillingSnapshot({
     required this.plan,
     required this.status,
     required this.workspacesCreatedCount,
     this.razorpaySubscriptionId,
+    this.period,
     this.renewsAt,
+    this.startedAt,
     this.cancelledAt,
+    this.accessUntil,
+    this.cancelAtPeriodEnd = false,
   });
 
   bool get needsPendingVerification =>
@@ -45,8 +53,12 @@ class UserBillingSnapshot {
       status: subscription.status,
       workspacesCreatedCount: workspacesCreatedCount,
       razorpaySubscriptionId: subscription.razorpaySubscriptionId,
+      period: subscription.period,
       renewsAt: subscription.renewsAt,
+      startedAt: subscription.startedAt,
       cancelledAt: subscription.cancelledAt,
+      accessUntil: subscription.accessUntil,
+      cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
     );
   }
 }
