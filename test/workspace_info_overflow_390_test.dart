@@ -5,7 +5,7 @@ import 'package:dev_hub/features/github_app/domain/entity/github_app_installatio
 import 'package:dev_hub/features/github_app/domain/repository/github_app_repository.dart';
 import 'package:dev_hub/features/github_app/domain/usecases/github_app_usecases.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
-import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
+import 'package:dev_hub/features/github_app/presentation/widgets/github_app_install_banner.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/widgets/workspace_details_widgets/workspace_quick_actions_grid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,7 +86,12 @@ void main() {
               children: [
                 const Padding(
                   padding: EdgeInsets.all(16),
-                  child: GitHubAppStatusCard(workspaceId: 'ws1', compact: true),
+                  child: GitHubAppInstallBanner(
+                    workspaceId: 'ws1',
+                    repositoryName:
+                        'acme/very-long-repository-name-that-might-overflow',
+                    canManage: true,
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(16),

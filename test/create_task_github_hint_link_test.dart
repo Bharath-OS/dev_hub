@@ -67,7 +67,7 @@ TeamModel _team() => TeamModel(
 
 void main() {
   testWidgets(
-    'create task GitHub issue option defaults off, is disabled without App, and hint opens GitHub App',
+    'create task GitHub issue option defaults off and stays disabled without App',
     (tester) async {
       final auth = _MockAuthBloc();
       final members = _MockMembersBloc();
@@ -147,12 +147,15 @@ void main() {
       expect(checkbox.value, isFalse);
       expect(checkbox.onChanged, isNull);
 
-      expect(find.text('Open GitHub App'), findsOneWidget);
-      expect(find.byIcon(Icons.hub_outlined), findsOneWidget);
-      await tester.ensureVisible(find.text('Open GitHub App'));
-      await tester.tap(find.text('Open GitHub App'));
-      await tester.pumpAndSettle();
-      expect(find.text('github-app-screen'), findsOneWidget);
+      expect(find.text('Open GitHub App'), findsNothing);
+      expect(
+        find.byKey(const Key('create-github-issue-open-app')),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('Connect the Dev Hub GitHub App'),
+        findsOneWidget,
+      );
     },
   );
 }

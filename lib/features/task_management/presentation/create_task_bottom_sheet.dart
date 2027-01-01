@@ -1,4 +1,3 @@
-import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
@@ -821,7 +820,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
             child: Text(
               'This due date is in the past. Save only if you still want it.',
-              style: AppTextStyles.caption.copyWith(color: AppColors.warningOf(context)),
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.warningOf(context),
+              ),
             ),
           ),
         Row(
@@ -896,19 +897,6 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
               color: AppColors.mutedOf(context),
             ),
           ),
-          if (!canOffer)
-            TextButton.icon(
-              key: Key('create-github-issue-open-app'),
-              onPressed: () =>
-                  context.openGitHubAppSettings(widget.team.workspaceId),
-              icon: Icon(Icons.hub_outlined, color: AppColors.accentOf(context)),
-              label: Text(
-                'Open GitHub App',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.accentOf(context),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -931,7 +919,9 @@ class _CreateTaskBottomSheetState extends ConsumerState<CreateTaskBottomSheet> {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primaryFillOf(context),
           foregroundColor: AppColors.onPrimaryFillOf(context),
-          disabledBackgroundColor: AppColors.primaryFillOf(context).withValues(alpha: 0.4),
+          disabledBackgroundColor: AppColors.primaryFillOf(
+            context,
+          ).withValues(alpha: 0.4),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.primaryBorderRadius,

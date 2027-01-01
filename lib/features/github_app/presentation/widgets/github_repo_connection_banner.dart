@@ -3,7 +3,6 @@ import 'package:dev_hub/features/github_app/data/datasource/github_app_callable_
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
-import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -31,16 +30,12 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
     );
 
     String? message;
-    VoidCallback? action;
-    String actionLabel = 'Reconnect';
     Color bg = AppColors.warningContainerOf(context);
     Color fg = AppColors.onWarningContainerOf(context);
 
     if (installation.status ==
         GitHubAppInstallationStatus.pendingNewPermissions) {
       message = 'Accept updated GitHub App permissions to resume task sync.';
-      action = () => context.openGitHubAppSettings(team.workspaceId);
-      actionLabel = 'Review permissions';
       bg = AppColors.infoContainerOf(context);
       fg = AppColors.onInfoContainerOf(context);
     } else if (installation.status ==
@@ -53,12 +48,10 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
         !repoAccessible) {
       message =
           'Repository disconnected — reconnect the GitHub App or grant access.';
-      action = () => context.openGitHubAppSettings(team.workspaceId);
     } else if (installation.status ==
             GitHubAppInstallationStatus.notConnected ||
         installation.status == GitHubAppInstallationStatus.disconnected) {
       message = 'GitHub App not connected — task sync is paused.';
-      action = () => context.openGitHubAppSettings(team.workspaceId);
     }
 
     if (message == null) return const SizedBox.shrink();
@@ -84,25 +77,6 @@ class GitHubRepoConnectionBanner extends ConsumerWidget {
                   style: AppTextStyles.bodyMedium.copyWith(color: fg),
                 ),
               ),
-              if (action != null)
-                Flexible(
-                  child: TextButton(
-                    onPressed: action,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      actionLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.linkOf(context),
-                      ),
-                    ),
-                  ),
-                ),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: 'Sync now',

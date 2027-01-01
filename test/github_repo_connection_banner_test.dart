@@ -93,7 +93,8 @@ void main() {
       find.textContaining('Accept updated GitHub App permissions'),
       findsOneWidget,
     );
-    expect(find.text('Review permissions'), findsOneWidget);
+    expect(find.text('Review permissions'), findsNothing);
+    expect(find.text('Reconnect'), findsNothing);
   });
 
   testWidgets('hides when repo is connected and accessible', (tester) async {

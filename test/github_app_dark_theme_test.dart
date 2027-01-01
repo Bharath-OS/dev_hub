@@ -7,7 +7,6 @@ import 'package:dev_hub/features/github_app/domain/repository/github_app_reposit
 import 'package:dev_hub/features/github_app/domain/usecases/github_app_usecases.dart';
 import 'package:dev_hub/features/github_app/presentation/pages/github_app_connect_screen.dart';
 import 'package:dev_hub/features/github_app/presentation/providers/github_app_providers.dart';
-import 'package:dev_hub/features/github_app/presentation/widgets/github_app_status_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -61,7 +60,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final BuildContext context = tester.element(
-        find.byType(GitHubAppStatusCard),
+        find.text('GitHub App').first,
       );
       final heading = AppColors.headingOf(context);
       final muted = AppColors.mutedOf(context);
@@ -72,25 +71,12 @@ void main() {
       final title = tester.widget<Text>(find.text('GitHub App').first);
       expect(title.style?.color, heading);
 
-      final section = tester.widget<Text>(
-        find.text('Partial repository access'),
-      );
-      expect(section.style?.color, heading);
-
       final body = tester.widget<Text>(
-        find.textContaining('Only select repositories'),
+        find.text('GitHub App status is shown on Workspace info.'),
       );
       expect(body.style?.color, muted);
-
-      final statusTitle = tester.widget<Text>(
-        find.text('GitHub App not linked to this workspace'),
-      );
-      expect(statusTitle.style?.color, heading);
-
-      final statusBody = tester.widget<Text>(
-        find.textContaining('tap Refresh status'),
-      );
-      expect(statusBody.style?.color, muted);
+      expect(find.byType(GitHubAppConnectScreen), findsOneWidget);
+      expect(find.text('Partial repository access'), findsNothing);
     },
   );
 }
