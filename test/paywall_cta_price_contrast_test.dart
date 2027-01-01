@@ -47,9 +47,6 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final phone = TextEditingController();
-    addTearDown(phone.dispose);
-
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.appTheme,
@@ -60,8 +57,6 @@ void main() {
             selectedPlanId: null,
             statusMessage: null,
             errorMessage: null,
-            showPhoneField: false,
-            phoneController: phone,
             onPlanSelected: (_) {},
             onSubscribe: () {},
             onClose: () {},
@@ -82,9 +77,6 @@ void main() {
   });
 
   testWidgets('paywall CTA shows selected plan price', (tester) async {
-    final phone = TextEditingController();
-    addTearDown(phone.dispose);
-
     const plans = [
       RazorpayCatalogPlan(
         id: 'plan_m',
@@ -116,8 +108,6 @@ void main() {
             selectedPlanId: 'plan_m',
             statusMessage: null,
             errorMessage: null,
-            showPhoneField: false,
-            phoneController: phone,
             onPlanSelected: (_) {},
             onSubscribe: () {},
             onClose: () {},

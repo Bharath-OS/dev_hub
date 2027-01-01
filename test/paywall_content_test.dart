@@ -1,5 +1,3 @@
-import 'package:dev_hub/core/constants/app_colors.dart';
-import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
@@ -15,13 +13,9 @@ void main() {
     PaywallUiPhase phase = PaywallUiPhase.ready,
     String? errorMessage,
     String? statusMessage,
-    String? phoneErrorText,
-    bool showPhone = false,
-    TextEditingController? phone,
     UserBillingSnapshot? existingPro,
     required Size viewSize,
   }) {
-    final controller = phone ?? TextEditingController();
     return MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(size: viewSize),
@@ -34,9 +28,6 @@ void main() {
             phase: phase,
             statusMessage: statusMessage,
             errorMessage: errorMessage,
-            phoneErrorText: phoneErrorText,
-            showPhoneField: showPhone,
-            phoneController: controller,
             existingProBilling: existingPro,
             onClose: () {},
             onRetryLoad: () {},
@@ -52,11 +43,9 @@ void main() {
   testWidgets('shows savings badge and subscribe CTA for yearly plan', (
     tester,
   ) async {
-    final phone = TextEditingController();
     await tester.pumpWidget(
       paywall(
         plans: const [kTestMonthlyPlan, kTestYearlyPlan],
-        phone: phone,
         viewSize: const Size(390, 844),
       ),
     );
@@ -64,6 +53,7 @@ void main() {
     expect(find.textContaining('Save 16%'), findsOneWidget);
     expect(find.textContaining('Subscribe for ₹3,999/year'), findsOneWidget);
     expect(find.textContaining('Unlimited workspaces'), findsWidgets);
+    expect(find.byKey(const Key('paywall-phone-field')), findsNothing);
   });
 
   testWidgets('shows loading indicator while plans load', (tester) async {
@@ -128,31 +118,5 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('mobile validation uses field errorText with error colors', (
-    tester,
-  ) async {
-    const message = 'Enter a valid mobile number to continue.';
-    await tester.pumpWidget(
-      paywall(
-        plans: const [kTestMonthlyPlan, kTestYearlyPlan],
-        showPhone: true,
-        phoneErrorText: message,
-        viewSize: const Size(390, 844),
-      ),
-    );
-
-    final field = tester.widget<TextField>(
-      find.byKey(const Key('paywall-phone-field')),
-    );
-    expect(field.decoration?.errorText, message);
-    expect(field.decoration?.errorStyle?.color, AppColors.error);
-    expect(
-      field.decoration?.errorStyle?.fontSize,
-      AppTextStyles.caption.fontSize,
-    );
-    // Attached to the field — not duplicated as a plain status line.
-    expect(find.text(message), findsOneWidget);
   });
 }

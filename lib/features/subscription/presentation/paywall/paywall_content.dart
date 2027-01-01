@@ -44,9 +44,6 @@ class PaywallContent extends StatelessWidget {
   final PaywallUiPhase phase;
   final String? statusMessage;
   final String? errorMessage;
-  final String? phoneErrorText;
-  final bool showPhoneField;
-  final TextEditingController phoneController;
   final UserBillingSnapshot? existingProBilling;
   final VoidCallback onClose;
   final VoidCallback onRetryLoad;
@@ -62,9 +59,6 @@ class PaywallContent extends StatelessWidget {
     required this.phase,
     required this.statusMessage,
     required this.errorMessage,
-    this.phoneErrorText,
-    required this.showPhoneField,
-    required this.phoneController,
     this.existingProBilling,
     required this.onClose,
     required this.onRetryLoad,
@@ -229,24 +223,6 @@ class PaywallContent extends StatelessWidget {
                                   : () => onPlanSelected(plans[i].id),
                             ),
                           ],
-                        if (!_alreadyPro && showPhoneField) ...[
-                          const SizedBox(height: 16),
-                          Text(
-                            'Mobile number (required for UPI Autopay & cards)',
-                            style: AppTextStyles.caption.copyWith(
-                              color: _PaywallLook.body,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          _RoundedField(
-                            fieldKey: const Key('paywall-phone-field'),
-                            controller: phoneController,
-                            enabled: !busy,
-                            keyboardType: TextInputType.phone,
-                            hintText: '10-digit mobile number',
-                            errorText: phoneErrorText,
-                          ),
-                        ],
                         if (!_alreadyPro) ...[
                           const SizedBox(height: 16),
                           const _CouponRow(),
@@ -743,69 +719,6 @@ class _PlanRadio extends StatelessWidget {
               ),
             )
           : null,
-    );
-  }
-}
-
-class _RoundedField extends StatelessWidget {
-  final Key? fieldKey;
-  final TextEditingController controller;
-  final bool enabled;
-  final TextInputType? keyboardType;
-  final String hintText;
-  final String? errorText;
-
-  const _RoundedField({
-    this.fieldKey,
-    required this.controller,
-    required this.enabled,
-    this.keyboardType,
-    required this.hintText,
-    this.errorText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: _PaywallLook.couponCard,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _PaywallLook.monthlyBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0D000000),
-                offset: Offset(0, 1),
-                blurRadius: 2,
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          child: TextField(
-            key: fieldKey,
-            controller: controller,
-            enabled: enabled,
-            keyboardType: keyboardType,
-            style: AppTextStyles.bodyCompact.copyWith(color: _PaywallLook.ink),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: AppTextStyles.bodyCompact.copyWith(
-                color: _PaywallLook.faint,
-              ),
-              errorText: errorText,
-              errorStyle: AppTextStyles.caption.copyWith(
-                color: AppColors.error,
-              ),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              isDense: true,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
