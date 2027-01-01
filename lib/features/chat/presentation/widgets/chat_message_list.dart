@@ -2,6 +2,7 @@ import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/chat/chat/chat_date_chip.dart';
+import 'package:dev_hub/features/chat/chat/chat_milestone_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_task_card.dart';
 import 'package:dev_hub/features/chat/chat/chat_text_message_bubble.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
@@ -21,6 +22,7 @@ class ChatMessageList extends StatelessWidget {
     required this.currentUserId,
     required this.scrollController,
     this.onOpenTask,
+    this.onOpenMilestone,
     this.onViewGitHub,
     this.tasksById = const {},
     this.emptyLabel = 'No messages yet.\nSay hello to the team.',
@@ -31,6 +33,7 @@ class ChatMessageList extends StatelessWidget {
   final String currentUserId;
   final ScrollController scrollController;
   final void Function(ChatMessage message)? onOpenTask;
+  final VoidCallback? onOpenMilestone;
   final void Function(String url)? onViewGitHub;
 
   /// Loaded team tasks, used to fill in older task messages.
@@ -106,6 +109,12 @@ class ChatMessageList extends StatelessWidget {
             message.type == ChatMessageType.file ||
             message.type == ChatMessageType.audio) {
           child = MediaMessageBubble(message: message);
+        } else if (message.type == ChatMessageType.milestoneCompleted) {
+          child = ChatMilestoneCard(
+            key: ValueKey(message.id),
+            message: message,
+            onTap: onOpenMilestone,
+          );
         } else if (message.type == ChatMessageType.taskCreated ||
             message.type == ChatMessageType.taskStatusChanged ||
             message.type == ChatMessageType.pullRequest) {

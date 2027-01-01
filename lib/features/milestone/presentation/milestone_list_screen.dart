@@ -5,6 +5,7 @@ import 'package:dev_hub/core/layout/fab_scroll_padding.dart';
 import 'package:dev_hub/core/routing/app_navigation.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_alert_dialog.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
@@ -16,6 +17,7 @@ import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/milestone/presentation/create_edit_milestone_sheet.dart';
 import 'package:dev_hub/features/milestone/presentation/widgets/milestone_list_tile.dart';
 import 'package:dev_hub/features/milestone/providers/milestones_provider.dart';
+import 'package:dev_hub/features/task_management/presentation/widgets/task_completion_celebration.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
 import 'package:material_ui/material_ui.dart';
@@ -117,12 +119,21 @@ class _MilestoneListScreenState extends ConsumerState<MilestoneListScreen> {
   }
 
   Future<void> _closeMilestone(MilestoneEntity milestone) async {
+    final user = userFromAuthState(context.read<AuthBloc>().state);
     final ok = await ref
         .read(milestonesProvider(widget.workspace.id).notifier)
-        .close(milestone.id);
+        .close(
+          milestone.id,
+          actorUid: user?.id,
+          actorLogin: user?.githubUsername,
+          actorName: (user?.displayName.trim().isNotEmpty ?? false)
+              ? user!.displayName
+              : user?.githubUsername,
+        );
     if (!mounted) return;
     if (ok) {
       showAppSuccess(context, 'Milestone closed');
+      TaskCompletionCelebration.show(context);
     } else {
       showAppError(
         context,

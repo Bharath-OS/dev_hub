@@ -103,6 +103,8 @@ abstract final class AppRoutePaths {
         return homeWorkspaces;
       case AnnouncementNotificationIntent(:final workspaceId):
         return workspace(workspaceId);
+      case MilestoneNotificationIntent(:final workspaceId):
+        return workspaceMilestones(workspaceId);
       case TeamInvitationNotificationIntent(:final workspaceId, :final teamId):
         return teamChat(workspaceId: workspaceId, teamId: teamId);
       case StakeholderInvitationNotificationIntent(:final workspaceId):

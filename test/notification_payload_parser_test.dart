@@ -166,6 +166,18 @@ void main() {
     expect((intent! as AnnouncementNotificationIntent).workspaceId, 'ws1');
   });
 
+  test('parses milestone_completed', () {
+    final intent = parser.parse({
+      'type': 'milestone_completed',
+      'workspaceId': 'ws1',
+      'milestoneId': 'ms-1',
+    });
+    expect(intent, isA<MilestoneNotificationIntent>());
+    final milestone = intent! as MilestoneNotificationIntent;
+    expect(milestone.workspaceId, 'ws1');
+    expect(milestone.milestoneId, 'ms-1');
+  });
+
   test('returns null when type missing', () {
     expect(parser.parse({'workspaceId': 'ws1'}), isNull);
   });

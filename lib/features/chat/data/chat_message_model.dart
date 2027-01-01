@@ -5,6 +5,7 @@ enum ChatMessageType {
   pullRequest,
   taskCreated,
   taskStatusChanged,
+  milestoneCompleted,
   audio,
   image,
   file,
@@ -51,6 +52,9 @@ class ChatMessage {
   final String? taskTitle;
   final List<String> assigneeLogins;
   final TaskStatusChatDetails? taskStatus;
+  final String? milestoneId;
+  final String? milestoneTitle;
+  final String? milestoneHeadline;
 
   const ChatMessage({
     required this.id,
@@ -78,6 +82,9 @@ class ChatMessage {
     this.taskTitle,
     this.assigneeLogins = const [],
     this.taskStatus,
+    this.milestoneId,
+    this.milestoneTitle,
+    this.milestoneHeadline,
   });
 
   ChatMessage copyWith({
@@ -106,6 +113,9 @@ class ChatMessage {
     String? taskTitle,
     List<String>? assigneeLogins,
     TaskStatusChatDetails? taskStatus,
+    String? milestoneId,
+    String? milestoneTitle,
+    String? milestoneHeadline,
   }) {
     return ChatMessage(
       id: id ?? this.id,
@@ -133,6 +143,9 @@ class ChatMessage {
       taskTitle: taskTitle ?? this.taskTitle,
       assigneeLogins: assigneeLogins ?? this.assigneeLogins,
       taskStatus: taskStatus ?? this.taskStatus,
+      milestoneId: milestoneId ?? this.milestoneId,
+      milestoneTitle: milestoneTitle ?? this.milestoneTitle,
+      milestoneHeadline: milestoneHeadline ?? this.milestoneHeadline,
     );
   }
 

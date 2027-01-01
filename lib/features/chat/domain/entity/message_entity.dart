@@ -28,6 +28,9 @@ class MessageEntity {
   final String? prActorLogin;
   final TaskStatusChatDetails? taskStatus;
   final List<String> mentionedUsernames;
+  final String? milestoneId;
+  final String? milestoneTitle;
+  final String? milestoneHeadline;
 
   const MessageEntity({
     required this.id,
@@ -55,10 +58,14 @@ class MessageEntity {
     this.prActorLogin,
     this.taskStatus,
     this.mentionedUsernames = const [],
+    this.milestoneId,
+    this.milestoneTitle,
+    this.milestoneHeadline,
   });
 
   bool get isText => type == 'text';
   bool get isTaskCreated => type == 'taskCreated';
   bool get isTaskStatusChanged => type == 'taskStatusChanged';
   bool get isPullRequest => type == 'pullRequest';
+  bool get isMilestoneCompleted => type == 'milestoneCompleted';
 }

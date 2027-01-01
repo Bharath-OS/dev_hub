@@ -88,6 +88,19 @@ class IncomingCallNotificationIntent extends NotificationRouteIntent {
   String get analyticsType => 'incoming_call';
 }
 
+class MilestoneNotificationIntent extends NotificationRouteIntent {
+  final String workspaceId;
+  final String milestoneId;
+
+  const MilestoneNotificationIntent({
+    required this.workspaceId,
+    required this.milestoneId,
+  });
+
+  @override
+  String get analyticsType => 'milestone_completed';
+}
+
 class AnnouncementNotificationIntent extends NotificationRouteIntent {
   final String workspaceId;
 

@@ -10,13 +10,14 @@ extension MessageEntityUiMapper on MessageEntity {
     final chatType = switch (type) {
       'taskCreated' => ChatMessageType.taskCreated,
       'taskStatusChanged' => ChatMessageType.taskStatusChanged,
+      'milestoneCompleted' => ChatMessageType.milestoneCompleted,
       'pullRequest' => ChatMessageType.pullRequest,
       _ => switch (mediaKind) {
-          MediaKind.image => ChatMessageType.image,
-          MediaKind.file => ChatMessageType.file,
-          MediaKind.audio => ChatMessageType.audio,
-          null => ChatMessageType.text,
-        },
+        MediaKind.image => ChatMessageType.image,
+        MediaKind.file => ChatMessageType.file,
+        MediaKind.audio => ChatMessageType.audio,
+        null => ChatMessageType.text,
+      },
     };
 
     return ChatMessage(
@@ -39,6 +40,9 @@ extension MessageEntityUiMapper on MessageEntity {
       taskTitle: taskTitle,
       assigneeLogins: assigneeLogins,
       taskStatus: taskStatus,
+      milestoneId: milestoneId,
+      milestoneTitle: milestoneTitle,
+      milestoneHeadline: milestoneHeadline,
       prEvent: prEvent,
       prNumber: prNumber,
       prTitle: prTitle,

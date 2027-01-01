@@ -81,13 +81,13 @@ def build_stakeholder_invite_email(
 ) -> dict[str, str]:
     workspace_label = (workspace_name or "a workspace").strip() or "a workspace"
     inviter = (inviter_label or "Someone").strip() or "Someone"
-    subject = f"{inviter} invited you as a stakeholder for {workspace_label}"
+    subject = f"{inviter} would love you to join {workspace_label}"
     text = (
-        f"{inviter} invited you to participate as a stakeholder for {workspace_label} on DevHub.\n\n"
-        f"Open the link below to review and respond to the invitation:\n{invite_url}\n"
+        f"{inviter} invited you to follow along as a stakeholder for {workspace_label} on DevHub.\n\n"
+        f"Open the link below whenever you're ready to review the invitation:\n{invite_url}\n"
     )
     html = f"""
-<p>{inviter} invited you to participate as a <strong>stakeholder</strong> for
+<p>{inviter} invited you to follow along as a <strong>stakeholder</strong> for
 <strong>{workspace_label}</strong> on DevHub.</p>
 <p><a href="{invite_url}">Review invitation</a></p>
 <p style="color:#666;font-size:12px;">If the button does not work, copy this URL:<br/>

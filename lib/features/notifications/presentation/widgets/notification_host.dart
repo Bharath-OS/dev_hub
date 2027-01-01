@@ -167,6 +167,8 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
                           children: [
                             Text(
                               banner.notification?.title ?? 'Notification',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.bodyMedium.copyWith(
                                 color: AppColors.headingOf(context),
                                 fontWeight: FontWeight.w700,
@@ -185,14 +187,16 @@ class _NotificationHostState extends ConsumerState<NotificationHost> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Dismiss',
+                        // This banner sits in MaterialApp.builder, above the
+                        // navigator Overlay, so a tooltip cannot be shown.
+                        tooltip: null,
                         onPressed: () {
                           setState(() {
                             _bannerMessage = null;
                             _bannerIntent = null;
                           });
                         },
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close, semanticLabel: 'Dismiss'),
                       ),
                     ],
                   ),

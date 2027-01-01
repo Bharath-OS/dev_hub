@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/features/calls/data/models/team_call_model.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/milestone/data/models/milestone_model.dart';
+import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/notifications/domain/notification_deep_link_resolver.dart';
 import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
@@ -81,5 +83,20 @@ class FirestoreNotificationDeepLinkResolver
         .get();
     if (!snap.exists || snap.data() == null) return null;
     return IssueModel.fromFirestore(snap.data()!).toEntity();
+  }
+
+  @override
+  Future<MilestoneEntity?> loadMilestone({
+    required String workspaceId,
+    required String milestoneId,
+  }) async {
+    final snap = await _firestore
+        .collection('Workspaces')
+        .doc(workspaceId)
+        .collection('Milestones')
+        .doc(milestoneId)
+        .get();
+    if (!snap.exists || snap.data() == null) return null;
+    return MilestoneModel.fromFirestore(snap.data()!, documentId: milestoneId);
   }
 }

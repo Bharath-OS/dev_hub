@@ -5,6 +5,7 @@ from notification_recipients import (
     chat_message_push_tokens,
     chat_message_should_push,
     should_notify_issue_reopened,
+    should_notify_milestone_completed,
     should_notify_task_completed,
     team_chat_mute_applies,
     tokens_for_assignees,
@@ -160,7 +161,23 @@ def test_team_mute_applies_to_human_chat_only():
     assert team_chat_mute_applies({"type": "text"})
     assert not team_chat_mute_applies({"type": "pullRequest", "prEvent": "prOpened"})
     assert not chat_message_should_push({"type": "taskCreated"})
+    assert not chat_message_should_push({"type": "milestoneCompleted"})
     assert chat_message_should_push({"type": "pullRequest", "prEvent": "prMerged"})
+
+
+def test_milestone_completed_only_when_closed():
+    assert should_notify_milestone_completed(
+        before_data={"state": "open"},
+        after_data={"state": "closed"},
+    )
+    assert not should_notify_milestone_completed(
+        before_data={"state": "closed"},
+        after_data={"state": "closed"},
+    )
+    assert not should_notify_milestone_completed(
+        before_data={"state": "closed"},
+        after_data={"state": "open"},
+    )
 
 
 def test_tokens_for_assignees_dedupes():

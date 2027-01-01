@@ -26,6 +26,9 @@ class UpdateMilestoneParams {
   final DateTime? dueDate;
   final bool clearDueDate;
   final String? state;
+  final String? actorUid;
+  final String? actorLogin;
+  final String? actorName;
 
   const UpdateMilestoneParams({
     required this.workspaceId,
@@ -35,6 +38,9 @@ class UpdateMilestoneParams {
     this.dueDate,
     this.clearDueDate = false,
     this.state,
+    this.actorUid,
+    this.actorLogin,
+    this.actorName,
   });
 }
 

@@ -424,6 +424,8 @@ class IssueRepositoryImpl implements IssueRepository {
             'lastActorUid': params.actorUid!.trim(),
           if ((params.actorLogin ?? '').trim().isNotEmpty)
             'lastActorLogin': params.actorLogin!.trim(),
+          if ((params.actorDisplayName ?? '').trim().isNotEmpty)
+            'lastActorName': params.actorDisplayName!.trim(),
         };
         final updated = await issueRemoteDatasource.updateIssue(
           workspaceId: params.workspaceId,
@@ -509,6 +511,8 @@ class IssueRepositoryImpl implements IssueRepository {
               'lastActorUid': params.actorUid!.trim(),
             if ((params.actorLogin ?? '').trim().isNotEmpty)
               'lastActorLogin': params.actorLogin!.trim(),
+            if ((params.actorDisplayName ?? '').trim().isNotEmpty)
+              'lastActorName': params.actorDisplayName!.trim(),
           };
           final updated = await issueRemoteDatasource.updateIssue(
             workspaceId: params.workspaceId,

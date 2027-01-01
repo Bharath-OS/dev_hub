@@ -4,6 +4,7 @@ import 'package:dev_hub/features/notifications/domain/notification_route_intent.
 import 'package:dev_hub/features/calls/presentation/services/team_call_starter.dart';
 import 'package:dev_hub/features/task_management/presentation/task_detail_screen.dart';
 import 'package:dev_hub/features/teams_management/presentation/pages/team_chat_screen.dart';
+import 'package:dev_hub/features/milestone/presentation/milestone_list_screen.dart';
 import 'package:dev_hub/features/stakeholders/presentation/pages/workspace_stakeholders_screen.dart';
 import 'package:dev_hub/features/workspace/presentation/workspace_detail_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,6 +68,12 @@ class NavigatorNotificationRouteDispatcher
         await _openStakeholders(nav, workspaceId);
       case AnnouncementNotificationIntent(:final workspaceId):
         await _openWorkspace(nav, workspaceId);
+      case MilestoneNotificationIntent(:final workspaceId, :final milestoneId):
+        await _openMilestone(
+          nav,
+          workspaceId: workspaceId,
+          milestoneId: milestoneId,
+        );
       case IncomingCallNotificationIntent(
         :final workspaceId,
         :final teamId,
@@ -99,6 +106,24 @@ class NavigatorNotificationRouteDispatcher
       context: nav.context,
       call: call,
       localFirebaseUid: firebaseUid,
+    );
+  }
+
+  Future<void> _openMilestone(
+    NavigatorState nav, {
+    required String workspaceId,
+    required String milestoneId,
+  }) async {
+    final workspace = await resolver.loadWorkspace(workspaceId);
+    final milestone = await resolver.loadMilestone(
+      workspaceId: workspaceId,
+      milestoneId: milestoneId,
+    );
+    if (workspace == null || milestone == null || !nav.mounted) return;
+    nav.push(
+      MaterialPageRoute(
+        builder: (_) => MilestoneListScreen(workspace: workspace),
+      ),
     );
   }
 

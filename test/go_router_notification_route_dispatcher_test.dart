@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/notifications/domain/notification_deep_link_resolver.dart';
 import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart';
 import 'package:dev_hub/features/notifications/presentation/go_router_notification_route_dispatcher.dart';
@@ -42,6 +43,12 @@ class _DelayedCallResolver implements NotificationDeepLinkResolver {
     required String workspaceId,
     required String teamId,
     required String taskId,
+  }) async => null;
+
+  @override
+  Future<MilestoneEntity?> loadMilestone({
+    required String workspaceId,
+    required String milestoneId,
   }) async => null;
 }
 
@@ -350,5 +357,63 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('workspaces'), findsOneWidget);
+  });
+
+  testWidgets('milestone completion opens the workspace milestones screen', (
+    tester,
+  ) async {
+    final workspace = WorkspaceEntity(
+      name: 'Acme',
+      id: 'ws-1',
+      orgId: 'org',
+      githubOrgLogin: 'acme',
+      repositoryName: 'app',
+      adminId: '1',
+    );
+    final milestone = MilestoneEntity(
+      id: 'ms-1',
+      workspaceId: 'ws-1',
+      title: 'Launch week',
+      description: '',
+      state: 'closed',
+      openIssueCount: 0,
+      closedIssueCount: 2,
+      owner: 'acme',
+      repo: 'app',
+      createdBy: 'ada',
+      createdAt: DateTime.utc(2027, 1, 1),
+      updatedAt: DateTime.utc(2027, 1, 1),
+    );
+    final router = GoRouter(
+      initialLocation: AppRoutePaths.homeWorkspaces,
+      routes: [
+        GoRoute(
+          path: AppRoutePaths.homeWorkspaces,
+          builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+        GoRoute(
+          path: '/workspaces/:workspaceId/milestones',
+          builder: (_, _) => const Scaffold(body: Text('milestones')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await GoRouterNotificationRouteDispatcher(
+      router: router,
+      resolver: FakeNotificationDeepLinkResolver(
+        stubWorkspace: workspace,
+        stubMilestone: milestone,
+      ),
+      firebaseUid: 'uid-1',
+    ).dispatch(
+      const MilestoneNotificationIntent(
+        workspaceId: 'ws-1',
+        milestoneId: 'ms-1',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('milestones'), findsOneWidget);
   });
 }
