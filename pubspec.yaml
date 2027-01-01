@@ -47,6 +47,7 @@ dependencies:
   cupertino_ui: ^1.1.8
   characters: ^1.4.1
   lottie: ^3.8.2
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +73,7 @@ flutter:
     - assets/background_images/
     - assets/sounds/
     - assets/lottie_animation_files/
+    - assets/paywall/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

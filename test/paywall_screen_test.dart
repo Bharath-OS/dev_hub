@@ -122,7 +122,9 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Subscribe for'));
+    final subscribe = find.textContaining('Subscribe for');
+    await tester.ensureVisible(subscribe);
+    await tester.tap(subscribe);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
@@ -275,7 +277,9 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      await tester.tap(find.textContaining('Subscribe for'));
+      final subscribe = find.textContaining('Subscribe for');
+      await tester.ensureVisible(subscribe);
+      await tester.tap(subscribe);
       await tester.pumpAndSettle();
 
       const message = 'Enter a valid mobile number to continue.';

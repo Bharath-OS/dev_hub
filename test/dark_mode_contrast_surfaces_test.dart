@@ -1132,11 +1132,11 @@ void main() {
       );
       await tester.pump();
 
-      final chip = find.textContaining('Best value');
+      final chip = find.text('Best value');
       expect(chip, findsOneWidget);
       final el = tester.element(chip);
       final text = tester.widget<Text>(chip);
-      expect(text.style!.color, AppColors.onAccentOf(el));
+      expect(text.style!.color, AppColors.white);
       expect(
         _contrast(text.style!.color!, _requireAncestorBackground(el)),
         greaterThanOrEqualTo(4.5),

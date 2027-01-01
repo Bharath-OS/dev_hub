@@ -117,7 +117,9 @@ void main() {
 
     expect(find.textContaining('Save 16%'), findsOneWidget);
 
-    await tester.tap(find.textContaining('Subscribe for ₹3,999/year'));
+    final subscribe = find.textContaining('Subscribe for ₹3,999/year');
+    await tester.ensureVisible(subscribe);
+    await tester.tap(subscribe);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 

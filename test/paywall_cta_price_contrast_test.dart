@@ -39,7 +39,7 @@ void main() {
     expect(_contrastRatio(blended, AppColors.white), greaterThanOrEqualTo(4.5));
   });
 
-  testWidgets('paywall CTA always shows price even while loading plans', (
+  testWidgets('paywall CTA stays blank of a fallback price while plans load', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 800);
@@ -73,9 +73,12 @@ void main() {
     );
     await tester.pump();
 
-    final fallback = SubscriptionPriceFormatter.ctaPriceLabel();
-    expect(find.textContaining('Subscribe for $fallback'), findsOneWidget);
-    expect(find.text('Subscribe for '), findsNothing);
+    expect(find.text('Loading plans'), findsOneWidget);
+    expect(find.textContaining('Subscribe for'), findsNothing);
+    expect(
+      find.textContaining(SubscriptionPriceFormatter.ctaPriceLabel()),
+      findsNothing,
+    );
   });
 
   testWidgets('paywall CTA shows selected plan price', (tester) async {
