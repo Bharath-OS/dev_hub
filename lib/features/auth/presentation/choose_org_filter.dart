@@ -30,3 +30,24 @@ GitHubOrgInfo? reconcileOrgSelection({
   }
   return visible.isNotEmpty ? visible.first : null;
 }
+
+/// Continue is available only when the account has more than one organization
+/// and the selection is a different organization from the current one.
+/// A first login with no current organization can continue after a selection.
+bool canContinueOrganizationSelection({
+  required List<GitHubOrgInfo> organizations,
+  required GitHubOrgInfo? selected,
+  required String? currentOrganizationId,
+  required String? currentOrganizationLogin,
+}) {
+  if (organizations.length <= 1 || selected == null) return false;
+  final currentId = currentOrganizationId?.trim() ?? '';
+  final currentLogin = currentOrganizationLogin?.trim() ?? '';
+  if (currentId.isEmpty && currentLogin.isEmpty) return true;
+  if (currentId.isNotEmpty && selected.id == currentId) return false;
+  if (currentLogin.isNotEmpty &&
+      selected.login.toLowerCase() == currentLogin.toLowerCase()) {
+    return false;
+  }
+  return true;
+}

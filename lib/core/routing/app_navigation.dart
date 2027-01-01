@@ -26,6 +26,9 @@ extension AppNavigation on BuildContext {
   void goChooseOrg(UserEntity user) =>
       go(AppRoutePaths.chooseOrg, extra: ChooseOrgRouteExtra(user));
 
+  void pushChooseOrg(UserEntity user) =>
+      push(AppRoutePaths.chooseOrg, extra: ChooseOrgRouteExtra(user));
+
   void goNoOrganization(UserEntity user) =>
       go(AppRoutePaths.noOrganization, extra: NoOrganizationRouteExtra(user));
 
