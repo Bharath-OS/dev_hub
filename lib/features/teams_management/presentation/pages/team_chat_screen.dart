@@ -549,6 +549,8 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       message.prTask,
       message.prActorLogin,
       message.taskTitle,
+      message.milestoneTitle,
+      message.milestoneHeadline,
       message.fileName,
     ].whereType<String>().join(' ').toLowerCase();
     return haystack.contains(_searchQuery);
@@ -570,6 +572,19 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       githubUsername: user.githubUsername,
       initialBoardView: board,
     );
+  }
+
+  void _openMilestonesFromChat() {
+    final workspace = _resolveWorkspace();
+    if (workspace == null) {
+      showAppSnackBar(
+        context: context,
+        message: 'That workspace is no longer available.',
+        kind: AppSnackKind.info,
+      );
+      return;
+    }
+    context.openWorkspaceMilestones(workspace);
   }
 
   Future<void> _openTaskFromChat(ChatMessage message) async {
@@ -896,6 +911,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                     ? 'No messages yet.\nSay hello to the team.'
                                     : 'No messages match that search.',
                                 onOpenTask: _openTaskFromChat,
+                                onOpenMilestone: _openMilestonesFromChat,
                                 onViewGitHub: _openExternalUrl,
                                 tasksById: tasksById,
                                 messageKeys: _messageKeys,

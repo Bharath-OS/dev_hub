@@ -155,12 +155,20 @@ class MilestonesNotifier extends Notifier<MilestonesState> {
     );
   }
 
-  Future<bool> close(String milestoneId) {
+  Future<bool> close(
+    String milestoneId, {
+    String? actorUid,
+    String? actorLogin,
+    String? actorName,
+  }) {
     return update(
       UpdateMilestoneParams(
         workspaceId: workspaceId,
         milestoneId: milestoneId,
         state: 'closed',
+        actorUid: actorUid,
+        actorLogin: actorLogin,
+        actorName: actorName,
       ),
     );
   }

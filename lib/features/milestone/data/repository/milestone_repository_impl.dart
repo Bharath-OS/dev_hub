@@ -55,6 +55,12 @@ class MilestoneRepositoryImpl implements MilestoneRepository {
           'dueDate': null
         else if (params.dueDate != null)
           'dueDate': params.dueDate!.toIso8601String(),
+        if ((params.actorUid ?? '').trim().isNotEmpty)
+          'lastActorUid': params.actorUid!.trim(),
+        if ((params.actorLogin ?? '').trim().isNotEmpty)
+          'lastActorLogin': params.actorLogin!.trim(),
+        if ((params.actorName ?? '').trim().isNotEmpty)
+          'lastActorName': params.actorName!.trim(),
       };
       final updated = await remoteDatasource.updateMilestone(
         workspaceId: params.workspaceId,

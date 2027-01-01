@@ -1,4 +1,5 @@
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
+import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
@@ -22,5 +23,10 @@ abstract interface class NotificationDeepLinkResolver {
     required String workspaceId,
     required String teamId,
     required String taskId,
+  });
+
+  Future<MilestoneEntity?> loadMilestone({
+    required String workspaceId,
+    required String milestoneId,
   });
 }

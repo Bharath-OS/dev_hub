@@ -25,7 +25,41 @@ void main() {
     await tester.pump();
     expect(find.byKey(TaskCompletionCelebration.overlayKey), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 1700));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(find.byKey(TaskCompletionCelebration.overlayKey), findsNothing);
+  });
+
+  testWidgets('a new completion replaces the confetti already playing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            return Scaffold(
+              body: TextButton(
+                onPressed: () => TaskCompletionCelebration.show(context),
+                child: const Text('Complete'),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Complete'));
+    await tester.pump();
+    expect(find.byKey(TaskCompletionCelebration.overlayKey), findsOneWidget);
+
+    await tester.tap(find.text('Complete'));
+    await tester.pump();
+    expect(find.byKey(TaskCompletionCelebration.overlayKey), findsOneWidget);
+
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
     expect(find.byKey(TaskCompletionCelebration.overlayKey), findsNothing);
   });
 }

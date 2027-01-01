@@ -29,6 +29,9 @@ class MessageModel extends MessageEntity {
     super.prActorLogin,
     super.taskStatus,
     super.mentionedUsernames = const [],
+    super.milestoneId,
+    super.milestoneTitle,
+    super.milestoneHeadline,
   });
 
   factory MessageModel.fromFirestore({
@@ -76,6 +79,9 @@ class MessageModel extends MessageEntity {
       prUrl: data['prUrl'] as String?,
       prActorLogin: data['prActorLogin']?.toString(),
       mentionedUsernames: mentions,
+      milestoneId: data['milestoneId']?.toString(),
+      milestoneTitle: data['milestoneTitle']?.toString(),
+      milestoneHeadline: data['milestoneHeadline']?.toString(),
       taskStatus: data['taskToStatus'] == null
           ? null
           : TaskStatusChatDetails(
@@ -109,6 +115,9 @@ class MessageModel extends MessageEntity {
       if (assigneeLogins.isNotEmpty) 'assigneeLogins': assigneeLogins,
       if (mentionedUsernames.isNotEmpty)
         'mentionedUsernames': mentionedUsernames,
+      if (milestoneId != null) 'milestoneId': milestoneId,
+      if (milestoneTitle != null) 'milestoneTitle': milestoneTitle,
+      if (milestoneHeadline != null) 'milestoneHeadline': milestoneHeadline,
       if (prEvent != null) 'prEvent': prEvent,
       if (prNumber != null) 'prNumber': prNumber,
       if (prTitle != null) 'prTitle': prTitle,

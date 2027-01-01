@@ -37,6 +37,18 @@ void main() {
     );
   });
 
+  test('milestone completion opens workspace milestones', () {
+    expect(
+      AppRoutePaths.locationForNotification(
+        const MilestoneNotificationIntent(
+          workspaceId: 'ws1',
+          milestoneId: 'ms-1',
+        ),
+      ),
+      '/workspaces/ws1/milestones',
+    );
+  });
+
   test('announcement opens the workspace', () {
     expect(
       AppRoutePaths.locationForNotification(

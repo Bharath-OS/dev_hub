@@ -6,7 +6,9 @@ from typing import Any, Callable
 
 _PR_ASSIGNEE_ONLY_EVENTS = frozenset({"prClosed"})
 _PR_TEAM_WIDE_EVENTS = frozenset({"prOpened", "prApproved", "prMerged"})
-_CHAT_CARD_TYPES_WITHOUT_PUSH = frozenset({"taskCreated", "taskStatusChanged"})
+_CHAT_CARD_TYPES_WITHOUT_PUSH = frozenset(
+    {"taskCreated", "taskStatusChanged", "milestoneCompleted"}
+)
 
 _TERMINAL_STATES = frozenset({"closed", "completed"})
 _REOPEN_STATES = frozenset({"open", "started", "created", "in_progress"})
@@ -41,6 +43,17 @@ def chat_message_push_tokens(
             return list(dict.fromkeys(t for t in team_member_tokens if t))
     # text, media, and other human messages.
     return list(dict.fromkeys(t for t in team_member_tokens if t))
+
+
+def should_notify_milestone_completed(
+    *,
+    before_data: dict[str, Any],
+    after_data: dict[str, Any],
+) -> bool:
+    """Notify when an open milestone is closed."""
+    before_state = str(before_data.get("state") or "").lower()
+    after_state = str(after_data.get("state") or "").lower()
+    return before_state != "closed" and after_state == "closed"
 
 
 def should_notify_task_completed(

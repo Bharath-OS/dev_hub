@@ -84,6 +84,11 @@ class GoRouterNotificationRouteDispatcher
         router.push(AppRoutePaths.workspaceStakeholders(workspaceId));
       case AnnouncementNotificationIntent(:final workspaceId):
         await _openAnnouncement(workspaceId);
+      case MilestoneNotificationIntent(:final workspaceId, :final milestoneId):
+        await _openMilestone(
+          workspaceId: workspaceId,
+          milestoneId: milestoneId,
+        );
       case UnhandledNotificationIntent():
         break;
     }
@@ -179,6 +184,29 @@ class GoRouterNotificationRouteDispatcher
       router.push(AppRoutePaths.workspace(workspaceId));
     } catch (_) {
       router.go(AppRoutePaths.homeWorkspaces);
+    }
+  }
+
+  Future<void> _openMilestone({
+    required String workspaceId,
+    required String milestoneId,
+  }) async {
+    try {
+      final workspace = await resolver.loadWorkspace(workspaceId);
+      final milestone = await resolver.loadMilestone(
+        workspaceId: workspaceId,
+        milestoneId: milestoneId,
+      );
+      if (workspace == null || milestone == null) {
+        onMissingTarget?.call('That milestone is no longer available.');
+        return;
+      }
+      router.push(
+        AppRoutePaths.workspaceMilestones(workspaceId),
+        extra: WorkspaceScopedRouteExtra(workspace),
+      );
+    } catch (_) {
+      onMissingTarget?.call('That milestone is no longer available.');
     }
   }
 

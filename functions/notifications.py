@@ -8,12 +8,24 @@ from typing import Any
 from firebase_admin import firestore, messaging
 from firebase_functions import firestore_fn, options
 
+from notification_copy import (
+    announcement_copy,
+    chat_notification_copy,
+    incoming_call_copy,
+    milestone_completed_copy,
+    task_assigned_copy,
+    task_completed_copy,
+    task_reopened_copy,
+    team_added_copy,
+    workspace_invitation_copy,
+)
 from notification_recipients import (
     actor_matches,
     chat_message_should_push,
     newly_added_assignees,
     team_chat_mute_applies,
     should_notify_issue_reopened,
+    should_notify_milestone_completed,
     should_notify_task_completed,
     should_notify_task_reopened,
     task_owner_logins,
@@ -229,15 +241,22 @@ def _task_actor(data: dict[str, Any]) -> tuple[str, str]:
     return uid, login
 
 
+def _task_actor_name(data: dict[str, Any]) -> str:
+    _, login = _task_actor(data)
+    return (
+        str(data.get("lastActorName") or "").strip()
+        or login
+        or "Someone"
+    )
+
+
 def _chat_notification_body(data: dict[str, Any]) -> str:
-    msg_type = (data.get("type") or "text").strip()
-    text = (data.get("text") or "").strip()
-    if msg_type == "pullRequest":
-        title = (data.get("prTitle") or "Pull request").strip()
-        return title[:120] if title else "New pull request activity"
-    if text:
-        return text[:120]
-    return "New team message"
+    _, body = chat_notification_copy(
+        sender_name=str(data.get("senderName") or "Someone"),
+        team_name="your team",
+        message=data,
+    )
+    return body
 
 
 def _write_inbox(
@@ -259,6 +278,7 @@ def _write_inbox(
             "workspaceId": data.get("workspaceId", ""),
             "teamId": data.get("teamId", ""),
             "taskId": data.get("taskId", ""),
+            "milestoneId": data.get("milestoneId", ""),
             "callId": data.get("callId", ""),
             "messageId": data.get("messageId", ""),
             "read": False,
@@ -413,14 +433,18 @@ def on_workspace_invitation_created(
     org_name = (data.get("org_name") or "").strip() or "a workspace"
     role = (data.get("role") or "").strip()
     invited_by = (data.get("invited_by") or "").strip() or "Someone"
-    role_bit = f" as {role}" if role else ""
+    copy_title, copy_body = workspace_invitation_copy(
+        invited_by=invited_by,
+        workspace_name=org_name,
+        role=role,
+    )
     db = _db()
     _deliver(
         db,
         recipients=_resolve_invitee_recipients(db, data),
         notification_id=f"workspace_invitation_{event.params['invitationId']}",
-        title="Workspace invitation",
-        body=f"{invited_by} invited you to {org_name}{role_bit}.",
+        title=copy_title,
+        body=copy_body,
         data={
             "type": "workspace_invitation",
             "workspaceId": workspace_id,
@@ -457,12 +481,16 @@ def on_member_team_added(
     invited_by = (after_data.get("invited_by") or "").strip() or "Someone"
     for team_id in added:
         team_label = _team_name(db, workspace_id, team_id)
+        copy_title, copy_body = team_added_copy(
+            invited_by=invited_by,
+            team_name=team_label,
+        )
         _deliver(
             db,
             recipients=recipients,
             notification_id=f"team_invitation_{event.params['memberId']}_{team_id}",
-            title="Added to a team",
-            body=f"{invited_by} added you to {team_label}.",
+            title=copy_title,
+            body=copy_body,
             data={
                 "type": "team_invitation",
                 "workspaceId": workspace_id,
@@ -496,13 +524,14 @@ def on_task_created(
     )
     creator_uid = str(data.get("createdByUid") or "").strip()
     creator_login = str(data.get("createdByLogin") or "").strip()
+    copy_title, copy_body = task_assigned_copy(actor=creator, title=title)
     db = _db()
     _deliver(
         db,
         recipients=_recipients_for_logins(db, assignees),
         notification_id=f"task_assigned_{task_id}",
-        title="New task assigned",
-        body=f"{creator} assigned you: {title}",
+        title=copy_title,
+        body=copy_body,
         data={
             "type": "task_assigned",
             "workspaceId": workspace_id,
@@ -534,14 +563,15 @@ def on_task_assignees_changed(
         return
     title = (after_data.get("title") or "a task").strip() or "a task"
     actor_uid, actor_login = _task_actor(after_data)
-    actor_name = actor_login or "Someone"
+    actor_name = _task_actor_name(after_data)
+    copy_title, copy_body = task_assigned_copy(actor=actor_name, title=title)
     db = _db()
     _deliver(
         db,
         recipients=_recipients_for_logins(db, added),
         notification_id=f"task_assigned_{event.params['taskId']}_{event.id}",
-        title="Task assigned",
-        body=f"{actor_name} assigned you: {title}",
+        title=copy_title,
+        body=copy_body,
         data={
             "type": "task_assigned",
             "workspaceId": event.params["workspaceId"],
@@ -571,14 +601,18 @@ def on_task_issue_reopened(
     if not should_notify_issue_reopened(before_data=before_data, after_data=after_data):
         return
     title = (after_data.get("title") or "a task").strip() or "a task"
+    copy_title, copy_body = task_reopened_copy(
+        actor=_task_actor_name(after_data),
+        title=title,
+    )
     db = _db()
     _notify_task_people(
         db,
         task=after_data,
         extra_uid=str(after_data.get("createdByUid") or "").strip(),
         notification_id=f"issue_reopened_{event.params['taskId']}_{event.id}",
-        title="Task reopened",
-        body=f'"{title}" was reopened',
+        title=copy_title,
+        body=copy_body,
         data={
             "type": "issue_reopened",
             "workspaceId": event.params["workspaceId"],
@@ -606,14 +640,18 @@ def on_task_reopened(
     if not should_notify_task_reopened(before_data=before_data, after_data=after_data):
         return
     title = (after_data.get("title") or "a task").strip() or "a task"
+    copy_title, copy_body = task_reopened_copy(
+        actor=_task_actor_name(after_data),
+        title=title,
+    )
     db = _db()
     _notify_task_people(
         db,
         task=after_data,
         extra_uid=str(after_data.get("createdByUid") or "").strip(),
         notification_id=f"task_reopened_{event.params['taskId']}_{event.id}",
-        title="Task reopened",
-        body=f'"{title}" was reopened',
+        title=copy_title,
+        body=copy_body,
         data={
             "type": "task_reopened",
             "workspaceId": event.params["workspaceId"],
@@ -642,7 +680,12 @@ def on_task_completed(
         return
     title = (after_data.get("title") or "a task").strip() or "a task"
     _, actor_login = _task_actor(after_data)
-    actor = actor_login or "Someone"
+    actor = (
+        str(after_data.get("lastActorName") or "").strip()
+        or actor_login
+        or "Someone"
+    )
+    copy_title, copy_body = task_completed_copy(actor=actor, title=title)
     db = _db()
     _notify_task_people(
         db,
@@ -651,14 +694,127 @@ def on_task_completed(
             after_data.get("createdByUid") or after_data.get("created_by_uid") or ""
         ).strip(),
         notification_id=f"task_completed_{event.params['taskId']}_{event.id}",
-        title="Task completed",
-        body=f"{actor} completed: {title}",
+        title=copy_title,
+        body=copy_body,
         data={
             "type": "task_completed",
             "workspaceId": event.params["workspaceId"],
             "teamId": event.params["teamId"],
             "taskId": event.params["taskId"],
         },
+    )
+
+
+def _milestone_actor(data: dict[str, Any]) -> tuple[str, str, str]:
+    uid = str(data.get("lastActorUid") or "").strip()
+    login = str(data.get("lastActorLogin") or "").strip()
+    name = str(data.get("lastActorName") or login or "").strip()
+    return uid, login, name
+
+
+def _post_milestone_completed_chat(
+    db: Any,
+    *,
+    workspace_id: str,
+    milestone_id: str,
+    event_id: str,
+    actor_uid: str,
+    actor_name: str,
+    milestone_title: str,
+    headline: str,
+    body: str,
+) -> None:
+    teams = (
+        db.collection("Workspaces")
+        .document(workspace_id)
+        .collection("Teams")
+        .stream()
+    )
+    sender_id = actor_uid or "system"
+    sender_name = actor_name or "Someone"
+    for team_snap in teams:
+        team_id = team_snap.id
+        message_id = f"milestoneCompleted_{milestone_id}_{event_id}"
+        (
+            db.collection("Workspaces")
+            .document(workspace_id)
+            .collection("Teams")
+            .document(team_id)
+            .collection("Messages")
+            .document(message_id)
+            .set(
+                {
+                    "id": message_id,
+                    "workspaceId": workspace_id,
+                    "teamId": team_id,
+                    "senderId": sender_id,
+                    "senderName": sender_name,
+                    "senderAvatarUrl": "",
+                    "type": "milestoneCompleted",
+                    "text": body,
+                    "milestoneHeadline": headline,
+                    "milestoneId": milestone_id,
+                    "milestoneTitle": milestone_title,
+                    "createdAt": datetime.now(timezone.utc),
+                    "status": "sent",
+                }
+            )
+        )
+
+
+@firestore_fn.on_document_updated(
+    document="Workspaces/{workspaceId}/Milestones/{milestoneId}",
+    memory=options.MemoryOption.MB_256,
+)
+def on_milestone_completed(
+    event: firestore_fn.Event[
+        firestore_fn.Change[firestore_fn.DocumentSnapshot | None]
+    ],
+) -> None:
+    before = event.data.before
+    after = event.data.after
+    if before is None or after is None:
+        return
+    before_data = before.to_dict() or {}
+    after_data = after.to_dict() or {}
+    if not should_notify_milestone_completed(
+        before_data=before_data, after_data=after_data
+    ):
+        return
+    workspace_id = event.params["workspaceId"]
+    milestone_id = event.params["milestoneId"]
+    title = (after_data.get("title") or "a milestone").strip() or "a milestone"
+    actor_uid, actor_login, actor_name = _milestone_actor(after_data)
+    actor = actor_name or actor_login or "Someone"
+    copy_title, copy_body = milestone_completed_copy(actor=actor, title=title)
+    db = _db()
+    try:
+        _post_milestone_completed_chat(
+            db,
+            workspace_id=workspace_id,
+            milestone_id=milestone_id,
+            event_id=event.id,
+            actor_uid=actor_uid,
+            actor_name=actor,
+            milestone_title=title,
+            headline=copy_title,
+            body=copy_body,
+        )
+    except Exception as error:  # noqa: BLE001
+        print(f"Milestone chat post failed: {error}")
+    _deliver(
+        db,
+        recipients=_workspace_recipients(db, workspace_id),
+        notification_id=f"milestone_completed_{milestone_id}_{event.id}",
+        title=copy_title,
+        body=copy_body,
+        data={
+            "type": "milestone_completed",
+            "workspaceId": workspace_id,
+            "milestoneId": milestone_id,
+        },
+        skip_uid=actor_uid,
+        skip_login=actor_login,
     )
 
 
@@ -707,6 +863,11 @@ def on_team_chat_message_created(
         ]
 
     team_label = _team_name(db, workspace_id, team_id)
+    copy_title, copy_body = chat_notification_copy(
+        sender_name=sender_name,
+        team_name=team_label,
+        message=data,
+    )
     payload = {
         "type": "chat_message",
         "workspaceId": workspace_id,
@@ -719,8 +880,8 @@ def on_team_chat_message_created(
         db,
         recipients=recipients,
         notification_id=f"chat_message_{event.params['messageId']}",
-        title=f"{sender_name} · {team_label}",
-        body=_chat_notification_body(data),
+        title=copy_title,
+        body=copy_body,
         data=payload,
         skip_uid=sender_uid if sender_uid != "github" else "",
         skip_login=pr_actor,
@@ -744,13 +905,14 @@ def on_announcement_created(
     title = (data.get("title") or "Announcement").strip() or "Announcement"
     author_uid = str(data.get("createdByUid") or "").strip()
     author_name = str(data.get("createdByName") or "Someone").strip() or "Someone"
+    copy_title, copy_body = announcement_copy(author=author_name, title=title)
     db = _db()
     _deliver(
         db,
         recipients=_workspace_recipients(db, workspace_id),
         notification_id=f"announcement_{event.params['announcementId']}",
-        title="New announcement",
-        body=f"{author_name}: {title}"[:120],
+        title=copy_title,
+        body=copy_body,
         data={
             "type": "announcement",
             "workspaceId": workspace_id,
@@ -783,7 +945,11 @@ def on_team_call_ringing(
     media = (data.get("mediaType") or "voice").strip()
     db = _db()
     team_label = _team_name(db, workspace_id, team_id)
-    title = f"Incoming {'video' if media == 'video' else 'voice'} call"
+    title, call_body = incoming_call_copy(
+        caller_name=caller_name,
+        team_name=team_label,
+        media=media,
+    )
     recipients: list[dict[str, Any]] = []
     for uid in invitee_uids:
         uid = str(uid).strip()
@@ -797,7 +963,7 @@ def on_team_call_ringing(
         recipients=recipients,
         notification_id=f"incoming_call_{call_id}",
         title=title,
-        body=f"{caller_name} is calling you in {team_label}",
+        body=call_body,
         data=build_incoming_call_push_data(
             workspace_id=workspace_id,
             team_id=team_id,

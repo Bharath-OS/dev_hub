@@ -13,6 +13,9 @@ class NotificationPayloadParser {
     final teamId = (data['teamId'] ?? data['team_id'] ?? '').toString().trim();
     final taskId = (data['taskId'] ?? data['task_id'] ?? '').toString().trim();
     final callId = (data['callId'] ?? data['call_id'] ?? '').toString().trim();
+    final milestoneId = (data['milestoneId'] ?? data['milestone_id'] ?? '')
+        .toString()
+        .trim();
 
     return switch (type) {
       'incoming_call'
@@ -54,6 +57,12 @@ class NotificationPayloadParser {
         StakeholderInvitationNotificationIntent(workspaceId: workspaceId),
       'announcement' when workspaceId.isNotEmpty =>
         AnnouncementNotificationIntent(workspaceId: workspaceId),
+      'milestone_completed'
+          when workspaceId.isNotEmpty && milestoneId.isNotEmpty =>
+        MilestoneNotificationIntent(
+          workspaceId: workspaceId,
+          milestoneId: milestoneId,
+        ),
       _ => UnhandledNotificationIntent(type),
     };
   }

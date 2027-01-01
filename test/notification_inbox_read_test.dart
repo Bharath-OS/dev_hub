@@ -25,6 +25,7 @@ class _MemoryInbox extends UserNotificationInboxDatasource {
       workspaceId: current.workspaceId,
       teamId: current.teamId,
       taskId: current.taskId,
+      milestoneId: current.milestoneId,
       callId: current.callId,
       messageId: current.messageId,
       read: true,

@@ -9,6 +9,7 @@ class InboxNotification {
   final String workspaceId;
   final String teamId;
   final String taskId;
+  final String milestoneId;
   final String callId;
   final String messageId;
   final bool read;
@@ -22,6 +23,7 @@ class InboxNotification {
     required this.workspaceId,
     required this.teamId,
     required this.taskId,
+    this.milestoneId = '',
     required this.callId,
     required this.messageId,
     required this.read,
@@ -41,6 +43,7 @@ class InboxNotification {
       workspaceId: (data['workspaceId'] ?? '').toString(),
       teamId: (data['teamId'] ?? '').toString(),
       taskId: (data['taskId'] ?? '').toString(),
+      milestoneId: (data['milestoneId'] ?? '').toString(),
       callId: (data['callId'] ?? '').toString(),
       messageId: (data['messageId'] ?? '').toString(),
       read: data['read'] == true,
@@ -57,6 +60,7 @@ class InboxNotification {
       if (workspaceId.isNotEmpty) 'workspaceId': workspaceId,
       if (teamId.isNotEmpty) 'teamId': teamId,
       if (taskId.isNotEmpty) 'taskId': taskId,
+      if (milestoneId.isNotEmpty) 'milestoneId': milestoneId,
       if (callId.isNotEmpty) 'callId': callId,
       if (messageId.isNotEmpty) 'messageId': messageId,
     };
