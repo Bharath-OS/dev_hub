@@ -121,7 +121,9 @@ void main() {
     );
 
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Subscribe for'));
+    final subscribe = find.textContaining('Subscribe for');
+    await tester.ensureVisible(subscribe);
+    await tester.tap(subscribe);
     await tester.pump();
     await tester.pump();
     await tester.pumpAndSettle();
@@ -216,7 +218,9 @@ void main() {
     );
 
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Subscribe for'));
+    final subscribe = find.textContaining('Subscribe for');
+    await tester.ensureVisible(subscribe);
+    await tester.tap(subscribe);
     await tester.pump();
     await tester.pumpAndSettle();
 

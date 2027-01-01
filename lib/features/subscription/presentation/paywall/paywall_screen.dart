@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/domain/customer_contact_normalizer.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
@@ -448,7 +447,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     });
 
     return Scaffold(
-      backgroundColor: AppColors.pageOf(context),
+      backgroundColor: Colors.white,
       body: PaywallContent(
         plans: _plans,
         selectedPlanId: _selectedPlanId,

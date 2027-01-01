@@ -123,7 +123,8 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('Upgrade to Pro'), findsOneWidget);
-    expect(find.text('Build without workspace limits'), findsOneWidget);
+    expect(find.text('Upgrade to '), findsOneWidget);
+    expect(find.text('Pro'), findsOneWidget);
+    expect(find.text('Unlock the full power of DevHub'), findsOneWidget);
   });
 }
