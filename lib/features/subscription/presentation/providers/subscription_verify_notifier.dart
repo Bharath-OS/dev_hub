@@ -1,4 +1,5 @@
 import 'package:dev_hub/features/subscription/data/repository/subscription_verify_repository.dart';
+import 'package:dev_hub/features/subscription/domain/payments_error_messages.dart';
 import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_verify_result.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
@@ -64,10 +65,12 @@ class SubscriptionVerifyNotifier extends Notifier<SubscriptionVerifyState> {
       },
       (verified) {
         state = SubscriptionVerifyState(
-          phase: SubscriptionVerifyPhase.success,
+          phase: verified.isProActive
+              ? SubscriptionVerifyPhase.success
+              : SubscriptionVerifyPhase.idle,
           message: verified.isProActive
               ? 'You are on Pro. Enjoy unlimited workspaces.'
-              : 'Subscription status updated.',
+              : kCheckoutVerifyPendingMessage,
           result: verified,
         );
         return verified;
@@ -79,11 +82,12 @@ class SubscriptionVerifyNotifier extends Notifier<SubscriptionVerifyState> {
   Future<SubscriptionVerifyResult?> reconcilePendingIfNeeded({
     required String uid,
     required UserBillingSnapshot snapshot,
+    bool force = false,
   }) async {
     if (uid.isEmpty || !snapshot.needsPendingVerification) {
       return null;
     }
-    if (_reconciledUids.contains(uid)) {
+    if (!force && _reconciledUids.contains(uid)) {
       return null;
     }
     _reconciledUids.add(uid);

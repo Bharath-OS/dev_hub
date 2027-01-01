@@ -321,6 +321,35 @@ def test_invoices_use_stored_subscription_only(monkeypatch):
     assert out["invoices"][0]["shortUrl"] == "https://rzp.io/i/inv_1"
 
 
+def test_refresh_syncs_stored_id_when_plan_is_pending(monkeypatch):
+    _keys(monkeypatch)
+    user_ref = _mock_user(
+        monkeypatch,
+        {
+            "plan": "free",
+            "status": "pending",
+            "razorpaySubscriptionId": "sub_1",
+        },
+    )
+    monkeypatch.setattr(
+        mod,
+        "_fetch_razorpay_subscription",
+        lambda *args, **kwargs: _entity(),
+    )
+    monkeypatch.setattr(
+        mod,
+        "_server_now",
+        lambda: datetime(2026, 4, 10, 8, 0, tzinfo=timezone.utc),
+    )
+
+    out = mod.refresh_razorpay_subscription_handler(_auth_req())
+    written = user_ref.set.call_args[0][0]["subscription"]
+    assert written["plan"] == "pro"
+    assert written["status"] == "active"
+    assert out["plan"] == "pro"
+    assert out["razorpaySubscriptionId"] == "sub_1"
+
+
 def test_start_day_lock_follows_server_time_not_device(monkeypatch):
     started = datetime(2026, 4, 1, 4, 0, tzinfo=timezone.utc)  # 1 Apr 09:30 IST
     blocked, available = mod._start_day_blocks_cancel(

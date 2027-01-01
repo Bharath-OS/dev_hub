@@ -477,6 +477,32 @@ def create_razorpay_subscription_handler(
         )
 
     uid = req.auth.uid
+    stored = _stored_subscription(uid)
+    stored_plan = str(stored.get("plan") or "").strip().lower()
+    stored_status = str(stored.get("status") or "").strip().lower()
+    stored_id = str(stored.get("razorpaySubscriptionId") or "").strip()
+    stored_plan_id = str(stored.get("razorpayPlanId") or "").strip()
+    if stored_plan == "pro":
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            "You are already on Pro",
+        )
+    if stored_status == "pending" and stored_id:
+        if stored_plan_id and stored_plan_id != plan_id:
+            raise https_fn.HttpsError(
+                https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+                "A payment is still pending. Finish or restore that checkout first.",
+            )
+        return {
+            "configured": True,
+            "subscriptionId": stored_id,
+            "keyId": key_id,
+            "planId": stored_plan_id or plan_id,
+            "period": str(stored.get("period") or plan.get("period") or "")
+            .strip()
+            .lower(),
+        }
+
     total_count = _total_count_for_plan(plan)
     body = {
         "plan_id": plan_id,
@@ -973,7 +999,7 @@ def refresh_razorpay_subscription_handler(
     # Device clocks are ignored. Cancel availability uses _server_now only.
     stored = _stored_subscription(uid)
     subscription_id = str(stored.get("razorpaySubscriptionId") or "").strip()
-    if not subscription_id or str(stored.get("plan") or "") != "pro":
+    if not subscription_id:
         return _empty_billing_payload(stored)
     _require_razorpay_keys()
     stored, entity = _owned_subscription_entity(uid)

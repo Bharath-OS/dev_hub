@@ -24,23 +24,21 @@ final subscriptionCallableDatasourceProvider =
 /// Loads renewal dates and cancel eligibility from the server.
 final billingManagementProvider = FutureProvider.autoDispose
     .family<BillingManagementState, String>((ref, uid) async {
-      final snapshot = await ref.watch(userBillingSnapshotProvider(uid).future);
+      final billing = ref.watch(userBillingSnapshotProvider(uid));
+      final snapshot = billing.asData?.value;
+      if (snapshot == null) {
+        return BillingManagementState.fromSnapshot(UserBillingSnapshot.free());
+      }
       final fallback = BillingManagementState.fromSnapshot(snapshot);
       if (uid.isEmpty ||
-          snapshot.plan != SubscriptionPlan.pro ||
           snapshot.razorpaySubscriptionId == null ||
           snapshot.razorpaySubscriptionId!.isEmpty) {
         return fallback;
       }
-      try {
-        final data = await ref
-            .read(subscriptionCallableDatasourceProvider)
-            .refreshRazorpaySubscription();
-        return BillingManagementState.fromMap(data);
-      } catch (_) {
-        // Keep Firestore dates. Cancel stays closed until the server says it is open.
-        return fallback;
-      }
+      final data = await ref
+          .read(subscriptionCallableDatasourceProvider)
+          .refreshRazorpaySubscription();
+      return BillingManagementState.fromMap(data);
     });
 
 final billingInvoicesProvider = FutureProvider.autoDispose

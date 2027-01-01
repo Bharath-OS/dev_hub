@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/notifications/domain/notification_preferences.dart';
@@ -34,14 +35,14 @@ class _NotificationPreferencesSectionState
   }
 
   Future<void> _load() async {
-    final auth = context.read<AuthBloc>().state;
-    if (auth is! AuthenticatedState) {
+    final user = userFromAuthState(context.read<AuthBloc>().state);
+    if (user == null) {
       setState(() => _loading = false);
       return;
     }
     try {
       final store = ref.read(profilePushPrefsStoreProvider);
-      final enabled = await store.loadPushEnabled(auth.user.id);
+      final enabled = await store.loadPushEnabled(user.id);
       if (!mounted) return;
       setState(() {
         _pushEnabled = enabled;
@@ -59,8 +60,8 @@ class _NotificationPreferencesSectionState
   }
 
   Future<void> _onChanged(bool value) async {
-    final auth = context.read<AuthBloc>().state;
-    if (auth is! AuthenticatedState || _saving) return;
+    final user = userFromAuthState(context.read<AuthBloc>().state);
+    if (user == null || _saving) return;
 
     setState(() {
       _pushEnabled = value;
@@ -70,7 +71,7 @@ class _NotificationPreferencesSectionState
     try {
       await ref
           .read(profilePushPrefsStoreProvider)
-          .savePushEnabled(auth.user.id, enabled: value);
+          .savePushEnabled(user.id, enabled: value);
     } catch (e) {
       if (!mounted) return;
       // Offline / timeout: keep optimistic value; Firestore will sync.
@@ -90,8 +91,8 @@ class _NotificationPreferencesSectionState
   }
 
   Future<void> _openSettings() async {
-    final auth = context.read<AuthBloc>().state;
-    if (auth is! AuthenticatedState) return;
+    final user = userFromAuthState(context.read<AuthBloc>().state);
+    if (user == null) return;
 
     NotificationPreferences initial = NotificationPreferences(
       pushEnabled: _pushEnabled ?? true,
@@ -99,7 +100,7 @@ class _NotificationPreferencesSectionState
     try {
       initial = await ref
           .read(notificationPreferencesRepositoryProvider)
-          .load(auth.user.id);
+          .load(user.id);
     } catch (_) {
       // Fall back to the in-memory push value already shown on Profile.
     }
@@ -107,7 +108,7 @@ class _NotificationPreferencesSectionState
 
     await showNotificationPreferencesSheet(
       context: context,
-      userId: auth.user.id,
+      userId: user.id,
       initial: initial,
     );
     if (!mounted) return;

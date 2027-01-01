@@ -19,6 +19,11 @@ String mapCheckoutFunctionsError(FirebaseFunctionsException error) {
   _log('checkout', error);
   switch (error.code) {
     case 'failed-precondition':
+      final message = error.message?.trim() ?? '';
+      if (message == 'You are already on Pro' ||
+          message.startsWith('A payment is still pending')) {
+        return message;
+      }
       return kPaymentsUnavailableMessage;
     case 'invalid-argument':
       return 'That subscription plan is not available. Please try again.';

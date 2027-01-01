@@ -7,6 +7,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/subscription/data/datasource/user_billing_firestore_datasource.dart';
 import 'package:dev_hub/features/subscription/data/repository/subscription_plans_repository.dart';
 import 'package:dev_hub/features/subscription/data/repository/subscription_verify_repository.dart';
+import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_verify_result.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
@@ -121,6 +122,8 @@ void main() {
 
     await tester.pump();
     await tester.pumpAndSettle();
+    billingController.add(UserBillingSnapshot.free());
+    await tester.pump();
 
     final subscribe = find.textContaining('Subscribe for');
     await tester.ensureVisible(subscribe);
@@ -276,6 +279,8 @@ void main() {
       );
 
       await tester.pumpAndSettle();
+      billingController.add(UserBillingSnapshot.free());
+      await tester.pump();
 
       final subscribe = find.textContaining('Subscribe for');
       await tester.ensureVisible(subscribe);
@@ -296,4 +301,171 @@ void main() {
       await billingController.close();
     },
   );
+
+  testWidgets('web checkout dismiss returns the paywall to ready', (
+    tester,
+  ) async {
+    final auth = _MockAuthBloc();
+    when(() => auth.state).thenReturn(AuthSuccess(_testUser()));
+    when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+
+    final callable = MockSubscriptionCallableDatasource();
+    when(() => callable.listSubscriptionPlans()).thenAnswer(
+      (_) async => {
+        'plans': [
+          {
+            'id': 'plan_yearly',
+            'name': 'Yearly',
+            'amount': 399900,
+            'currency': 'INR',
+            'period': 'yearly',
+            'interval': 1,
+          },
+        ],
+      },
+    );
+
+    final billingController = StreamController<UserBillingSnapshot>.broadcast();
+    billingController.add(UserBillingSnapshot.free());
+    SharedPreferences.setMockInitialValues({
+      'razorpay_customer_contact': '+919876543210',
+    });
+
+    final gateway = FakeRazorpayPaymentGateway(
+      checkoutResult: const RazorpayCheckoutResult(
+        outcome: RazorpayCheckoutOutcome.cancelled,
+        message: 'Payment cancelled',
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionPlansRepositoryProvider.overrideWithValue(
+            SubscriptionPlansRepository(datasource: callable),
+          ),
+          subscriptionVerifyRepositoryProvider.overrideWithValue(
+            _pendingVerifyRepo(),
+          ),
+          userBillingDatasourceProvider.overrideWithValue(
+            UserBillingFirestoreDatasource.forStream(billingController.stream),
+          ),
+          razorpayPaymentGatewayProvider.overrideWithValue(gateway),
+        ],
+        child: MaterialApp(
+          home: BlocProvider<AuthBloc>.value(
+            value: auth,
+            child: const PaywallScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    billingController.add(UserBillingSnapshot.free());
+    await tester.pump();
+
+    final subscribe = find.textContaining('Subscribe for');
+    await tester.ensureVisible(subscribe);
+    await tester.tap(subscribe);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Payment cancelled'), findsOneWidget);
+    expect(find.textContaining('Subscribe for'), findsOneWidget);
+    await billingController.close();
+  });
+
+  testWidgets('Restore verifies a pending payment again', (tester) async {
+    final auth = _MockAuthBloc();
+    when(() => auth.state).thenReturn(AuthSuccess(_testUser()));
+    when(() => auth.stream).thenAnswer((_) => const Stream.empty());
+
+    final callable = MockSubscriptionCallableDatasource();
+    when(() => callable.listSubscriptionPlans()).thenAnswer(
+      (_) async => {
+        'plans': [
+          {
+            'id': 'plan_yearly',
+            'name': 'Yearly',
+            'amount': 399900,
+            'currency': 'INR',
+            'period': 'yearly',
+            'interval': 1,
+          },
+        ],
+      },
+    );
+    when(
+      () => callable.refreshRazorpaySubscription(),
+    ).thenAnswer((_) async => {'plan': 'free', 'status': 'pending'});
+
+    final verifyRepo = _MockVerifyRepo();
+    when(
+      () => verifyRepo.verify(
+        razorpayPaymentId: null,
+        razorpaySubscriptionId: null,
+        razorpaySignature: null,
+      ),
+    ).thenAnswer(
+      (_) async => right(
+        const SubscriptionVerifyResult(plan: 'free', status: 'pending'),
+      ),
+    );
+
+    const pending = UserBillingSnapshot(
+      plan: SubscriptionPlan.free,
+      status: 'pending',
+      workspacesCreatedCount: 0,
+      razorpaySubscriptionId: 'sub_pending',
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionPlansRepositoryProvider.overrideWithValue(
+            SubscriptionPlansRepository(datasource: callable),
+          ),
+          subscriptionCallableDatasourceProvider.overrideWithValue(callable),
+          subscriptionVerifyRepositoryProvider.overrideWithValue(verifyRepo),
+          userBillingSnapshotProvider(
+            'user-1',
+          ).overrideWith((ref) => Stream.value(pending)),
+          userBillingDatasourceProvider.overrideWithValue(
+            UserBillingFirestoreDatasource.forStream(Stream.value(pending)),
+          ),
+          razorpayPaymentGatewayProvider.overrideWithValue(
+            FakeRazorpayPaymentGateway(),
+          ),
+        ],
+        child: MaterialApp(
+          home: BlocProvider<AuthBloc>.value(
+            value: auth,
+            child: const PaywallScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    verify(
+      () => verifyRepo.verify(
+        razorpayPaymentId: null,
+        razorpaySubscriptionId: null,
+        razorpaySignature: null,
+      ),
+    ).called(1);
+
+    await tester.ensureVisible(find.text('Restore / refresh status'));
+    await tester.tap(find.text('Restore / refresh status'));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => verifyRepo.verify(
+        razorpayPaymentId: null,
+        razorpaySubscriptionId: null,
+        razorpaySignature: null,
+      ),
+    ).called(1);
+    verify(() => callable.refreshRazorpaySubscription()).called(1);
+  });
 }

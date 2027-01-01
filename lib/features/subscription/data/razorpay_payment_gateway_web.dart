@@ -26,11 +26,13 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
     required String planId,
     required String customerContact,
+    String customerEmail = '',
   }) {
     return prepareRazorpayCheckout(
       _callable,
       planId: planId,
       customerContact: customerContact,
+      customerEmail: customerEmail,
     );
   }
 
@@ -60,6 +62,12 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
         const RazorpayCheckoutResult(
           outcome: RazorpayCheckoutOutcome.pending,
           message: 'Complete payment in your wallet app.',
+        ),
+      ),
+      onDismiss: () => _complete(
+        const RazorpayCheckoutResult(
+          outcome: RazorpayCheckoutOutcome.cancelled,
+          message: 'Payment cancelled',
         ),
       ),
     );

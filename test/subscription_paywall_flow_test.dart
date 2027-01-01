@@ -114,6 +114,8 @@ void main() {
     );
 
     await tester.pumpAndSettle();
+    billingController.add(UserBillingSnapshot.free());
+    await tester.pump();
 
     expect(find.textContaining('Save 16%'), findsOneWidget);
 

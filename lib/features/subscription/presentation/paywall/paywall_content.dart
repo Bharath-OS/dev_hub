@@ -5,9 +5,9 @@ import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart'
 import 'package:dev_hub/features/subscription/domain/subscription_plan_catalog.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_price_formatter.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_savings_calculator.dart';
+import 'package:dev_hub/features/subscription/domain/billing_date_format.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum PaywallUiPhase {
@@ -95,6 +95,15 @@ class PaywallContent extends StatelessWidget {
   bool get _alreadyPro =>
       phase == PaywallUiPhase.alreadySubscribed && existingProBilling != null;
 
+  String _proPeriodLabel(UserBillingSnapshot billing) {
+    final period = (billing.period ?? '').toLowerCase();
+    return switch (period) {
+      'yearly' => 'Yearly Pro',
+      'monthly' => 'Monthly Pro',
+      _ => SubscriptionPlanCatalog.forPlan(billing.plan).title,
+    };
+  }
+
   String _ctaLabel(RazorpayCatalogPlan? selected, bool loadingPlans) {
     if (_alreadyPro || phase == PaywallUiPhase.success) return 'Done';
     if (loadingPlans || selected == null) return 'Loading plans';
@@ -114,7 +123,6 @@ class PaywallContent extends StatelessWidget {
         phase == PaywallUiPhase.paying ||
         phase == PaywallUiPhase.verifying ||
         phase == PaywallUiPhase.activating;
-    final dateFormat = DateFormat.yMMMd();
     final ctaLabel = _ctaLabel(selected, loadingPlans);
     final monthly = plans.where((p) => p.isMonthly).toList();
 
@@ -178,17 +186,24 @@ class PaywallContent extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            SubscriptionPlanCatalog.forPlan(
-                              existingProBilling!.plan,
-                            ).title,
+                            _proPeriodLabel(existingProBilling!),
                             style: AppTextStyles.body.copyWith(
                               color: _PaywallLook.ink,
                             ),
                           ),
-                          if (existingProBilling!.renewsAt != null) ...[
+                          if (existingProBilling!.cancelAtPeriodEnd &&
+                              existingProBilling!.accessUntil != null) ...[
                             const SizedBox(height: 8),
                             Text(
-                              'Renews on ${dateFormat.format(existingProBilling!.renewsAt!)}',
+                              'Pro ends on ${BillingDateFormat.day(existingProBilling!.accessUntil!)}',
+                              style: AppTextStyles.caption.copyWith(
+                                color: _PaywallLook.notice,
+                              ),
+                            ),
+                          ] else if (existingProBilling!.renewsAt != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Renews on ${BillingDateFormat.day(existingProBilling!.renewsAt!)}',
                               style: AppTextStyles.caption.copyWith(
                                 color: _PaywallLook.notice,
                               ),
@@ -196,7 +211,9 @@ class PaywallContent extends StatelessWidget {
                           ],
                           const SizedBox(height: 8),
                           Text(
-                            'Your subscription is active. You do not need to purchase again.',
+                            existingProBilling!.cancelAtPeriodEnd
+                                ? 'Cancellation is scheduled. Pro stays until the paid period ends.'
+                                : 'Your subscription is active. You do not need to purchase again.',
                             style: AppTextStyles.caption.copyWith(
                               color: _PaywallLook.body,
                             ),
@@ -934,7 +951,7 @@ class _CancelNotice extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Cancel anytime from your Razorpay subscription. Charges recur until you cancel.',
+              'Cancel anytime from Plan and Billing. Pro stays until the paid period ends.',
               style: AppTextStyles.caption.copyWith(
                 fontSize: 12,
                 height: 19.5 / 12,

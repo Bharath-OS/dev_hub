@@ -167,12 +167,16 @@ class SubscriptionInfo {
 
   factory SubscriptionInfo.fromMap(Map<String, dynamic> map) {
     return SubscriptionInfo(
-      plan: map['plan'] as String,
-      razorpaySubscriptionId: map['razorpaySubscriptionId'] as String?,
-      razorpayPlanId: map['razorpayPlanId'] as String?,
-      period: map['period'] as String?,
-      razorpayCustomerId: map['razorpayCustomerId'] as String?,
-      status: map['status'] as String,
+      plan: map['plan']?.toString().trim().isNotEmpty == true
+          ? map['plan'].toString().trim()
+          : 'free',
+      razorpaySubscriptionId: map['razorpaySubscriptionId']?.toString(),
+      razorpayPlanId: map['razorpayPlanId']?.toString(),
+      period: map['period']?.toString(),
+      razorpayCustomerId: map['razorpayCustomerId']?.toString(),
+      status: map['status']?.toString().trim().isNotEmpty == true
+          ? map['status'].toString().trim()
+          : 'active',
       renewsAt: readFirestoreDateTime(map['renewsAt']),
       startedAt: readFirestoreDateTime(map['startedAt']),
       cancelledAt: readFirestoreDateTime(map['cancelledAt']),

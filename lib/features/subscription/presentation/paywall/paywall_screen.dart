@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/subscription/domain/billing_callable_message.dart';
 import 'package:dev_hub/features/subscription/domain/customer_contact_normalizer.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_catalog_plan.dart';
 import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
@@ -84,7 +86,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     _maybeReconcilePending(snapshot);
   }
 
-  Future<void> _maybeReconcilePending(UserBillingSnapshot snapshot) async {
+  Future<void> _maybeReconcilePending(
+    UserBillingSnapshot snapshot, {
+    bool force = false,
+  }) async {
     final uid = _firebaseUid;
     if (uid == null || uid.isEmpty) return;
     if (_pendingReconcileStarted) return;
@@ -103,7 +108,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     });
     final verified = await ref
         .read(subscriptionVerifyProvider.notifier)
-        .reconcilePendingIfNeeded(uid: uid, snapshot: snapshot);
+        .reconcilePendingIfNeeded(uid: uid, snapshot: snapshot, force: force);
     if (!mounted) return;
     ref.invalidate(userBillingSnapshotProvider(uid));
     if (verified?.isProActive == true) {
@@ -137,9 +142,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 
   String? get _firebaseUid {
-    final auth = context.read<AuthBloc>().state;
-    if (auth is AuthenticatedState) return auth.user.id;
-    return null;
+    return userFromAuthState(context.read<AuthBloc>().state)?.id;
+  }
+
+  String get _profileEmail {
+    return userFromAuthState(context.read<AuthBloc>().state)?.email ?? '';
   }
 
   Future<void> _loadPlans() async {
@@ -233,6 +240,39 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final planId = _selectedPlanId;
     if (planId == null) return;
 
+    final uid = _firebaseUid;
+    if (uid != null && uid.isNotEmpty) {
+      UserBillingSnapshot? billing = ref
+          .read(userBillingSnapshotProvider(uid))
+          .asData
+          ?.value;
+      if (billing == null) {
+        try {
+          billing = await ref.read(userBillingSnapshotProvider(uid).future);
+        } catch (_) {
+          if (!mounted) return;
+          setState(() {
+            _statusMessage = 'Could not check your plan. Please try again.';
+          });
+          return;
+        }
+      }
+      if (!mounted) return;
+      final loaded = billing;
+      if (loaded == null) return;
+      if (loaded.plan == SubscriptionPlan.pro) {
+        _applyBillingSnapshot(loaded);
+        return;
+      }
+      if (loaded.needsPendingVerification ||
+          _phase == PaywallUiPhase.verifying ||
+          _phase == PaywallUiPhase.activating) {
+        _pendingReconcileStarted = false;
+        await _maybeReconcilePending(loaded);
+        return;
+      }
+    }
+
     final contact = await _resolveContact();
     if (contact == null) {
       setState(() {
@@ -253,6 +293,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final prepared = await gateway.prepareCheckout(
       planId: planId,
       customerContact: contact,
+      customerEmail: _profileEmail,
     );
 
     if (!mounted) return;
@@ -416,26 +457,52 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
   Future<void> _restoreStatus() async {
     final uid = _firebaseUid;
-    if (uid == null) return;
+    if (uid == null || uid.isEmpty) return;
+    String? refreshError;
+    try {
+      await ref
+          .read(subscriptionCallableDatasourceProvider)
+          .refreshRazorpaySubscription();
+    } catch (error) {
+      refreshError = billingCallableMessage(
+        error,
+        fallback: 'Could not refresh billing. Please try again.',
+      );
+    }
     ref.invalidate(userBillingSnapshotProvider(uid));
     await _loadPlans();
     if (!mounted) return;
-    final billing = ref.read(userBillingSnapshotProvider(uid));
-    billing.whenData((snapshot) {
-      if (snapshot.plan == SubscriptionPlan.pro) {
-        setState(() {
-          _phase = PaywallUiPhase.success;
-          _statusMessage = 'Your Pro plan is active.';
-        });
-      } else if (snapshot.needsPendingVerification) {
-        _pendingReconcileStarted = false;
-        _maybeReconcilePending(snapshot);
-      } else {
-        setState(() {
-          _statusMessage =
-              'Plan status refreshed. You are on ${snapshot.plan == SubscriptionPlan.pro ? 'Pro' : 'Free'}.';
-        });
+    UserBillingSnapshot snapshot;
+    try {
+      snapshot = await ref.read(userBillingSnapshotProvider(uid).future);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _statusMessage =
+            refreshError ?? 'Could not refresh billing. Please try again.';
+      });
+      return;
+    }
+    if (!mounted) return;
+    if (snapshot.plan == SubscriptionPlan.pro) {
+      setState(() {
+        _phase = PaywallUiPhase.success;
+        _statusMessage = refreshError ?? 'Your Pro plan is active.';
+      });
+      return;
+    }
+    if (snapshot.needsPendingVerification) {
+      _pendingReconcileStarted = false;
+      await _maybeReconcilePending(snapshot, force: true);
+      if (!mounted || refreshError == null) return;
+      if (_phase == PaywallUiPhase.ready) {
+        setState(() => _statusMessage = refreshError);
       }
+      return;
+    }
+    setState(() {
+      _statusMessage =
+          refreshError ?? 'Plan status refreshed. You are on Free.';
     });
   }
 

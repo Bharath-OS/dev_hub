@@ -1,5 +1,7 @@
-import 'package:dev_hub/core/errors/failure_messages.dart';
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/subscription/domain/billing_callable_message.dart';
+import 'package:flutter/foundation.dart';
 import 'package:dev_hub/features/subscription/domain/billing_date_format.dart';
 import 'package:dev_hub/features/subscription/domain/billing_invoice.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_price_formatter.dart';
@@ -15,9 +17,14 @@ class BillingInvoicesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final auth = context.read<AuthBloc>().state;
-    final uid = auth is AuthenticatedState ? auth.user.id : '';
-    final invoices = ref.watch(billingInvoicesProvider(uid));
+    final auth = context.watch<AuthBloc>().state;
+    final uid = userFromAuthState(auth)?.id ?? '';
+    final invoices = uid.isEmpty
+        ? const AsyncValue<List<BillingInvoice>>.error(
+            'Sign in to load invoices.',
+            StackTrace.empty,
+          )
+        : ref.watch(billingInvoicesProvider(uid));
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F6FC),
@@ -57,11 +64,13 @@ class BillingInvoicesScreen extends ConsumerWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          failureMessage(
-                            error,
-                            fallback:
-                                'Could not load invoices. Please try again.',
-                          ),
+                          uid.isEmpty
+                              ? 'Sign in to load invoices.'
+                              : billingCallableMessage(
+                                  error,
+                                  fallback:
+                                      'Could not load invoices. Please try again.',
+                                ),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -119,10 +128,24 @@ class _InvoiceTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: url == null || url.isEmpty
             ? null
-            : () => launchUrl(
-                Uri.parse(url),
-                mode: LaunchMode.externalApplication,
-              ),
+            : () async {
+                final uri = Uri.tryParse(url);
+                final opened =
+                    uri != null &&
+                    await launchUrl(
+                      uri,
+                      mode: kIsWeb
+                          ? LaunchMode.platformDefault
+                          : LaunchMode.externalApplication,
+                    );
+                if (!opened && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not open this invoice.'),
+                    ),
+                  );
+                }
+              },
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(

@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
@@ -5,6 +6,7 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/profile/presentation/widgets/profile_tile_item.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan_catalog.dart';
+import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:dev_hub/features/subscription/domain/workspace_creation_policy.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,34 +21,48 @@ class SubscriptionSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = context.watch<AuthBloc>().state;
-    final uid = auth is AuthenticatedState ? auth.user.id : '';
-    final billing = ref.watch(userBillingSnapshotProvider(uid));
+    final uid = userFromAuthState(auth)?.id ?? '';
+    final billing = uid.isEmpty
+        ? const AsyncValue<UserBillingSnapshot>.error(
+            'Sign in to load your plan.',
+            StackTrace.empty,
+          )
+        : ref.watch(userBillingSnapshotProvider(uid));
 
-    final planLabel = billing.maybeWhen(
-      data: (s) => SubscriptionPlanCatalog.forPlan(s.plan).title,
-      orElse: () =>
-          SubscriptionPlanCatalog.forPlan(SubscriptionPlan.free).title,
-    );
-    final statusWord = billing.maybeWhen(
-      data: (s) => switch (s.status) {
-        'active' => 'Active',
-        'pending' => 'Payment pending',
-        'cancelled' => 'Cancelled',
-        'expired' => 'Expired',
-        _ => s.status,
+    if (uid.isNotEmpty) {
+      ref.listen(userBillingSnapshotProvider(uid), (previous, next) {
+        next.whenData((snapshot) {
+          if (!snapshot.needsPendingVerification) return;
+          ref
+              .read(subscriptionVerifyProvider.notifier)
+              .reconcilePendingIfNeeded(uid: uid, snapshot: snapshot)
+              .then((verified) {
+                if (verified?.isProActive == true) {
+                  ref.invalidate(userBillingSnapshotProvider(uid));
+                }
+              });
+        });
+      });
+    }
+
+    final subtitle = billing.when(
+      loading: () => 'Loading plan…',
+      error: (_, _) => 'Could not load plan',
+      data: (snapshot) {
+        final planLabel = SubscriptionPlanCatalog.forPlan(snapshot.plan).title;
+        final statusWord = switch (snapshot.status) {
+          'active' => 'Active',
+          'pending' => 'Payment pending',
+          'cancelled' => 'Cancelled',
+          'expired' => 'Expired',
+          _ => snapshot.status,
+        };
+        final workspaceCopy = snapshot.plan.isPro
+            ? 'Unlimited workspaces'
+            : 'Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces you create';
+        return '$planLabel · $statusWord · $workspaceCopy · Manage plan';
       },
-      orElse: () => 'Active',
     );
-    final isPro = billing.maybeWhen(
-      data: (s) => s.plan.isPro,
-      orElse: () => false,
-    );
-    final workspaceCopy = isPro
-        ? 'Unlimited workspaces'
-        : 'Up to ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces you create';
-    final subtitle = isPro
-        ? '$planLabel · $statusWord · $workspaceCopy · Manage plan'
-        : '$planLabel · $workspaceCopy · Manage plan';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

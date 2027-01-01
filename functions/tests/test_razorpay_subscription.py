@@ -200,3 +200,82 @@ def test_webhook_accepts_valid_signature_and_updates_user(monkeypatch):
     assert written["subscription"]["status"] == "active"
     assert written["subscription"]["razorpayPlanId"] == "plan_yearly"
     assert written["subscription"]["period"] == "yearly"
+
+
+def _mock_stored_subscription(monkeypatch, subscription: dict):
+    mock_db = mock.MagicMock()
+    user_ref = mock.MagicMock()
+    snap = mock.MagicMock()
+    snap.exists = True
+    snap.to_dict.return_value = {"subscription": subscription}
+    user_ref.get.return_value = snap
+    mock_db.collection.return_value.document.return_value = user_ref
+    monkeypatch.setattr(mod, "_db", lambda: mock_db)
+    return user_ref
+
+
+def test_create_subscription_refuses_active_pro(monkeypatch):
+    monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test")
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", "secret")
+    monkeypatch.setenv("RAZORPAY_PLAN_ID", "plan_monthly")
+    monkeypatch.setattr(
+        mod,
+        "_load_devhub_plans",
+        lambda: [{"id": "plan_monthly", "period": "monthly", "item": {"name": "DevHub Pro"}}],
+    )
+    user_ref = _mock_stored_subscription(
+        monkeypatch,
+        {"plan": "pro", "status": "active", "razorpaySubscriptionId": "sub_live"},
+    )
+    posted = {"n": 0}
+
+    def fake_post(*_args, **_kwargs):
+        posted["n"] += 1
+        raise AssertionError("create must not start a second checkout for Pro")
+
+    monkeypatch.setattr(mod.requests, "post", fake_post)
+    req = mock.MagicMock()
+    req.auth = mock.MagicMock(uid="uid-1")
+    req.data = {"planId": "plan_monthly"}
+    with pytest.raises(mod.HttpsError) as exc:
+        mod.create_razorpay_subscription_handler(req)
+    assert "failed-precondition" in str(exc.value.code).lower()
+    assert "already on Pro" in str(exc.value)
+    assert posted["n"] == 0
+    user_ref.set.assert_not_called()
+
+
+def test_create_subscription_reuses_pending_subscription(monkeypatch):
+    monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test")
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", "secret")
+    monkeypatch.setenv("RAZORPAY_PLAN_ID", "plan_monthly")
+    monkeypatch.setattr(
+        mod,
+        "_load_devhub_plans",
+        lambda: [{"id": "plan_monthly", "period": "monthly", "item": {"name": "DevHub Pro"}}],
+    )
+    user_ref = _mock_stored_subscription(
+        monkeypatch,
+        {
+            "plan": "free",
+            "status": "pending",
+            "razorpaySubscriptionId": "sub_pending",
+            "razorpayPlanId": "plan_monthly",
+            "period": "monthly",
+        },
+    )
+    posted = {"n": 0}
+
+    def fake_post(*_args, **_kwargs):
+        posted["n"] += 1
+        raise AssertionError("pending checkout must reuse the stored subscription")
+
+    monkeypatch.setattr(mod.requests, "post", fake_post)
+    req = mock.MagicMock()
+    req.auth = mock.MagicMock(uid="uid-1")
+    req.data = {"planId": "plan_monthly"}
+    out = mod.create_razorpay_subscription_handler(req)
+    assert out["subscriptionId"] == "sub_pending"
+    assert out["planId"] == "plan_monthly"
+    assert posted["n"] == 0
+    user_ref.set.assert_not_called()

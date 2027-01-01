@@ -33,6 +33,7 @@ Future<Either<String, RazorpayCheckoutRequest>> prepareRazorpayCheckout(
   SubscriptionCallableDatasource callable, {
   required String planId,
   required String customerContact,
+  String customerEmail = '',
 }) async {
   try {
     final data = await callable.createRazorpaySubscription(planId: planId);
@@ -54,6 +55,9 @@ Future<Either<String, RazorpayCheckoutRequest>> prepareRazorpayCheckout(
       return left(kPaymentsUnavailableMessage);
     }
     final identity = _customerIdentity();
+    final email = identity.email.trim().isNotEmpty
+        ? identity.email.trim()
+        : customerEmail.trim();
     return right(
       RazorpayCheckoutRequest(
         subscriptionId: subscriptionId,
@@ -61,7 +65,7 @@ Future<Either<String, RazorpayCheckoutRequest>> prepareRazorpayCheckout(
         planId: planId,
         planDescription: 'DevHub Pro subscription',
         customerName: identity.name,
-        customerEmail: identity.email,
+        customerEmail: email,
         customerContact: customerContact,
       ),
     );

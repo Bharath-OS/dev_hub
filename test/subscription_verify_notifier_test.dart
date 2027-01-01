@@ -1,4 +1,5 @@
 import 'package:dev_hub/features/subscription/data/repository/subscription_verify_repository.dart';
+import 'package:dev_hub/features/subscription/domain/payments_error_messages.dart';
 import 'package:dev_hub/features/subscription/domain/payments_messages.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_verify_result.dart';
@@ -126,6 +127,62 @@ void main() {
         razorpaySignature: null,
       ),
     ).called(1);
+  });
+
+  test('force reconcile verifies a pending payment again', () async {
+    when(
+      () => repo.verify(
+        razorpayPaymentId: null,
+        razorpaySubscriptionId: null,
+        razorpaySignature: null,
+      ),
+    ).thenAnswer(
+      (_) async => right(
+        const SubscriptionVerifyResult(plan: 'free', status: 'pending'),
+      ),
+    );
+
+    final notifier = container.read(subscriptionVerifyProvider.notifier);
+    const snapshot = UserBillingSnapshot(
+      plan: SubscriptionPlan.free,
+      status: 'pending',
+      workspacesCreatedCount: 0,
+      razorpaySubscriptionId: 'sub_pending',
+    );
+
+    final first = await notifier.reconcilePendingIfNeeded(
+      uid: 'uid-1',
+      snapshot: snapshot,
+    );
+    expect(first?.isProActive, isFalse);
+    expect(
+      container.read(subscriptionVerifyProvider).phase,
+      SubscriptionVerifyPhase.idle,
+    );
+    expect(
+      container.read(subscriptionVerifyProvider).message,
+      kCheckoutVerifyPendingMessage,
+    );
+
+    final blocked = await notifier.reconcilePendingIfNeeded(
+      uid: 'uid-1',
+      snapshot: snapshot,
+    );
+    expect(blocked, isNull);
+
+    final restored = await notifier.reconcilePendingIfNeeded(
+      uid: 'uid-1',
+      snapshot: snapshot,
+      force: true,
+    );
+    expect(restored?.status, 'pending');
+    verify(
+      () => repo.verify(
+        razorpayPaymentId: null,
+        razorpaySubscriptionId: null,
+        razorpaySignature: null,
+      ),
+    ).called(2);
   });
 
   test('reconcilePendingIfNeeded skips when not pending', () async {

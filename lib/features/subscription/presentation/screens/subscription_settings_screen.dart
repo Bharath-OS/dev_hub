@@ -1,6 +1,8 @@
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/errors/failure_messages.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:dev_hub/features/subscription/domain/billing_callable_message.dart';
 import 'package:dev_hub/features/subscription/domain/billing_date_format.dart';
 import 'package:dev_hub/features/subscription/domain/billing_management_state.dart';
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
@@ -25,11 +27,12 @@ class SubscriptionSettingsScreen extends ConsumerStatefulWidget {
 class _SubscriptionSettingsScreenState
     extends ConsumerState<SubscriptionSettingsScreen> {
   bool _cancelling = false;
+  BillingManagementState? _appliedCancel;
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.read<AuthBloc>().state;
-    final uid = auth is AuthenticatedState ? auth.user.id : '';
+    final auth = context.watch<AuthBloc>().state;
+    final uid = userFromAuthState(auth)?.id ?? '';
     final billing = ref.watch(userBillingSnapshotProvider(uid));
     final management = ref.watch(billingManagementProvider(uid));
 
@@ -55,7 +58,16 @@ class _SubscriptionSettingsScreenState
               ),
             ),
             data: (snapshot) {
-              final server = management.asData?.value;
+              if (uid.isEmpty) {
+                return const Center(child: Text('Sign in to load billing.'));
+              }
+              final server = _appliedCancel ?? management.asData?.value;
+              final refreshError = management.hasError
+                  ? billingCallableMessage(
+                      management.error!,
+                      fallback: 'Could not refresh billing. Please try again.',
+                    )
+                  : null;
               return Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
@@ -86,6 +98,17 @@ class _SubscriptionSettingsScreenState
                         ),
                       ),
                       const SizedBox(height: 14),
+                      if (refreshError != null) ...[
+                        Text(
+                          refreshError,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            color: Color(0xFFC81E1E),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       _RenewalCard(snapshot: snapshot, server: server),
                       const SizedBox(height: 12),
                       _InvoicesCard(onTap: () => _openInvoices(context)),
@@ -113,9 +136,10 @@ class _SubscriptionSettingsScreenState
     final isPro = snapshot.plan == SubscriptionPlan.pro;
     if (!isPro) return const [];
 
-    final scheduled = server?.cancelAtPeriodEnd ?? snapshot.cancelAtPeriodEnd;
+    final scheduled =
+        snapshot.cancelAtPeriodEnd || (server?.cancelAtPeriodEnd ?? false);
     if (scheduled) {
-      final ends = server?.accessUntil ?? snapshot.accessUntil;
+      final ends = snapshot.accessUntil ?? server?.accessUntil;
       return [
         _StatusCard(
           title: 'Cancellation scheduled',
@@ -170,17 +194,32 @@ class _SubscriptionSettingsScreenState
     if (confirmed != true || !context.mounted) return;
     setState(() => _cancelling = true);
     try {
-      await ref
+      final result = await ref
           .read(subscriptionCallableDatasourceProvider)
           .cancelRazorpaySubscription();
+      final applied = BillingManagementState.fromMap(result);
+      if (mounted) {
+        setState(() => _appliedCancel = applied);
+      }
       ref.invalidate(billingManagementProvider(uid));
       ref.invalidate(userBillingSnapshotProvider(uid));
+      if (!context.mounted) return;
+      final accessUntil = applied.accessUntil;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            accessUntil == null
+                ? 'Cancellation scheduled. Pro stays until the paid period ends.'
+                : 'Cancellation scheduled. Pro stays until ${BillingDateFormat.day(accessUntil)}.',
+          ),
+        ),
+      );
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            failureMessage(
+            billingCallableMessage(
               error,
               fallback: 'Could not cancel the subscription. Please try again.',
             ),
@@ -344,6 +383,24 @@ class _PlanCard extends StatelessWidget {
       'expired' => 'Expired',
       _ => snapshot.status,
     };
+    final statusActive = snapshot.status == 'active';
+    final statusCancelled =
+        snapshot.status == 'cancelled' || snapshot.status == 'expired';
+    final statusFill = statusActive
+        ? const Color(0xFFDCFCE7)
+        : statusCancelled
+        ? const Color(0xFFFEE2E2)
+        : const Color(0xFFFEF3C7);
+    final statusDot = statusActive
+        ? const Color(0xFF16A34A)
+        : statusCancelled
+        ? const Color(0xFFDC2626)
+        : const Color(0xFFD97706);
+    final statusInk = statusActive
+        ? const Color(0xFF15803D)
+        : statusCancelled
+        ? const Color(0xFFB91C1C)
+        : const Color(0xFF92400E);
 
     return Container(
       width: double.infinity,
@@ -399,7 +456,7 @@ class _PlanCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCFCE7),
+                      color: statusFill,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
@@ -407,20 +464,20 @@ class _PlanCard extends StatelessWidget {
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF16A34A),
+                          decoration: BoxDecoration(
+                            color: statusDot,
                             shape: BoxShape.circle,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Text(
                           statusLabel,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             height: 16 / 12,
-                            color: Color(0xFF15803D),
+                            color: statusInk,
                           ),
                         ),
                       ],
@@ -496,9 +553,10 @@ class _RenewalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPro = snapshot.plan == SubscriptionPlan.pro;
-    final scheduled = server?.cancelAtPeriodEnd ?? snapshot.cancelAtPeriodEnd;
+    final scheduled =
+        snapshot.cancelAtPeriodEnd || (server?.cancelAtPeriodEnd ?? false);
     final renewsAt = server?.renewsAt ?? snapshot.renewsAt;
-    final accessUntil = server?.accessUntil ?? snapshot.accessUntil;
+    final accessUntil = snapshot.accessUntil ?? server?.accessUntil;
 
     final String value;
     final String caption;

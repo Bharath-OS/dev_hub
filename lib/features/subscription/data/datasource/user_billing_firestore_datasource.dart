@@ -28,8 +28,10 @@ class UserBillingFirestoreDatasource {
       }
       SubscriptionInfo? subscription;
       final subRaw = data['subscription'];
-      if (subRaw is Map<String, dynamic>) {
-        subscription = SubscriptionInfo.fromMap(subRaw);
+      if (subRaw is Map) {
+        subscription = SubscriptionInfo.fromMap(
+          Map<String, dynamic>.from(subRaw),
+        );
       }
       final count = (data['workspacesCreatedCount'] as num?)?.toInt() ?? 0;
       return UserBillingSnapshot.fromUserFields(
