@@ -27,6 +27,14 @@ class DioClient implements ApiClientInterface {
     _dio.interceptors.add(ApiInterceptor(_tokenManager));
   }
 
+  /// Uses the sign-in token when the caller has one. Login reads the GitHub
+  /// profile before that token is stored locally.
+  Map<String, dynamic>? _authorizationHeader(ApiParams params) {
+    final accessToken = params.accessToken?.trim() ?? '';
+    if (accessToken.isEmpty) return null;
+    return {'Authorization': 'token $accessToken'};
+  }
+
   @override
   Future<Either<Failure, Response<dynamic>>> get(ApiParams params) async {
     try {
@@ -35,6 +43,7 @@ class DioClient implements ApiClientInterface {
         queryParameters: params.queryParams,
         options: Options(
           validateStatus: (status) => true, // Don't throw for 404, etc.
+          headers: _authorizationHeader(params),
         ),
       );
       return right(response);

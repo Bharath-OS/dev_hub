@@ -184,7 +184,7 @@ void main() async {
 
   final authRepository = AuthRepositoryImpl(
     remoteDB: remoteDatabase,
-    authService: AuthenticationImpl(FirebaseAuth.instance),
+    authService: AuthenticationImpl(FirebaseAuth.instance, githubApiDataSource),
     localDB: localDatabaseImpl,
     firebaseAuth: FirebaseAuth.instance,
     tokenManager: tokenManager,

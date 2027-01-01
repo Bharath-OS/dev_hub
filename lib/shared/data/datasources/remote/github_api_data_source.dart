@@ -6,6 +6,23 @@ import '../../../../core/errors/failures.dart';
 import '../../../../features/auth/domain/entities/user_entity.dart';
 import 'api_client.dart';
 
+/// GitHub profile fields used to finish sign-in when Firebase leaves them empty.
+class GitHubSignedInProfile {
+  final int githubId;
+  final String login;
+  final String name;
+  final String email;
+  final String avatarUrl;
+
+  const GitHubSignedInProfile({
+    required this.githubId,
+    required this.login,
+    required this.name,
+    required this.email,
+    required this.avatarUrl,
+  });
+}
+
 class GithubApiDataSource {
   final ApiClientInterface _client;
 
@@ -92,6 +109,50 @@ class GithubApiDataSource {
     return right(orgsMap.values.toList());
   }
 
+  /// Reads the signed-in GitHub profile. `/user` omits a private email, so a
+  /// missing address is loaded from `/user/emails`.
+  Future<Either<Failure, GitHubSignedInProfile>> getSignedInProfile({
+    required String accessToken,
+  }) async {
+    final userResult = await _client.get(
+      ApiParams(accessToken: accessToken, endpoint: '/user'),
+    );
+    final userFailure = userResult.fold<Failure?>(
+      (failure) => failure,
+      (response) => _statusFailure(response),
+    );
+    if (userFailure != null) return left(userFailure);
+
+    final userResponse = userResult.getRight().toNullable();
+    final userData = userResponse?.data;
+    if (userData is! Map) return left(ServerFailure());
+
+    final githubId = _positiveInt(userData['id']);
+    final login = userData['login']?.toString().trim() ?? '';
+    if (githubId == null || login.isEmpty) return left(ServerFailure());
+
+    var email = userData['email']?.toString().trim() ?? '';
+    if (email.isEmpty) {
+      final emailsResult = await _client.get(
+        ApiParams(accessToken: accessToken, endpoint: '/user/emails'),
+      );
+      email = emailsResult.fold((_) => '', (response) {
+        if (_statusFailure(response) != null) return '';
+        return _primaryEmail(response.data);
+      });
+    }
+
+    return right(
+      GitHubSignedInProfile(
+        githubId: githubId,
+        login: login,
+        name: userData['name']?.toString().trim() ?? '',
+        email: email,
+        avatarUrl: userData['avatar_url']?.toString().trim() ?? '',
+      ),
+    );
+  }
+
   Future<Either<Failure, List<dynamic>>> _getAllPages({
     required String accessToken,
     required String endpoint,
@@ -131,10 +192,38 @@ class GithubApiDataSource {
     return link.contains('rel="next"') || link.contains("rel='next'");
   }
 
+  Failure? _statusFailure(Response<dynamic> response) {
+    final status = response.statusCode ?? 0;
+    if (status >= 200 && status < 300) return null;
+    return _failureForStatus(status);
+  }
+
   Failure _failureForStatus(int status) {
     if (status == 401 || status == 403) return PermissionFailure();
     if (status == 404) return NotFoundFailure();
     return ServerFailure();
+  }
+
+  int? _positiveInt(Object? value) {
+    if (value is int && value > 0) return value;
+    final parsed = int.tryParse(value?.toString() ?? '');
+    if (parsed == null || parsed <= 0) return null;
+    return parsed;
+  }
+
+  String _primaryEmail(Object? data) {
+    if (data is! List) return '';
+    String fallback = '';
+    for (final item in data) {
+      if (item is! Map) continue;
+      final email = item['email']?.toString().trim() ?? '';
+      if (email.isEmpty) continue;
+      final verified = item['verified'] == true;
+      final primary = item['primary'] == true;
+      if (primary && verified) return email;
+      if (fallback.isEmpty && (primary || verified)) fallback = email;
+    }
+    return fallback;
   }
 
   /// Gets the authenticated user's role in a specific organization using
