@@ -3,10 +3,13 @@ import 'package:dev_hub/core/constants/app_constants.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_limit.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_validation.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
+import 'package:dev_hub/features/stakeholders/presentation/stakeholder_invite_gate.dart';
 import 'package:dev_hub/features/stakeholders/presentation/stakeholder_mutation_errors.dart';
+import 'package:dev_hub/features/stakeholders/presentation/widgets/stakeholder_invite_limit_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -96,12 +99,36 @@ class _InviteStakeholdersSheetState
 
     setState(() => _submitting = true);
     try {
-      final existing = ref
-          .read(workspaceStakeholdersProvider(widget.workspaceId))
-          .maybeWhen(
-            data: (List<StakeholderEntity> data) => data,
-            orElse: () => const <StakeholderEntity>[],
-          );
+      List<StakeholderEntity> existing;
+      try {
+        existing = await ref.read(
+          workspaceStakeholdersProvider(widget.workspaceId).future,
+        );
+      } catch (_) {
+        existing = const [];
+      }
+      final normalized = StakeholderEmail.dedupeAndNormalize(_emails);
+      StakeholderInviteValidation.ensureInvitable(
+        normalizedEmails: normalized,
+        existing: existing,
+        inviterEmail: widget.inviterEmail,
+      );
+      if (!mounted) return;
+      final plan = await readStakeholderInvitePlan(
+        ref,
+        uid: widget.invitedByUid,
+      );
+      if (!StakeholderInviteLimit.canInvite(
+        plan: plan,
+        existing: existing,
+        additionalCount: normalized.length,
+      )) {
+        // Stop the send spinner before the upgrade dialog, or the sheet
+        // keeps animating underneath it.
+        if (mounted) setState(() => _submitting = false);
+        if (mounted) await showStakeholderInviteLimitDialog(context);
+        return;
+      }
       final useCase = ref.read(inviteStakeholdersUseCaseProvider);
       await useCase(
         workspaceId: widget.workspaceId,
@@ -111,8 +138,14 @@ class _InviteStakeholdersSheetState
         emails: _emails,
         existingStakeholders: existing,
         inviterEmail: widget.inviterEmail,
+        plan: plan,
       );
       if (mounted) Navigator.of(context).pop(true);
+    } on StakeholderInviteLimitException {
+      if (mounted) setState(() => _submitting = false);
+      if (mounted) {
+        await showStakeholderInviteLimitDialog(context);
+      }
     } on InvalidStakeholderEmailsException catch (e) {
       if (mounted) {
         _setFieldError('Invalid email(s): ${e.invalidEmails.join(', ')}');

@@ -1,7 +1,9 @@
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/repository/stakeholder_repository.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_email.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_limit.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_validation.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 
 class InvalidStakeholderEmailsException implements Exception {
   final List<String> invalidEmails;
@@ -26,6 +28,7 @@ class InviteStakeholdersUseCase {
     required List<String> emails,
     List<StakeholderEntity> existingStakeholders = const [],
     String? inviterEmail,
+    SubscriptionPlan plan = SubscriptionPlan.free,
   }) async {
     final normalized = StakeholderEmail.dedupeAndNormalize(emails);
     final invalid = normalized
@@ -40,6 +43,11 @@ class InviteStakeholdersUseCase {
       normalizedEmails: normalized,
       existing: existingStakeholders,
       inviterEmail: inviterEmail,
+    );
+    StakeholderInviteLimit.ensureCanInvite(
+      plan: plan,
+      existing: existingStakeholders,
+      additionalCount: normalized.length,
     );
 
     return _repository.inviteStakeholders(

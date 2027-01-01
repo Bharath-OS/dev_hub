@@ -63,6 +63,7 @@ import 'package:dev_hub/features/workspace/data/repository/workspace_announcemen
 import 'package:dev_hub/features/workspace/domain/usecases/workspace_announcement_usecases.dart';
 import 'package:dev_hub/features/stakeholders/data/datasource/stakeholder_datasource.dart';
 import 'package:dev_hub/features/stakeholders/data/datasource/stakeholder_invite_delivery_datasource.dart';
+import 'package:dev_hub/features/stakeholders/data/datasource/stakeholder_profile_datasource.dart';
 import 'package:dev_hub/features/stakeholders/data/repository/stakeholder_repository_impl.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/invite_stakeholders_usecase.dart';
 import 'package:dev_hub/features/stakeholders/domain/usecases/reinvite_stakeholder_usecase.dart';
@@ -400,6 +401,7 @@ void main() async {
   );
   final stakeholderInviteDeliveryDatasource =
       StakeholderInviteDeliveryDatasourceImpl(firestore: firestoreInstance);
+  final stakeholderProfileLookup = StakeholderProfileCallableDatasource();
 
   final gitHubAppFirestoreDatasource = GitHubAppFirestoreDatasourceImpl(
     firestore: firestoreInstance,
@@ -475,6 +477,9 @@ void main() async {
         ),
         stakeholderInviteDeliveryDatasourceProvider.overrideWithValue(
           stakeholderInviteDeliveryDatasource,
+        ),
+        stakeholderProfileLookupProvider.overrideWithValue(
+          stakeholderProfileLookup,
         ),
         watchGitHubAppInstallationUseCaseProvider.overrideWithValue(
           watchGitHubAppInstallationUseCase,

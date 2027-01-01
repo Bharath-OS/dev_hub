@@ -13,13 +13,18 @@ import 'package:dev_hub/core/utils/access_control.dart';
 import 'package:dev_hub/core/utils/show_app_snack_bar.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_invite_delivery.dart';
+import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_profile.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_delivery_status_policy.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_limit.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_list_identity.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_resend_policy.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_list_filter.dart';
 import 'package:dev_hub/features/stakeholders/presentation/providers/stakeholders_providers.dart';
+import 'package:dev_hub/features/stakeholders/presentation/stakeholder_invite_gate.dart';
 import 'package:dev_hub/features/stakeholders/presentation/stakeholder_mutation_errors.dart';
 import 'package:dev_hub/features/stakeholders/presentation/widgets/invite_stakeholders_sheet.dart';
+import 'package:dev_hub/features/stakeholders/presentation/widgets/stakeholder_invite_limit_dialog.dart';
 import 'package:dev_hub/features/stakeholders/presentation/widgets/stakeholder_delivery_status_chip.dart';
 import 'package:dev_hub/features/stakeholders/presentation/widgets/stakeholder_tab_empty_state.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
@@ -104,9 +109,35 @@ class _WorkspaceStakeholdersScreenState
     );
   }
 
+  Future<List<StakeholderEntity>> _currentStakeholders() async {
+    final current = ref
+        .read(workspaceStakeholdersProvider(widget.workspace.id))
+        .asData
+        ?.value;
+    if (current != null) return current;
+    try {
+      return await ref.read(
+        workspaceStakeholdersProvider(widget.workspace.id).future,
+      );
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<void> _openInviteSheet() async {
     final user = authenticatedUser(context);
     if (user == null) return;
+    final existing = await _currentStakeholders();
+    if (!mounted) return;
+    final plan = await ensureStakeholderInviteAllowed(
+      context: context,
+      ref: ref,
+      uid: user.id,
+      existing: existing,
+      additionalCount: 1,
+      fallbackSubscription: user.subscription,
+    );
+    if (plan == null || !mounted) return;
     final sent = await CustomBottomSheet.show<bool>(
       context: context,
       child: InviteStakeholdersSheet(
@@ -130,11 +161,33 @@ class _WorkspaceStakeholdersScreenState
   }
 
   Future<void> _reinvite(StakeholderEntity stakeholder) async {
+    final user = authenticatedUser(context);
+    if (user == null) return;
+    final existing = await _currentStakeholders();
+    if (!mounted) return;
+    final plan = await ensureStakeholderInviteAllowed(
+      context: context,
+      ref: ref,
+      uid: user.id,
+      existing: existing,
+      additionalCount: 1,
+      fallbackSubscription: user.subscription,
+    );
+    if (plan == null || !mounted) return;
     try {
       final useCase = ref.read(reinviteStakeholderUseCaseProvider);
-      await useCase(workspaceId: widget.workspace.id, stakeholder: stakeholder);
+      await useCase(
+        workspaceId: widget.workspace.id,
+        stakeholder: stakeholder,
+        existingStakeholders: existing,
+        plan: plan,
+      );
       if (mounted) {
         showAppSuccess(context, 'Re-invite sent', replaceCurrent: false);
+      }
+    } on StakeholderInviteLimitException {
+      if (mounted) {
+        await showStakeholderInviteLimitDialog(context);
       }
     } catch (e) {
       if (mounted) {
@@ -359,6 +412,12 @@ class _WorkspaceStakeholdersScreenState
     final asyncDeliveries = ref.watch(
       workspaceStakeholderInviteDeliveriesProvider(widget.workspace.id),
     );
+    final profiles =
+        ref
+            .watch(workspaceStakeholderProfilesProvider(widget.workspace.id))
+            .asData
+            ?.value ??
+        const <String, StakeholderProfile>{};
     final scheme = Theme.of(context).colorScheme;
 
     ref.listen<AsyncValue<List<StakeholderInviteDelivery>>>(
@@ -576,6 +635,7 @@ class _WorkspaceStakeholdersScreenState
                                 StakeholderInviteDeliveryStatus.failed;
                             return _StakeholderTile(
                               stakeholder: stakeholder,
+                              profile: profiles[stakeholder.id],
                               wide: wide,
                               deliveryStatus: deliveryStatus,
                               deliveryReason: delivery?.reason,
@@ -613,6 +673,7 @@ class _WorkspaceStakeholdersScreenState
 
 class _StakeholderTile extends StatelessWidget {
   final StakeholderEntity stakeholder;
+  final StakeholderProfile? profile;
   final bool wide;
   final StakeholderInviteDeliveryStatus? deliveryStatus;
   final String? deliveryReason;
@@ -623,6 +684,7 @@ class _StakeholderTile extends StatelessWidget {
 
   const _StakeholderTile({
     required this.stakeholder,
+    this.profile,
     required this.wide,
     this.deliveryStatus,
     this.deliveryReason,
@@ -699,11 +761,35 @@ class _StakeholderTile extends StatelessWidget {
         TextButton(onPressed: onReinvite, child: Text('Re-invite')),
     ];
 
+    final identity = StakeholderListIdentity.from(
+      stakeholder: stakeholder,
+      profile: profile,
+    );
+    final photoUrl = identity.photoUrl;
+    final avatar = identity.showAvatar
+        ? Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: CircleAvatar(
+              key: Key('stakeholder-avatar-${stakeholder.id}'),
+              radius: 20,
+              backgroundImage: photoUrl == null ? null : NetworkImage(photoUrl),
+              onBackgroundImageError: photoUrl == null ? null : (_, _) {},
+              child: photoUrl == null
+                  ? Text(
+                      identity.title.isEmpty
+                          ? '?'
+                          : identity.title.substring(0, 1).toUpperCase(),
+                    )
+                  : null,
+            ),
+          )
+        : null;
+
     final meta = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          stakeholder.email,
+          identity.title,
           style: AppTextStyles.body.copyWith(
             fontWeight: FontWeight.w600,
             color: AppColors.headingOf(context),
@@ -711,6 +797,17 @@ class _StakeholderTile extends StatelessWidget {
           maxLines: wide ? 2 : 3,
           overflow: TextOverflow.ellipsis,
         ),
+        if (identity.subtitle != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            identity.subtitle!,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.mutedOf(context),
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
         const SizedBox(height: 4),
         Wrap(
           spacing: 8,
@@ -752,6 +849,7 @@ class _StakeholderTile extends StatelessWidget {
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  ?avatar,
                   Expanded(child: meta),
                   ...actions,
                 ],
@@ -759,7 +857,13 @@ class _StakeholderTile extends StatelessWidget {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  meta,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ?avatar,
+                      Expanded(child: meta),
+                    ],
+                  ),
                   if (actions.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Wrap(spacing: 4, children: actions),

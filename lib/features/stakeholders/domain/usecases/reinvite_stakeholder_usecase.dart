@@ -1,7 +1,9 @@
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_entity.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_status.dart';
 import 'package:dev_hub/features/stakeholders/domain/repository/stakeholder_repository.dart';
+import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_limit.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_resend_policy.dart';
+import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 
 class StakeholderResendNotPendingException implements Exception {
   final String stakeholderId;
@@ -51,10 +53,17 @@ class ReinviteStakeholderUseCase {
   Future<void> call({
     required String workspaceId,
     required StakeholderEntity stakeholder,
+    List<StakeholderEntity> existingStakeholders = const [],
+    SubscriptionPlan plan = SubscriptionPlan.free,
   }) async {
     if (stakeholder.status != StakeholderStatus.rejected) {
       throw ReinviteStakeholderNotRejectedException(stakeholder.id);
     }
+    StakeholderInviteLimit.ensureCanInvite(
+      plan: plan,
+      existing: existingStakeholders,
+      additionalCount: 1,
+    );
     return _repository.reinviteStakeholder(
       workspaceId: workspaceId,
       stakeholderId: stakeholder.id,
