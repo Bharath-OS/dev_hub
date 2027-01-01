@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/membership/domain/entity/invitation_entity.dart';
 
 class InvitationModel extends InvitationEntity {
@@ -28,9 +29,7 @@ class InvitationModel extends InvitationEntity {
       invitedBy: invitedBy.isNotEmpty
           ? invitedBy
           : (inviter is Map ? ((inviter['login'] ?? '') as String) : ''),
-      sentAt: createdAt != null
-          ? DateTime.parse(createdAt as String)
-          : DateTime.now(),
+      sentAt: readFirestoreDateTime(createdAt) ?? DateTime.now(),
       status: (map['invitation_status'] ?? 'pending') as String,
       uid: (map['uid'] ?? map['login'] ?? inviteeId.toString()) as String,
       workspaceId: (map['workspace_id'] ?? workspaceId) as String,
@@ -48,7 +47,7 @@ class InvitationModel extends InvitationEntity {
       'email': email,
       'role': role,
       'invited_by': invitedBy,
-      'created_at': sentAt.toIso8601String(),
+      'created_at': firestoreServerTime(),
       'invitation_status': status,
     };
   }

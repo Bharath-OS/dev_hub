@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
 
 class MemberModel extends MemberEntity {
@@ -24,7 +25,7 @@ class MemberModel extends MemberEntity {
       'email': memberEmail,
       'avatar_url': memberAvatarUrl,
       'role': role,
-      'joined_at': joinedAt.toIso8601String(),
+      'joined_at': firestoreServerTime(),
       'invited_by': invitedBy,
       'team_ids': teamIds,
       'team_roles': teamRoles,
@@ -92,7 +93,6 @@ class MemberModel extends MemberEntity {
     required String uid,
     required String workspaceId,
   }) {
-    final joinedAtRaw = data['joined_at'] as String?;
     return MemberModel(
       uid: uid,
       workspaceId: (data['workspace_id'] ?? workspaceId) as String,
@@ -102,9 +102,7 @@ class MemberModel extends MemberEntity {
       memberAvatarUrl: (data['avatar_url'] ?? '') as String,
       role: (data['role'] ?? '') as String,
       invitedBy: data['invited_by'] as String?,
-      joinedAt: joinedAtRaw != null
-          ? DateTime.tryParse(joinedAtRaw) ?? DateTime.now()
-          : DateTime.now(),
+      joinedAt: readFirestoreDateTime(data['joined_at']) ?? DateTime.now(),
       teamIds: _readStringList(data['team_ids']),
       teamRoles: _readStringMap(data['team_roles']),
     );

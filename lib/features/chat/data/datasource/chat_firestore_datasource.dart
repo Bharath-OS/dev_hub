@@ -146,19 +146,30 @@ class ChatFirestoreDatasourceImpl implements ChatFirestoreDatasource {
     required String workspaceId,
     required String teamId,
   }) {
+    // Do not orderBy createdAt. A pending server timestamp is null, and
+    // orderBy drops those documents until the write is acknowledged.
     return _collection(workspaceId: workspaceId, teamId: teamId)
-        .orderBy('createdAt', descending: false)
         .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
+        .map((snapshot) {
+          final rows = snapshot.docs
               .map(
-                (doc) => MessageModel.fromFirestore(
-                  id: doc.id,
-                  data: doc.data(),
+                (doc) => (
+                  message: MessageModel.fromFirestore(
+                    id: doc.id,
+                    data: doc.data(),
+                  ),
+                  pending: doc.data()['createdAt'] == null,
                 ),
               )
-              .toList(),
-        );
+              .toList();
+          rows.sort((a, b) {
+            if (a.pending != b.pending) return a.pending ? 1 : -1;
+            final byTime = a.message.createdAt.compareTo(b.message.createdAt);
+            if (byTime != 0) return byTime;
+            return a.message.id.compareTo(b.message.id);
+          });
+          return rows.map((row) => row.message).toList();
+        });
   }
 
   @override

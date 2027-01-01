@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/utils/calendar_date.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/membership/data/model/member_model.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
 import 'package:dev_hub/features/task_management/domain/task_status_workflow.dart';
@@ -124,8 +125,8 @@ class IssueModel {
       milestoneId: (json['milestoneId'] ?? json['milestone_id']) as String?,
       priority: json['priority'] as String?,
       htmlUrl: json['html_url'] as String?,
-      createdAt: (json['createdAt'] ?? json['created_at'] ?? '').toString(),
-      updatedAt: (json['updatedAt'] ?? json['updated_at'] ?? '').toString(),
+      createdAt: readFirestoreTimeIso(json['createdAt'] ?? json['created_at']),
+      updatedAt: readFirestoreTimeIso(json['updatedAt'] ?? json['updated_at']),
       dueDate: _dueDateStorageValue(json['dueDate'] ?? json['due_date']),
       linkedPr: _parseLinkedPr(json['linked_pr'] ?? json['linkedPr']),
       createdByLogin: (json['createdByLogin'] ?? json['created_by_login'])
@@ -178,10 +179,8 @@ class IssueModel {
       milestoneId: milestoneId,
       priority: priority,
       htmlUrl: json['html_url'] as String?,
-      createdAt: (json['created_at'] ?? DateTime.now().toIso8601String())
-          .toString(),
-      updatedAt: (json['updated_at'] ?? DateTime.now().toIso8601String())
-          .toString(),
+      createdAt: (json['created_at'] ?? '').toString(),
+      updatedAt: (json['updated_at'] ?? '').toString(),
       dueDate: dueDate,
       linkedPr: linkedPr,
       createdByLogin: createdByLogin,

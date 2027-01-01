@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import smtplib
-from datetime import datetime, timezone
 from email.message import EmailMessage
 from typing import Any, Literal
 from urllib.parse import urlencode
@@ -325,7 +324,7 @@ def record_stakeholder_invite_delivery(
     client = db if db is not None else firestore.client()
     payload: dict[str, Any] = {
         "status": status,
-        "updatedAt": datetime.now(timezone.utc),
+        "updatedAt": firestore.SERVER_TIMESTAMP,
     }
     if email:
         payload["email"] = email.strip().lower()

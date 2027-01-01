@@ -167,7 +167,7 @@ class IssueRepositoryImpl implements IssueRepository {
           actorLogin: login.isEmpty ? 'system' : login,
           actorUid: actorUid,
           metadata: metadata,
-          createdAt: DateTime.now().toIso8601String(),
+          createdAt: '',
         ),
       );
     } catch (_) {
@@ -316,7 +316,6 @@ class IssueRepositoryImpl implements IssueRepository {
     CreateIssueParams params,
   ) async {
     try {
-      final now = DateTime.now().toIso8601String();
       final issue = IssueModel(
         issueId: issueRemoteDatasource.newTaskId(
           workspaceId: params.workspaceId,
@@ -332,8 +331,8 @@ class IssueRepositoryImpl implements IssueRepository {
         milestoneId: params.milestoneId,
         priority: params.priority,
         dueDate: params.dueDate,
-        createdAt: now,
-        updatedAt: now,
+        createdAt: '',
+        updatedAt: '',
         createdByLogin: params.actorLogin,
         createdByUid: params.actorUid,
         createdByDisplayName: params.actorDisplayName,
@@ -419,7 +418,7 @@ class IssueRepositoryImpl implements IssueRepository {
               _isClosed(before.state) &&
               !_isClosed(params.state))
             'closedViaPullRequest': false,
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': '',
           if ((params.actorUid ?? '').trim().isNotEmpty)
             'lastActorUid': params.actorUid!.trim(),
           if ((params.actorLogin ?? '').trim().isNotEmpty)
@@ -505,8 +504,7 @@ class IssueRepositoryImpl implements IssueRepository {
                 !_isClosed(params.state))
               'closedViaPullRequest': false,
             'html_url': data['html_url'],
-            'updated_at':
-                data['updated_at'] ?? DateTime.now().toIso8601String(),
+            'updated_at': data['updated_at'] ?? '',
             if ((params.actorUid ?? '').trim().isNotEmpty)
               'lastActorUid': params.actorUid!.trim(),
             if ((params.actorLogin ?? '').trim().isNotEmpty)

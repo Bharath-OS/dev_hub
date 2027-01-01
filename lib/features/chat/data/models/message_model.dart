@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
 import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dart';
 
@@ -63,7 +63,7 @@ class MessageModel extends MessageEntity {
       senderAvatarUrl: data['senderAvatarUrl'] as String?,
       type: (data['type'] ?? 'text') as String,
       text: (data['text'] ?? '') as String,
-      createdAt: _parseDate(data['createdAt']) ?? DateTime.now(),
+      createdAt: readFirestoreDateTime(data['createdAt']) ?? DateTime.now(),
       status: (data['status'] ?? 'sent') as String,
       mediaUrl: data['mediaUrl'] as String?,
       fileName: data['fileName'] as String?,
@@ -101,9 +101,7 @@ class MessageModel extends MessageEntity {
       'senderAvatarUrl': senderAvatarUrl ?? '',
       'type': type,
       'text': text,
-      // Client timestamp keeps orderBy stable on first snapshot (serverTimestamp
-      // is null until the write is acknowledged, which breaks chat ordering).
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': firestoreServerTime(),
       'status': status,
       if (mediaUrl != null) 'mediaUrl': mediaUrl,
       if (fileName != null) 'fileName': fileName,
@@ -132,12 +130,4 @@ class MessageModel extends MessageEntity {
   }
 
   MessageEntity toEntity() => this;
-
-  static DateTime? _parseDate(dynamic value) {
-    if (value == null) return null;
-    if (value is Timestamp) return value.toDate();
-    if (value is DateTime) return value;
-    if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
-    return null;
-  }
 }

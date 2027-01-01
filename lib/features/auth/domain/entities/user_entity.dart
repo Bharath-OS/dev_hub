@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/utils/firestore_time.dart';
+
 class UserEntity {
   final String id; // Firebase Auth UID
   final int githubId; // GitHub numeric ID
@@ -159,12 +161,8 @@ class SubscriptionInfo {
       period: map['period'] as String?,
       razorpayCustomerId: map['razorpayCustomerId'] as String?,
       status: map['status'] as String,
-      renewsAt: map['renewsAt'] != null
-          ? DateTime.parse(map['renewsAt'] as String)
-          : null,
-      cancelledAt: map['cancelledAt'] != null
-          ? DateTime.parse(map['cancelledAt'] as String)
-          : null,
+      renewsAt: readFirestoreDateTime(map['renewsAt']),
+      cancelledAt: readFirestoreDateTime(map['cancelledAt']),
     );
   }
 }

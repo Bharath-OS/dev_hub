@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
+
+from firebase_admin import firestore
 
 _CHAT_ACTIVITY_TYPES = frozenset(
     {"prOpened", "prMerged", "prClosed", "prApproved"}
@@ -45,7 +46,7 @@ def build_pull_request_chat_message(
         "senderAvatarUrl": "",
         "type": "pullRequest",
         "text": f"GitHub {headline} for {task_label}",
-        "createdAt": datetime.now(timezone.utc),
+        "createdAt": firestore.SERVER_TIMESTAMP,
         "status": "sent",
         "prEvent": activity_type,
         "prNumber": pr_number,

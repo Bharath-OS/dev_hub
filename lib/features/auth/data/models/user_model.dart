@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import '../../domain/entities/user_entity.dart';
 
 class UserModel extends UserEntity {
@@ -140,15 +141,15 @@ class UserModel extends UserEntity {
   ///
   /// Omits `subscription` (server-only) and nulls, so a merge write cannot
   /// clear billing fields or reset `workspacesCreatedCount`.
-  Map<String, dynamic> toProfileWriteMap() {
+  Map<String, dynamic> toProfileWriteMap({bool stampCreatedAt = true}) {
     return {
       'id': id,
       'githubId': githubId,
       'githubUsername': githubUsername,
       'displayName': displayName,
       'email': email,
-      'createdAt': createdAt.toIso8601String(),
-      'lastSeen': lastSeen.toIso8601String(),
+      if (stampCreatedAt) 'createdAt': firestoreServerTime(),
+      'lastSeen': firestoreServerTime(),
       if (avatarUrl != null) 'avatarUrl': avatarUrl,
       if (allOrganizations != null)
         'allOrganizations': allOrganizations!.map((org) => org.toMap()).toList(),
@@ -172,12 +173,8 @@ class UserModel extends UserEntity {
       githubUsername: map['githubUsername'] ?? map['login'] ?? '',
       displayName: map['displayName'] ?? map['login'] ?? '',
       email: map['email'] ?? '',
-      createdAt: map['createdAt'] != null
-          ? DateTime.parse(map['createdAt'] as String)
-          : DateTime.now(),
-      lastSeen: map['lastSeen'] != null
-          ? DateTime.parse(map['lastSeen'] as String)
-          : DateTime.now(),
+      createdAt: readFirestoreDateTime(map['createdAt']) ?? DateTime.now(),
+      lastSeen: readFirestoreDateTime(map['lastSeen']) ?? DateTime.now(),
       avatarUrl: map['avatarUrl'] ?? map['avatar_url'],
       allOrganizations: (map['allOrganizations'] as List<dynamic>?)
           ?.map((org) => GitHubOrgInfo.fromMap(org as Map<String, dynamic>))

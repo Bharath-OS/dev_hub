@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
+
+from firebase_admin import firestore
 
 from github_app import client as gh_client
 from github_app.issue_ops import EXPIRED_APP, MISSING_APP, read_pull_request
@@ -77,7 +78,7 @@ def sync_team_repository(
         team_snap.reference.set(
             {
                 "github repo connection status": "no_access",
-                "updated at": datetime.now(timezone.utc).isoformat(),
+                "updated at": firestore.SERVER_TIMESTAMP,
             },
             merge=True,
         )
@@ -143,7 +144,7 @@ def sync_team_repository(
     team_snap.reference.set(
         {
             "github repo connection status": REPO_STATUS_CONNECTED,
-            "updated at": datetime.now(timezone.utc).isoformat(),
+            "updated at": firestore.SERVER_TIMESTAMP,
         },
         merge=True,
     )

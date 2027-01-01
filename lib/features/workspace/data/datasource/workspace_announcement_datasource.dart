@@ -36,20 +36,23 @@ class WorkspaceAnnouncementDatasourceImpl
   Stream<List<WorkspaceAnnouncementModel>> watchAnnouncements({
     required String workspaceId,
   }) {
-    return _col(workspaceId)
-        .orderBy('createdAt', descending: true)
-        .limit(25)
-        .snapshots()
-        .map(
-          (snap) => snap.docs
-              .map(
-                (d) => WorkspaceAnnouncementModel.fromFirestore(
-                  d.id,
-                  d.data(),
-                ),
-              )
-              .toList(),
-        );
+    // Pending server timestamps are null, so orderBy would hide a just-posted
+    // announcement until the write is acknowledged.
+    return _col(workspaceId).snapshots().map((snap) {
+      final announcements = snap.docs
+          .map(
+            (d) => (
+              model: WorkspaceAnnouncementModel.fromFirestore(d.id, d.data()),
+              pending: d.data()['createdAt'] == null,
+            ),
+          )
+          .toList();
+      announcements.sort((a, b) {
+        if (a.pending != b.pending) return a.pending ? -1 : 1;
+        return b.model.createdAt.compareTo(a.model.createdAt);
+      });
+      return announcements.take(25).map((row) => row.model).toList();
+    });
   }
 
   @override

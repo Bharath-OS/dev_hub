@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
 
 from firebase_admin import firestore, messaging
@@ -282,7 +281,7 @@ def _write_inbox(
             "callId": data.get("callId", ""),
             "messageId": data.get("messageId", ""),
             "read": False,
-            "createdAt": datetime.now(timezone.utc),
+            "createdAt": firestore.SERVER_TIMESTAMP,
         }
     )
 
@@ -755,7 +754,7 @@ def _post_milestone_completed_chat(
                     "milestoneHeadline": headline,
                     "milestoneId": milestone_id,
                     "milestoneTitle": milestone_title,
-                    "createdAt": datetime.now(timezone.utc),
+                    "createdAt": firestore.SERVER_TIMESTAMP,
                     "status": "sent",
                 }
             )

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/milestone/data/models/milestone_model.dart';
 import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
@@ -94,7 +95,7 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
     try {
       final payload = {
         ...data,
-        'updatedAt': DateTime.now().toIso8601String(),
+        'updatedAt': firestoreServerTime(),
       };
       await withWriteTimeout(
         () => _databaseService.update(
@@ -241,7 +242,7 @@ class MilestoneFirestoreDatasourceImpl implements MilestoneFirestoreDatasource {
         () => ref.update({
           'openIssueCount': nextOpen,
           'closedIssueCount': nextClosed,
-          'updatedAt': DateTime.now().toIso8601String(),
+          'updatedAt': firestoreServerTime(),
         }),
       );
 

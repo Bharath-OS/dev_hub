@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/core/utils/with_write_timeout.dart';
 
 class InboxNotification {
@@ -47,10 +48,8 @@ class InboxNotification {
       callId: (data['callId'] ?? '').toString(),
       messageId: (data['messageId'] ?? '').toString(),
       read: data['read'] == true,
-      createdAt: created is Timestamp
-          ? created.toDate()
-          : DateTime.tryParse(created?.toString() ?? '') ??
-                DateTime.fromMillisecondsSinceEpoch(0),
+      createdAt: readFirestoreDateTime(created) ??
+          DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 

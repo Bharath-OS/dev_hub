@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
+
+from firebase_admin import firestore
 
 
 INSTALLATION_FIELD = "githubAppInstallation"
@@ -18,8 +19,8 @@ REPO_STATUS_DISCONNECTED = "disconnected"
 REPO_STATUS_NO_ACCESS = "no_access"
 
 
-def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+def _now_iso():
+    return firestore.SERVER_TIMESTAMP
 
 
 def installation_from_github(

@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/milestone/domain/entity/milestone_entity.dart';
 
 class MilestoneModel extends MilestoneEntity {
@@ -35,9 +36,9 @@ class MilestoneModel extends MilestoneEntity {
       owner: (data['owner'] ?? '') as String,
       repo: (data['repo'] ?? '') as String,
       createdBy: (data['createdBy'] ?? data['created_by'] ?? '') as String,
-      createdAt: _parseDate(data['createdAt'] ?? data['created_at']) ??
+      createdAt: readFirestoreDateTime(data['createdAt'] ?? data['created_at']) ??
           DateTime.now(),
-      updatedAt: _parseDate(data['updatedAt'] ?? data['updated_at']) ??
+      updatedAt: readFirestoreDateTime(data['updatedAt'] ?? data['updated_at']) ??
           DateTime.now(),
     );
   }
@@ -55,21 +56,14 @@ class MilestoneModel extends MilestoneEntity {
       'owner': owner,
       'repo': repo,
       'createdBy': createdBy,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
+      'createdAt': firestoreServerTime(),
+      'updatedAt': firestoreServerTime(),
     };
   }
 
   MilestoneEntity toEntity() => this;
 
-  static DateTime? _parseDate(dynamic value) {
-    if (value == null) return null;
-    if (value is DateTime) return value;
-    if (value is String && value.isNotEmpty) {
-      return DateTime.tryParse(value);
-    }
-    return null;
-  }
+  static DateTime? _parseDate(dynamic value) => readFirestoreDateTime(value);
 
   static int _readInt(dynamic value) {
     if (value is int) return value;

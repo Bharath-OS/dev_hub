@@ -362,7 +362,7 @@ class GitHubWebhookProcessor:
         return updated
 
 
-def patch_timestamp() -> str:
-    from datetime import datetime, timezone
+def patch_timestamp():
+    from firebase_admin import firestore
 
-    return datetime.now(timezone.utc).isoformat()
+    return firestore.SERVER_TIMESTAMP

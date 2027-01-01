@@ -1,7 +1,7 @@
 import '../../models/user_model.dart';
 
 abstract interface class AuthRemoteDatabaseInterface {
-  Future<void> saveUser({required UserModel user});
+  Future<void> saveUser({required UserModel user, bool stampCreatedAt = true});
 
   Future<UserModel?> getUser({required String id});
 

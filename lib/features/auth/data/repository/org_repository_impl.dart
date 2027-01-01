@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/errors/failures.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/auth/domain/org_load_failure_messages.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dev_hub/shared/data/datasources/local/token_manager.dart';
@@ -81,7 +82,7 @@ class OrgRepositoryImpl implements OrgRepository {
           'currentOrganizationId': selectedOrg.id,
           'currentOrganizationLogin': selectedOrg.login,
           'current_role': selectedOrg.role,
-          'lastSeen': now.toIso8601String(),
+          'lastSeen': firestoreServerTime(),
         },
       );
 

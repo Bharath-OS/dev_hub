@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
 import 'package:dev_hub/features/calls/domain/entity/team_call_entity.dart';
 
@@ -78,11 +78,9 @@ class TeamCallModel {
           ? CallMediaType.video
           : CallMediaType.voice,
       status: TeamCallStatusX.fromFirestore(data['status'] as String?),
-      createdAt: _readTime(data['createdAt']),
-      answeredAt: data['answeredAt'] != null
-          ? _readTime(data['answeredAt'])
-          : null,
-      endedAt: data['endedAt'] != null ? _readTime(data['endedAt']) : null,
+      createdAt: readFirestoreDateTime(data['createdAt']) ?? DateTime.now(),
+      answeredAt: readFirestoreDateTime(data['answeredAt']),
+      endedAt: readFirestoreDateTime(data['endedAt']),
       durationSeconds: (data['durationSeconds'] as num?)?.toInt(),
       inviteMode: TeamCallInviteModeX.fromFirestore(
         data['inviteMode'] as String?,
@@ -105,13 +103,6 @@ class TeamCallModel {
     return value.map((e) => e.toString()).toList();
   }
 
-  static DateTime _readTime(dynamic value) {
-    if (value is Timestamp) return value.toDate();
-    if (value is DateTime) return value;
-    return DateTime.tryParse(value?.toString() ?? '') ??
-        DateTime.fromMillisecondsSinceEpoch(0);
-  }
-
   Map<String, dynamic> toFirestore() {
     return {
       'workspaceId': workspaceId,
@@ -125,9 +116,9 @@ class TeamCallModel {
       if (calleeAvatarUrl.isNotEmpty) 'calleeAvatarUrl': calleeAvatarUrl,
       'mediaType': mediaType == CallMediaType.video ? 'video' : 'voice',
       'status': status.firestoreValue,
-      'createdAt': Timestamp.fromDate(createdAt),
-      if (answeredAt != null) 'answeredAt': Timestamp.fromDate(answeredAt!),
-      if (endedAt != null) 'endedAt': Timestamp.fromDate(endedAt!),
+      'createdAt': firestoreServerTime(),
+      if (answeredAt != null) 'answeredAt': firestoreServerTime(),
+      if (endedAt != null) 'endedAt': firestoreServerTime(),
       if (durationSeconds != null) 'durationSeconds': durationSeconds,
       if (inviteMode != TeamCallInviteMode.oneToOne)
         'inviteMode': inviteMode.firestoreValue,

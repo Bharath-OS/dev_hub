@@ -1,3 +1,5 @@
+import 'package:dev_hub/core/utils/firestore_time.dart';
+
 import '../../domain/entity/workspace_entity.dart';
 
 class WorkspaceModel extends WorkspaceEntity {
@@ -38,12 +40,8 @@ class WorkspaceModel extends WorkspaceEntity {
               ?.map((e) => e.toString())
               .toList() ??
           [],
-      createdAt: data['Created At'] != null
-          ? DateTime.parse(data['Created At'])
-          : null,
-      updatedAt: data['Updated At'] != null
-          ? DateTime.parse(data['Updated At'])
-          : null,
+      createdAt: readFirestoreDateTime(data['Created At']),
+      updatedAt: readFirestoreDateTime(data['Updated At']),
     );
   }
 
@@ -60,8 +58,8 @@ class WorkspaceModel extends WorkspaceEntity {
       'adminUids': super.adminUids,
       'memberUids': super.memberUids,
       'number of teams': super.numberOfTeams,
-      'Created At': super.createdAt.toIso8601String(),
-      'Updated At': super.updatedAt.toIso8601String(),
+      'Created At': firestoreServerTime(),
+      'Updated At': firestoreServerTime(),
     };
   }
 
