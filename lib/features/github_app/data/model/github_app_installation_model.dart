@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 
 class GitHubAppInstallationModel extends GitHubAppInstallationEntity {
@@ -34,11 +35,7 @@ class GitHubAppInstallationModel extends GitHubAppInstallationEntity {
     }
     final pending = raw['pendingNewPermissions'] == true;
     final status = _parseStatus('${raw['status'] ?? ''}', pending: pending);
-    DateTime? updatedAt;
-    final updatedRaw = raw['updatedAt'];
-    if (updatedRaw is String && updatedRaw.isNotEmpty) {
-      updatedAt = DateTime.tryParse(updatedRaw);
-    }
+    final updatedAt = readFirestoreDateTime(raw['updatedAt']);
     return GitHubAppInstallationModel(
       installationId: _readInt(raw['installationId']),
       accountLogin: '${raw['accountLogin'] ?? ''}',

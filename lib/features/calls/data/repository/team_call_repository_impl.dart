@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/calls/data/datasource/start_team_call_datasource.dart';
 import 'package:dev_hub/features/calls/data/datasource/team_call_firestore_datasource.dart';
 import 'package:dev_hub/features/calls/domain/call_types.dart';
@@ -37,8 +37,6 @@ class TeamCallRepository {
     required TeamCallStatus response,
     required String localFirebaseUid,
   }) async {
-    final now = DateTime.now();
-
     if (call.isGroupCall && response != TeamCallStatus.accepted) {
       final responses = Map<String, String>.from(call.participantResponses);
       responses[localFirebaseUid] = response.firestoreValue;
@@ -59,7 +57,7 @@ class TeamCallRepository {
         fields: {
           'participantResponses': responses,
           if (allDeclined) 'status': TeamCallStatus.declined.firestoreValue,
-          if (allDeclined) 'endedAt': Timestamp.fromDate(now),
+          if (allDeclined) 'endedAt': firestoreServerTime(),
         },
       );
       return;
@@ -67,7 +65,7 @@ class TeamCallRepository {
 
     final fields = <String, dynamic>{'status': response.firestoreValue};
     if (response == TeamCallStatus.accepted) {
-      fields['answeredAt'] = Timestamp.fromDate(now);
+      fields['answeredAt'] = firestoreServerTime();
       if (call.isGroupCall) {
         final responses = Map<String, String>.from(call.participantResponses);
         responses[localFirebaseUid] = TeamCallStatus.accepted.firestoreValue;
@@ -75,7 +73,7 @@ class TeamCallRepository {
       }
     }
     if (response.isTerminal) {
-      fields['endedAt'] = Timestamp.fromDate(now);
+      fields['endedAt'] = firestoreServerTime();
     }
     await _datasource.updateCallIfActive(
       workspaceId: call.workspaceId,
@@ -91,14 +89,13 @@ class TeamCallRepository {
     required TeamCallStatus terminalStatus,
     int? durationSeconds,
   }) async {
-    final now = DateTime.now();
     return _datasource.updateCallIfActive(
       workspaceId: call.workspaceId,
       teamId: call.teamId,
       callId: call.id,
       fields: {
         'status': terminalStatus.firestoreValue,
-        'endedAt': Timestamp.fromDate(now),
+        'endedAt': firestoreServerTime(),
         'durationSeconds': ?durationSeconds,
       },
     );

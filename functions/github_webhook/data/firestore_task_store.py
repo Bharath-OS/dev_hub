@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
+
+from firebase_admin import firestore
 
 
 class FirestoreTaskStore:
@@ -106,7 +107,7 @@ class FirestoreTaskStore:
         payload = {
             **patch,
             "updated_at": patch.get("updated_at")
-            or datetime.now(timezone.utc).isoformat(),
+            or firestore.SERVER_TIMESTAMP,
             "workspace_id": workspace_id_field,
             "team_id": team_id_field,
         }

@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/task_management/domain/entity/task_activity_entity.dart';
 
 class TaskActivityModel {
@@ -33,7 +34,7 @@ class TaskActivityModel {
       metadata: rawMeta is Map
           ? Map<String, dynamic>.from(rawMeta)
           : const <String, dynamic>{},
-      createdAt: (json['createdAt'] ?? json['created_at'] ?? '').toString(),
+      createdAt: readFirestoreTimeIso(json['createdAt'] ?? json['created_at']),
     );
   }
 
@@ -44,7 +45,7 @@ class TaskActivityModel {
       'actorLogin': actorLogin,
       'actorUid': actorUid,
       'metadata': metadata,
-      'createdAt': createdAt,
+      'createdAt': firestoreServerTime(),
     };
   }
 
@@ -60,7 +61,7 @@ class TaskActivityModel {
       actorLogin: actorLogin,
       actorUid: actorUid,
       metadata: metadata,
-      createdAt: DateTime.tryParse(createdAt) ?? DateTime.now(),
+      createdAt: readFirestoreDateTime(createdAt) ?? DateTime.now(),
     );
   }
 

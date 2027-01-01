@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/task_management/data/models/issue_model.dart';
 import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
@@ -75,12 +76,20 @@ class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
     required IssueModel issue,
   }) async {
     try {
+      final data = issue.toFirestore();
+      // GitHub issue times come from GitHub. Workspace tasks use server time.
+      if (!issue.linkedToGitHub || issue.createdAt.trim().isEmpty) {
+        data['created_at'] = firestoreServerTime();
+      }
+      if (!issue.linkedToGitHub || issue.updatedAt.trim().isEmpty) {
+        data['updated_at'] = firestoreServerTime();
+      }
       await withWriteTimeout(
         () => _databaseService.create(
           FirestoreParams(
             collectionPath: _collectionPath(workspaceId, teamId),
             id: issue.issueId,
-            data: issue.toFirestore(),
+            data: data,
           ),
         ),
       );
@@ -100,7 +109,7 @@ class IssueRemoteDatasourceImpl implements IssueRemoteDatasource {
     try {
       final payload = {
         ...data,
-        'updated_at': DateTime.now().toIso8601String(),
+        'updated_at': firestoreServerTime(),
       };
       await withWriteTimeout(
         () => _databaseService.update(

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
+
+from firebase_admin import firestore
 
 
 def build_issue_task_patch(
@@ -14,7 +15,7 @@ def build_issue_task_patch(
     actor = (issue.get("user") or {}).get("login") or "github"
     number = issue.get("number")
     patch: dict[str, Any] = {
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": firestore.SERVER_TIMESTAMP,
         "lastActorLogin": actor,
         "lastActorUid": "",
     }
@@ -48,7 +49,7 @@ def build_issue_task_patch(
             "action": action,
             "source": "github_issue",
         },
-        "createdAt": datetime.now(timezone.utc).isoformat(),
+        "createdAt": firestore.SERVER_TIMESTAMP,
     }
     return patch, activity
 

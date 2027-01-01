@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/github_app/data/model/github_app_installation_model.dart';
 import 'package:dev_hub/features/github_app/domain/entity/github_app_installation_entity.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
@@ -44,8 +45,10 @@ class TeamModel extends TeamEntity {
         githubRepoConnectionStatus: parseRepoConnectionStatus(
           map['github repo connection status']?.toString(),
         ),
-        createdAt: DateTime.parse(map['created_at'] ?? map['created at'] ?? DateTime.now().toIso8601String()),
-        updatedAt: DateTime.parse(map['updated_at'] ?? map['updated at'] ?? DateTime.now().toIso8601String()),
+        createdAt: readFirestoreDateTime(map['created_at'] ?? map['created at']) ??
+            DateTime.now(),
+        updatedAt: readFirestoreDateTime(map['updated_at'] ?? map['updated at']) ??
+            DateTime.now(),
         // Canonical: `member ids` / `team lead ids` (GitHub ids as strings).
         // Legacy fallback: `members` / `team leads` (old username values).
         membersIds:
@@ -86,8 +89,8 @@ class TeamModel extends TeamEntity {
         'github repo connection status': _connectionFirestoreValue(
           githubRepoConnectionStatus,
         ),
-      'created at': createdAt.toIso8601String(),
-      'updated at': updatedAt.toIso8601String(),
+      'created at': firestoreServerTime(),
+      'updated at': firestoreServerTime(),
       'member ids': membersIds,
       'team lead ids': teamLeadIds,
     };

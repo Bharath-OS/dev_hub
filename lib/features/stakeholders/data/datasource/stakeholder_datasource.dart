@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/core/utils/with_write_timeout.dart';
 import 'package:dev_hub/features/stakeholders/data/model/stakeholder_model.dart';
 import 'package:dev_hub/features/stakeholders/domain/stakeholder_invite_token.dart';
@@ -121,7 +122,7 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     required List<String> emails,
   }) async {
     final col = _col(workspaceId);
-    final now = Timestamp.now();
+    final now = firestoreServerTime();
     final invitedBy = <String, dynamic>{
       'firebaseUid': invitedByUid,
       if (invitedByDisplayName.trim().isNotEmpty)
@@ -208,7 +209,7 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     required String workspaceId,
     required String stakeholderId,
   }) async {
-    final now = Timestamp.now();
+    final now = firestoreServerTime();
     await withWriteTimeout(() async {
       await _col(workspaceId).doc(stakeholderId).update({
         'status': 'pending',
@@ -228,7 +229,7 @@ class StakeholderDatasourceImpl implements StakeholderDatasource {
     await withWriteTimeout(() async {
       await _col(
         workspaceId,
-      ).doc(stakeholderId).update({'lastNotifiedAt': Timestamp.now()});
+      ).doc(stakeholderId).update({'lastNotifiedAt': firestoreServerTime()});
     });
   }
 

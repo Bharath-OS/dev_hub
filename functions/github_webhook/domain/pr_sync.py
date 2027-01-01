@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
+
+from firebase_admin import firestore
 
 from github_webhook.domain.issue_refs import parse_closing_issue_numbers
 
@@ -25,8 +26,7 @@ def linked_pr_payload(pr: dict[str, Any]) -> dict[str, Any]:
         "state": pr.get("state") or "open",
         "merged": bool(pr.get("merged")),
         "author_login": user.get("login") or "",
-        "updated_at": pr.get("updated_at")
-        or datetime.now(timezone.utc).isoformat(),
+        "updated_at": pr.get("updated_at") or firestore.SERVER_TIMESTAMP,
     }
 
 
@@ -43,7 +43,7 @@ def build_pr_task_patch(
 
     patch: dict[str, Any] = {
         "linked_pr": linked,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": firestore.SERVER_TIMESTAMP,
     }
     activity_type = "updated"
     message = f"updated pull request #{pr_number}"
@@ -82,7 +82,7 @@ def build_pr_task_patch(
             "action": action,
             "merged": merged,
         },
-        "createdAt": datetime.now(timezone.utc).isoformat(),
+        "createdAt": firestore.SERVER_TIMESTAMP,
     }
     return patch, activity
 

@@ -127,7 +127,7 @@ void main() {
     );
 
     expect(ds.lastFields?['status'], 'accepted');
-    expect(ds.lastFields?['answeredAt'], isA<Timestamp>());
+    expect(ds.lastFields?['answeredAt'], isA<FieldValue>());
   });
 
   test('group decline marks participant and ends when all declined', () async {
@@ -145,7 +145,7 @@ void main() {
 
     expect(ds.lastFields?['status'], 'declined');
     expect((ds.lastFields?['participantResponses'] as Map)['u2'], 'declined');
-    expect(ds.lastFields?['endedAt'], isA<Timestamp>());
+    expect(ds.lastFields?['endedAt'], isA<FieldValue>());
   });
 
   test('endCall writes duration when provided', () async {
@@ -161,7 +161,7 @@ void main() {
 
     expect(ds.lastFields?['status'], 'missed');
     expect(ds.lastFields?['durationSeconds'], 0);
-    expect(ds.lastFields?['endedAt'], isA<Timestamp>());
+    expect(ds.lastFields?['endedAt'], isA<FieldValue>());
   });
 
   test('endCall is idempotent when datasource rejects second write', () async {

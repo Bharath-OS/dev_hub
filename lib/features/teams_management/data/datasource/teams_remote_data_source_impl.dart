@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/params/firestore_params.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/shared/data/datasources/remote/firestore_service.dart';
@@ -136,7 +137,10 @@ class TeamsRemoteDataSourceImpl implements TeamsRemoteDataSource {
       FirestoreParams(
         collectionPath: 'Workspaces/$workspaceId/$_teamCollectionName',
         id: teamId.toString(),
-        data: data,
+        data: {
+          ...data,
+          'updated at': firestoreServerTime(),
+        },
       ),
     );
   }

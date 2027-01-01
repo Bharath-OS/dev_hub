@@ -94,7 +94,12 @@ class AuthRepositoryImpl implements AuthRepository {
         userToSave = userToSave.copyWith(fcmToken: fcmToken);
       }
 
-      await _firestoreCall(() => remoteDB.saveUser(user: userToSave));
+      await _firestoreCall(
+        () => remoteDB.saveUser(
+          user: userToSave,
+          stampCreatedAt: existingUser == null,
+        ),
+      );
       _listenForTokenRefresh(userToSave.id);
 
       // Keep Firebase Auth displayName and photoURL in sync with Firestore

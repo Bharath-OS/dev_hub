@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/constants/repo_roles.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
 import 'package:dev_hub/features/membership/data/data%20source/remote/membership_firestore_datasource.dart';
 import 'package:dev_hub/features/membership/domain/entity/member_entity.dart';
@@ -78,11 +79,17 @@ class MembershipFirestoreDatasourceImpl
         teamRoles: mergedRoles,
       );
 
+      final memberData = upserted.toMap();
+      if (existing != null) {
+        // Keep the original join time. A later team add must not restamp it.
+        memberData['joined_at'] = Timestamp.fromDate(existing.joinedAt);
+      }
+
       await _firestoreService.create(
         FirestoreParams(
           collectionPath: _membersPath(member.workspaceId),
           id: member.uid,
-          data: upserted.toMap(),
+          data: memberData,
         ),
       );
 
@@ -249,7 +256,7 @@ class MembershipFirestoreDatasourceImpl
           id: teamId,
           data: {
             'members count': current + 1,
-            'updated at': DateTime.now().toIso8601String(),
+            'updated at': firestoreServerTime(),
           },
         ),
       );
@@ -381,7 +388,7 @@ class MembershipFirestoreDatasourceImpl
         id: teamId,
         data: {
           'members count': current > 0 ? current - 1 : 0,
-          'updated at': DateTime.now().toIso8601String(),
+          'updated at': firestoreServerTime(),
         },
       ),
     );

@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_announcement_entity.dart';
 
 class WorkspaceAnnouncementModel {
@@ -29,10 +29,7 @@ class WorkspaceAnnouncementModel {
       id: id,
       title: (data['title'] as String?) ?? '',
       body: (data['body'] as String?) ?? '',
-      createdAt: createdAt is Timestamp
-          ? createdAt.toDate()
-          : DateTime.tryParse(createdAt?.toString() ?? '') ??
-              DateTime.fromMillisecondsSinceEpoch(0),
+      createdAt: readFirestoreDateTime(createdAt) ?? DateTime.now(),
       createdByUid: (data['createdByUid'] as String?) ?? '',
       createdByName: (data['createdByName'] as String?) ?? 'Member',
       pinned: data['pinned'] as bool? ?? true,
@@ -43,7 +40,7 @@ class WorkspaceAnnouncementModel {
     return {
       'title': title,
       'body': body,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': firestoreServerTime(),
       'createdByUid': createdByUid,
       'createdByName': createdByName,
       'pinned': pinned,

@@ -81,7 +81,10 @@ void main() {
       () => fcm.requestPermissionAndGetToken(),
     ).thenAnswer((_) async => null);
     when(() => fcm.onTokenRefresh).thenAnswer((_) => const Stream.empty());
-    when(() => remoteDb.saveUser(user: any(named: 'user'))).thenAnswer(
+    when(() => remoteDb.saveUser(
+        user: any(named: 'user'),
+        stampCreatedAt: any(named: 'stampCreatedAt'),
+      )).thenAnswer(
       (_) async {},
     );
   });
@@ -96,7 +99,10 @@ void main() {
       order.add('read');
       return githubUser;
     });
-    when(() => remoteDb.saveUser(user: any(named: 'user'))).thenAnswer((
+    when(() => remoteDb.saveUser(
+        user: any(named: 'user'),
+        stampCreatedAt: any(named: 'stampCreatedAt'),
+      )).thenAnswer((
       _,
     ) async {
       order.add('write');
@@ -112,7 +118,10 @@ void main() {
     when(() => remoteDb.getUser(id: 'uid-1')).thenAnswer((_) async => githubUser);
 
     var writes = 0;
-    when(() => remoteDb.saveUser(user: any(named: 'user'))).thenAnswer((
+    when(() => remoteDb.saveUser(
+        user: any(named: 'user'),
+        stampCreatedAt: any(named: 'stampCreatedAt'),
+      )).thenAnswer((
       _,
     ) async {
       writes++;

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dev_hub/core/params/firestore_params.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import '../../../../shared/data/datasources/remote/firestore_service.dart';
 import '../../domain/entity/workspace_entity.dart';
@@ -176,7 +177,7 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
       if (params.repositoryName != null)
         'Repository Name': params.repositoryName,
       if (params.avatarUrl != null) 'Avatar Url': params.avatarUrl,
-      'Updated At': params.updatedAt!.toIso8601String(),
+      'Updated At': firestoreServerTime(),
     };
     try {
       await _firestoreService.update(

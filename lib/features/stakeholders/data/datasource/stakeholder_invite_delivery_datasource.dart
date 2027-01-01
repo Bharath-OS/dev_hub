@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dev_hub/core/utils/firestore_time.dart';
 import 'package:dev_hub/features/stakeholders/domain/entity/stakeholder_invite_delivery.dart';
 
 abstract interface class StakeholderInviteDeliveryDatasource {
@@ -36,7 +37,7 @@ class StakeholderInviteDeliveryDatasourceImpl
           ),
           reason: (data['reason'] as String?)?.trim(),
           email: (data['email'] as String?)?.trim(),
-          updatedAt: updatedAt is Timestamp ? updatedAt.toDate() : null,
+          updatedAt: readFirestoreDateTime(updatedAt),
         );
       }).toList();
     });

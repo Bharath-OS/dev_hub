@@ -10,11 +10,14 @@ class AuthRemoteDatabaseImpl implements AuthRemoteDatabaseInterface{
   AuthRemoteDatabaseImpl(this._dbService);
 
   @override
-  Future<void> saveUser({required UserModel user}) async {
+  Future<void> saveUser({
+    required UserModel user,
+    bool stampCreatedAt = true,
+  }) async {
     final params = FirestoreParams(
       collectionPath: _collectionPath,
       id: user.id,
-      data: user.toProfileWriteMap(),
+      data: user.toProfileWriteMap(stampCreatedAt: stampCreatedAt),
       merge: true,
     );
     await _dbService.create(params);
