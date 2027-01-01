@@ -55,7 +55,9 @@ void main() {
 
     await GoRouterNotificationRouteDispatcher(
       router: router,
-      resolver: FakeNotificationDeepLinkResolver(),
+      resolver: FakeNotificationDeepLinkResolver(
+        stubTeam: IntegrationFixtures.team(),
+      ),
       firebaseUid: 'uid-integration',
     ).dispatch(intent!);
 

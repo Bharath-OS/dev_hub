@@ -27,6 +27,7 @@ class MessageEntity {
   /// GitHub login of whoever opened, reviewed, merged or closed the PR.
   final String? prActorLogin;
   final TaskStatusChatDetails? taskStatus;
+  final List<String> mentionedUsernames;
 
   const MessageEntity({
     required this.id,
@@ -53,6 +54,7 @@ class MessageEntity {
     this.prUrl,
     this.prActorLogin,
     this.taskStatus,
+    this.mentionedUsernames = const [],
   });
 
   bool get isText => type == 'text';

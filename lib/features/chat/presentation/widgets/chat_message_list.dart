@@ -24,6 +24,7 @@ class ChatMessageList extends StatelessWidget {
     this.onViewGitHub,
     this.tasksById = const {},
     this.emptyLabel = 'No messages yet.\nSay hello to the team.',
+    this.messageKeys,
   });
 
   final List<MessageEntity> messages;
@@ -36,6 +37,9 @@ class ChatMessageList extends StatelessWidget {
   final Map<String, TasksEntity> tasksById;
   final String emptyLabel;
 
+  /// Optional keys used to jump to a message or measure what is on screen.
+  final Map<String, GlobalKey>? messageKeys;
+
   @override
   Widget build(BuildContext context) {
     if (messages.isEmpty) {
@@ -43,9 +47,7 @@ class ChatMessageList extends StatelessWidget {
         child: Text(
           emptyLabel,
           textAlign: TextAlign.center,
-          style: AppTextStyles.body.copyWith(
-            color: AppColors.mutedOf(context),
-          ),
+          style: AppTextStyles.body.copyWith(color: AppColors.mutedOf(context)),
         ),
       );
     }
@@ -64,9 +66,7 @@ class ChatMessageList extends StatelessWidget {
         child: Text(
           emptyLabel,
           textAlign: TextAlign.center,
-          style: AppTextStyles.body.copyWith(
-            color: AppColors.mutedOf(context),
-          ),
+          style: AppTextStyles.body.copyWith(color: AppColors.mutedOf(context)),
         ),
       );
     }
@@ -101,16 +101,16 @@ class ChatMessageList extends StatelessWidget {
         }
         final entity = item.message!;
         final message = entity.toChatMessage(currentUserId: currentUserId);
+        final Widget child;
         if (message.type == ChatMessageType.image ||
             message.type == ChatMessageType.file ||
             message.type == ChatMessageType.audio) {
-          return MediaMessageBubble(message: message);
-        }
-        if (message.type == ChatMessageType.taskCreated ||
+          child = MediaMessageBubble(message: message);
+        } else if (message.type == ChatMessageType.taskCreated ||
             message.type == ChatMessageType.taskStatusChanged ||
             message.type == ChatMessageType.pullRequest) {
           final hasTask = (message.taskId ?? '').isNotEmpty;
-          return ChatTaskCard(
+          child = ChatTaskCard(
             key: ValueKey(message.id),
             message: message,
             liveTask: tasksById[message.taskId],
@@ -119,8 +119,12 @@ class ChatMessageList extends StatelessWidget {
                 : null,
             onViewPullRequest: onViewGitHub,
           );
+        } else {
+          child = ChatTextMessageBubble(message: message);
         }
-        return ChatTextMessageBubble(message: message);
+        final messageKey = messageKeys?[message.id];
+        if (messageKey == null) return child;
+        return KeyedSubtree(key: messageKey, child: child);
       },
     );
   }

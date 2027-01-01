@@ -88,6 +88,15 @@ class IncomingCallNotificationIntent extends NotificationRouteIntent {
   String get analyticsType => 'incoming_call';
 }
 
+class AnnouncementNotificationIntent extends NotificationRouteIntent {
+  final String workspaceId;
+
+  const AnnouncementNotificationIntent({required this.workspaceId});
+
+  @override
+  String get analyticsType => 'announcement';
+}
+
 class UnhandledNotificationIntent extends NotificationRouteIntent {
   final String rawType;
 

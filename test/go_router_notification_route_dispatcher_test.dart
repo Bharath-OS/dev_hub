@@ -7,6 +7,7 @@ import 'package:dev_hub/features/notifications/domain/notification_deep_link_res
 import 'package:dev_hub/features/notifications/domain/notification_route_intent.dart';
 import 'package:dev_hub/features/notifications/presentation/go_router_notification_route_dispatcher.dart';
 import 'package:dev_hub/features/task_management/domain/entity/tasks_entity.dart';
+import 'package:dev_hub/features/teams_management/data/model/team_model.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,23 +67,24 @@ void main() {
 
     final loadStarted = Completer<void>();
     final releaseLoad = Completer<TeamCallEntity?>();
-    final dispatchFuture = GoRouterNotificationRouteDispatcher(
-      router: router,
-      resolver: _DelayedCallResolver(
-        onLoad: () {
-          loadStarted.complete();
-          return releaseLoad.future;
-        },
-      ),
-      firebaseUid: 'uid-1',
-      onIncomingCallClaimed: claimed.add,
-    ).dispatch(
-      const IncomingCallNotificationIntent(
-        workspaceId: 'ws',
-        teamId: '1',
-        callId: 'call-claim',
-      ),
-    );
+    final dispatchFuture =
+        GoRouterNotificationRouteDispatcher(
+          router: router,
+          resolver: _DelayedCallResolver(
+            onLoad: () {
+              loadStarted.complete();
+              return releaseLoad.future;
+            },
+          ),
+          firebaseUid: 'uid-1',
+          onIncomingCallClaimed: claimed.add,
+        ).dispatch(
+          const IncomingCallNotificationIntent(
+            workspaceId: 'ws',
+            teamId: '1',
+            callId: 'call-claim',
+          ),
+        );
 
     await loadStarted.future;
     // Claim must happen before load resolves.
@@ -186,7 +188,9 @@ void main() {
     expect(find.text('home'), findsOneWidget);
   });
 
-  testWidgets('suppresses incoming push when already in a call', (tester) async {
+  testWidgets('suppresses incoming push when already in a call', (
+    tester,
+  ) async {
     final router = GoRouter(
       initialLocation: AppRoutePaths.homeWorkspaces,
       routes: [
@@ -244,7 +248,27 @@ void main() {
       var completed = false;
       GoRouterNotificationRouteDispatcher(
             router: router,
-            resolver: FakeNotificationDeepLinkResolver(),
+            resolver: FakeNotificationDeepLinkResolver(
+              stubTeam: TeamModel(
+                id: 42,
+                workspaceId: ws,
+                orgName: 'acme',
+                name: 'Platform',
+                description: '',
+                avatarUrl: '',
+                githubTeamSlug: 'platform',
+                githubRepoName: 'app',
+                githubRepoFullName: 'acme/app',
+                createdAt: DateTime.utc(2026, 1, 1),
+                updatedAt: DateTime.utc(2026, 1, 1),
+                membersIds: const [],
+                teamLeadIds: const [],
+                privacy: 'secret',
+                permission: 'push',
+                memberCount: 1,
+                repoCount: 1,
+              ),
+            ),
             firebaseUid: 'uid-1',
           )
           .dispatch(
@@ -258,4 +282,73 @@ void main() {
       expect(completed, isTrue);
     },
   );
+
+  testWidgets('missing team stays put and reports the missing target', (
+    tester,
+  ) async {
+    String? missing;
+    final router = GoRouter(
+      initialLocation: AppRoutePaths.homeWorkspaces,
+      routes: [
+        GoRoute(
+          path: AppRoutePaths.homeWorkspaces,
+          builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+        GoRoute(
+          path: '/workspaces/:workspaceId/teams/:teamId/chat',
+          builder: (_, _) => const Scaffold(body: Text('chat')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await GoRouterNotificationRouteDispatcher(
+      router: router,
+      resolver: FakeNotificationDeepLinkResolver(),
+      firebaseUid: 'uid-1',
+      onMissingTarget: (message) => missing = message,
+    ).dispatch(const ChatNotificationIntent(workspaceId: 'ws-1', teamId: '42'));
+    await tester.pumpAndSettle();
+
+    expect(missing, 'That team chat is no longer available.');
+    expect(find.text('home'), findsOneWidget);
+    expect(find.text('chat'), findsNothing);
+  });
+
+  testWidgets('workspace invitation falls back to workspaces home', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/splash',
+      routes: [
+        GoRoute(
+          path: '/splash',
+          builder: (_, _) => const Scaffold(body: Text('splash')),
+        ),
+        GoRoute(
+          path: AppRoutePaths.homeWorkspaces,
+          builder: (_, _) => const Scaffold(body: Text('workspaces')),
+        ),
+        GoRoute(
+          path: '/workspaces/:workspaceId',
+          builder: (_, _) => const Scaffold(body: Text('workspace')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await GoRouterNotificationRouteDispatcher(
+      router: router,
+      resolver: FakeNotificationDeepLinkResolver(),
+      firebaseUid: 'uid-1',
+    ).dispatch(
+      const WorkspaceInvitationNotificationIntent(
+        workspaceId: 'ws-missing',
+        invitationId: 'inv-1',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('workspaces'), findsOneWidget);
+  });
 }

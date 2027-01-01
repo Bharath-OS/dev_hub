@@ -11,6 +11,9 @@ import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/chat/chat/chat_app_bar.dart';
 import 'package:dev_hub/features/chat/chat/chat_input_bar.dart';
 import 'package:dev_hub/features/chat/data/chat_message_model.dart';
+import 'package:dev_hub/features/chat/data/team_chat_read_datasource.dart';
+import 'package:dev_hub/features/chat/domain/chat_unread.dart';
+import 'package:dev_hub/features/chat/domain/entity/message_entity.dart';
 import 'package:dev_hub/features/chat/domain/task_chat_visibility.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
 import 'package:dev_hub/features/chat/presentation/mappers/message_ui_mapper.dart';
@@ -58,6 +61,15 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
   bool _ensureSelfRequested = false;
   int _lastMessageCount = 0;
   bool _chatMuted = false;
+  bool _readStateLoaded = false;
+  bool _landed = false;
+  String _lastReadMessageId = '';
+  String _landingMentionId = '';
+  String? _readUid;
+  TeamChatReadDatasource? _readDatasource;
+  Set<String> _visitedMentionIds = {};
+  List<MessageEntity> _visibleMessages = const [];
+  final Map<String, GlobalKey> _messageKeys = {};
   bool _searchOpen = false;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
@@ -79,10 +91,180 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
         teamId: widget.team.id.toString(),
       ),
     );
+    _scrollController.addListener(_onChatScrolled);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadTeamTasks();
       _loadChatMutePreference();
+      _loadReadState();
     });
+  }
+
+  Future<void> _loadReadState() async {
+    final user = _authUser();
+    if (user == null) {
+      if (mounted) setState(() => _readStateLoaded = true);
+      return;
+    }
+    _readUid = user.id;
+    _readDatasource = ref.read(teamChatReadDatasourceProvider);
+    try {
+      final state = await _readDatasource!.load(
+        uid: user.id,
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _lastReadMessageId = state.lastReadMessageId;
+        _visitedMentionIds = {...state.visitedMentionIds};
+        _readStateLoaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _readStateLoaded = true);
+    }
+  }
+
+  GlobalKey _keyFor(String messageId) {
+    return _messageKeys.putIfAbsent(messageId, GlobalKey.new);
+  }
+
+  List<String> _pendingMentionIds() {
+    final user = _authUser();
+    if (user == null) return const [];
+    return ChatUnread.pendingMentionIds(
+      messages: [
+        for (final message in _visibleMessages)
+          ChatMentionCandidate(
+            id: message.id,
+            senderId: message.senderId,
+            text: message.text,
+            mentionedUsernames: message.mentionedUsernames,
+          ),
+      ],
+      username: user.githubUsername,
+      visitedIds: _visitedMentionIds,
+      currentUserId: user.id,
+    );
+  }
+
+  void _onChatScrolled() {
+    if (!_landed || _visibleMessages.isEmpty) return;
+    final reached = _lastVisibleMessageId();
+    if (reached == null || reached == _lastReadMessageId) return;
+    final ids = [for (final message in _visibleMessages) message.id];
+    final previous = ids.indexOf(_lastReadMessageId);
+    final next = ids.indexOf(reached);
+    if (next < 0) return;
+    if (previous >= 0 && next < previous) return;
+    _lastReadMessageId = reached;
+    if (_landingMentionId.isNotEmpty &&
+        ChatUnread.landingMentionPassed(
+          messageIds: ids,
+          landingMentionId: _landingMentionId,
+          lastReadMessageId: _lastReadMessageId,
+        )) {
+      _visitedMentionIds.add(_landingMentionId);
+      _landingMentionId = '';
+    }
+    _persistReadState();
+    if (mounted) setState(() {});
+  }
+
+  String? _lastVisibleMessageId() {
+    String? last;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    for (final message in _visibleMessages) {
+      final box =
+          _messageKeys[message.id]?.currentContext?.findRenderObject()
+              as RenderBox?;
+      if (box == null || !box.hasSize) continue;
+      final top = box.localToGlobal(Offset.zero).dy;
+      if (top < screenHeight && top + box.size.height > 0) {
+        last = message.id;
+      }
+    }
+    return last;
+  }
+
+  Future<void> _persistReadState() async {
+    final uid = _readUid;
+    final datasource = _readDatasource;
+    if (uid == null || datasource == null || _lastReadMessageId.isEmpty) return;
+    try {
+      await datasource.save(
+        uid: uid,
+        workspaceId: widget.team.workspaceId,
+        teamId: widget.team.id.toString(),
+        lastReadMessageId: _lastReadMessageId,
+        visitedMentionIds: _visitedMentionIds,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _landOnMessages(List<MessageEntity> messages) async {
+    if (_landed || !_readStateLoaded || messages.isEmpty) return;
+    _landed = true;
+    final ids = [for (final message in messages) message.id];
+    final unread = ChatUnread.firstUnreadIndex(
+      messageIds: ids,
+      lastReadMessageId: _lastReadMessageId,
+    );
+    if (unread == null) {
+      _lastReadMessageId = ids.last;
+      _scrollToBottom(animate: false);
+      await _persistReadState();
+      return;
+    }
+    final target = messages[unread];
+    final user = _authUser();
+    if (user != null &&
+        ChatMentionCandidate(
+          id: target.id,
+          senderId: target.senderId,
+          text: target.text,
+          mentionedUsernames: target.mentionedUsernames,
+        ).mentions(user.githubUsername) &&
+        target.senderId != user.id) {
+      _landingMentionId = target.id;
+    }
+    await _jumpToMessage(target.id, messages);
+  }
+
+  Future<void> _jumpToMessage(
+    String messageId,
+    List<MessageEntity> messages,
+  ) async {
+    for (var attempt = 0; attempt < 8; attempt++) {
+      final targetContext = _messageKeys[messageId]?.currentContext;
+      if (targetContext != null && targetContext.mounted) {
+        await Scrollable.ensureVisible(
+          targetContext,
+          alignment: 0.12,
+          duration: const Duration(milliseconds: 220),
+        );
+        return;
+      }
+      final index = messages.indexWhere((message) => message.id == messageId);
+      if (index < 0 || !_scrollController.hasClients) return;
+      final max = _scrollController.position.maxScrollExtent;
+      final target = messages.length <= 1
+          ? 0.0
+          : max * (index / (messages.length - 1));
+      _scrollController.jumpTo(target.clamp(0.0, max));
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+  }
+
+  Future<void> _jumpToNextMention() async {
+    final pending = _pendingMentionIds();
+    if (pending.isEmpty) return;
+    final target = pending.first;
+    _visitedMentionIds.add(target);
+    if (_landingMentionId == target) _landingMentionId = '';
+    setState(() {});
+    await _jumpToMessage(target, _visibleMessages);
+    await _persistReadState();
   }
 
   Future<void> _loadChatMutePreference() async {
@@ -171,6 +353,7 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
 
   @override
   void dispose() {
+    _persistReadState();
     _mediaBloc.add(const MediaRecordingCancelled());
     _scrollController.dispose();
     _searchController.dispose();
@@ -510,9 +693,16 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
       child: BlocListener<ChatBloc, ChatState>(
         listener: (context, chatState) {
           if (chatState is ChatLoaded) {
-            if (chatState.messages.length != _lastMessageCount) {
-              _lastMessageCount = chatState.messages.length;
-              _scrollToBottom(animate: _lastMessageCount > 0);
+            final grew = chatState.messages.length > _lastMessageCount;
+            final hadMessages = _lastMessageCount > 0;
+            _lastMessageCount = chatState.messages.length;
+            if (_landed && grew && hadMessages) {
+              final nearBottom =
+                  !_scrollController.hasClients ||
+                  _scrollController.position.maxScrollExtent -
+                          _scrollController.position.pixels <
+                      80;
+              if (nearBottom) _scrollToBottom();
             }
           }
         },
@@ -657,7 +847,9 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                                       child: Text(
                                         'Retry',
                                         style: AppTextStyles.button.copyWith(
-                                          color: AppColors.onPrimaryFillOf(context),
+                                          color: AppColors.onPrimaryFillOf(
+                                            context,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -682,16 +874,44 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                             );
                           }).toList();
 
-                          return ChatMessageList(
-                            messages: filteredMessages,
-                            currentUserId: currentUserId,
-                            scrollController: _scrollController,
-                            emptyLabel: _searchQuery.isEmpty
-                                ? 'No messages yet.\nSay hello to the team.'
-                                : 'No messages match that search.',
-                            onOpenTask: _openTaskFromChat,
-                            onViewGitHub: _openExternalUrl,
-                            tasksById: tasksById,
+                          _visibleMessages = filteredMessages;
+                          for (final message in filteredMessages) {
+                            _keyFor(message.id);
+                          }
+                          if (!_landed && _readStateLoaded) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted) return;
+                              _landOnMessages(filteredMessages);
+                            });
+                          }
+                          final pendingMentions = _pendingMentionIds();
+
+                          return Stack(
+                            children: [
+                              ChatMessageList(
+                                messages: filteredMessages,
+                                currentUserId: currentUserId,
+                                scrollController: _scrollController,
+                                emptyLabel: _searchQuery.isEmpty
+                                    ? 'No messages yet.\nSay hello to the team.'
+                                    : 'No messages match that search.',
+                                onOpenTask: _openTaskFromChat,
+                                onViewGitHub: _openExternalUrl,
+                                tasksById: tasksById,
+                                messageKeys: _messageKeys,
+                              ),
+                              if (pendingMentions.isNotEmpty)
+                                Positioned(
+                                  right: 16,
+                                  bottom: 16,
+                                  child: FloatingActionButton.extended(
+                                    key: const Key('chat_mention_jump'),
+                                    onPressed: _jumpToNextMention,
+                                    icon: const Icon(Icons.alternate_email),
+                                    label: Text('${pendingMentions.length}'),
+                                  ),
+                                ),
+                            ],
                           );
                         },
                       ),
@@ -710,6 +930,11 @@ class _TeamChatScreenState extends ConsumerState<TeamChatScreen> {
                             const ChatSendFailureBanner(),
                             ChatInputBar(
                               teamName: teamName,
+                              mentionUsernames: [
+                                for (final member in members)
+                                  if (member.githubUsername.trim().isNotEmpty)
+                                    member.githubUsername,
+                              ],
                               onSendMessage: _handleSendMessage,
                               onCreateTask: canCreateTask
                                   ? _openCreateTaskSheet

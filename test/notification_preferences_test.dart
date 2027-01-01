@@ -37,6 +37,15 @@ void main() {
       }),
       isFalse,
     );
+    expect(
+      prefs.allowsPayload({
+        'type': 'incoming_call',
+        'workspaceId': 'w',
+        'teamId': '1',
+        'callId': 'c',
+      }),
+      isTrue,
+    );
   });
 
   test('allowsPayload suppresses muted team chat only', () {
@@ -55,6 +64,15 @@ void main() {
         'workspaceId': 'ws1',
         'teamId': 'teamA',
         'callId': 'c',
+      }),
+      isTrue,
+    );
+    expect(
+      prefs.allowsPayload({
+        'type': 'chat_message',
+        'workspaceId': 'ws1',
+        'teamId': 'teamA',
+        'taskId': '42',
       }),
       isTrue,
     );

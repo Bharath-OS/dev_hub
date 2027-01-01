@@ -65,6 +65,8 @@ class NavigatorNotificationRouteDispatcher
         );
       case StakeholderInvitationNotificationIntent(:final workspaceId):
         await _openStakeholders(nav, workspaceId);
+      case AnnouncementNotificationIntent(:final workspaceId):
+        await _openWorkspace(nav, workspaceId);
       case IncomingCallNotificationIntent(
         :final workspaceId,
         :final teamId,

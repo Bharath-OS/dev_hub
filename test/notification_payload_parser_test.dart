@@ -67,6 +67,16 @@ void main() {
       expect(intent, isA<TaskNotificationIntent>());
     });
 
+    test('parses task_reopened as task route', () {
+      final intent = parser.parse({
+        'type': 'task_reopened',
+        'workspaceId': 'ws1',
+        'teamId': '3',
+        'taskId': '99',
+      });
+      expect(intent, isA<TaskNotificationIntent>());
+    });
+
     test('parses issue_reopened as task route', () {
       final intent = parser.parse({
         'type': 'issue_reopened',
@@ -148,6 +158,12 @@ void main() {
       });
       expect(intent, isA<IncomingCallNotificationIntent>());
     });
+  });
+
+  test('parses announcement', () {
+    final intent = parser.parse({'type': 'announcement', 'workspaceId': 'ws1'});
+    expect(intent, isA<AnnouncementNotificationIntent>());
+    expect((intent! as AnnouncementNotificationIntent).workspaceId, 'ws1');
   });
 
   test('returns null when type missing', () {

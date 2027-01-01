@@ -28,15 +28,27 @@ class MessageModel extends MessageEntity {
     super.prUrl,
     super.prActorLogin,
     super.taskStatus,
+    super.mentionedUsernames = const [],
   });
 
   factory MessageModel.fromFirestore({
     required String id,
     required Map<String, dynamic> data,
   }) {
+    final rawMentions = data['mentionedUsernames'];
+    final mentions = rawMentions is List
+        ? rawMentions
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList()
+        : const <String>[];
+
     final rawAssignees = data['assigneeLogins'];
     final assignees = rawAssignees is List
-        ? rawAssignees.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        ? rawAssignees
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList()
         : const <String>[];
 
     return MessageModel(
@@ -63,6 +75,7 @@ class MessageModel extends MessageEntity {
       prTitle: data['prTitle'] as String?,
       prUrl: data['prUrl'] as String?,
       prActorLogin: data['prActorLogin']?.toString(),
+      mentionedUsernames: mentions,
       taskStatus: data['taskToStatus'] == null
           ? null
           : TaskStatusChatDetails(
@@ -94,6 +107,8 @@ class MessageModel extends MessageEntity {
       if (taskId != null) 'taskId': taskId,
       if (taskTitle != null) 'taskTitle': taskTitle,
       if (assigneeLogins.isNotEmpty) 'assigneeLogins': assigneeLogins,
+      if (mentionedUsernames.isNotEmpty)
+        'mentionedUsernames': mentionedUsernames,
       if (prEvent != null) 'prEvent': prEvent,
       if (prNumber != null) 'prNumber': prNumber,
       if (prTitle != null) 'prTitle': prTitle,

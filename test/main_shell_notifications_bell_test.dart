@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dev_hub/features/auth/domain/entities/user_entity.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:dev_hub/features/notifications/data/notification_preferences_repository.dart';
+import 'package:dev_hub/features/notifications/data/user_notification_inbox_datasource.dart';
 import 'package:dev_hub/features/notifications/data/user_notification_preferences_datasource.dart';
 import 'package:dev_hub/features/notifications/domain/push_messaging_gateway.dart';
 import 'package:dev_hub/features/notifications/presentation/providers/notification_providers.dart';
@@ -29,6 +30,20 @@ class _FakePrefsDatasource implements UserNotificationPreferencesDatasource {
     String userId,
     Map<String, dynamic> fields,
   ) async {}
+}
+
+class _FakeInbox extends UserNotificationInboxDatasource {
+  @override
+  Stream<List<InboxNotification>> watch(String uid) => Stream.value(const []);
+
+  @override
+  Stream<int> watchUnreadCount(String uid) => Stream.value(2);
+
+  @override
+  Future<void> markRead({
+    required String uid,
+    required String notificationId,
+  }) async {}
 }
 
 class _FakePushGateway implements PushMessagingGateway {
@@ -107,6 +122,7 @@ void main() {
           pushNotificationCoordinatorProvider.overrideWithValue(
             PushNotificationCoordinator(gateway: _FakePushGateway()),
           ),
+          notificationInboxDatasourceProvider.overrideWithValue(_FakeInbox()),
         ],
         child: MaterialApp(
           home: BlocProvider<AuthBloc>.value(
@@ -155,7 +171,7 @@ void main() {
   }
 
   testWidgets(
-    'bell stays visible after auth restores (reload race) and opens prefs',
+    'bell stays visible after auth restores (reload race) and opens the inbox',
     (tester) async {
       await pumpShellAppBar(
         tester,
@@ -171,11 +187,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_bell, findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
 
       await tester.tap(_bell);
       await tester.pumpAndSettle();
 
-      expect(find.text('Notification preferences'), findsOneWidget);
+      expect(find.text('Notifications'), findsWidgets);
+      expect(find.text('No notifications yet.'), findsOneWidget);
     },
   );
 
@@ -198,6 +216,9 @@ void main() {
                 ),
                 pushNotificationCoordinatorProvider.overrideWithValue(
                   PushNotificationCoordinator(gateway: _FakePushGateway()),
+                ),
+                notificationInboxDatasourceProvider.overrideWithValue(
+                  _FakeInbox(),
                 ),
               ],
               child: MaterialApp(

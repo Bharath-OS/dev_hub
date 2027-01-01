@@ -30,7 +30,7 @@ class NotificationPayloadParser {
           teamId: teamId,
           taskId: taskId.isEmpty ? null : taskId,
         ),
-      'task_assigned' || 'task_completed' || 'issue_reopened'
+      'task_assigned' || 'task_completed' || 'task_reopened' || 'issue_reopened'
           when workspaceId.isNotEmpty &&
               teamId.isNotEmpty &&
               taskId.isNotEmpty =>
@@ -52,6 +52,8 @@ class NotificationPayloadParser {
         ),
       'stakeholder_invitation' when workspaceId.isNotEmpty =>
         StakeholderInvitationNotificationIntent(workspaceId: workspaceId),
+      'announcement' when workspaceId.isNotEmpty =>
+        AnnouncementNotificationIntent(workspaceId: workspaceId),
       _ => UnhandledNotificationIntent(type),
     };
   }
