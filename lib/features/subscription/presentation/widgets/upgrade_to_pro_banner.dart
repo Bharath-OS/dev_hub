@@ -15,8 +15,12 @@ class UpgradeToProBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = context.watch<AuthBloc>().state;
+    final user = auth is AuthenticatedState ? auth.user : null;
     final uid = auth is AuthenticatedState ? auth.user.id : '';
     final billing = ref.watch(userBillingSnapshotProvider(uid));
+
+    final isAuthPro = user?.subscription?.plan == 'pro' &&
+        user?.subscription?.status == 'active';
 
     ref.listen(userBillingSnapshotProvider(uid), (previous, next) {
       next.whenData((snapshot) {
@@ -32,11 +36,11 @@ class UpgradeToProBanner extends ConsumerWidget {
       });
     });
 
-    final show = billing.maybeWhen(
-      data: (s) => s.plan != SubscriptionPlan.pro,
-      orElse: () => true,
+    final isPro = billing.maybeWhen(
+      data: (s) => s.plan == SubscriptionPlan.pro,
+      orElse: () => isAuthPro,
     );
-    if (!show) return const SizedBox.shrink();
+    if (isPro) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
