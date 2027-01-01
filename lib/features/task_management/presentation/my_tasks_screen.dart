@@ -24,6 +24,7 @@ import 'package:dev_hub/features/task_management/providers/tasks_provider.dart';
 import 'package:dev_hub/features/teams_management/domain/entity/team_entity.dart';
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
+import 'package:dev_hub/features/workspace/domain/current_organization_workspaces.dart';
 import 'package:dev_hub/features/workspace/domain/entity/workspace_entity.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/shared/presentation/widgets/custom_bottom_sheet.dart';
@@ -44,10 +45,21 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   bool _boardView = false;
   String? _workspaceFilterId;
   final Map<String, TeamEntity> _teamCache = {};
+
   /// Workspaces whose team list loaded, so a missing team means deleted.
   final Set<String> _loadedWorkspaceIds = {};
   Future<void>? _teamsLoad;
   bool _teamsReloadQueued = false;
+
+  List<WorkspaceEntity> _currentOrgWorkspaces(WorkspaceDisplayState state) {
+    final auth = context.read<AuthBloc>().state;
+    final user = auth is AuthenticatedState ? auth.user : null;
+    return workspacesForCurrentOrganization(
+      workspaces: state.workspaces,
+      currentOrganizationId: user?.currentOrganizationId,
+      currentOrganizationLogin: user?.currentOrganizationLogin,
+    );
+  }
 
   String? get _githubUsername {
     final auth = context.read<AuthBloc>().state;
@@ -118,7 +130,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       }
     }
 
-    final ids = state.workspaces.map((w) => w.id).toList();
+    final ids = _currentOrgWorkspaces(state).map((w) => w.id).toList();
     final results = await Future.wait(ids.map(load));
     if (!mounted) return;
     setState(() {
@@ -144,7 +156,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   List<TasksEntity> _liveTasks(List<TasksEntity> tasks) {
     final wsState = context.read<WorkspaceBloc>().state;
     final liveWorkspaceIds = wsState is WorkspaceDisplayState
-        ? wsState.workspaces.map((w) => w.id).toSet()
+        ? _currentOrgWorkspaces(wsState).map((w) => w.id).toSet()
         : <String>{};
 
     return tasks.where((task) {
@@ -183,7 +195,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   WorkspaceEntity? _workspaceFor(String workspaceId) {
     final state = context.read<WorkspaceBloc>().state;
     if (state is! WorkspaceDisplayState) return null;
-    for (final ws in state.workspaces) {
+    for (final ws in _currentOrgWorkspaces(state)) {
       if (ws.id == workspaceId) return ws;
     }
     return null;
@@ -317,10 +329,10 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(myTasksProvider);
-    final workspaces =
-        context.watch<WorkspaceBloc>().state is WorkspaceDisplayState
-        ? (context.watch<WorkspaceBloc>().state as WorkspaceDisplayState)
-              .workspaces
+    context.watch<AuthBloc>();
+    final workspaceState = context.watch<WorkspaceBloc>().state;
+    final workspaces = workspaceState is WorkspaceDisplayState
+        ? _currentOrgWorkspaces(workspaceState)
         : const <WorkspaceEntity>[];
 
     final liveTasks = _liveTasks(state.tasks);
@@ -337,8 +349,8 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
       listenWhen: (prev, next) {
         if (next is! WorkspaceDisplayState) return false;
         if (prev is! WorkspaceDisplayState) return true;
-        final prevIds = prev.workspaces.map((w) => w.id).join(',');
-        final nextIds = next.workspaces.map((w) => w.id).join(',');
+        final prevIds = _currentOrgWorkspaces(prev).map((w) => w.id).join(',');
+        final nextIds = _currentOrgWorkspaces(next).map((w) => w.id).join(',');
         return prevIds != nextIds;
       },
       listener: (context, state) {
@@ -454,7 +466,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.2),
-          Icon(Icons.error_outline, size: 48, color: AppColors.errorOf(context)),
+          Icon(
+            Icons.error_outline,
+            size: 48,
+            color: AppColors.errorOf(context),
+          ),
           SizedBox(height: AppSpacing.md),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -464,7 +480,9 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                 fallback: 'Could not load your tasks. Please try again.',
               ),
               textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: AppColors.errorOf(context)),
+              style: AppTextStyles.body.copyWith(
+                color: AppColors.errorOf(context),
+              ),
             ),
           ),
           Center(
@@ -618,17 +636,23 @@ class _WorkspaceChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryFixedOf(context) : AppColors.cardOf(context),
+          color: selected
+              ? AppColors.primaryFixedOf(context)
+              : AppColors.cardOf(context),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
-            color: selected ? AppColors.accentOf(context) : AppColors.borderOf(context),
+            color: selected
+                ? AppColors.accentOf(context)
+                : AppColors.borderOf(context),
           ),
         ),
         child: Text(
           label,
           style: AppTextStyles.caption.copyWith(
             fontWeight: FontWeight.w600,
-            color: selected ? AppColors.accentOf(context) : AppColors.headingOf(context),
+            color: selected
+                ? AppColors.accentOf(context)
+                : AppColors.headingOf(context),
           ),
         ),
       ),

@@ -51,7 +51,7 @@ class CurrentOrganizationSection extends StatelessWidget {
         const SizedBox(height: 12),
         InkWell(
           onTap: () {
-            context.goChooseOrg(user);
+            context.pushChooseOrg(user);
           },
           borderRadius: BorderRadius.circular(16),
           child: Container(
@@ -464,7 +464,12 @@ class _OrganizationMembersSheetContentState
                       size: 18,
                       color: AppColors.onPrimaryFillOf(context),
                     ),
-                    label: Text('Invite member', style: AppTextStyles.button.copyWith(color: AppColors.onPrimaryFillOf(context))),
+                    label: Text(
+                      'Invite member',
+                      style: AppTextStyles.button.copyWith(
+                        color: AppColors.onPrimaryFillOf(context),
+                      ),
+                    ),
                   ),
                 );
               },

@@ -6,6 +6,7 @@ import 'package:dev_hub/features/calls/presentation/providers/call_providers.dar
 import 'package:dev_hub/features/calls/presentation/screens/calls_tab_screen.dart';
 import 'package:dev_hub/features/teams_management/params/team_params.dart';
 import 'package:dev_hub/features/workspace/bloc/workspace_bloc.dart';
+import 'package:dev_hub/features/workspace/domain/current_organization_workspaces.dart';
 import 'package:dev_hub/features/workspace/presentation/providers/workspace_card_stats_provider.dart';
 import 'package:dev_hub/features/calls/presentation/widgets/calls_mobile_only_placeholder.dart';
 import 'package:flutter/foundation.dart';
@@ -74,7 +75,15 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
     final labels = <String, String>{};
     var anyFailure = false;
 
-    for (final ws in wsState.workspaces) {
+    final auth = context.read<AuthBloc>().state;
+    final user = auth is AuthenticatedState ? auth.user : null;
+    final orgWorkspaces = workspacesForCurrentOrganization(
+      workspaces: wsState.workspaces,
+      currentOrganizationId: user?.currentOrganizationId,
+      currentOrganizationLogin: user?.currentOrganizationLogin,
+    );
+
+    for (final ws in orgWorkspaces) {
       final result = await getTeams(
         TeamParams(
           workspaceId: ws.id,
@@ -128,26 +137,37 @@ class _CallsTabHostState extends ConsumerState<CallsTabHost> {
     if (kIsWeb) {
       return const CallsMobileOnlyPlaceholder();
     }
-    return BlocListener<WorkspaceBloc, WorkspaceState>(
-      listenWhen: (prev, next) => next is WorkspaceDisplayState,
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (prev, next) {
+        final prevUser = prev is AuthenticatedState ? prev.user : null;
+        final nextUser = next is AuthenticatedState ? next.user : null;
+        return prevUser?.currentOrganizationId !=
+                nextUser?.currentOrganizationId ||
+            prevUser?.currentOrganizationLogin !=
+                nextUser?.currentOrganizationLogin;
+      },
       listener: (_, _) => _reloadTeams(),
-      child: _teamsLoadFailed
-          ? _TeamsLoadError(onRetry: _reloadTeams)
-          : Column(
-              children: [
-                if (_teamsPartialFailure)
-                  _TeamsPartialFailureBanner(onRetry: _reloadTeams),
-                Expanded(
-                  child: CallsTabScreen(
-                    participantUid: _participantUid ?? '',
-                    teamHistoryKeys: _loadingTeams && _teamKeys.isEmpty
-                        ? const []
-                        : _teamKeys,
-                    teamLabels: _teamLabels,
+      child: BlocListener<WorkspaceBloc, WorkspaceState>(
+        listenWhen: (prev, next) => next is WorkspaceDisplayState,
+        listener: (_, _) => _reloadTeams(),
+        child: _teamsLoadFailed
+            ? _TeamsLoadError(onRetry: _reloadTeams)
+            : Column(
+                children: [
+                  if (_teamsPartialFailure)
+                    _TeamsPartialFailureBanner(onRetry: _reloadTeams),
+                  Expanded(
+                    child: CallsTabScreen(
+                      participantUid: _participantUid ?? '',
+                      teamHistoryKeys: _loadingTeams && _teamKeys.isEmpty
+                          ? const []
+                          : _teamKeys,
+                      teamLabels: _teamLabels,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }
