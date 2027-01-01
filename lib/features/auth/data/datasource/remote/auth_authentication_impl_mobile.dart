@@ -1,8 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../../../shared/data/datasources/remote/github_api_data_source.dart';
 import '../../../domain/github_login_scopes.dart';
 import '../../models/user_model.dart';
 import 'auth_remote_data_source.dart';
+import 'github_sign_in_completion.dart';
 
 GithubAuthProvider _githubProvider() {
   final githubProvider = GithubAuthProvider();
@@ -15,7 +17,9 @@ GithubAuthProvider _githubProvider() {
 
 class AuthenticationImpl implements AuthRemoteDataSource {
   final FirebaseAuth _firebaseAuth;
-  AuthenticationImpl(this._firebaseAuth);
+  final GithubApiDataSource _githubApi;
+
+  AuthenticationImpl(this._firebaseAuth, this._githubApi);
 
   @override
   Future<(UserModel, String?)> authenticate() async {
@@ -28,7 +32,11 @@ class AuthenticationImpl implements AuthRemoteDataSource {
     }
 
     final token = credential.credential?.accessToken;
-    final userModel = UserModel.fromRemoteSource(credential: credential);
+    final userModel = await completeGitHubSignInProfile(
+      credential: credential,
+      githubApi: _githubApi,
+      signOut: signOut,
+    );
     return (userModel, token);
   }
 

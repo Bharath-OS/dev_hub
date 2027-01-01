@@ -20,7 +20,8 @@ void main() {
             code: 'account-exists-with-different-credential',
           ),
         ),
-        contains('already exists'),
+        'This email is already used by another sign-in method. '
+        'GitHub sign-in could not create a separate app account.',
       );
     });
 

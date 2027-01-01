@@ -27,19 +27,39 @@ class UserModel extends UserEntity {
     required UserCredential credential,
     String? existingDisplayName,
   }) {
-    final firebaseUser = credential.user!;
-    final firebaseDisplayName = firebaseUser.displayName;
-    final githubUsername = credential.additionalUserInfo?.username;
+    final firebaseUser = credential.user;
+    if (firebaseUser == null) {
+      throw Exception('Authentication failed');
+    }
+
+    UserInfo? githubProvider;
+    for (final info in firebaseUser.providerData) {
+      if (info.providerId == 'github.com') {
+        githubProvider = info;
+        break;
+      }
+    }
+
     final githubProfile = credential.additionalUserInfo?.profile;
+    final githubUsername = _firstNonEmpty([
+      credential.additionalUserInfo?.username,
+      githubProfile?['login']?.toString(),
+      githubProvider?.displayName,
+    ]);
+    final githubId = _githubIdFrom(
+      profileId: githubProfile?['id'],
+      providerUid: githubProvider?.uid,
+    );
 
     String displayName;
     if (existingDisplayName != null && existingDisplayName.trim().isNotEmpty) {
       displayName = existingDisplayName;
-    } else if (firebaseDisplayName != null &&
-        firebaseDisplayName.trim().isNotEmpty) {
-      displayName = firebaseDisplayName;
     } else {
-      displayName = githubUsername ?? '';
+      displayName = _firstNonEmpty([
+        firebaseUser.displayName,
+        githubProfile?['name']?.toString(),
+        githubUsername,
+      ]);
     }
 
     // A GitHub account may have no avatar at all, so photoURL is null in that
@@ -47,20 +67,41 @@ class UserModel extends UserEntity {
     // string, since the model stores a non-nullable url.
     final avatarUrl = _firstNonEmpty([
       firebaseUser.photoURL,
-      githubProfile?['avatar_url'] as String?,
+      githubProvider?.photoURL,
+      githubProfile?['avatar_url']?.toString(),
+    ]);
+
+    // Multiple Firebase accounts may share an email, so the top-level Firebase
+    // email can be empty even after GitHub sign-in succeeds.
+    final email = _firstNonEmpty([
+      firebaseUser.email,
+      githubProvider?.email,
+      githubProfile?['email']?.toString(),
     ]);
 
     return UserModel(
       id: firebaseUser.uid,
-      githubId: credential.additionalUserInfo!.profile!['id'],
-      githubUsername: githubUsername ?? '',
+      githubId: githubId,
+      githubUsername: githubUsername,
       displayName: displayName,
       avatarUrl: avatarUrl,
-      email: firebaseUser.email!,
+      email: email,
       // githubAccessToken: credential.credential?.accessToken,
       createdAt: DateTime.now(),
       lastSeen: DateTime.now(),
     );
+  }
+
+  static int _githubIdFrom({
+    required Object? profileId,
+    required String? providerUid,
+  }) {
+    if (profileId is int && profileId > 0) return profileId;
+    final parsedProfile = int.tryParse(profileId?.toString() ?? '');
+    if (parsedProfile != null && parsedProfile > 0) return parsedProfile;
+    final parsedProvider = int.tryParse(providerUid?.trim() ?? '');
+    if (parsedProvider != null && parsedProvider > 0) return parsedProvider;
+    return 0;
   }
 
   /// Returns the first value that is neither null nor blank.
@@ -129,7 +170,7 @@ class UserModel extends UserEntity {
       'ownOrganizations': ownOrganizations?.map((org) => org.toMap()).toList(),
       'currentOrganizationId': currentOrganizationId,
       'currentOrganizationLogin': currentOrganizationLogin,
-      'current_role':currentRole,
+      'current_role': currentRole,
       'workspaces': workspaces,
       'subscription': subscription?.toMap(),
       'fcmToken': fcmToken,
@@ -152,9 +193,13 @@ class UserModel extends UserEntity {
       'lastSeen': firestoreServerTime(),
       if (avatarUrl != null) 'avatarUrl': avatarUrl,
       if (allOrganizations != null)
-        'allOrganizations': allOrganizations!.map((org) => org.toMap()).toList(),
+        'allOrganizations': allOrganizations!
+            .map((org) => org.toMap())
+            .toList(),
       if (ownOrganizations != null)
-        'ownOrganizations': ownOrganizations!.map((org) => org.toMap()).toList(),
+        'ownOrganizations': ownOrganizations!
+            .map((org) => org.toMap())
+            .toList(),
       if (currentOrganizationId != null)
         'currentOrganizationId': currentOrganizationId,
       if (currentOrganizationLogin != null)

@@ -338,6 +338,8 @@ flutterfire configure
 
 This generates `lib/firebase_options.dart` automatically.
 
+In Firebase Authentication settings, set user account linking to allow multiple accounts per email address. The app signs in with GitHub and the stakeholder portal signs in with Google, and the same email can use both.
+
 **4. Environment configuration**
 
 Copy the example environment file and fill in your values:

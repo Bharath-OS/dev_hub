@@ -2,12 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 /// Generic copy when GitHub sign-in fails for an unknown reason.
-const kGitHubSignInGenericMessage =
-    'Sign-in failed. Please try again.';
+const kGitHubSignInGenericMessage = 'Sign-in failed. Please try again.';
 
 /// Generic copy when logout fails unexpectedly.
-const kAuthLogoutGenericMessage =
-    'Sign-out failed. Please try again.';
+const kAuthLogoutGenericMessage = 'Sign-out failed. Please try again.';
 
 /// User-visible copy for GitHub sign-in failures (Firebase Auth wrappers).
 ///
@@ -17,9 +15,8 @@ String githubAuthFailureMessage(Object error) {
   if (error is FirebaseAuthException) {
     switch (error.code) {
       case 'account-exists-with-different-credential':
-        return 'An account already exists with the same email but a different '
-            'sign-in method. Use the provider you originally signed up with, '
-            'or link GitHub in your account settings.';
+        return 'This email is already used by another sign-in method. '
+            'GitHub sign-in could not create a separate app account.';
       case 'popup-closed-by-user':
       case 'web-context-cancelled':
       case 'cancelled':
