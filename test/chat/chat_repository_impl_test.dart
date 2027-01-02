@@ -11,22 +11,30 @@ class _FakeDatasource implements ChatFirestoreDatasource {
   Future<MessageModel> sendTextMessage(
     MessageModel model, {
     bool isRetry = false,
+    bool announcement = false,
   }) async {
     lastIsRetry = isRetry;
+    lastAnnouncement = announcement;
     return model;
   }
+
+  bool? lastAnnouncement;
 
   @override
   Stream<List<MessageModel>> watchMessages({
     required String workspaceId,
     required String teamId,
-  }) =>
-      const Stream.empty();
+    bool announcement = false,
+  }) {
+    lastAnnouncement = announcement;
+    return const Stream.empty();
+  }
 
   @override
   String generateId({
     required String workspaceId,
     required String teamId,
+    bool announcement = false,
   }) =>
       'generated-id';
 }
@@ -72,6 +80,32 @@ void main() {
       (_) => fail('expected right'),
       (entity) => expect(entity.text, 'hello team'),
     );
+  });
+
+  test('announcement watch and send target the announcement collection', () async {
+    final ds = _FakeDatasource();
+    final repo = ChatRepositoryImpl(remoteDatasource: ds);
+
+    await repo.watchMessages(
+      const WatchMessagesParams(
+        workspaceId: 'w1',
+        teamId: 'announcement',
+        announcement: true,
+      ),
+    );
+    expect(ds.lastAnnouncement, isTrue);
+
+    await repo.sendTextMessage(
+      const SendTextMessageParams(
+        workspaceId: 'w1',
+        teamId: 'announcement',
+        senderId: 'u1',
+        senderName: 'Alex',
+        text: 'Ship it',
+        announcement: true,
+      ),
+    );
+    expect(ds.lastAnnouncement, isTrue);
   });
 
   test('passes isRetry through to datasource', () async {

@@ -67,12 +67,9 @@ void main() {
                 return WorkspaceHubOverviewTab(
                   workspace: IntegrationFixtures.workspace(),
                   teams: [team],
-                  userId: 'admin-1',
-                  githubUsername: 'dev',
                   activeMilestone: null,
                   remainingOpen: 0,
                   onViewMilestones: () {},
-                  onCreateTeam: () {},
                 );
               },
             ),

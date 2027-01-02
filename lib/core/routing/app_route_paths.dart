@@ -34,6 +34,12 @@ abstract final class AppRoutePaths {
   static String workspaceGitHubApp(String workspaceId) =>
       '/workspaces/$workspaceId/github-app';
 
+  static String announcementChat(String workspaceId) =>
+      '/workspaces/$workspaceId/announcements';
+
+  static String announcementInfo(String workspaceId) =>
+      '/workspaces/$workspaceId/announcements/info';
+
   static String teamChat({
     required String workspaceId,
     required String teamId,
@@ -102,7 +108,7 @@ abstract final class AppRoutePaths {
       case WorkspaceInvitationNotificationIntent():
         return homeWorkspaces;
       case AnnouncementNotificationIntent(:final workspaceId):
-        return workspace(workspaceId);
+        return announcementChat(workspaceId);
       case MilestoneNotificationIntent(:final workspaceId):
         return workspaceMilestones(workspaceId);
       case TeamInvitationNotificationIntent(:final workspaceId, :final teamId):

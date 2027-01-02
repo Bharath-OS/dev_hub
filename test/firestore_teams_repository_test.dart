@@ -141,6 +141,9 @@ class _MemoryMembers implements MembershipFirestoreDatasource {
   }) async {}
 
   @override
+  Future<void> syncWorkspaceTeamLeadIds({required String workspaceId}) async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

@@ -10,14 +10,16 @@ sealed class ChatEvent extends Equatable {
 final class ChatWatchStarted extends ChatEvent {
   final String workspaceId;
   final String teamId;
+  final bool announcement;
 
   const ChatWatchStarted({
     required this.workspaceId,
     required this.teamId,
+    this.announcement = false,
   });
 
   @override
-  List<Object?> get props => [workspaceId, teamId];
+  List<Object?> get props => [workspaceId, teamId, announcement];
 }
 
 final class ChatSendTextRequested extends ChatEvent {
@@ -29,6 +31,7 @@ final class ChatSendTextRequested extends ChatEvent {
   final String text;
   final String? messageId;
   final bool isRetry;
+  final bool announcement;
 
   const ChatSendTextRequested({
     required this.workspaceId,
@@ -39,6 +42,7 @@ final class ChatSendTextRequested extends ChatEvent {
     this.senderAvatarUrl,
     this.messageId,
     this.isRetry = false,
+    this.announcement = false,
   });
 
   @override
@@ -51,6 +55,7 @@ final class ChatSendTextRequested extends ChatEvent {
         text,
         messageId,
         isRetry,
+        announcement,
       ];
 }
 
@@ -68,6 +73,7 @@ final class ChatSendMediaRequested extends ChatEvent {
   final int? durationMs;
   final String? messageId;
   final bool isRetry;
+  final bool announcement;
 
   const ChatSendMediaRequested({
     required this.workspaceId,
@@ -83,6 +89,7 @@ final class ChatSendMediaRequested extends ChatEvent {
     this.durationMs,
     this.messageId,
     this.isRetry = false,
+    this.announcement = false,
   });
 
   @override
@@ -100,6 +107,7 @@ final class ChatSendMediaRequested extends ChatEvent {
         durationMs,
         messageId,
         isRetry,
+        announcement,
       ];
 }
 

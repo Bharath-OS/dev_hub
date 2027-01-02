@@ -14,6 +14,7 @@ abstract interface class ChatFirestoreDatasource {
   Stream<List<MessageModel>> watchMessages({
     required String workspaceId,
     required String teamId,
+    bool announcement = false,
   });
 
   /// Persists [message]. First sends write immediately (offline-queued).
@@ -22,11 +23,13 @@ abstract interface class ChatFirestoreDatasource {
   Future<MessageModel> sendTextMessage(
     MessageModel message, {
     bool isRetry = false,
+    bool announcement = false,
   });
 
   String generateId({
     required String workspaceId,
     required String teamId,
+    bool announcement = false,
   });
 }
 
@@ -124,31 +127,42 @@ class ChatFirestoreDatasourceImpl implements ChatFirestoreDatasource {
   CollectionReference<Map<String, dynamic>> _collection({
     required String workspaceId,
     required String teamId,
+    bool announcement = false,
   }) {
-    return _firestore
-        .collection('Workspaces')
-        .doc(workspaceId)
-        .collection('Teams')
-        .doc(teamId)
-        .collection('Messages');
+    final workspace = _firestore.collection('Workspaces').doc(workspaceId);
+    if (announcement) {
+      return workspace.collection('AnnouncementMessages');
+    }
+    return workspace.collection('Teams').doc(teamId).collection('Messages');
   }
 
   @override
   String generateId({
     required String workspaceId,
     required String teamId,
+    bool announcement = false,
   }) {
-    return _collection(workspaceId: workspaceId, teamId: teamId).doc().id;
+    return _collection(
+      workspaceId: workspaceId,
+      teamId: teamId,
+      announcement: announcement,
+    ).doc().id;
   }
 
   @override
   Stream<List<MessageModel>> watchMessages({
     required String workspaceId,
     required String teamId,
+    bool announcement = false,
   }) {
     // Do not orderBy createdAt. A pending server timestamp is null, and
     // orderBy drops those documents until the write is acknowledged.
-    return _collection(workspaceId: workspaceId, teamId: teamId)
+    // Announcement reads are the full collection: join time is not a filter.
+    return _collection(
+      workspaceId: workspaceId,
+      teamId: teamId,
+      announcement: announcement,
+    )
         .snapshots()
         .map((snapshot) {
           final rows = snapshot.docs
@@ -176,10 +190,12 @@ class ChatFirestoreDatasourceImpl implements ChatFirestoreDatasource {
   Future<MessageModel> sendTextMessage(
     MessageModel message, {
     bool isRetry = false,
+    bool announcement = false,
   }) async {
     final ref = _collection(
       workspaceId: message.workspaceId,
       teamId: message.teamId,
+      announcement: announcement,
     ).doc(message.id);
 
     if (!isRetry) {

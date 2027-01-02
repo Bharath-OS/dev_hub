@@ -22,6 +22,10 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onToggleChatMute;
   final VoidCallback? onCallHistoryTap;
   final VoidCallback? onSearchTap;
+  final bool showCallActions;
+  final String infoMenuLabel;
+  final String? backWorkspaceId;
+  final String menuTooltip;
 
   const ChatAppBar({
     super.key,
@@ -37,6 +41,10 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onToggleChatMute,
     this.onCallHistoryTap,
     this.onSearchTap,
+    this.showCallActions = true,
+    this.infoMenuLabel = 'Team Details',
+    this.backWorkspaceId,
+    this.menuTooltip = 'More team options',
   });
 
   @override
@@ -82,7 +90,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: IconButton(
         icon: Icon(Icons.arrow_back, color: heading, size: 24),
         onPressed: () {
-          final workspaceId = team?.workspaceId;
+          final workspaceId = team?.workspaceId ?? backWorkspaceId;
           context.popOrGo(
             workspaceId == null || workspaceId.isEmpty
                 ? AppRoutePaths.homeWorkspaces
@@ -196,14 +204,15 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
-        TeamCallEntryActions(
-          iconColor: heading,
-          onVoiceCall: onCallTap,
-          onVideoCall: onVideoTap,
-        ),
+        if (showCallActions)
+          TeamCallEntryActions(
+            iconColor: heading,
+            onVoiceCall: onCallTap,
+            onVideoCall: onVideoTap,
+          ),
         PopupMenuButton<String>(
           icon: Icon(Icons.more_vert, color: heading, size: 22),
-          tooltip: 'More team options',
+          tooltip: menuTooltip,
           constraints: const BoxConstraints(minWidth: 220),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -227,7 +236,7 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
             _menuItem(
               value: 'info',
               icon: Icons.info_outline,
-              label: 'Team Details',
+              label: infoMenuLabel,
             ),
             if (onTasksTap != null)
               _menuItem(
@@ -241,11 +250,12 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                 icon: Icons.view_kanban_rounded,
                 label: 'Kanban board',
               ),
-            _menuItem(
-              value: 'search',
-              icon: Icons.search,
-              label: 'Search in Chat',
-            ),
+            if (onSearchTap != null)
+              _menuItem(
+                value: 'search',
+                icon: Icons.search,
+                label: 'Search in Chat',
+              ),
             if (onCallHistoryTap != null && !kIsWeb)
               _menuItem(
                 value: 'call_history',

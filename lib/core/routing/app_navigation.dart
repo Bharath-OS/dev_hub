@@ -59,6 +59,16 @@ extension AppNavigation on BuildContext {
   void openGitHubAppSettings(String workspaceId) =>
       push(AppRoutePaths.workspaceGitHubApp(workspaceId));
 
+  void openAnnouncementChat(WorkspaceEntity workspace) => push(
+    AppRoutePaths.announcementChat(workspace.id),
+    extra: WorkspaceScopedRouteExtra(workspace),
+  );
+
+  void openAnnouncementInfo(WorkspaceEntity workspace) => push(
+    AppRoutePaths.announcementInfo(workspace.id),
+    extra: WorkspaceScopedRouteExtra(workspace),
+  );
+
   void openTeamChat({required TeamEntity team, WorkspaceEntity? workspace}) =>
       push(
         AppRoutePaths.teamChat(

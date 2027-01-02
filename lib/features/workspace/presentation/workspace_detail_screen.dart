@@ -346,16 +346,10 @@ class _WorkspaceDetailScreenState extends ConsumerState<WorkspaceDetailScreen>
                                   WorkspaceHubOverviewTab(
                                     workspace: workspace,
                                     teams: teams,
-                                    userId: widget.userId,
-                                    githubUsername: widget.gitHubUsername,
                                     activeMilestone: activeMilestone,
                                     remainingOpen: remainingOpen,
                                     onViewMilestones: () =>
                                         _openMilestones(workspace),
-                                    onCreateTeam: () =>
-                                        _showCreateTeamSheet(workspace),
-                                    onOpenTeams: () =>
-                                        _tabController.animateTo(1),
                                   ),
                                   _WorkspaceTeamsTab(
                                     teams: teams,

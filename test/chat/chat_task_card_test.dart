@@ -75,13 +75,18 @@ class _Chat extends Fake implements ChatFirestoreDatasource {
   Map<String, dynamic>? stored;
 
   @override
-  String generateId({required String workspaceId, required String teamId}) =>
+  String generateId({
+    required String workspaceId,
+    required String teamId,
+    bool announcement = false,
+  }) =>
       'm1';
 
   @override
   Future<MessageModel> sendTextMessage(
     MessageModel message, {
     bool isRetry = false,
+    bool announcement = false,
   }) async {
     stored = message.toFirestore();
     return message;
