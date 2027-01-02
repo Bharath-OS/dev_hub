@@ -177,6 +177,8 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
       if (params.repositoryName != null)
         'Repository Name': params.repositoryName,
       if (params.avatarUrl != null) 'Avatar Url': params.avatarUrl,
+      if (params.announcementPosting != null)
+        'announcementPosting': params.announcementPosting,
       'Updated At': firestoreServerTime(),
     };
     try {
@@ -201,6 +203,7 @@ class WorkspaceDatasourceImpl implements WorkspaceDataSource {
     await _firestoreService.deleteCollection('$wsPath/Members');
     await _firestoreService.deleteCollection('$wsPath/Milestones');
     await _firestoreService.deleteCollection('$wsPath/Invitations');
+    await _firestoreService.deleteCollection('$wsPath/AnnouncementMessages');
 
     await _firestoreService.delete(
       FirestoreParams(collectionPath: collectionPath, id: workspaceId),

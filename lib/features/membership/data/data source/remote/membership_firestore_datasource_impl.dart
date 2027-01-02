@@ -261,6 +261,38 @@ class MembershipFirestoreDatasourceImpl
         ),
       );
     }
+    if (isTeamLead) {
+      await syncWorkspaceTeamLeadIds(workspaceId: workspaceId);
+    }
+  }
+
+  @override
+  Future<void> syncWorkspaceTeamLeadIds({required String workspaceId}) async {
+    final teamsSnap = await _firestoreService
+        .readAll(
+          FirestoreParams(
+            collectionPath: _teamsPath(workspaceId),
+            orderByField: null,
+          ),
+        )
+        .first;
+    final leads = <String>{};
+    for (final doc in teamsSnap.docs) {
+      final raw = doc.data()['team lead ids'];
+      if (raw is! List) continue;
+      for (final value in raw) {
+        final id = value.toString().trim();
+        if (id.isNotEmpty) leads.add(id);
+      }
+    }
+    final ordered = leads.toList()..sort();
+    await _firestoreService.update(
+      FirestoreParams(
+        collectionPath: 'Workspaces',
+        id: workspaceId,
+        data: {'teamLeadIds': ordered},
+      ),
+    );
   }
 
   @override
@@ -392,6 +424,7 @@ class MembershipFirestoreDatasourceImpl
         },
       ),
     );
+    await syncWorkspaceTeamLeadIds(workspaceId: workspaceId);
   }
 
   @override
@@ -540,6 +573,7 @@ class MembershipFirestoreDatasourceImpl
         value: memberUid,
       );
     }
+    await syncWorkspaceTeamLeadIds(workspaceId: workspaceId);
   }
 
   @override
@@ -635,6 +669,11 @@ class MembershipFirestoreDatasourceImpl
         );
         upserted++;
       }
+    }
+    try {
+      await syncWorkspaceTeamLeadIds(workspaceId: workspaceId);
+    } catch (_) {
+      // Members can open a workspace, but only admins may rewrite teamLeadIds.
     }
     return upserted;
   }

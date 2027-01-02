@@ -49,12 +49,12 @@ void main() {
     );
   });
 
-  test('announcement opens the workspace', () {
+  test('announcement opens the announcement channel', () {
     expect(
       AppRoutePaths.locationForNotification(
         const AnnouncementNotificationIntent(workspaceId: 'ws1'),
       ),
-      '/workspaces/ws1',
+      '/workspaces/ws1/announcements',
     );
   });
 

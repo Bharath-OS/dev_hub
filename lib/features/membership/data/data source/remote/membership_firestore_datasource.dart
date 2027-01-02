@@ -96,4 +96,7 @@ abstract interface class MembershipFirestoreDatasource {
   Future<int> reconcileWorkspaceMembersFromTeams({
     required String workspaceId,
   });
+
+  /// Rebuilds workspace `teamLeadIds` from every team's `team lead ids`.
+  Future<void> syncWorkspaceTeamLeadIds({required String workspaceId});
 }

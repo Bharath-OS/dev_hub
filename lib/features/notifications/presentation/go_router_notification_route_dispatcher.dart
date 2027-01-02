@@ -217,7 +217,10 @@ class GoRouterNotificationRouteDispatcher
         onMissingTarget?.call('That workspace is no longer available.');
         return;
       }
-      router.push(AppRoutePaths.workspace(workspaceId));
+      router.push(
+        AppRoutePaths.announcementChat(workspaceId),
+        extra: WorkspaceScopedRouteExtra(workspace),
+      );
     } catch (_) {
       onMissingTarget?.call('That workspace is no longer available.');
     }

@@ -3,6 +3,8 @@ import 'package:dev_hub/core/routing/app_route_extras.dart';
 import 'package:dev_hub/core/routing/app_route_paths.dart';
 import 'package:dev_hub/core/routing/authenticated_user.dart';
 import 'package:dev_hub/core/routing/main_shell.dart';
+import 'package:dev_hub/core/routing/route_pages/announcement_chat_route_page.dart';
+import 'package:dev_hub/core/routing/route_pages/announcement_info_route_page.dart';
 import 'package:dev_hub/core/routing/route_pages/task_detail_route_page.dart';
 import 'package:dev_hub/core/routing/route_pages/team_chat_route_page.dart';
 import 'package:dev_hub/core/routing/route_pages/team_info_route_page.dart';
@@ -161,6 +163,20 @@ GoRouter createAppRouter({
         path: '/workspaces/:workspaceId/stakeholders',
         parentNavigatorKey: rootNavigatorKey,
         builder: (_, _) => const WorkspaceStakeholdersRoutePage(),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/announcements/info',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => AnnouncementInfoRoutePage(
+          workspaceId: state.pathParameters['workspaceId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/workspaces/:workspaceId/announcements',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => AnnouncementChatRoutePage(
+          workspaceId: state.pathParameters['workspaceId']!,
+        ),
       ),
       GoRoute(
         path: '/workspaces/:workspaceId/github-app',

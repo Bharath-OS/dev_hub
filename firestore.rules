@@ -274,10 +274,43 @@ service cloud.firestore {
       }
 
       // ----- Announcements (nested) -----
-      // Workspace-wide posts: members read; admins write.
+      // Legacy workspace posts: members read; admins write. The app no longer
+      // creates these documents.
       match /Announcements/{announcementId} {
         allow read: if isWorkspaceMember(workspaceId);
         allow create, update, delete: if isWorkspaceAdmin(workspaceId);
+      }
+
+      // ----- Announcement channel -----
+      // One workspace chat. Members read the full history. Posting follows
+      // announcementPosting; missing mode means admins only. teamLeadIds is a
+      // workspace index because rules cannot scan every team.
+      match /AnnouncementMessages/{messageId} {
+        function announcementMode() {
+          let mode = workspaceData(workspaceId).get('announcementPosting', 'admins');
+          return mode in ['admins', 'teamLeads', 'everyone'] ? mode : 'admins';
+        }
+
+        function canPostAnnouncement() {
+          let mode = announcementMode();
+          return isWorkspaceAdmin(workspaceId)
+              || (
+                isWorkspaceMember(workspaceId)
+                && mode == 'everyone'
+              )
+              || (
+                isWorkspaceMember(workspaceId)
+                && mode == 'teamLeads'
+                && callerGithubId() in workspaceData(workspaceId).get('teamLeadIds', [])
+              );
+        }
+
+        allow read: if isWorkspaceMember(workspaceId);
+        allow create: if canPostAnnouncement()
+            && request.resource.data.senderId == request.auth.uid
+            && request.resource.data.workspaceId == workspaceId
+            && request.resource.data.type in ['text', 'image', 'audio'];
+        allow update, delete: if isWorkspaceAdmin(workspaceId);
       }
 
       // ----- Teams (nested) -----

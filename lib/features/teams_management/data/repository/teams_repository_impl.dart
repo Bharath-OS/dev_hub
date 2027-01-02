@@ -184,6 +184,9 @@ class TeamsRepositoryImpl implements TeamsRepositoryInterface {
         workspaceId: workspaceId,
         teamId: teamId,
       );
+      await _membershipFirestore.syncWorkspaceTeamLeadIds(
+        workspaceId: workspaceId,
+      );
       await _workspaceDataSource.updateTeamCount(
         workspaceId: teamParams.workspaceId!,
         increment: -1,

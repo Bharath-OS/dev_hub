@@ -920,6 +920,52 @@ def on_announcement_created(
     )
 
 
+def announcement_message_push_data(
+    *,
+    workspace_id: str,
+    message_id: str,
+) -> dict[str, str]:
+    return {
+        "type": "announcement",
+        "workspaceId": workspace_id,
+        "messageId": message_id,
+    }
+
+
+@firestore_fn.on_document_created(
+    document="Workspaces/{workspaceId}/AnnouncementMessages/{messageId}",
+    memory=options.MemoryOption.MB_256,
+)
+def on_announcement_message_created(
+    event: firestore_fn.Event[firestore_fn.DocumentSnapshot | None],
+) -> None:
+    if event.data is None:
+        return
+    data = event.data.to_dict() or {}
+    workspace_id = event.params["workspaceId"]
+    message_id = event.params["messageId"]
+    sender_uid = str(data.get("senderId") or "").strip()
+    sender_name = str(data.get("senderName") or "Someone").strip() or "Someone"
+    copy_title, copy_body = chat_notification_copy(
+        sender_name=sender_name,
+        team_name="Announcements",
+        message=data,
+    )
+    db = _db()
+    _deliver(
+        db,
+        recipients=_workspace_recipients(db, workspace_id),
+        notification_id=f"announcement_message_{message_id}",
+        title=copy_title,
+        body=copy_body,
+        data=announcement_message_push_data(
+            workspace_id=workspace_id,
+            message_id=message_id,
+        ),
+        skip_uid=sender_uid,
+    )
+
+
 @firestore_fn.on_document_created(
     document="Workspaces/{workspaceId}/Teams/{teamId}/Calls/{callId}",
     memory=options.MemoryOption.MB_256,

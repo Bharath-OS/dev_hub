@@ -1,4 +1,5 @@
 import 'package:dev_hub/core/utils/firestore_time.dart';
+import 'package:dev_hub/features/workspace/domain/announcement_posting.dart';
 
 import '../../domain/entity/workspace_entity.dart';
 
@@ -14,6 +15,8 @@ class WorkspaceModel extends WorkspaceEntity {
     super.numberOfTeams,
     super.adminUids,
     super.memberUids,
+    super.teamLeadIds,
+    super.announcementPosting,
     super.description,
     super.createdAt,
     super.updatedAt,
@@ -40,6 +43,15 @@ class WorkspaceModel extends WorkspaceEntity {
               ?.map((e) => e.toString())
               .toList() ??
           [],
+      teamLeadIds:
+          (data['teamLeadIds'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .toList() ??
+          [],
+      announcementPosting: AnnouncementPosting.parse(
+        data['announcementPosting'],
+      ),
       createdAt: readFirestoreDateTime(data['Created At']),
       updatedAt: readFirestoreDateTime(data['Updated At']),
     );
@@ -57,6 +69,8 @@ class WorkspaceModel extends WorkspaceEntity {
       'Admin Id': super.adminId,
       'adminUids': super.adminUids,
       'memberUids': super.memberUids,
+      'teamLeadIds': super.teamLeadIds,
+      'announcementPosting': super.announcementPosting.wireName,
       'number of teams': super.numberOfTeams,
       'Created At': firestoreServerTime(),
       'Updated At': firestoreServerTime(),

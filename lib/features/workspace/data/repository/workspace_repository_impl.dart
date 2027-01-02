@@ -154,6 +154,7 @@ class WorkspaceRepositoryImpl implements WorkspaceRepository {
           description: updatedWorkspace.description,
           avatarUrl: avatarUrl,
           repositoryName: updatedWorkspace.repositoryName,
+          announcementPosting: updatedWorkspace.announcementPosting,
           updatedAt: updatedWorkspace.updatedAt,
         ),
       );

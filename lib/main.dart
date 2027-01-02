@@ -31,6 +31,8 @@ import 'package:dev_hub/features/chat/domain/usecases/send_media_message_usecase
 import 'package:dev_hub/features/chat/domain/usecases/send_text_message_usecase.dart';
 import 'package:dev_hub/features/chat/domain/usecases/watch_messages_usecase.dart';
 import 'package:dev_hub/features/chat/presentation/bloc/chat_bloc.dart';
+import 'package:dev_hub/features/chat/presentation/providers/chat_providers.dart';
+import 'package:dev_hub/features/workspace/presentation/providers/workspace_update_provider.dart';
 import 'package:dev_hub/core/bootstrap/app_chrome_bootstrap.dart';
 import 'package:dev_hub/core/bootstrap/push_bootstrap.dart';
 import 'package:dev_hub/features/media/data/media_data_sources.dart';
@@ -462,6 +464,14 @@ void main() async {
         ),
         watchWorkspaceAnnouncementsUseCaseProvider.overrideWithValue(
           watchWorkspaceAnnouncementsUseCase,
+        ),
+        watchMessagesUseCaseProvider.overrideWithValue(watchMessagesUseCase),
+        sendTextMessageUseCaseProvider.overrideWithValue(sendTextMessageUseCase),
+        sendMediaMessageUseCaseProvider.overrideWithValue(
+          sendMediaMessageUseCase,
+        ),
+        updateWorkspaceUseCaseProvider.overrideWithValue(
+          updateWorkspaceUseCase,
         ),
         createWorkspaceAnnouncementUseCaseProvider.overrideWithValue(
           createWorkspaceAnnouncementUseCase,

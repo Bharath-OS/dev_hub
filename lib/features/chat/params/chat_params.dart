@@ -3,10 +3,12 @@ import 'package:dev_hub/features/chat/domain/entity/task_status_chat_details.dar
 class WatchMessagesParams {
   final String workspaceId;
   final String teamId;
+  final bool announcement;
 
   const WatchMessagesParams({
     required this.workspaceId,
     required this.teamId,
+    this.announcement = false,
   });
 }
 
@@ -21,6 +23,7 @@ class SendTextMessageParams {
   final String? messageId;
   /// When true, check server existence before writing (retry path only).
   final bool isRetry;
+  final bool announcement;
 
   const SendTextMessageParams({
     required this.workspaceId,
@@ -31,6 +34,7 @@ class SendTextMessageParams {
     this.senderAvatarUrl,
     this.messageId,
     this.isRetry = false,
+    this.announcement = false,
   });
 }
 
@@ -51,6 +55,7 @@ class SendMediaMessageParams {
   final String? messageId;
   /// When true, check server existence before writing (retry path only).
   final bool isRetry;
+  final bool announcement;
 
   const SendMediaMessageParams({
     required this.workspaceId,
@@ -66,6 +71,7 @@ class SendMediaMessageParams {
     this.durationMs,
     this.messageId,
     this.isRetry = false,
+    this.announcement = false,
   });
 }
 

@@ -10,6 +10,7 @@ initialize_app()
 # Firestore notification triggers (must import after initialize_app).
 from notifications import (  # noqa: E402,F401
     on_announcement_created,
+    on_announcement_message_created,
     on_member_team_added,
     on_milestone_completed,
     on_task_assignees_changed,

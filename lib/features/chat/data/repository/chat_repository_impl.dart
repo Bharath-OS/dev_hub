@@ -18,7 +18,11 @@ class ChatRepositoryImpl implements ChatRepository {
   ) async {
     try {
       final stream = remoteDatasource
-          .watchMessages(workspaceId: params.workspaceId, teamId: params.teamId)
+          .watchMessages(
+            workspaceId: params.workspaceId,
+            teamId: params.teamId,
+            announcement: params.announcement,
+          )
           .map((models) => models.map((m) => m.toEntity()).toList());
       return right(stream);
     } catch (error) {
@@ -42,6 +46,7 @@ class ChatRepositoryImpl implements ChatRepository {
           : remoteDatasource.generateId(
               workspaceId: params.workspaceId,
               teamId: params.teamId,
+              announcement: params.announcement,
             );
       final now = DateTime.now();
       final model = MessageModel(
@@ -60,6 +65,7 @@ class ChatRepositoryImpl implements ChatRepository {
       final saved = await remoteDatasource.sendTextMessage(
         model,
         isRetry: params.isRetry,
+        announcement: params.announcement,
       );
       return right(saved.toEntity());
     } on Failure catch (error) {
@@ -84,6 +90,7 @@ class ChatRepositoryImpl implements ChatRepository {
           : remoteDatasource.generateId(
               workspaceId: params.workspaceId,
               teamId: params.teamId,
+              announcement: params.announcement,
             );
       final model = MessageModel(
         id: id,
@@ -110,6 +117,7 @@ class ChatRepositoryImpl implements ChatRepository {
       final saved = await remoteDatasource.sendTextMessage(
         model,
         isRetry: params.isRetry,
+        announcement: params.announcement,
       );
       return right(saved.toEntity());
     } on Failure catch (error) {

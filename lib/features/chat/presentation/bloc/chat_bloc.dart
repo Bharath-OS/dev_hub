@@ -48,7 +48,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(ChatLoading());
 
     final result = await watchMessagesUseCase(
-      WatchMessagesParams(workspaceId: event.workspaceId, teamId: event.teamId),
+      WatchMessagesParams(
+        workspaceId: event.workspaceId,
+        teamId: event.teamId,
+        announcement: event.announcement,
+      ),
     );
 
     result.fold((failure) => emit(ChatFailure(failureMessage(failure))), (
@@ -117,6 +121,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         text: event.text,
         messageId: messageId,
         isRetry: event.isRetry,
+        announcement: event.announcement,
       ),
     );
 
@@ -137,6 +142,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
                   senderAvatarUrl: event.senderAvatarUrl,
                   text: event.text,
                   messageId: messageId,
+                  announcement: event.announcement,
                 ),
               ),
             ),
@@ -186,6 +192,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         durationMs: event.durationMs,
         messageId: messageId,
         isRetry: event.isRetry,
+        announcement: event.announcement,
       ),
     );
 
@@ -211,6 +218,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
                   mimeType: event.mimeType,
                   durationMs: event.durationMs,
                   messageId: messageId,
+                  announcement: event.announcement,
                 ),
               ),
             ),
@@ -250,6 +258,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           text: pending.params.text,
           messageId: pending.params.messageId,
           isRetry: true,
+          announcement: pending.params.announcement,
         ),
       );
     } else if (pending is ChatFailedMediaSend) {
@@ -269,6 +278,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           durationMs: p.durationMs,
           messageId: p.messageId,
           isRetry: true,
+          announcement: p.announcement,
         ),
       );
     }

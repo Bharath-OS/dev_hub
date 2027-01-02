@@ -21,6 +21,9 @@ class ChatInputBar extends StatefulWidget {
   /// GitHub usernames offered after the user types `@`.
   final List<String> mentionUsernames;
 
+  /// Document attachments. Announcement channels allow photos and voice only.
+  final bool allowDocuments;
+
   const ChatInputBar({
     super.key,
     required this.teamName,
@@ -32,6 +35,7 @@ class ChatInputBar extends StatefulWidget {
     this.onPickDocument,
     this.recordingBar,
     this.mentionUsernames = const [],
+    this.allowDocuments = true,
   });
 
   @override
@@ -381,25 +385,26 @@ class _ChatInputBarState extends State<ChatInputBar> {
                         }
                       },
                     ),
-                    _buildAttachmentOption(
-                      key: const Key('chat_attach_file'),
-                      icon: Icons.description_outlined,
-                      label: 'File',
-                      semanticsLabel: 'Share file or document',
-                      color: AppColors.infoOf(context),
-                      onTap: () {
-                        Navigator.pop(bottomSheetContext);
-                        if (widget.onPickDocument != null) {
-                          widget.onPickDocument!();
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Document picker coming soon'),
-                            ),
-                          );
-                        }
-                      },
-                    ),
+                    if (widget.allowDocuments)
+                      _buildAttachmentOption(
+                        key: const Key('chat_attach_file'),
+                        icon: Icons.description_outlined,
+                        label: 'File',
+                        semanticsLabel: 'Share file or document',
+                        color: AppColors.infoOf(context),
+                        onTap: () {
+                          Navigator.pop(bottomSheetContext);
+                          if (widget.onPickDocument != null) {
+                            widget.onPickDocument!();
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Document picker coming soon'),
+                              ),
+                            );
+                          }
+                        },
+                      ),
                     if (widget.onCreateTask != null)
                       _buildAttachmentOption(
                         key: Key('chat_attach_task'),
