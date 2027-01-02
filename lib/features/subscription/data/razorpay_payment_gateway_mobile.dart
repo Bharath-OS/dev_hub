@@ -33,11 +33,13 @@ class RazorpayPaymentGatewayImpl implements RazorpayPaymentGateway {
   Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
     required String planId,
     required String customerContact,
+    String customerEmail = '',
   }) {
     return prepareRazorpayCheckout(
       _callable,
       planId: planId,
       customerContact: customerContact,
+      customerEmail: customerEmail,
     );
   }
 

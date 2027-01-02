@@ -121,6 +121,8 @@ void main() {
     );
 
     await tester.pumpAndSettle();
+    billingController.add(UserBillingSnapshot.free());
+    await tester.pump();
     final subscribe = find.textContaining('Subscribe for');
     await tester.ensureVisible(subscribe);
     await tester.tap(subscribe);
@@ -218,6 +220,8 @@ void main() {
     );
 
     await tester.pumpAndSettle();
+    billingController.add(UserBillingSnapshot.free());
+    await tester.pump();
     final subscribe = find.textContaining('Subscribe for');
     await tester.ensureVisible(subscribe);
     await tester.tap(subscribe);

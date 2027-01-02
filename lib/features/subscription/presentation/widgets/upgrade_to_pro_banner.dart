@@ -1,3 +1,4 @@
+import 'package:dev_hub/core/auth/auth_session_user.dart';
 import 'package:dev_hub/core/constants/app_colors.dart';
 import 'package:dev_hub/core/constants/app_text_styles.dart';
 import 'package:dev_hub/features/auth/presentation/bloc/auth_bloc.dart';
@@ -15,12 +16,8 @@ class UpgradeToProBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = context.watch<AuthBloc>().state;
-    final user = auth is AuthenticatedState ? auth.user : null;
-    final uid = auth is AuthenticatedState ? auth.user.id : '';
+    final uid = userFromAuthState(auth)?.id ?? '';
     final billing = ref.watch(userBillingSnapshotProvider(uid));
-
-    final isAuthPro = user?.subscription?.plan == 'pro' &&
-        user?.subscription?.status == 'active';
 
     ref.listen(userBillingSnapshotProvider(uid), (previous, next) {
       next.whenData((snapshot) {
@@ -37,10 +34,12 @@ class UpgradeToProBanner extends ConsumerWidget {
     });
 
     final isPro = billing.maybeWhen(
-      data: (s) => s.plan == SubscriptionPlan.pro,
-      orElse: () => isAuthPro,
+      data: (s) => s.plan == SubscriptionPlan.pro && s.status == 'active',
+      orElse: () => false,
     );
-    if (isPro) return const SizedBox.shrink();
+    if (isPro || (uid.isNotEmpty && billing.isLoading)) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -54,7 +53,10 @@ class UpgradeToProBanner extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                Icon(Icons.workspace_premium, color: AppColors.onAccentOf(context)),
+                Icon(
+                  Icons.workspace_premium,
+                  color: AppColors.onAccentOf(context),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -70,7 +72,9 @@ class UpgradeToProBanner extends ConsumerWidget {
                       Text(
                         'Free includes ${WorkspaceCreationPolicy.freeWorkspaceLimit} workspaces · Pro is unlimited',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.onAccentOf(context).withValues(alpha: 0.92),
+                          color: AppColors.onAccentOf(
+                            context,
+                          ).withValues(alpha: 0.92),
                         ),
                       ),
                     ],

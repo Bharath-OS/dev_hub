@@ -48,6 +48,7 @@ abstract interface class RazorpayPaymentGateway {
   Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
     required String planId,
     required String customerContact,
+    String customerEmail = '',
   });
 
   Future<RazorpayCheckoutResult> openCheckout(RazorpayCheckoutRequest request);

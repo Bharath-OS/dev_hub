@@ -130,7 +130,10 @@ class SubscriptionInfo {
   final String? razorpayCustomerId;
   final String status; // active/cancelled/expired
   final DateTime? renewsAt;
+  final DateTime? startedAt;
   final DateTime? cancelledAt;
+  final DateTime? accessUntil;
+  final bool cancelAtPeriodEnd;
 
   SubscriptionInfo({
     required this.plan,
@@ -140,7 +143,10 @@ class SubscriptionInfo {
     this.razorpayCustomerId,
     required this.status,
     this.renewsAt,
+    this.startedAt,
     this.cancelledAt,
+    this.accessUntil,
+    this.cancelAtPeriodEnd = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -152,20 +158,30 @@ class SubscriptionInfo {
       'razorpayCustomerId': razorpayCustomerId,
       'status': status,
       'renewsAt': renewsAt?.toIso8601String(),
+      'startedAt': startedAt?.toIso8601String(),
       'cancelledAt': cancelledAt?.toIso8601String(),
+      'accessUntil': accessUntil?.toIso8601String(),
+      'cancelAtPeriodEnd': cancelAtPeriodEnd,
     };
   }
 
   factory SubscriptionInfo.fromMap(Map<String, dynamic> map) {
     return SubscriptionInfo(
-      plan: map['plan'] as String,
-      razorpaySubscriptionId: map['razorpaySubscriptionId'] as String?,
-      razorpayPlanId: map['razorpayPlanId'] as String?,
-      period: map['period'] as String?,
-      razorpayCustomerId: map['razorpayCustomerId'] as String?,
-      status: map['status'] as String,
+      plan: map['plan']?.toString().trim().isNotEmpty == true
+          ? map['plan'].toString().trim()
+          : 'free',
+      razorpaySubscriptionId: map['razorpaySubscriptionId']?.toString(),
+      razorpayPlanId: map['razorpayPlanId']?.toString(),
+      period: map['period']?.toString(),
+      razorpayCustomerId: map['razorpayCustomerId']?.toString(),
+      status: map['status']?.toString().trim().isNotEmpty == true
+          ? map['status'].toString().trim()
+          : 'active',
       renewsAt: readFirestoreDateTime(map['renewsAt']),
+      startedAt: readFirestoreDateTime(map['startedAt']),
       cancelledAt: readFirestoreDateTime(map['cancelledAt']),
+      accessUntil: readFirestoreDateTime(map['accessUntil']),
+      cancelAtPeriodEnd: map['cancelAtPeriodEnd'] == true,
     );
   }
 }

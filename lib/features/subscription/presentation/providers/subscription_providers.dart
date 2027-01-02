@@ -1,5 +1,8 @@
 import 'package:dev_hub/features/subscription/data/customer_contact_local_store.dart';
+import 'package:dev_hub/features/subscription/data/datasource/subscription_callable_datasource.dart';
 import 'package:dev_hub/features/subscription/data/datasource/user_billing_firestore_datasource.dart';
+import 'package:dev_hub/features/subscription/domain/billing_invoice.dart';
+import 'package:dev_hub/features/subscription/domain/billing_management_state.dart';
 import 'package:dev_hub/features/subscription/data/razorpay_payment_gateway_impl.dart';
 import 'package:dev_hub/features/subscription/data/repository/subscription_plans_repository.dart';
 import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.dart';
@@ -12,6 +15,40 @@ export 'package:dev_hub/features/subscription/presentation/providers/subscriptio
 final userBillingDatasourceProvider = Provider<UserBillingFirestoreDatasource>(
   (ref) => UserBillingFirestoreDatasource(),
 );
+
+final subscriptionCallableDatasourceProvider =
+    Provider<SubscriptionCallableDatasource>(
+      (ref) => SubscriptionCallableDatasource(),
+    );
+
+/// Loads renewal dates and cancel eligibility from the server.
+final billingManagementProvider = FutureProvider.autoDispose
+    .family<BillingManagementState, String>((ref, uid) async {
+      final billing = ref.watch(userBillingSnapshotProvider(uid));
+      final snapshot = billing.asData?.value;
+      if (snapshot == null) {
+        return BillingManagementState.fromSnapshot(UserBillingSnapshot.free());
+      }
+      final fallback = BillingManagementState.fromSnapshot(snapshot);
+      if (uid.isEmpty ||
+          snapshot.razorpaySubscriptionId == null ||
+          snapshot.razorpaySubscriptionId!.isEmpty) {
+        return fallback;
+      }
+      final data = await ref
+          .read(subscriptionCallableDatasourceProvider)
+          .refreshRazorpaySubscription();
+      return BillingManagementState.fromMap(data);
+    });
+
+final billingInvoicesProvider = FutureProvider.autoDispose
+    .family<List<BillingInvoice>, String>((ref, uid) async {
+      if (uid.isEmpty) return const [];
+      final rows = await ref
+          .read(subscriptionCallableDatasourceProvider)
+          .listRazorpayInvoices();
+      return rows.map(BillingInvoice.fromMap).toList();
+    });
 
 final subscriptionPlansRepositoryProvider =
     Provider<SubscriptionPlansRepository>(

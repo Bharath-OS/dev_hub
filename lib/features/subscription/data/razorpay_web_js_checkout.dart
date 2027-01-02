@@ -26,6 +26,7 @@ class RazorpayWebJsCheckout {
     required RazorpayWebSuccessHandler onSuccess,
     required void Function(String? message) onError,
     required RazorpayWebHandler onExternal,
+    required RazorpayWebHandler onDismiss,
   }) {
     final options =
         RazorpayCheckoutOptions.forSubscription(
@@ -37,6 +38,15 @@ class RazorpayWebJsCheckout {
               description: request.planDescription,
             ).jsify()!
             as JSObject;
+
+    final modal = JSObject();
+    modal.setProperty(
+      'ondismiss'.toJS,
+      (() {
+        onDismiss();
+      }).toJS,
+    );
+    options.setProperty('modal'.toJS, modal);
 
     final instance = RazorpayJs(options);
 

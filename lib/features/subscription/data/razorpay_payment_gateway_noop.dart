@@ -7,6 +7,7 @@ class NoOpRazorpayPaymentGateway implements RazorpayPaymentGateway {
   Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
     required String planId,
     required String customerContact,
+    String customerEmail = '',
   }) async {
     return left(kPaymentsUnavailableMessage);
   }

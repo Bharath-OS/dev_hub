@@ -31,6 +31,7 @@ class FakeRazorpayPaymentGateway implements RazorpayPaymentGateway {
   Future<Either<String, RazorpayCheckoutRequest>> prepareCheckout({
     required String planId,
     required String customerContact,
+    String customerEmail = '',
   }) async {
     lastPlanId = planId;
     lastContact = customerContact;

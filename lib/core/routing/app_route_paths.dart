@@ -13,6 +13,7 @@ abstract final class AppRoutePaths {
   static const homeCalls = '/home/calls';
   static const homeProfile = '/home/profile';
   static const subscriptionManage = '/home/profile/subscription';
+  static const subscriptionInvoices = '/home/profile/subscription/invoices';
 
   static const callOutgoing = '/call/outgoing';
   static const callIncoming = '/call/incoming';
