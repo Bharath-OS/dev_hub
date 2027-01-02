@@ -10,6 +10,7 @@ import 'package:dev_hub/features/subscription/domain/razorpay_payment_gateway.da
 import 'package:dev_hub/features/subscription/domain/subscription_plan.dart';
 import 'package:dev_hub/features/subscription/domain/user_billing_snapshot.dart';
 import 'package:dev_hub/features/subscription/presentation/paywall/paywall_content.dart';
+import 'package:dev_hub/features/subscription/presentation/paywall/paywall_phone_dialog.dart';
 import 'package:dev_hub/features/subscription/presentation/providers/subscription_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,15 +24,13 @@ class PaywallScreen extends ConsumerStatefulWidget {
 }
 
 class _PaywallScreenState extends ConsumerState<PaywallScreen> {
-  final _phoneController = TextEditingController();
-
   List<RazorpayCatalogPlan> _plans = [];
   String? _selectedPlanId;
   PaywallUiPhase _phase = PaywallUiPhase.loadingPlans;
   String? _statusMessage;
   String? _errorMessage;
-  String? _phoneErrorText;
   String? _storedContact;
+  bool _collectingContact = false;
   UserBillingSnapshot? _existingProBilling;
   StreamSubscription? _activationSub;
   Timer? _activationTimeout;
@@ -41,17 +40,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   @override
   void initState() {
     super.initState();
-    _phoneController.addListener(_clearPhoneErrorOnEdit);
     _loadPlans();
     _hydrateContact();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshBillingFromProvider();
     });
-  }
-
-  void _clearPhoneErrorOnEdit() {
-    if (_phoneErrorText == null) return;
-    setState(() => _phoneErrorText = null);
   }
 
   void _refreshBillingFromProvider() {
@@ -63,10 +56,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   Future<void> _hydrateContact() async {
     final saved = await ref.read(customerContactLocalStoreProvider).read();
     if (!mounted) return;
-    setState(() => _storedContact = saved);
-    if (saved != null) {
-      _phoneController.text = saved;
-    }
+    setState(() => _storedContact = _normalizedContact(saved));
+  }
+
+  String? _normalizedContact(String? raw) {
+    final normalized = CustomerContactNormalizer.normalize(raw ?? '');
+    if (!CustomerContactNormalizer.isValid(normalized)) return null;
+    return normalized;
   }
 
   void _applyBillingSnapshot(UserBillingSnapshot snapshot) {
@@ -137,7 +133,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   void dispose() {
     _activationSub?.cancel();
     _activationTimeout?.cancel();
-    _phoneController.dispose();
     super.dispose();
   }
 
@@ -207,27 +202,32 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     );
   }
 
-  bool get _needsPhoneField {
-    final normalized = CustomerContactNormalizer.normalize(
-      _phoneController.text,
+  Future<String?> _savedContact() async {
+    final saved = _normalizedContact(
+      await ref.read(customerContactLocalStoreProvider).read(),
     );
-    if (CustomerContactNormalizer.isValid(normalized)) return false;
-    return !CustomerContactNormalizer.isValid(_storedContact);
+    if (saved != null) {
+      _storedContact = saved;
+      return saved;
+    }
+    return _normalizedContact(_storedContact);
   }
 
-  Future<String?> _resolveContact() async {
-    final fromField = CustomerContactNormalizer.normalize(
-      _phoneController.text,
-    );
-    if (CustomerContactNormalizer.isValid(fromField)) {
-      await ref.read(customerContactLocalStoreProvider).write(fromField!);
-      _storedContact = fromField;
-      return fromField;
+  Future<String?> _contactForCheckout() async {
+    final saved = await _savedContact();
+    if (saved != null) return saved;
+    if (!mounted || _collectingContact) return null;
+    _collectingContact = true;
+    try {
+      final entered = await showPaywallPhoneDialog(context);
+      final normalized = _normalizedContact(entered);
+      if (normalized == null) return null;
+      await ref.read(customerContactLocalStoreProvider).write(normalized);
+      _storedContact = normalized;
+      return normalized;
+    } finally {
+      _collectingContact = false;
     }
-    if (CustomerContactNormalizer.isValid(_storedContact)) {
-      return _storedContact;
-    }
-    return null;
   }
 
   Future<void> _subscribe() async {
@@ -273,19 +273,12 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       }
     }
 
-    final contact = await _resolveContact();
-    if (contact == null) {
-      setState(() {
-        _phoneErrorText = 'Enter a valid mobile number to continue.';
-        _statusMessage = null;
-      });
-      return;
-    }
+    final contact = await _contactForCheckout();
+    if (!mounted || contact == null) return;
 
     setState(() {
       _phase = PaywallUiPhase.paying;
       _statusMessage = null;
-      _phoneErrorText = null;
       _errorMessage = null;
     });
 
@@ -521,9 +514,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         phase: _phase,
         statusMessage: _statusMessage,
         errorMessage: _errorMessage,
-        phoneErrorText: _phoneErrorText,
-        showPhoneField: _needsPhoneField,
-        phoneController: _phoneController,
         existingProBilling: _existingProBilling,
         onClose: () => Navigator.of(context).maybePop(),
         onRetryLoad: _loadPlans,
